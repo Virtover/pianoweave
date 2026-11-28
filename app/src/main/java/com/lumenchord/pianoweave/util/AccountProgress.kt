@@ -23,15 +23,24 @@ import com.google.gson.JsonParser
  */
 object AccountProgress {
 
+    /** The piano roll's one-time hints, each set once shown or once its feature was found (declared first: [flagKeys] reads it). */
+    val hintKeys = listOf(
+        AppPrefs.HINT_VOICE_COMMANDS,
+        AppPrefs.HINT_VOICE_HELP,
+        AppPrefs.HINT_SONG_MAP,
+        AppPrefs.HINT_METRONOME,
+        AppPrefs.HINT_DIFFICULTY,
+    )
+
     /** Yes/no progress; merged by the later change, as the walkthrough's path can be brought back (Undo). */
     val flagKeys = listOf(
         AppPrefs.HAS_SEEN_PIANO_ROLL_TUTORIAL,
         AppPrefs.HAS_SEEN_WELCOME_TUTORIAL,
         AppPrefs.IS_LIGHT_THEME_UNLOCKED,
-    )
+    ) + hintKeys
 
     /** Counts; merged by the larger, unless one side was reset after the other's last change (see [resetCount]). */
-    val countKeys = listOf(AppPrefs.VERSE_OF_LIGHT_OPEN_COUNT)
+    val countKeys = listOf(AppPrefs.VERSE_OF_LIGHT_OPEN_COUNT, AppPrefs.VOICE_COMMANDS_ON_COUNT)
 
     /** Goes up whenever progress changes from outside the screen showing it (a merge, the debug switch): reread then. */
     var revision by mutableIntStateOf(0)

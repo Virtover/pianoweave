@@ -26,6 +26,7 @@ import com.lumenchord.pianoweave.ui.screens.pianoroll.ColorSurface
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import com.lumenchord.pianoweave.util.AppPrefs
 import kotlinx.coroutines.launch
 
 /** What each choice is, in the menu and under the title. */
@@ -91,7 +92,11 @@ fun DifficultySection(viewModel: PianoWeaveViewModel, song: StoredMidi, context:
         }
         Box {
             OutlinedButton(
-                onClick = { expanded = true },
+                onClick = {
+                    expanded = true
+                    // Opened without the hint: it never needs to show
+                    viewModel.markPianoRollHintDone(context, AppPrefs.HINT_DIFFICULTY)
+                },
                 border = BorderStroke(1.dp, colorAccent),
                 shape = PillShape,
                 contentPadding = PaddingValues(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)

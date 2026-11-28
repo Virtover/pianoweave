@@ -165,6 +165,7 @@ fun AppSettingsDialog(
                                 isLightThemeUnlocked = viewModel.isLightThemeUnlocked,
                                 onResetLightTheme = { viewModel.resetLightThemeUnlock(context) },
                                 onResetVerseOfLight = { viewModel.resetVerseOfLight(context) },
+                                onResetPianoRollTips = { viewModel.resetPianoRollTips(context) },
                                 debugServerEnabled = viewModel.debugServerEnabled,
                                 debugServerUrl = viewModel.debugServerUrl,
                                 debugServerName = viewModel.debugServerName,

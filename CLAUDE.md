@@ -178,7 +178,22 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   Only the drawing changes: wait mode always listens to all 88 keys. Notes outside the keys shown get edge markers, and
   a strip under the keys shows the whole keyboard. The song map (`SongMap.kt`) sits under Loop in Practice and is also
   switched by holding the loop button, as the metronome by holding the speed button (both say so in their subtitle).
-- **Piano roll tutorial**: 4-step dialog (incl. voice commands) on first open (`HAS_SEEN_PIANO_ROLL_TUTORIAL`, account progress); closes only via its buttons.
+- **Piano roll tutorial**: the 4-step walkthrough dialog (incl. voice commands) opens only when asked for: from
+  `PianoRollInvite`, one line "New here? See how it works ›" in a quiet warm tone (portrait and full screen: on the
+  stage under the toolbar; landscape: in the toolbar in place of the song's title, `ModernToolbar(invite = …)`), or from Settings. The invite shows whenever the song is paused (in landscape the title
+  crossfades back while playing), on every song, until its words are tapped (finishing or skipping the
+  walkthrough both count) or its ✕ (Undo snackbar); other taps just play (`HAS_SEEN_PIANO_ROLL_TUTORIAL`, account progress).
+- **Piano roll hints** (`pianoroll/PianoRollHints.kt`): one-time tips (voice commands, "What can I say" hold, song map,
+  metronome, difficulty), meant to be quiet and about the button, not themselves: its edge warms to gold (two breaths,
+  then resting) and a small one-line caption sits beside it (`HintAnchor`, in the button's Box; a non-focusable popup,
+  touches pass through). It comes at once (difficulty: 0.6 s later) after the action it answers: the second tap-pause in an open (voice commands), loop on
+  (song map), a speed chosen (metronome; slower on a song with levels: difficulty), voice commands' second switch-on
+  (`VOICE_COMMANDS_ON_COUNT`: every command). Never for wait mode, never for what a voice
+  command did (`voiceActsUntil`) and goes on a tap on it, on play, after 6.5 s or when the feature is used. At most one per open;
+  the invite steps aside while one shows; never over dialogs, the count-in, a wait or full screen. Shown = done; found = done too, but only by the gesture
+  or button the tip teaches (holding Loop, holding the speed button, the toolbar mic, holding the mic, the Difficulty
+  menu; `hints.found`), not the same setting reached another way.
+  Flags in account progress (`HINT_*`). Debug: Settings → Debug → "Reset tips".
 - **Verse of Light** (hidden): hold the round Piano Weave icon (top bar / rail) for 7 s the first time, 3 s the
   second, 2 s after (`VERSE_OF_LIGHT_OPEN_COUNT`); a normal tap still opens Settings. Shows a gold cross and a
   random verse from `bible_verses.json` with the matching Hebrew name of God, revealed by a shine sweep that copies

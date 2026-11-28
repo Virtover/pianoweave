@@ -75,9 +75,15 @@ private val tutorialSteps = listOf(
     )
 )
 
-/** Short walkthrough shown the first time a song is opened in the piano roll. Closes only via its own buttons. */
+/** How the walkthrough was left: [Later] (its first step) keeps the invite; the others retire it. */
+internal enum class TutorialExit { Finished, Skipped, Later }
+
+/**
+ * Short walkthrough, opened from the invite on the stage (see PianoRollInvite) or from Settings. Closes only via its
+ * own buttons; [onDismiss] says how it was left.
+ */
 @Composable
-internal fun PianoRollTutorialDialog(onDismiss: () -> Unit) {
+internal fun PianoRollTutorialDialog(onDismiss: (TutorialExit) -> Unit) {
     val appTheme = LocalAppTheme.current
     val colorGold = appTheme.primaryColor
     var stepIndex by remember { mutableIntStateOf(0) }
@@ -137,8 +143,9 @@ internal fun PianoRollTutorialDialog(onDismiss: () -> Unit) {
                     }
                 }
                 if (!compact) StepDots(stepIndex, colorGold)
-                StepButtons(stepIndex, isLast, showDots = compact, onSkip = onDismiss, onBack = { stepIndex-- }) {
-                    if (isLast) onDismiss() else stepIndex++
+                StepButtons(stepIndex, isLast, showDots = compact, onSkip = { onDismiss(if (stepIndex == 0) TutorialExit.Later else TutorialExit.Skipped) },
+                    onBack = { stepIndex-- }) {
+                    if (isLast) onDismiss(TutorialExit.Finished) else stepIndex++
                 }
             }
         }
@@ -193,7 +200,10 @@ private fun StepDots(stepIndex: Int, colorGold: Color) {
     }
 }
 
-/** Skip on the left, Back and Next/Got it on the right; in the compact layout the step dots sit between them. */
+/**
+ * Later (first step) or Skip on the left, Back and Next/Got it on the right; in the compact layout the step dots sit
+ * between them.
+ */
 @Composable
 private fun StepButtons(
     stepIndex: Int,
@@ -208,7 +218,8 @@ private fun StepButtons(
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         if (!isLast) {
             TextButton(onClick = onSkip, modifier = Modifier.align(Alignment.CenterStart)) {
-                Text(text = "Skip", fontWeight = FontWeight.Bold, color = ColorTextDim)
+                // On the first step nothing has been read yet: "Later" keeps the offer for another time
+                Text(text = if (stepIndex == 0) "Later" else "Skip", fontWeight = FontWeight.Bold, color = ColorTextDim)
             }
         }
         if (showDots) StepDots(stepIndex, colorGold)

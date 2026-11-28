@@ -109,4 +109,19 @@ class AccountProgressTest {
         AccountProgress.migrate(main, FakePrefs())
         assertTrue(main.all.isEmpty())
     }
+
+    @Test
+    fun aNewUserGetsNothingWritten() {
+        val newUser = FakePrefs()
+        AccountProgress.migrate(FakePrefs(), newUser)
+        assertTrue(newUser.all.isEmpty())
+    }
+
+    @Test
+    fun hintsTravelWithTheAccount() {
+        val account = FakePrefs().flag(AppPrefs.HINT_METRONOME, true, at = 10)
+        val device = FakePrefs()
+        assertTrue(AccountProgress.mergeJson(device, AccountProgress.toJson(account)))
+        assertTrue(device.getBoolean(AppPrefs.HINT_METRONOME, false))
+    }
 }

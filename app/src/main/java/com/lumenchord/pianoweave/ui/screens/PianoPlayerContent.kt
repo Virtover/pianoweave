@@ -100,6 +100,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import android.os.SystemClock
+import kotlinx.coroutines.flow.drop
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -200,7 +202,11 @@ internal fun ModernPianoPlayerContent(
         PianoPlayer.initialize(context)
     }
 
-    var showTutorial by remember { mutableStateOf(!viewModel.hasSeenPianoRollTutorial(context)) }
+    // The walkthrough opens only when asked for: from the invite on the stage or from Settings. The invite shows
+    // whenever the song is paused, on every song, until it's opened or dismissed
+    var showTutorial by remember { mutableStateOf(false) }
+    val songPath = song.file.absolutePath
+    var invites by remember { mutableStateOf(!viewModel.hasSeenPianoRollTutorial(context)) }
 
     // Keep the song paused while the tutorial is open
     LaunchedEffect(showTutorial) {
@@ -624,6 +630,63 @@ internal fun ModernPianoPlayerContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
+    // One-time hints, each answering something just done (only changes count, not how the song opened)
+    val hints = remember(songPath) {
+        PianoRollHints(context, viewModel) {
+            showSettingsDialog || showTutorial || showVoiceHelp || countInBeat > 0 || isWaitingNow || isUiHidden
+        }
+    }
+    LaunchedEffect(hints.current) {
+        if (hints.current == null) return@LaunchedEffect
+        delay(HINT_SHOWN_MILLIS)
+        hints.dismiss()
+    }
+    val currentBeatsForHints by rememberUpdatedState(beats)
+    // Until when a change counts as made by a voice command (set as one is applied): those never prompt a tip
+    val voiceActsUntil = remember { longArrayOf(0L) }
+    fun byVoice() = SystemClock.uptimeMillis() < voiceActsUntil[0]
+    // Pauses by tapping the notes, this open: the second says hands keep leaving the keys
+    val tapPauses = remember(songPath) { intArrayOf(0) }
+    LaunchedEffect(hints) {
+        launch {
+            var previous = viewModel.speedMultiplier
+            snapshotFlow { viewModel.speedMultiplier }.drop(1).collect { speed ->
+                val slower = speed < previous
+                previous = speed
+                if (byVoice()) return@collect
+                // Slowing a song down says it's hard: an easier level, where the song has one
+                if (slower && speed < 1f && viewModel.songVariants.size >= 2 && hints.offer(PianoRollHint.DIFFICULTY)) return@collect
+                if (speed != 1f && currentBeatsForHints.isNotEmpty() && !viewModel.isWaitModeEnabled && !viewModel.isMetronomeEnabled) {
+                    hints.offer(PianoRollHint.METRONOME)
+                }
+            }
+        }
+        launch {
+            snapshotFlow { viewModel.isLoopingEnabled }.drop(1).collect { on ->
+                if (on && !byVoice() && !viewModel.isSongMapEnabled) hints.offer(PianoRollHint.SONG_MAP)
+            }
+        }
+        // Playing is back to practice: a tip still showing steps aside
+        launch { snapshotFlow { viewModel.isPlaying }.drop(1).collect { playing -> if (playing) hints.dismiss() } }
+        launch {
+            snapshotFlow { viewModel.isVoiceCommandsEnabled }.drop(1).collect { on ->
+                if (!on) return@collect
+                // The whole list of commands, a hold of the mic away: on turning them on a second time
+                val timesOn = viewModel.countVoiceCommandsTurnedOn(context)
+                if (isDebuggableBuild(context)) android.util.Log.d("PianoRollHints", "Voice commands turned on, time $timesOn")
+                if (timesOn >= 2) hints.offer(PianoRollHint.VOICE_HELP)
+            }
+        }
+        // Found without a tip
+    }
+    /** A tap on the notes or keys: plays or pauses, and the second pause this way offers voice commands instead. */
+    fun tapPlayPause() {
+        viewModel.isPlaying = !viewModel.isPlaying
+        if (viewModel.isPlaying) return
+        tapPauses[0]++
+        if (tapPauses[0] >= 2 && !viewModel.isVoiceCommandsEnabled) hints.offer(PianoRollHint.VOICE_COMMANDS)
+    }
+
     KeyboardNotices(snackbarHostState)
 
     // A voice model download that fails while practicing says so (the toolbar mic alone is easy to miss)
@@ -718,6 +781,7 @@ internal fun ModernPianoPlayerContent(
         VoiceCommandRecognizer.commands.collect { commands ->
             // Dialogs keep the song paused; a command there would start it behind them
             if (showTutorial || showSettingsDialog) return@collect
+            voiceActsUntil[0] = SystemClock.uptimeMillis() + 1500
             if (voiceController.apply(context, commands, currentSongDurationMs)) afterVoiceJump()
         }
     }
@@ -750,6 +814,60 @@ internal fun ModernPianoPlayerContent(
         else -> if (isUiHidden) (if (stripTakesRoom) 88.dp else 100.dp) else 70.dp
     }
 
+    val toolbarInvite = remember {
+        ToolbarInvite(
+            onOpen = {
+                viewModel.isPlaying = false
+                showTutorial = true
+            },
+            onHide = {
+                invites = false
+                viewModel.setPianoRollTutorialSeen(context, true)
+                coroutineScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = "How it works hidden. It's still in Settings.",
+                        actionLabel = "Undo",
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.setPianoRollTutorialSeen(context, false)
+                        invites = true
+                    }
+                }
+            }
+        )
+    }
+
+    // The walkthrough's invite, while paused, on every song, until its words are tapped (the walkthrough finished or
+    // skipped) or its close mark
+    // A tip has the floor for its few seconds (one thing to read at a time); the invite comes back after
+    val showInvite = invites && !showTutorial && !viewModel.isPlaying && hints.current == null
+    // As the toolbar decides it, so exactly one of the two places shows the invite
+    val isPortraitScreen = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+
+    // Holding the speed button
+    val toggleMetronome: () -> Unit = {
+        when {
+            beats.isEmpty() ->
+                voiceController.showNote("No beat information for this piece", Icons.Default.MusicNote)
+            viewModel.isWaitModeEnabled && !viewModel.isMetronomeEnabled ->
+                voiceController.showNote("No metronome in wait mode · turn wait mode off first", Icons.Default.MusicNote)
+            else -> {
+                val on = !viewModel.isMetronomeEnabled
+                viewModel.setMetronomeEnabled(context, on)
+                voiceController.showNote(
+                    when {
+                        !on -> "Metronome off"
+                        isTempoUnstable -> "Metronome on · $UNSTABLE_TEMPO_NOTE"
+                        else -> "Metronome on · tap ♪ to turn off"
+                    },
+                    if (on && isTempoUnstable) Icons.Default.Warning else Icons.Default.MusicNote
+                )
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -768,9 +886,7 @@ internal fun ModernPianoPlayerContent(
                     val maxDist = 35.dp.toPx()
                     detectPianoRollGestures(
                         maxDistance = maxDist,
-                        onTap = {
-                            viewModel.isPlaying = !viewModel.isPlaying
-                        },
+                        onTap = { tapPlayPause() },
                         onDoubleTap = { offset ->
                             // Double tap on falling notes section turns on / off UI bars visibility
                             isUiHidden = !isUiHidden
@@ -890,10 +1006,24 @@ internal fun ModernPianoPlayerContent(
                 }
             }
 
-            if (!isUiHidden) {
+            // Portrait: the invite as one quiet line on the stage under the toolbar (the title keeps its place)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showInvite && (isPortraitScreen || isUiHidden),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = if (isUiHidden) 16.dp else 70.dp),
+                enter = fadeIn(tween(400)),
+                exit = fadeOut(tween(250))
+            ) {
+                PianoRollInvite(toolbarInvite, onStage = true)
+            }
+
+            if (!isUiHidden) CompositionLocalProvider(LocalPianoRollHints provides hints) {
                 ModernToolbar(
                     viewModel = viewModel,
                     onBack = onBack,
+                    // Landscape: the invite in the title's place while paused; the title is back while the song plays
+                    invite = if (showInvite && !isPortraitScreen) toolbarInvite else null,
                     onSetClick = {
                         viewModel.isPlaying = false
                         showSettingsDialog = true
@@ -901,26 +1031,7 @@ internal fun ModernPianoPlayerContent(
                     metronome = SpeedChipMetronome(
                         isOn = beats.isNotEmpty() && viewModel.isMetronomeEnabled,
                         label = beatInfo?.let { "${(it.bpm * viewModel.speedMultiplier).roundToInt()} BPM · ${it.meter}" },
-                        onToggle = {
-                            when {
-                                beats.isEmpty() ->
-                                    voiceController.showNote("No beat information for this piece", Icons.Default.MusicNote)
-                                viewModel.isWaitModeEnabled && !viewModel.isMetronomeEnabled ->
-                                    voiceController.showNote("No metronome in wait mode · turn wait mode off first", Icons.Default.MusicNote)
-                                else -> {
-                                    val on = !viewModel.isMetronomeEnabled
-                                    viewModel.setMetronomeEnabled(context, on)
-                                    voiceController.showNote(
-                                        when {
-                                            !on -> "Metronome off"
-                                            isTempoUnstable -> "Metronome on · $UNSTABLE_TEMPO_NOTE"
-                                            else -> "Metronome on · tap ♪ to turn off"
-                                        },
-                                        if (on && isTempoUnstable) Icons.Default.Warning else Icons.Default.MusicNote
-                                    )
-                                }
-                            }
-                        },
+                        onToggle = toggleMetronome,
                         pulse = {
                             // Bright on each beat, fading over 200 ms of real time; dim while paused
                             val beat = beatAtOrBefore(beats, viewModel.playheadMs)
@@ -1023,9 +1134,7 @@ internal fun ModernPianoPlayerContent(
                             val maxDist = 35.dp.toPx()
                             detectTapAndDoubleTap(
                                 maxDistance = maxDist,
-                                onTap = {
-                                    viewModel.isPlaying = !viewModel.isPlaying
-                                },
+                                onTap = { tapPlayPause() },
                                 onDoubleTap = { offset ->
                                     val isLeft = offset.x < size.width / 2f
                                     PianoPlayer.stopAllNotes()
@@ -1082,7 +1191,7 @@ internal fun ModernPianoPlayerContent(
             )
         }
 
-        if (!isUiHidden) {
+        if (!isUiHidden) CompositionLocalProvider(LocalPianoRollHints provides hints) {
             MediaTimelineFooter(
                 viewModel = viewModel,
                 dur = songDurationMs,
@@ -1133,9 +1242,23 @@ internal fun ModernPianoPlayerContent(
 
     if (showTutorial) {
         PianoRollTutorialDialog(
-            onDismiss = {
+            onDismiss = { exit ->
                 showTutorial = false
-                viewModel.markPianoRollTutorialSeen(context)
+                // "Later" on its first step: the invite stays for another time
+                if (exit == TutorialExit.Later) return@PianoRollTutorialDialog
+                // Otherwise it was opened on purpose (only its link opens it), so skipping counts too: the invite never
+                // comes back, and the first time says where the walkthrough lives from now on
+                if (invites) {
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = "How it works is in Settings whenever you need it.",
+                            duration = SnackbarDuration.Short
+                        )
+                    }
+                }
+                viewModel.setPianoRollTutorialSeen(context, true)
+                invites = false
             }
         )
     }

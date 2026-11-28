@@ -165,7 +165,16 @@ object AppPrefs {
     private const val PROGRESS_NAME = "account_progress"
     /** The debug stand-in for [PROGRESS_NAME] while [IGNORE_ACCOUNT_PROGRESS] is on. */
     private const val IGNORED_PROGRESS_NAME = "account_progress_ignored"
+    /** The piano roll walkthrough was opened (or its invite on the stage hidden); the invite is retired. */
     const val HAS_SEEN_PIANO_ROLL_TUTORIAL = "has_seen_piano_roll_tutorial"
+    // The piano roll's one-time hints (PianoRollHint): set once shown, or once the thing was found without it
+    const val HINT_VOICE_COMMANDS = "hint_voice_commands"
+    const val HINT_VOICE_HELP = "hint_voice_help"
+    const val HINT_SONG_MAP = "hint_song_map"
+    const val HINT_METRONOME = "hint_metronome"
+    const val HINT_DIFFICULTY = "hint_difficulty"
+    /** How many times voice commands were turned on in the piano roll: the second time, the "every command" tip. */
+    const val VOICE_COMMANDS_ON_COUNT = "voice_commands_on_count"
     /** The walkthrough (copy a link, transcribe, open the piano roll) was finished; the Learn tab's "How it works" path is retired. */
     const val HAS_SEEN_WELCOME_TUTORIAL = "has_seen_welcome_tutorial"
     /** How many times the hidden verse screen was opened; the logo hold gets shorter as it grows. */

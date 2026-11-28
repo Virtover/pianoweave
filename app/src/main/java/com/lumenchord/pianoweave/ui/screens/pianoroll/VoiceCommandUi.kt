@@ -158,6 +158,7 @@ internal fun VoiceCommandButton(viewModel: PianoWeaveViewModel, onToggle: (Boole
     var showProblem by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    val hints = LocalPianoRollHints.current
 
     if (showHelp) {
         VoiceCommandsHelpDialog(viewModel = viewModel, onDismiss = { showHelp = false })
@@ -181,69 +182,76 @@ internal fun VoiceCommandButton(viewModel: PianoWeaveViewModel, onToggle: (Boole
         )
     }
 
-    RollButton(
-        isOn = isListening,
-        role = Role.Switch,
-        onClickLabel = when {
-            needsModel -> "Voice model needed"
-            enabled -> "Turn off voice commands"
-            else -> "Turn on voice commands"
-        },
-        onClick = {
-            if (needsModel) {
+    Box {
+        RollButton(
+            isOn = isListening,
+            role = Role.Switch,
+            onClickLabel = when {
+                needsModel -> "Voice model needed"
+                enabled -> "Turn off voice commands"
+                else -> "Turn on voice commands"
+            },
+            onClick = {
+                if (needsModel) {
+                    viewModel.isPlaying = false
+                    showProblem = true
+                } else {
+                    // The button its tip points at: using it finds voice commands
+                    hints?.found(PianoRollHint.VOICE_COMMANDS)
+                    onToggle(!enabled)
+                }
+            },
+            // Holding it shows every command; the song pauses so nothing is missed while reading
+            onLongClickLabel = "What can I say",
+            onLongClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.isPlaying = false
-                showProblem = true
-            } else {
-                onToggle(!enabled)
+                hints?.found(PianoRollHint.VOICE_HELP)
+                showHelp = true
             }
-        },
-        // Holding it shows every command; the song pauses so nothing is missed while reading
-        onLongClickLabel = "What can I say",
-        onLongClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            viewModel.isPlaying = false
-            showHelp = true
-        }
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            if (needsModel) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 3.dp, y = (-3).dp)
-                        .size(7.dp)
-                        .goldLeaf(LocalAppTheme.current, CircleShape)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (needsModel) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 3.dp, y = (-3).dp)
+                            .size(7.dp)
+                            .goldLeaf(LocalAppTheme.current, CircleShape)
+                    )
+                }
+                if (enabled && modelState == VoiceModelState.DOWNLOADING) {
+                    CircularProgressIndicator(
+                        progress = { viewModel.voiceModelProgress },
+                        modifier = Modifier.size(28.dp),
+                        strokeWidth = 2.dp,
+                        color = LocalAppTheme.current.primaryColor,
+                        trackColor = Ink.copy(alpha = 0.12f)
+                    )
+                }
+                Icon(
+                    imageVector = if (enabled && !needsModel) Icons.Default.Mic else Icons.Default.MicOff,
+                    contentDescription = when {
+                        !enabled -> "Voice commands off"
+                        modelState == VoiceModelState.DOWNLOADING -> "Downloading voice model"
+                        modelState == VoiceModelState.FAILED -> "Voice model download failed"
+                        modelState == VoiceModelState.MISSING -> "Voice model not downloaded"
+                        else -> "Voice commands on"
+                    },
+                    modifier = Modifier
+                        .size(if (enabled && modelState == VoiceModelState.DOWNLOADING) 15.dp else 19.dp)
+                        .graphicsLayer {
+                            // No idle animation: the toolbar shouldn't redraw every frame just to look alive
+                            alpha = if (isListening) 0.7f + 0.3f * hearingAlpha else 1f
+                            val grow = 1f + 0.15f * hearingAlpha
+                            scaleX = grow
+                            scaleY = grow
+                        }
                 )
             }
-            if (enabled && modelState == VoiceModelState.DOWNLOADING) {
-                CircularProgressIndicator(
-                    progress = { viewModel.voiceModelProgress },
-                    modifier = Modifier.size(28.dp),
-                    strokeWidth = 2.dp,
-                    color = LocalAppTheme.current.primaryColor,
-                    trackColor = Ink.copy(alpha = 0.12f)
-                )
-            }
-            Icon(
-                imageVector = if (enabled && !needsModel) Icons.Default.Mic else Icons.Default.MicOff,
-                contentDescription = when {
-                    !enabled -> "Voice commands off"
-                    modelState == VoiceModelState.DOWNLOADING -> "Downloading voice model"
-                    modelState == VoiceModelState.FAILED -> "Voice model download failed"
-                    modelState == VoiceModelState.MISSING -> "Voice model not downloaded"
-                    else -> "Voice commands on"
-                },
-                modifier = Modifier
-                    .size(if (enabled && modelState == VoiceModelState.DOWNLOADING) 15.dp else 19.dp)
-                    .graphicsLayer {
-                        // No idle animation: the toolbar shouldn't redraw every frame just to look alive
-                        alpha = if (isListening) 0.7f + 0.3f * hearingAlpha else 1f
-                        val grow = 1f + 0.15f * hearingAlpha
-                        scaleX = grow
-                        scaleY = grow
-                    }
-            )
         }
+        HintAnchor(PianoRollHint.VOICE_COMMANDS, below = true)
+        HintAnchor(PianoRollHint.VOICE_HELP, below = true)
     }
 }
 

@@ -32,6 +32,9 @@ import com.lumenchord.pianoweave.midi.MidiStorage
 import com.lumenchord.pianoweave.midi.MidiVariants
 import com.lumenchord.pianoweave.api.isEnsembleKey
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
+import android.util.Log
 
 @Composable
 fun PianoRollScreen(
@@ -76,7 +79,9 @@ fun PianoRollScreen(
             viewModel.selectedVariant = MidiVariants.choose(stored, found.keys.toList(), song.videoUrl.isEnsembleKey)
             variants = found
         } catch (e: Exception) {
-            parseError = e.message?.takeIf { it.isNotBlank() } ?: "MIDI loading failed"
+            if (e is CancellationException) throw e
+            Log.w(TAG, "Couldn't open ${song.file.name}", e)
+            parseError = describe(e)
         }
     }
 
@@ -85,11 +90,37 @@ fun PianoRollScreen(
     val variant = viewModel.selectedVariant
     LaunchedEffect(variants, variant) {
         val found = variants ?: return@LaunchedEffect
-        try {
-            val parsedSong = withContext(Dispatchers.IO) {
-                if (found.isEmpty()) SimpleMidiReader.parseSong(song.file)
-                else SimpleMidiReader.parseSong(found.getValue(MidiVariants.choose(variant, found.keys.toList(), song.videoUrl.isEnsembleKey)!!).inputStream())
+        suspend fun parse(from: Map<String, ByteArray>) = withContext(Dispatchers.IO) {
+            if (from.isEmpty()) SimpleMidiReader.parseSong(song.file)
+            else SimpleMidiReader.parseSong(from.getValue(MidiVariants.choose(variant, from.keys.toList(), song.videoUrl.isEnsembleKey)!!).inputStream())
+        }
+        val parsedSong = try {
+            parse(found)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // A file caught while it's being rewritten (a cloud sync, an ensemble's late difficulty levels) reads as
+            // damaged: read it again once, a moment later, before saying it can't be played
+            Log.w(TAG, "Couldn't read ${song.file.name}, trying again", e)
+            delay(600)
+            try {
+                val again = withContext(Dispatchers.IO) { MidiVariants.read(song.file) }
+                if (again.keys != found.keys) {
+                    // Its levels changed meanwhile: start over with them (this effect runs again)
+                    viewModel.songVariants = again.keys.toList()
+                    viewModel.selectedVariant = MidiVariants.choose(viewModel.selectedVariant, again.keys.toList(), song.videoUrl.isEnsembleKey)
+                    variants = again
+                    return@LaunchedEffect
+                }
+                parse(again)
+            } catch (e2: Exception) {
+                // Left for another difficulty meanwhile: that's not a failure
+                if (e2 is CancellationException) throw e2
+                Log.w(TAG, "Couldn't read ${song.file.name}", e2)
+                parseError = describe(e2)
+                return@LaunchedEffect
             }
+        }
+        try {
             val parsed = parsedSong.notes
             val duration = (parsed.maxOfOrNull { it.startMs + it.durationMs } ?: 10_000L) + 5000L
             val previous = allNotes?.let { (it.maxOfOrNull { n -> n.startMs + n.durationMs } ?: 10_000L) + 5000L }
@@ -102,7 +133,9 @@ fun PianoRollScreen(
             viewModel.loopStartMs = viewModel.loopStartMs.coerceAtMost(duration)
             viewModel.playheadMs = viewModel.playheadMs.coerceIn(0L, duration)
         } catch (e: Exception) {
-            parseError = e.message?.takeIf { it.isNotBlank() } ?: "MIDI loading failed"
+            if (e is CancellationException) throw e
+            Log.w(TAG, "Couldn't use the notes of ${song.file.name}", e)
+            parseError = describe(e)
         }
     }
 
@@ -169,6 +202,15 @@ private fun MidiErrorScreen(song: StoredMidi, error: String, onBack: () -> Unit)
                 color = ColorTextDim,
                 textAlign = TextAlign.Center
             )
+            // Debug builds say what failed, as it can be hard to catch again
+            if (isDebuggableBuild(LocalContext.current)) {
+                Text(
+                    text = error,
+                    color = ColorTextDim,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
+            }
             Button(
                 onClick = onBack,
                 colors = ButtonDefaults.buttonColors(containerColor = ColorSurface)
@@ -178,3 +220,9 @@ private fun MidiErrorScreen(song: StoredMidi, error: String, onBack: () -> Unit)
         }
     }
 }
+
+private const val TAG = "PianoRollScreen"
+
+/** What went wrong, for the error screen's debug line and the log: the kind of failure and its message. */
+private fun describe(e: Exception): String =
+    e.javaClass.simpleName + (e.message?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: "")

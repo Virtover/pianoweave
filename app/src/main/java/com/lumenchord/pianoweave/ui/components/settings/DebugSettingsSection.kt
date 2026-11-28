@@ -3,6 +3,7 @@ package com.lumenchord.pianoweave.ui.components.settings
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Lightbulb
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import com.lumenchord.pianoweave.ui.viewmodel.DebugServerResult
@@ -56,6 +57,7 @@ fun DebugSettingsSection(
     isLightThemeUnlocked: Boolean,
     onResetLightTheme: () -> Unit,
     onResetVerseOfLight: () -> Unit,
+    onResetPianoRollTips: () -> Unit,
     debugServerEnabled: Boolean,
     debugServerUrl: String,
     debugServerName: String,
@@ -150,6 +152,14 @@ fun DebugSettingsSection(
                 subtitle = "As never opened: hold the logo 7 s again",
                 previewTheme = previewTheme,
                 onClick = onResetVerseOfLight,
+                trailingIcon = Icons.Default.RestartAlt
+            )
+            LinkRow(
+                icon = Icons.Default.Lightbulb,
+                title = "Reset tips",
+                subtitle = "Piano roll: the How it works invite and every one-time hint, as never shown",
+                previewTheme = previewTheme,
+                onClick = onResetPianoRollTips,
                 trailingIcon = Icons.Default.RestartAlt
             )
 

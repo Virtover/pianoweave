@@ -733,7 +733,23 @@ class PianoWeaveViewModel : ViewModel() {
     fun hasSeenPianoRollTutorial(context: Context): Boolean =
         AccountProgress.getFlag(context, AppPrefs.HAS_SEEN_PIANO_ROLL_TUTORIAL)
 
-    fun markPianoRollTutorialSeen(context: Context) = setProgressFlag(context, AppPrefs.HAS_SEEN_PIANO_ROLL_TUTORIAL, true)
+    /** Retires (or, on Undo, brings back) the piano roll's "How it works" invite. */
+    fun setPianoRollTutorialSeen(context: Context, seen: Boolean) = setProgressFlag(context, AppPrefs.HAS_SEEN_PIANO_ROLL_TUTORIAL, seen)
+
+    fun isPianoRollHintDone(context: Context, key: String): Boolean = AccountProgress.getFlag(context, key)
+
+    /** A one-time hint shown, or its feature found without it: either way it never shows (again). */
+    fun markPianoRollHintDone(context: Context, key: String) = setProgressFlag(context, key, true)
+
+    fun resetPianoRollTips(context: Context) = resetPianoRollTipsImpl(context)
+
+    /** Voice commands turned on once more; returns how many times now (account progress). */
+    fun countVoiceCommandsTurnedOn(context: Context): Int {
+        val count = AccountProgress.getCount(context, AppPrefs.VOICE_COMMANDS_ON_COUNT) + 1
+        AccountProgress.setCount(context, AppPrefs.VOICE_COMMANDS_ON_COUNT, count)
+        pushAccountProgressImpl(context)
+        return count
+    }
 
     /**
      * Offers the walkthrough with the "How it works" path until it has been finished once. It isn't shown on

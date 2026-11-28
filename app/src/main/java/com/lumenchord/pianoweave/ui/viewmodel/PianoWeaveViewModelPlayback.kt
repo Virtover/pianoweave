@@ -97,7 +97,8 @@ internal fun PianoWeaveViewModel.setCountInEnabledImpl(context: Context, enabled
 internal fun PianoWeaveViewModel.openPracticeSessionImpl(context: Context, song: StoredMidi) {
     if (lastPlayedSongPath != song.file.absolutePath) {
         playheadMs = 0L
-        isPlaying = true
+        // Opens paused: nothing sounds until a tap, as the phone is often still being set on the piano
+        isPlaying = false
         isLoopingEnabled = false
         loopStartMs = 0L
         loopEndMs = 0L
