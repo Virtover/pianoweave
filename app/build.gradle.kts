@@ -27,7 +27,7 @@ android {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 65
+        versionCode = 66
         versionName = "1.2"
 
         testInstrumentationRunner =

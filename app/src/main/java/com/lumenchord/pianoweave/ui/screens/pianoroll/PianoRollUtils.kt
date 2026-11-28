@@ -249,19 +249,22 @@ internal suspend fun PointerInputScope.detectPianoRollGestures(
                     }
                     val currentPos = change.position
                     val offsetDelta = currentPos - downPos
-                    if (offsetDelta.getDistance() > maxDistance) {
-                        if (!isDragging) {
-                            if (abs(offsetDelta.y) > abs(offsetDelta.x)) {
-                                isDragging = true
-                                onDragStart()
-                            }
-                        }
-                        if (isDragging) {
-                            val dy = currentPos.y - lastY
-                            lastY = currentPos.y
-                            onVerticalDrag(dy)
-                            change.consume()
-                        }
+                    // A drag starts past the system's touch slop, not the tap's [maxDistance]: waiting for 35 dp
+                    // and then moving by all of it at once made the roll jump as a drag began
+                    if (!isDragging && offsetDelta.getDistance() > viewConfiguration.touchSlop &&
+                        abs(offsetDelta.y) > abs(offsetDelta.x)
+                    ) {
+                        isDragging = true
+                        lastY = currentPos.y
+                        onDragStart()
+                    }
+                    // Once dragging, every move counts, also back near where the finger came down (that circle
+                    // used to be dead, so the roll stuck there when scrubbing back and forth)
+                    if (isDragging) {
+                        val dy = currentPos.y - lastY
+                        lastY = currentPos.y
+                        if (dy != 0f) onVerticalDrag(dy)
+                        change.consume()
                     }
                 }
             } catch (e: CancellationException) {
@@ -318,5 +321,40 @@ internal suspend fun PointerInputScope.detectPianoRollGestures(
                 }
             }
         }
+    }
+}
+
+/**
+ * Index of the first note of [this] (sorted by start, as the MIDI reader gives them) starting at or after [ms];
+ * size if none. A binary search: the roll asks every step, and a long ensemble song has tens of thousands of notes.
+ */
+internal fun List<com.lumenchord.pianoweave.midi.MidiNoteEvent>.firstStartingAtOrAfter(ms: Long): Int {
+    var low = 0
+    var high = size
+    while (low < high) {
+        val mid = (low + high) ushr 1
+        if (this[mid].startMs < ms) low = mid + 1 else high = mid
+    }
+    return low
+}
+
+/** The longest note's length: how far back a note can start and still sound now. */
+internal fun List<com.lumenchord.pianoweave.midi.MidiNoteEvent>.longestNoteMs(): Long = maxOfOrNull { it.durationMs } ?: 0L
+
+/**
+ * Each note of [this] (sorted by start) sounding at some time in [fromMs]..[toMs], in order, given the song's
+ * [longestMs]: only the notes starting near the window are looked at.
+ */
+internal inline fun List<com.lumenchord.pianoweave.midi.MidiNoteEvent>.forEachSounding(
+    fromMs: Long,
+    toMs: Long,
+    longestMs: Long,
+    action: (com.lumenchord.pianoweave.midi.MidiNoteEvent) -> Unit
+) {
+    var i = firstStartingAtOrAfter(fromMs - longestMs)
+    while (i < size) {
+        val e = this[i++]
+        if (e.startMs > toMs) break
+        if (e.startMs + e.durationMs >= fromMs) action(e)
     }
 }

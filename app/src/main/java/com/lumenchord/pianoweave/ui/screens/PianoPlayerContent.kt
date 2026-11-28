@@ -127,6 +127,9 @@ internal fun ModernPianoPlayerContent(
     val noteEvents = remember(rawEvents, viewModel.transposeOffset) {
         rawEvents.map { it.copy(pitch = it.pitch + viewModel.transposeOffset) }
     }
+    // Sorted by start (as read), so what plays or shows near the playhead is found by binary search: the playback
+    // loop and the values below run every 10 ms, and a whole-song filter there made long songs stutter
+    val longestNoteMs = remember(noteEvents) { noteEvents.longestNoteMs() }
 
     val context = LocalContext.current
     // Which keys are shown (Settings → Display → Keyboard). Only the drawing changes: wait mode listens to all 88.
@@ -139,11 +142,13 @@ internal fun ModernPianoPlayerContent(
     val follows = range == KeyboardRange.Follow || (range == KeyboardRange.Song && songKeys.whiteKeys > comfortableWhiteKeys)
     var followLow by remember { mutableIntStateOf(octaveFloor(songKeys.low).coerceAtLeast(24)) }
     var followHeldUntil by remember { mutableLongStateOf(0L) }
-    val followTick = viewModel.playheadMs / 250L
+    // Derived: reading the playhead itself here recomposed the whole screen at every step of playback
+    val followTick by remember { derivedStateOf { viewModel.playheadMs / 250L } }
     LaunchedEffect(follows, followTick, noteEvents) {
         if (!follows || System.currentTimeMillis() < followHeldUntil) return@LaunchedEffect
         val head = viewModel.playheadMs
-        val upcoming = noteEvents.filter { it.startMs + it.durationMs >= head && it.startMs <= head + 2500L }.map { it.pitch }
+        val upcoming = ArrayList<Int>()
+        noteEvents.forEachSounding(head, head + 2500L, longestNoteMs) { upcoming += it.pitch }
         followLow = bestFollowLow(upcoming, followLow)
     }
     // While two fingers pinch or slide the keys: the window as it is right now (committed when they lift)
@@ -277,20 +282,29 @@ internal fun ModernPianoPlayerContent(
      * (at [completedOnsetMs], -1 if none). Both windows can hold the same note (one 15 ms after the last chord
      * and 25 ms before this one), and it was then wanted twice: a second press for one note.
      */
-    fun waitChordNotes(onsetMs: Long, completedOnsetMs: Long) = noteEvents.filter {
-        abs(it.startMs - onsetMs) <= 30L && (completedOnsetMs == -1L || it.startMs > completedOnsetMs + 30L)
+    fun waitChordNotes(onsetMs: Long, completedOnsetMs: Long): List<MidiNoteEvent> {
+        val chord = ArrayList<MidiNoteEvent>()
+        var i = noteEvents.firstStartingAtOrAfter(onsetMs - 30L)
+        while (i < noteEvents.size && noteEvents[i].startMs <= onsetMs + 30L) {
+            val e = noteEvents[i++]
+            if (completedOnsetMs == -1L || e.startMs > completedOnsetMs + 30L) chord += e
+        }
+        return chord
     }
 
-    val sustainedPitches = remember(noteEvents, viewModel.playheadMs, viewModel.isPlaying, viewModel.isWaitModeEnabled, currentWaitOnsetMs, lastCompletedWaitOnsetMs) {
-        val waitTargetPitches = if (viewModel.isWaitModeEnabled && currentWaitOnsetMs != -1L) {
-            waitChordNotes(currentWaitOnsetMs, lastCompletedWaitOnsetMs).map { it.pitch }.toSet()
-        } else {
-            emptySet()
+    // Derived, so the screen recomposes only when the set changes, not at every step of the playhead
+    val sustainedPitches by remember(noteEvents) {
+        derivedStateOf {
+            val waitTargetPitches = if (viewModel.isWaitModeEnabled && currentWaitOnsetMs != -1L) {
+                waitChordNotes(currentWaitOnsetMs, lastCompletedWaitOnsetMs).map { it.pitch }.toSet()
+            } else {
+                emptySet()
+            }
+            val head = viewModel.playheadMs
+            val sounding = HashSet<Int>()
+            noteEvents.forEachSounding(head, head, longestNoteMs) { sounding += it.pitch }
+            sounding - waitTargetPitches
         }
-
-        noteEvents.filter {
-            viewModel.playheadMs >= it.startMs && viewModel.playheadMs <= (it.startMs + it.durationMs)
-        }.map { it.pitch }.toSet() - waitTargetPitches
     }
 
     LaunchedEffect(sustainedPitches) {
@@ -310,20 +324,21 @@ internal fun ModernPianoPlayerContent(
         }
     }
 
-    val nextRequiredOnset = remember(noteEvents, viewModel.playheadMs) {
-        noteEvents.filter { it.startMs >= viewModel.playheadMs }.minOfOrNull { it.startMs }
+    val nextRequiredOnset by remember(noteEvents) {
+        derivedStateOf { noteEvents.getOrNull(noteEvents.firstStartingAtOrAfter(viewModel.playheadMs))?.startMs }
     }
 
     val notesToStrike = remember(noteEvents, nextRequiredOnset, lastCompletedWaitOnsetMs) {
-        if (nextRequiredOnset == null) emptySet()
-        else waitChordNotes(nextRequiredOnset, lastCompletedWaitOnsetMs).map { it.pitch }.toSet()
+        val onset = nextRequiredOnset
+        if (onset == null) emptySet()
+        else waitChordNotes(onset, lastCompletedWaitOnsetMs).map { it.pitch }.toSet()
     }
 
     // The chord right after (close enough to be carried over, see WaitGate) may be played together with
     // this one, so the microphone listens for its keys as closely as for this chord's
     val notesToStrikeWithNext = remember(noteEvents, nextRequiredOnset, notesToStrike) {
-        if (nextRequiredOnset == null) return@remember emptySet()
-        val closeNext = noteEvents.filter { it.startMs > nextRequiredOnset + 30L }.minOfOrNull { it.startMs }
+        val nextRequiredOnset = nextRequiredOnset ?: return@remember emptySet()
+        val closeNext = noteEvents.getOrNull(noteEvents.firstStartingAtOrAfter(nextRequiredOnset + 31L))?.startMs
             ?.takeIf { it - nextRequiredOnset <= WaitGate.CARRY_OVER_GAP_MS }
             ?: return@remember notesToStrike
         notesToStrike + waitChordNotes(closeNext, nextRequiredOnset).map { it.pitch }
@@ -478,11 +493,12 @@ internal fun ModernPianoPlayerContent(
                 if (currentWaitOnsetMs == -1L) waitGate.restartWait()
                 if (lastCompletedWaitOnsetMs == -1L) waitGate.clearCarry()
 
-                val upcoming = noteEvents.filter {
-                    it.startMs >= viewModel.playheadMs &&
-                            it.startMs <= targetNext &&
-                            abs(it.startMs - lastCompletedWaitOnsetMs) > 30L
-                }.minOfOrNull { it.startMs }
+                var upcoming: Long? = null
+                var u = noteEvents.firstStartingAtOrAfter(viewModel.playheadMs)
+                while (u < noteEvents.size && noteEvents[u].startMs <= targetNext) {
+                    val onset = noteEvents[u++].startMs
+                    if (abs(onset - lastCompletedWaitOnsetMs) > 30L) { upcoming = onset; break }
+                }
 
                 if (upcoming != null) {
                     val chordNotes = waitChordNotes(upcoming, lastCompletedWaitOnsetMs)
@@ -505,6 +521,7 @@ internal fun ModernPianoPlayerContent(
                     if (!gate.passed && required.isNotEmpty()) {
                         gate.expired.forEach(MidiInputManager::simulateExternalNoteOff)
                         viewModel.playheadMs = upcoming
+                        playRun.still()
                         releaseEndedNotes()
                         delay(10)
                         continue
@@ -531,8 +548,8 @@ internal fun ModernPianoPlayerContent(
 
             val next = targetNext
             if (isSongSoundOn && abs(next - lastTriggeredHeadMs) < 500L) {
-                val triggered = noteEvents.filter { it.startMs > lastTriggeredHeadMs && it.startMs <= next }
-                triggered.forEach(::songNoteOn)
+                var t = noteEvents.firstStartingAtOrAfter(lastTriggeredHeadMs + 1L)
+                while (t < noteEvents.size && noteEvents[t].startMs <= next) songNoteOn(noteEvents[t++])
             }
             lastTriggeredHeadMs = next
 
@@ -563,8 +580,10 @@ internal fun ModernPianoPlayerContent(
             releaseEndedNotes()
             // Where the song is now, for the clicks; in wait mode it stands still at chords, so none
             clock.set(if (hasMetronome && viewModel.isPlaying) PlaybackClock(viewModel.playheadMs + carryMs, lastTime, viewModel.speedMultiplier) else null)
+            if (viewModel.isPlaying) playRun.stepped(viewModel.playheadMs, carryMs, lastTime) else playRun.still()
             delay(10)
         }
+        playRun.still()
         clickJob?.cancel()
     }
 
@@ -624,6 +643,10 @@ internal fun ModernPianoPlayerContent(
         }
     }
     val waitTargetPitches = if (isWaitingAtBaseline) notesToStrike else emptySet()
+    // Where the stage is drawn, read only while drawing: the playhead moved on to this frame (see PlayRun.headAt)
+    val stageHead: () -> Long = remember(playRun) {
+        { playRun.headAt(viewModel.playheadMs, System.nanoTime(), viewModel.speedMultiplier, viewModel.isPlaying) }
+    }
     var seekInfo by remember { mutableStateOf<SeekInfo?>(null) }
     var isUiHidden by remember { mutableStateOf(false) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
@@ -929,7 +952,7 @@ internal fun ModernPianoPlayerContent(
             FallingNotesVisualizer(
                 events = noteEvents,
                 beats = beats,
-                head = viewModel.playheadMs,
+                head = stageHead,
                 start = keyWindow.low,
                 end = keyWindow.high,
                 numWhiteKeys = visibleWhiteKeys,
@@ -1340,7 +1363,39 @@ private class PlayRun {
     var isRunning = false
     /** The song's sounding pitches, kept across restarts of the playback loop (see [SongVoices]). */
     val voices = SongVoices()
+
+    // The playhead the loop last moved on, the song time it hadn't added yet, and when (System.nanoTime)
+    private var stepHead = -1L
+    private var stepCarryMs = 0.0
+    private var stepNanos = 0L
+
+    /** The loop moved the playhead on to [head] at [nanos], with [carryMs] of song time still to add. */
+    fun stepped(head: Long, carryMs: Double, nanos: Long) {
+        stepHead = head
+        stepCarryMs = carryMs
+        stepNanos = nanos
+    }
+
+    /** The playhead stands still (paused, waiting at a chord, stopped): the stage shows it as it is. */
+    fun still() {
+        stepHead = -1L
+    }
+
+    /**
+     * Where the stage is drawn at [now]: [head] moved on by the time since the loop's last step. The loop steps
+     * every 10 ms or so, which doesn't line up with frames, so the notes moved one step on some frames and two on
+     * others and the roll juddered. Any other change of the playhead (a seek, a loop wrap) is shown as it is.
+     */
+    fun headAt(head: Long, now: Long, speed: Float, isPlaying: Boolean): Long {
+        if (!isPlaying || head != stepHead) return head
+        val ahead = stepCarryMs + (now - stepNanos) / 1_000_000.0 * speed
+        // A late step (a busy main thread) mustn't run the stage far ahead of the sound
+        return head + ahead.coerceIn(0.0, MAX_STAGE_LEAD_MS * speed).toLong()
+    }
 }
+
+/** How far the stage may be drawn ahead of the playhead waiting for the loop's next step. */
+private const val MAX_STAGE_LEAD_MS = 40.0
 
 /** The count-in without the metronome: a countdown of this many seconds. */
 private const val COUNTDOWN_SECONDS = 3

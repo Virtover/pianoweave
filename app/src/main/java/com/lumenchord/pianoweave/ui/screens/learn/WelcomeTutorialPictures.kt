@@ -512,7 +512,7 @@ private fun LivePianoRoll(
         Box(Modifier.fillMaxWidth().weight(1f)) {
             FallingNotesVisualizer(
                 events = demoEvents,
-                head = head,
+                head = { head },
                 start = DEMO_START_PITCH,
                 numWhiteKeys = demoWhiteKeys
             )
