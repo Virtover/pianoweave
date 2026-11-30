@@ -189,8 +189,8 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   touches pass through). It comes at once (difficulty: 0.6 s later) after the action it answers: the second tap-pause in an open (voice commands), loop on
   (song map), a speed chosen (metronome; slower on a song with levels: difficulty), voice commands' second switch-on
   (`VOICE_COMMANDS_ON_COUNT`: every command). Never for wait mode, never for what a voice
-  command did (`voiceActsUntil`) and goes on a tap on it, on play, after 6.5 s or when the feature is used. At most one per open;
-  the invite steps aside while one shows; never over dialogs, the count-in, a wait or full screen. Shown = done; found = done too, but only by the gesture
+  command did (`voiceActsUntil`) and goes on a tap on it, on play, on a command note (`VoiceFeedbackChip`), after 6.5 s or when the feature is used. At most one per open;
+  the invite steps aside while one shows, and so does the "What can I say?" pill (for good, that time); never over dialogs, the count-in, a wait or full screen. Shown = done; found = done too, but only by the gesture
   or button the tip teaches (holding Loop, holding the speed button, the toolbar mic, holding the mic, the Difficulty
   menu; `hints.found`), not the same setting reached another way.
   Flags in account progress (`HINT_*`). Debug: Settings → Debug → "Reset tips".

@@ -100,8 +100,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import android.os.SystemClock
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -216,16 +218,6 @@ internal fun ModernPianoPlayerContent(
     // Keep the song paused while the tutorial is open
     LaunchedEffect(showTutorial) {
         if (showTutorial) viewModel.isPlaying = false
-    }
-
-    LaunchedEffect(viewModel.isVoiceCommandsEnabled, viewModel.voiceModelState, viewModel.isVoiceCommandsPillEnabled) {
-        if (!viewModel.isVoiceCommandsEnabled || !viewModel.isVoiceCommandsPillEnabled || viewModel.voiceModelState != VoiceModelState.READY) {
-            showVoiceCommandsStatus = false
-            return@LaunchedEffect
-        }
-        showVoiceCommandsStatus = true
-        delay(3000)
-        showVoiceCommandsStatus = false
     }
 
     var showVoiceHelp by remember { mutableStateOf(false) }
@@ -664,6 +656,17 @@ internal fun ModernPianoPlayerContent(
         delay(HINT_SHOWN_MILLIS)
         hints.dismiss()
     }
+    // "Voice commands on / What can I say?": it shares the strip under the toolbar with the tips, and a tip is
+    // one-time, so the pill gives way to one and stays away
+    LaunchedEffect(hints, viewModel.isVoiceCommandsEnabled, viewModel.voiceModelState, viewModel.isVoiceCommandsPillEnabled) {
+        showVoiceCommandsStatus = false
+        if (!viewModel.isVoiceCommandsEnabled || !viewModel.isVoiceCommandsPillEnabled ||
+            viewModel.voiceModelState != VoiceModelState.READY || hints.current != null
+        ) return@LaunchedEffect
+        showVoiceCommandsStatus = true
+        withTimeoutOrNull(3000) { snapshotFlow { hints.current }.first { it != null } }
+        showVoiceCommandsStatus = false
+    }
     val currentBeatsForHints by rememberUpdatedState(beats)
     // Until when a change counts as made by a voice command (set as one is applied): those never prompt a tip
     val voiceActsUntil = remember { longArrayOf(0L) }
@@ -749,6 +752,10 @@ internal fun ModernPianoPlayerContent(
         )
     }
     val isVoiceActive = viewModel.isVoiceCommandsEnabled && viewModel.voiceModelState == VoiceModelState.READY
+    // The note of what a command did shows where the toolbar's tips do, and answers something just done: a tip goes
+    LaunchedEffect(voiceController.feedback) {
+        if (voiceController.feedback != null) hints.dismiss()
+    }
 
     // Wait mode stops at every chord, so a steady click can't go with it (and the mic would hear it):
     // turning wait mode on, however it's done, turns the metronome off and says so
