@@ -112,7 +112,18 @@ object GoogleDriveManager {
     suspend fun backUpNewSong(context: Context, song: StoredMidi, authHeader: String?): Result<Unit> = libraryMutex.withLock {
         val current = MidiStorage.listAll(context).firstOrNull { it.file == song.file }
         if (current == null || current.isDeleted || current.cloudFileId.isNotBlank()) return@withLock Result.success(Unit)
-        uploadMidi(context, current, authHeader).map { MidiStorage.updateCloudFileId(context, current, it.id) }
+        uploadMidi(context, current, authHeader).map { uploaded ->
+            MidiStorage.updateCloudFileId(context, current, uploaded.id)
+            pushPendingDeletions(context, current.copy(cloudFileId = uploaded.id), authHeader)
+        }
+    }
+
+    /** Deletes the copies of [song]'s key deleted here before it was added again; what fails is left to the next sync. */
+    private suspend fun pushPendingDeletions(context: Context, song: StoredMidi, authHeader: String?) {
+        if (song.deletionsToPush.isEmpty()) return
+        val cloud = listCloudMidis(context, authHeader).getOrNull() ?: return
+        val results = LibrarySyncRules.cloudCopiesDeletedBy(song, cloud).map { deleteCloudMidi(context, it.id, authHeader) }
+        if (results.all { it.isSuccess }) MidiStorage.forgetDeleted(song)
     }
 
     /**
@@ -314,6 +325,35 @@ object GoogleDriveManager {
             )
 
             Result.success(storedMidi)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Downloads [cloudMidi] over [song], whose own copy is gone ([LibrarySyncRules.Transfers.replace]).
+     * A failed download leaves the song as it was, for the next sync.
+     */
+    suspend fun replaceWithCloudCopy(
+        context: Context,
+        song: StoredMidi,
+        cloudMidi: CloudMidi,
+        keepDetails: Boolean,
+        authHeader: String? = null
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val bytes = GoogleAuthManager.executeWithAuthRetry(context, authHeader) { header ->
+                GoogleDriveApiFactory.api.downloadFile(fileId = cloudMidi.id, authHeader = header).bytes()
+            }
+            check(bytes.isNotEmpty()) { "Downloaded file from cloud is empty" }
+            MidiStorage.replaceContent(
+                song = song,
+                bytes = bytes,
+                cloudFileId = cloudMidi.id,
+                metadata = cloudMidi.metadata.takeUnless { keepDetails },
+                addedAt = cloudMidi.effectiveAddedAt
+            )
+            Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }

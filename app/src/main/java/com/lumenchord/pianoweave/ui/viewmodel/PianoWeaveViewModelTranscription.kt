@@ -21,6 +21,7 @@ import com.lumenchord.pianoweave.api.libraryKey
 import com.lumenchord.pianoweave.util.AppPrefs
 import com.lumenchord.pianoweave.api.retryWhenBusy
 import com.google.gson.Gson
+import com.lumenchord.pianoweave.cloud.LibrarySyncRules
 import com.lumenchord.pianoweave.cloud.CloudAccountCache
 import com.lumenchord.pianoweave.cloud.GoogleDriveManager
 import com.lumenchord.pianoweave.midi.MidiStorage
@@ -353,6 +354,11 @@ private suspend fun PianoWeaveViewModel.findInCloudLibrary(context: Context, son
     if (!isCloudSyncEnabled || !isGoogleSignedIn) return null
     val cloudList = cloudSongs.ifEmpty { withContext(Dispatchers.IO) { CloudAccountCache.loadCloudSongs(context) } }
     val match = cloudList.firstOrNull { it.videoUrl == songKey } ?: return null
+    // Deleted here, but its cloud copy isn't gone yet: the user wants a new result, not that one back
+    val isBeingDeleted = withContext(Dispatchers.IO) {
+        MidiStorage.listAll(context).any { LibrarySyncRules.cloudCopiesDeletedBy(it, listOf(match)).isNotEmpty() }
+    }
+    if (isBeingDeleted) return null
 
     val token = ensureGoogleAuthToken(context)
     if (token.isNullOrBlank()) return null

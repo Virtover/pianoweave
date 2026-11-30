@@ -146,7 +146,7 @@ internal fun PianoWeaveViewModel.deleteSongImpl(context: Context, song: StoredMi
                         GoogleDriveManager.deleteCloudMidi(context, copy.id, token).getOrThrow()
                     }
                     Log.i(CLOUD_SYNC_TAG, "Deleted from Drive at once: ${LibrarySyncRules.cloudCopiesDeletedBy(tombstone, cloud).size} copies")
-                    MidiStorage.forgetDeleted(context, tombstone)
+                    MidiStorage.forgetDeleted(tombstone)
                     withContext(Dispatchers.Main) {
                         hasCloudSyncError = false
                         cloudSyncError = null

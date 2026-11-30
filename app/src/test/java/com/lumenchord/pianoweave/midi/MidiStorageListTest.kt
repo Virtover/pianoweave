@@ -272,4 +272,95 @@ class MidiStorageListTest {
         assertEquals("easy", listed.getValue("https://youtu.be/a#ensemble").selectedVariant)
         assertEquals("", listed.getValue("https://youtu.be/b#ensemble").selectedVariant)
     }
+
+    @Test
+    fun replacingASongsContent_keepsItsDifficultyAndUrl() {
+        val dir = tmp.newFolder()
+        song(dir, "a", record("https://youtu.be/a", cloudId = "old") + "easy")
+        val before = MidiStorage.listIn(dir, nowNanos = 0L, nowMillis = now).single()
+        val details = before.metadata.copy(title = "New")
+
+        assertTrue(MidiStorage.replaceContent(before, byteArrayOf(5, 6), "new", details, 1_800_000_000_123L))
+
+        val after = MidiStorage.listIn(dir, nowNanos = 0L, nowMillis = now).single()
+        assertEquals(before.copy(metadata = details, cloudFileId = "new", addedAt = 1_800_000_000_123L), after)
+        assertEquals(listOf<Byte>(5, 6), after.file.readBytes().toList())
+        assertEquals(listOf("a.meta", "a.mid"), names(dir))
+
+        assertTrue(MidiStorage.replaceContent(after, byteArrayOf(7), "newer", null, 1_800_000_000_456L))
+        assertEquals("New", MidiStorage.listIn(dir, nowNanos = 0L, nowMillis = now).single().metadata.title)
+    }
+
+    @Test
+    fun pendingDeletions_areReadAndForgottenWithoutTouchingTheSong() {
+        val dir = tmp.newFolder()
+        song(dir, "a", record("u", cloudId = "new") + listOf("easy", "old_-1@100 @200 junk x@y"))
+        val song = MidiStorage.listIn(dir, nowNanos = 0L, nowMillis = now).single()
+        assertEquals(listOf(PendingDeletion("old_-1", 100), PendingDeletion("", 200)), song.pendingDeletions)
+        assertEquals(song.pendingDeletions, PendingDeletion.parse(PendingDeletion.format(song.pendingDeletions)))
+
+        // One of them pushed, the other one not known when the push began
+        MidiStorage.forgetDeleted(song.copy(pendingDeletions = song.pendingDeletions.take(1)))
+        val after = MidiStorage.listIn(dir, nowNanos = 0L, nowMillis = now).single()
+        assertEquals(song.copy(pendingDeletions = song.pendingDeletions.drop(1)), after)
+    }
+
+    @Test
+    fun aSongSavedOverATombstone_remembersItsDeletion() {
+        val dir = tmp.newFolder()
+        val meta = File(dir, "a.meta")
+        assertEquals(emptyList<PendingDeletion>(), MidiStorage.unpushedDeletions(meta, isSynced = true))
+        song(dir, "a", record("u", cloudId = "live"))
+        assertEquals(emptyList<PendingDeletion>(), MidiStorage.unpushedDeletions(meta, isSynced = true))
+        song(dir, "a", record("u", deleted = "true", deletedAt = "300", cloudId = "b") + listOf("", "a@100"))
+        assertEquals(listOf(PendingDeletion("a", 100), PendingDeletion("b", 300)), MidiStorage.unpushedDeletions(meta, isSynced = true))
+        song(dir, "a", record("u", deleted = "true", deletedAt = "300"))
+        assertEquals(listOf(PendingDeletion("", 300)), MidiStorage.unpushedDeletions(meta, isSynced = true))
+        assertEquals(emptyList<PendingDeletion>(), MidiStorage.unpushedDeletions(meta, isSynced = false))
+    }
+
+    @Test
+    fun forgettingATombstone_removesItOnlyIfItIsStillTheSameDeletion() {
+        val dir = tmp.newFolder()
+        fun list() = MidiStorage.listIn(dir, nowNanos = 0L, nowMillis = now, keepTombstones = true)
+        song(dir, "a", record("u", deleted = "true", deletedAt = "100", cloudId = "old"))
+        val tombstone = list().single()
+
+        // Transcribed again meanwhile: only the pushed deletion goes
+        song(dir, "a", record("u") + listOf("", "old@100"))
+        MidiStorage.forgetDeleted(tombstone)
+        assertEquals(emptyList<PendingDeletion>(), list().single().deletionsToPush)
+
+        // And deleted again: the new deletion is still to be pushed
+        song(dir, "a", record("u", deleted = "true", deletedAt = "300", cloudId = "new") + listOf("", "old@100"))
+        MidiStorage.forgetDeleted(tombstone)
+        assertEquals(listOf(PendingDeletion("new", 300)), list().single().deletionsToPush)
+
+        MidiStorage.forgetDeleted(list().single())
+        assertTrue(names(dir).isEmpty())
+    }
+
+    @Test
+    fun replacingContent_leavesASongDeletedOrSavedAgainSince() {
+        for (current in listOf(
+            record("u", cloudId = "old", deleted = "true", deletedAt = "$now"), // deleted during the download
+            record("u", cloudId = "") // transcribed again, not backed up yet
+        )) {
+            val dir = tmp.newFolder()
+            song(dir, "a", record("u", cloudId = "old"))
+            val before = MidiStorage.listIn(dir, nowNanos = 0L, nowMillis = now).single()
+            song(dir, "a", current)
+
+            assertFalse(MidiStorage.replaceContent(before, byteArrayOf(5, 6), "new", null, 1L))
+            assertEquals(20, File(dir, "a.mid").length().toInt())
+            assertEquals(current, File(dir, "a.meta").readLines())
+        }
+        // Removed for good: nothing comes back
+        val dir = tmp.newFolder()
+        song(dir, "a", record("u", cloudId = "old"))
+        val before = MidiStorage.listIn(dir, nowNanos = 0L, nowMillis = now).single()
+        dir.listFiles()!!.forEach { it.delete() }
+        assertFalse(MidiStorage.replaceContent(before, byteArrayOf(5, 6), "new", null, 1L))
+        assertTrue(names(dir).isEmpty())
+    }
 }

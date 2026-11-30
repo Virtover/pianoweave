@@ -25,8 +25,29 @@ data class StoredMidi(
      * The difficulty chosen for a song with several results ([MidiVariants]), on this device; blank until
      * one is chosen. Kept with the song, so each song opens as it was left.
      */
-    val selectedVariant: String = ""
-)
+    val selectedVariant: String = "",
+    /** Earlier deletions of this key still to be pushed to Drive: it was added again before they were. */
+    val pendingDeletions: List<PendingDeletion> = emptyList()
+) {
+    /** Every deletion this record stands for: its own, if it is a tombstone, and the earlier ones. */
+    val deletionsToPush: List<PendingDeletion>
+        get() = if (isDeleted) pendingDeletions + PendingDeletion(cloudFileId, deletedAt) else pendingDeletions
+}
+
+/** A song deleted here at [deletedAt], linked then to the Drive file [cloudFileId] (blank: never linked). */
+data class PendingDeletion(val cloudFileId: String, val deletedAt: Long) {
+    companion object {
+        private val ENTRY = Regex("([A-Za-z0-9_-]*)@([0-9]{1,18})")
+
+        /** Line 18 of the record: "id@time" entries. Anything else there is ignored. */
+        fun parse(line: String?): List<PendingDeletion> = line.orEmpty().split(' ').mapNotNull { entry ->
+            ENTRY.matchEntire(entry)?.let { PendingDeletion(it.groupValues[1], it.groupValues[2].toLong()) }
+        }
+
+        fun format(deletions: List<PendingDeletion>): String =
+            deletions.distinct().joinToString(" ") { "${it.cloudFileId}@${it.deletedAt}" }
+    }
+}
 
 /**
  * Songs from a link get their details from the hosting service; songs without one (uploaded files,
@@ -89,8 +110,15 @@ object MidiStorage {
             metadata.like_count.toString()
         ).map { it.orEmpty().replace(LINE_BREAKS, " ") }
 
-    private fun writeRecord(metadataFile: File, videoUrl: String, metadata: VideoMetadata, addedAt: Long) {
-        val lines = metadataLines(videoUrl, metadata) + listOf("false", "0", "", addedAt.toString())
+    private fun writeRecord(
+        metadataFile: File,
+        videoUrl: String,
+        metadata: VideoMetadata,
+        addedAt: Long,
+        pendingDeletions: List<PendingDeletion> = emptyList()
+    ) {
+        var lines = metadataLines(videoUrl, metadata) + listOf("false", "0", "", addedAt.toString())
+        if (pendingDeletions.isNotEmpty()) lines = lines + listOf("", PendingDeletion.format(pendingDeletions))
         writeTextAtomically(metadataFile, lines.joinToString("\n"))
     }
 
@@ -156,6 +184,34 @@ object MidiStorage {
         }
     }
 
+    /**
+     * What a song saved over the record in [metadataFile] must remember of it: deletions not pushed to Drive
+     * yet. Without them the old cloud copy would count as this song's, and the new notes might never upload.
+     */
+    internal fun unpushedDeletions(metadataFile: File, isSynced: Boolean): List<PendingDeletion> {
+        val lines = runCatching { metadataFile.takeIf { it.exists() }?.readLines() }.getOrNull() ?: return emptyList()
+        val (isDeleted, deletedAt, cloudFileId) = deletionAndCloudId(lines)
+        val own = PendingDeletion(cloudFileId, deletedAt).takeIf { isDeleted }
+        return (PendingDeletion.parse(lines.getOrNull(17)) + listOfNotNull(own))
+            .filter { isSynced || it.cloudFileId.isNotBlank() }
+    }
+
+    private fun setPendingDeletions(metadataFile: File, change: (List<PendingDeletion>) -> List<PendingDeletion>) {
+        try {
+            updateRecordLines(metadataFile) { lines ->
+                val current = PendingDeletion.parse(lines.getOrNull(17))
+                val changed = change(current)
+                if (changed != current) {
+                    while (lines.size < 18) lines.add("")
+                    lines[17] = PendingDeletion.format(changed)
+                }
+            }
+        } catch (_: Exception) {} // Kept, and pushed again at the next sync
+    }
+
+    private fun isSynced(context: Context): Boolean =
+        !AppPrefs.get(context).getString(AppPrefs.CLOUD_LIBRARY_ACCOUNT, null).isNullOrBlank()
+
     private fun deletionAndCloudId(lines: List<String>): Triple<Boolean, Long, String> {
         val isDeleted = if (lines.size >= 13) lines[12].toBooleanStrictOrNull() ?: false else false
         val deletedAt = if (lines.size >= 14) lines[13].toLongOrNull() ?: 0L else 0L
@@ -214,6 +270,7 @@ object MidiStorage {
     fun detachFromCloudAccount(context: Context, removeSyncedSongs: Boolean) {
         synchronized(writeLock) {
             for (song in listAll(context)) {
+                setPendingDeletions(metadataFileFor(context, song)) { emptyList() }
                 when {
                     song.isDeleted -> hardDelete(context, song)
                     song.cloudFileId.isBlank() -> Unit
@@ -273,6 +330,29 @@ object MidiStorage {
     ): StoredMidi = store(context, videoUrl, metadata, addedAt, storageKey) { target -> target.writeBytes(bytes) }
 
     /**
+     * Replaces [song]'s file with [bytes] of the cloud copy [cloudFileId], keeping its other record lines
+     * (the chosen difficulty). Null [metadata] keeps the details. False, with nothing changed, if the song was
+     * deleted, transcribed again or linked elsewhere since [song] was read.
+     */
+    fun replaceContent(song: StoredMidi, bytes: ByteArray, cloudFileId: String, metadata: VideoMetadata?, addedAt: Long): Boolean {
+        val metadataFile = File(song.file.parentFile, song.file.nameWithoutExtension + METADATA_EXTENSION)
+        synchronized(writeLock) {
+            if (!metadataFile.exists()) return false
+            val (isDeleted, _, linkedId) = readDeletionAndCloudId(metadataFile)
+            if (isDeleted || linkedId != song.cloudFileId) return false
+            writeAtomically(song.file) { it.writeBytes(bytes) }
+            updateRecordLines(metadataFile) { lines ->
+                if (metadata != null) {
+                    metadataLines(lines[0], metadata).forEachIndexed { index, value -> if (index > 0) lines[index] = value }
+                }
+                lines[14] = cloudFileId
+                lines[15] = addedAt.toString()
+            }
+            return true
+        }
+    }
+
+    /**
      * [addedAt] is given for songs that already exist elsewhere (cloud copies); new songs get the current time.
      * [storageKey] names the local files; it differs from [videoUrl] only when that is shared by several songs.
      */
@@ -290,6 +370,7 @@ object MidiStorage {
         val metadataFile = File(dir, "$id$METADATA_EXTENSION")
         val stableUrl = videoUrl.trim()
         val stableMetadata = metadata ?: placeholderMetadata(stableUrl)
+        val isSynced = isSynced(context)
         val stableAddedAt = addedAt?.takeIf { it > 0L } ?: System.currentTimeMillis()
 
         // The (possibly slow) download goes to a temp file first; only the swap into place is locked.
@@ -298,7 +379,7 @@ object MidiStorage {
             writeMidi(tempMidi)
             synchronized(writeLock) {
                 Files.move(tempMidi.toPath(), midiFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-                writeRecord(metadataFile, stableUrl, stableMetadata, stableAddedAt)
+                writeRecord(metadataFile, stableUrl, stableMetadata, stableAddedAt, unpushedDeletions(metadataFile, isSynced))
             }
         } finally {
             tempMidi.delete()
@@ -316,7 +397,7 @@ object MidiStorage {
     }
 
     fun listAll(context: Context): List<StoredMidi> =
-        listIn(directory(context), keepTombstones = !AppPrefs.get(context).getString(AppPrefs.CLOUD_LIBRARY_ACCOUNT, null).isNullOrBlank())
+        listIn(directory(context), keepTombstones = isSynced(context))
 
     /**
      * [listAll] for the library folder [dir]; the clocks are parameters for tests. [keepTombstones]: the
@@ -362,7 +443,8 @@ object MidiStorage {
                     deletedAt = deletedAt,
                     cloudFileId = cloudFileId,
                     addedAt = readAddedAt(lines, midiFile),
-                    selectedVariant = lines.getOrNull(16)?.trim().orEmpty()
+                    selectedVariant = lines.getOrNull(16)?.trim().orEmpty(),
+                    pendingDeletions = PendingDeletion.parse(lines.getOrNull(17))
                 )
             }
             // Newest first. The URL breaks ties the same way everywhere (file names of imports differ per device).
@@ -436,13 +518,24 @@ object MidiStorage {
     }
 
     /**
-     * Removes a soft-deleted song for good, unless it is no longer deleted: transcribing its link again
-     * (or downloading it) since reuses the same files, and that new song must stay.
+     * The deletions [storedMidi] stood for when it was read have reached Drive: a tombstone is removed for
+     * good, unless it changed since (transcribing its link again, or downloading it, reuses the same files,
+     * and that new song must stay), and a song added again just forgets them.
      */
-    fun forgetDeleted(context: Context, storedMidi: StoredMidi) {
+    fun forgetDeleted(storedMidi: StoredMidi) {
+        val metadataFile = File(storedMidi.file.parentFile, storedMidi.file.nameWithoutExtension + METADATA_EXTENSION)
         synchronized(writeLock) {
-            val (isDeleted, _, _) = readDeletionAndCloudId(metadataFileFor(context, storedMidi))
-            if (isDeleted || !metadataFileFor(context, storedMidi).exists()) hardDelete(context, storedMidi)
+            if (!metadataFile.exists()) {
+                if (storedMidi.isDeleted) storedMidi.file.delete()
+                return
+            }
+            val (isDeleted, deletedAt, _) = readDeletionAndCloudId(metadataFile)
+            if (storedMidi.isDeleted && isDeleted && deletedAt == storedMidi.deletedAt) {
+                storedMidi.file.delete()
+                metadataFile.delete()
+            } else {
+                setPendingDeletions(metadataFile) { it - storedMidi.deletionsToPush.toSet() }
+            }
         }
     }
 

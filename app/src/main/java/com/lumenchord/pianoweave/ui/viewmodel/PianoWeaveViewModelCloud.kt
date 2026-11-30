@@ -70,7 +70,7 @@ internal fun PianoWeaveViewModel.catchUpCloudBackupImpl(context: Context) {
     viewModelScope.launch {
         val isBehind = withContext(Dispatchers.IO) {
             MidiStorage.listAll(context).any { song ->
-                song.isDeleted || song.cloudFileId.isBlank() || PendingDetailEdits.contains(context, song)
+                song.deletionsToPush.isNotEmpty() || song.cloudFileId.isBlank() || PendingDetailEdits.contains(context, song)
             }
         }
         if (!isBehind) return@launch
@@ -165,7 +165,10 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                     applyRemoteDeletions = LibrarySyncRules.appliesRemoteDeletions(uploadPreviousAccountSongs, allLocalSongs, initialCloudSongs)
                 )
                 // Deleted on another device (local files only, no network)
-                deletions.deletedRemotely.forEach { MidiStorage.hardDelete(context, it) }
+                // One with its own deletions still to push becomes a tombstone, so a failed push isn't forgotten
+                deletions.deletedRemotely.forEach {
+                    if (it.deletionsToPush.isEmpty()) MidiStorage.hardDelete(context, it) else MidiStorage.delete(context, it)
+                }
                 // Deleted here: their cloud copies go (parallel)
                 val stillInCloud = deletions.cloudCopies.parallelMap { cloud ->
                     val result = GoogleDriveManager.deleteCloudMidi(context, cloud.id, token)
@@ -182,7 +185,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 // whose deletion failed would come back as a new song on the next sync.
                 deletions.tombstones
                     .filter { (_, copies) -> copies.none { it.id in stillInCloud } }
-                    .forEach { (song, _) -> MidiStorage.forgetDeleted(context, song) }
+                    .forEach { (song, _) -> MidiStorage.forgetDeleted(song) }
 
                 removeDuplicateCloudCopies(context, initialCloudSongs, MidiStorage.list(context), token)
 
@@ -197,6 +200,8 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 val plan = LibrarySyncRules.transfers(activeLocalSongs, initialCloudSongs)
                 val songsToUpload = plan.upload
                 val songsToDownload = plan.download
+                // Not under the piano roll: a song being practiced keeps its file until a later sync
+                val songsToReplace = plan.replace.filter { (song, _) -> song.file != activePracticeSong?.file }
 
                 // Linking is local-only metadata, no network
                 plan.link.forEach { (song, cloud) -> MidiStorage.updateCloudFileId(context, song, cloud.id) }
@@ -205,7 +210,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 syncEditedDetails(context, remainingCloudById, token)
                 syncAddedDates(context, remainingCloudById, token)
 
-                val total = songsToUpload.size + songsToDownload.size
+                val total = songsToUpload.size + songsToDownload.size + songsToReplace.size
                 val done = AtomicInteger(0)
                 suspend fun reportProgress(label: String) {
                     if (showModalProgress && total > 0) {
@@ -254,8 +259,20 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                             reportProgress("Syncing ${cloudSong.metadata.title}")
                         }
                     }
+                    val replacements = async {
+                        songsToReplace.parallelMap(transfers) { (song, cloudSong) ->
+                            // Edited here and not pushed yet: the edit stays, and the next sync pushes it
+                            val keepDetails = cloudSong.hasLostMetadata || PendingDetailEdits.contains(context, song)
+                            GoogleDriveManager.replaceWithCloudCopy(context, song, cloudSong, keepDetails, token).onFailure { err ->
+                                Log.w(TAG, "Replacing with the newer cloud copy failed", err)
+                                failures.add("Download '${cloudSong.metadata.title}': ${connectionMessage(err, DRIVE) ?: err.localizedMessage ?: "Unknown error"}")
+                            }
+                            reportProgress("Syncing ${cloudSong.metadata.title}")
+                        }
+                    }
                     uploads.await()
                     downloads.await()
+                    replacements.await()
                 }
 
                 // What Drive holds now, so a transcription can take a song from it instead of the server
@@ -338,8 +355,10 @@ private fun unlinkImportsSharingCloudCopy(context: Context) {
 
 /**
  * Older versions uploaded every finished transcription twice, and sometimes a copy with its metadata
- * lost. Keeps one copy per transcription URL (real metadata first, then the one this device links to,
- * then the newest), moves local links over to it and deletes the rest. Updates [cloudSongs] in place.
+ * lost; a song transcribed again after its deletion failed is there twice too. Keeps one copy per
+ * transcription URL ([LibrarySyncRules.copyToKeep]) and deletes the rest. Updates [cloudSongs] in place.
+ * Local links to a deleted copy are left to [LibrarySyncRules.transfers], which also decides whether the
+ * kept one's notes must come with the link.
  */
 private suspend fun removeDuplicateCloudCopies(
     context: Context,
@@ -357,14 +376,7 @@ private suspend fun removeDuplicateCloudCopies(
 
     val linkedIds = localSongs.map { it.cloudFileId }.filter { it.isNotBlank() }.toSet()
     for (copies in duplicateGroups) {
-        val kept = copies.sortedWith(
-            compareBy<CloudMidi>({ it.hasLostMetadata }, { it.id !in linkedIds }).thenByDescending { it.modifiedTime }
-        ).first()
-        val extras = copies - kept
-        val extraIds = extras.map { it.id }.toSet()
-
-        localSongs.filter { it.cloudFileId in extraIds }.forEach { MidiStorage.updateCloudFileId(context, it, kept.id) }
-
+        val extras = copies - LibrarySyncRules.copyToKeep(copies, linkedIds) { it.hasLostMetadata }
         val deleted = extras.parallelMap { copy ->
             copy.takeIf { GoogleDriveManager.deleteCloudMidi(context, copy.id, token).isSuccess }
         }.filterNotNull()
