@@ -67,6 +67,19 @@ internal fun PianoWeaveViewModel.openPlanPage(context: Context, productId: Strin
         if (trusted != null) openPaymentPage(context, trusted) else billingNotice = untrustedPage()
     }
 
+/** Cancels the running plan at its period's end, or keeps it as it is; both drop a change waiting for the renewal. */
+internal fun PianoWeaveViewModel.changeRenewal(context: Context, cancel: Boolean) =
+    withPaymentPage(context, activeSubscription?.productId.orEmpty()) { appContext, serverUrl, account ->
+        val balance = withContext(Dispatchers.IO) {
+            checkoutServer(appContext).asAccount(serverUrl, account) { header -> if (cancel) cancelPlan(header) else keepPlan(header) }
+        }.balance
+        if (balance != null && serverUrl == activeServerUrl && billingAccountId?.let(::accountTag) == account) {
+            applyBalance(appContext, balance)
+        } else {
+            refreshUserBalanceImpl(appContext)
+        }
+    }
+
 /** Runs [block] with the account the balance named, one at a time, its failures told to the user. */
 private fun PianoWeaveViewModel.withPaymentPage(
     context: Context,

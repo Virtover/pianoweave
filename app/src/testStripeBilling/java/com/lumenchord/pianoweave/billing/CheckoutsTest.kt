@@ -65,6 +65,40 @@ class CheckoutsTest {
         assertEquals(listOf("id-1", "id-1"), sentIds)
     }
 
+    private val expiredRequest = """{"detail":{"message":"m","error_code":"request_expired"}}"""
+
+    @Test
+    fun anExpiredRequestIsReplacedOnceItsPageIsClosed() {
+        assertEquals(CheckoutStart.Open(PAGE), start())
+        var closed = false
+        onCheckout = { entry ->
+            if (entry.requestId == "id-1") { closed = true; throw httpError(409, expiredRequest) }
+            CheckoutResponse("cs_2", PAGE)
+        }
+        onStatus = { CheckoutStatusResponse(if (closed) "expired" else "open") }
+        assertEquals(CheckoutStart.Open(PAGE), start())
+        assertEquals(listOf("id-1", "id-1", "id-2"), sentIds)
+        assertEquals("cs_2", store.all().single().sessionId)
+    }
+
+    @Test
+    fun anExpiredRequestPaidJustBeforeIsNotBoughtAgain() {
+        start()
+        var asked = 0
+        onCheckout = { throw httpError(409, expiredRequest) }
+        onStatus = { CheckoutStatusResponse(if (asked++ == 0) "open" else "paid") }
+        assertTrue(start() is CheckoutStart.AlreadyPaid)
+        assertEquals(listOf("id-1", "id-1"), sentIds)
+    }
+
+    @Test
+    fun aServerThatAlwaysSaysExpiredIsAskedTwice() {
+        onCheckout = { throw httpError(409, expiredRequest) }
+        assertTrue(start() is CheckoutStart.Failed)
+        assertEquals(listOf("id-1", "id-2"), sentIds)
+        assertTrue(store.all().isEmpty())
+    }
+
     @Test
     fun busyAndFailingServersKeepTheRequestIdAndRefusalsDropIt() {
         for (code in listOf(401, 429, 500, 502, 503)) {

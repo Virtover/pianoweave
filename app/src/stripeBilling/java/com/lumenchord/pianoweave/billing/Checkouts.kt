@@ -85,7 +85,12 @@ class Checkouts(
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { java.util.UUID.randomUUID().toString() }
 ) {
-    suspend fun start(productId: String, isPlan: Boolean, serverUrl: String, account: String): CheckoutStart {
+    suspend fun start(productId: String, isPlan: Boolean, serverUrl: String, account: String): CheckoutStart =
+        start(productId, isPlan, serverUrl, account, retryExpired = true)
+
+    private suspend fun start(
+        productId: String, isPlan: Boolean, serverUrl: String, account: String, retryExpired: Boolean
+    ): CheckoutStart {
         val earlier = store.find(productId, serverUrl, account)
         if (earlier?.sessionId != null) {
             when (val check = check(earlier)) {
@@ -104,6 +109,14 @@ class Checkouts(
             server.checkout(entry)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
+            if (ServerErrors.errorCode(e) == "request_expired") {
+                // Its price changed, say. The server closed its page; follow a payment made there just before
+                val check = if (entry.sessionId != null) check(entry) else CheckoutCheck.Gone.also { store.remove(entry.requestId) }
+                if (check is CheckoutCheck.Paid) return CheckoutStart.AlreadyPaid(entry, check.answer)
+                if (check is CheckoutCheck.Gone && retryExpired) return start(productId, isPlan, serverUrl, account, retryExpired = false)
+                if (check is CheckoutCheck.Waiting && check.processing) return CheckoutStart.Processing
+                return CheckoutStart.Failed(e)
+            }
             // Refused for good, and no page was ever opened for it: nothing left to follow
             if (entry.sessionId == null && isFinalRefusal(e)) store.remove(entry.requestId)
             return CheckoutStart.Failed(e)

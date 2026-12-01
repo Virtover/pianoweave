@@ -86,6 +86,9 @@ fun paymentErrorText(code: Int, errorCode: String?, retryAfterSeconds: Long?): S
     errorCode == SUBSCRIPTION_ELSEWHERE ->
         "You already have a plan bought through Google Play. Cancel it in Google Play first; once it ends, you can subscribe here."
     errorCode == SUBSCRIPTION_EXISTS -> "You already have a plan. Use its card in the shop to change, manage or cancel it."
+    errorCode == "no_subscription" -> "There is no running plan any more."
+    errorCode == "change_unavailable" -> "Your plan can't be changed right now. Nothing was charged; try again later."
+    errorCode == "request_expired" -> "The price or offer changed meanwhile. Close the shop, open it again and retry."
     errorCode == NO_STRIPE_CUSTOMER -> "This account has no payments to manage yet."
     code == 400 || code == 404 || code == 422 -> "This isn't on offer any more. Close the shop and open it again to see what is."
     code == 401 || code == 403 -> "Your sign-in couldn't be confirmed. Sign in again and try once more."

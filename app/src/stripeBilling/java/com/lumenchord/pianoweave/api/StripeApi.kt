@@ -30,7 +30,17 @@ interface StripeApi {
         @Header("Authorization") authHeader: String,
         @Body request: PortalRequest
     ): PortalResponse
+
+    /** Ends the running plan with its period, dropping a change waiting for the renewal. Safe to repeat. */
+    @POST("api/billing/stripe/cancel")
+    suspend fun cancelPlan(@Header("Authorization") authHeader: String): RenewalResponse
+
+    /** Lets the running plan renew as it is, dropping a cancellation or a waiting change. Safe to repeat. */
+    @POST("api/billing/stripe/keep")
+    suspend fun keepPlan(@Header("Authorization") authHeader: String): RenewalResponse
 }
+
+data class RenewalResponse(@SerializedName("balance") val balance: UserBalanceResponse? = null)
 
 /** Stripe's part of server-info: what is sold there. */
 open class ProviderServerInfo {
