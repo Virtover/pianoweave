@@ -25,7 +25,7 @@ the app talks to it via Retrofit. Audio is FluidSynth (bundled SoundFont) throug
 - `audio/` – `PianoPlayer` (FluidSynth), `AcousticNoteDetector` (mic + TFLite note model, used by wait mode),
   `NativeAudioEngine` (JNI, `app/src/main/cpp/`).
 - `midi/` – MIDI file read/write/storage, `MidiInputManager` (USB/virtual MIDI keyboards) + `MidiNoteParser`.
-- `api/`, `auth/`, `billing/`, `cloud/` – server API, Google sign-in, Play Billing, Google Drive sync.
+- `api/`, `auth/`, `billing/`, `cloud/` – server API, Google sign-in, billing (provider code in its own source set), Google Drive sync.
 - `util/AppPrefs.kt` – **every** SharedPreferences key lives here; add new keys here, not inline.
 
 Assets (`app/src/main/assets/`): SoundFont, TFLite models, `bible_verses.json`, `config/config.txt` (gitignored;
@@ -138,6 +138,16 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   `variants` is `[]` until completed and always ends with `raw` (piano jobs: `["raw"]`). An ensemble completed with only
   `["raw"]` is read again every 2 s for up to 20 s (`awaitLateLevels`: an older RunPod image's levels come late); a 404
   (`variant_unavailable`) leaves that level out.
+- **Billing provider** (`BILLING_PROVIDER` in config.txt, `google_play` or `stripe`; `-PbillingProvider=stripe` or
+  `ORG_GRADLE_PROJECT_billingProvider=stripe scripts/test.sh` overrides it): `app/build.gradle.kts` puts exactly one of
+  `src/googlePlayBilling` / `src/stripeBilling` (tests: `src/testGooglePlayBilling` / `src/testStripeBilling`) into the
+  build. Each defines `buildBilling` (a `BillingProvider`, see `main/…/billing/BillingProvider.kt`), `BillingSession` and
+  `api.ProviderServerInfo`. **main/ stays neutral: never the word "stripe" there** (Play's payments policy; release
+  builds fail in `check<Variant>ApkBilling` / `BundleBilling` if a Google Play package contains it, or a Stripe one Play
+  Billing). Run the tests in both settings after touching billing. Stripe: pages open only on `checkout.stripe.com` /
+  `billing.stripe.com`; the request id is on disk before the call (`PendingCheckoutStore`), entries belong to one account
+  and server, and only the server's `paid` is success (`Checkouts`, `CheckoutStatusWorker`). `isBilledServer` is true for
+  any provider; `isBillingOffered` only for the build's own (otherwise the shop says purchases aren't available).
 - **Link preview** (server `GET api/billing/cost`: `title`, `channel`, `thumbnail`; billed servers, signed in, 450 ms
   after the field rests): no row of its own and nothing in the Transcribe button. A read link's field shows its title
   instead of the URL while unfocused (`ResolvedLinkTransformation`, cut to the field with an ellipsis), the thumbnail
