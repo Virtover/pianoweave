@@ -96,9 +96,6 @@ internal fun ShopHost(viewModel: PianoWeaveViewModel, context: Context, onDismis
 /** A failed renewal payment, where the provider has no words of its own for it. */
 internal const val RENEWAL_FAILED = "Payment issue — update it where you bought the plan"
 
-/** On a plan bought through another provider, in place of buying or changing plans here. */
-internal const val BOUGHT_ELSEWHERE_NOTE =
-    "Your plan was bought outside this version of the app. To change or cancel it, use the place where you bought it."
 
 /** [periodEndPhrase] from now, in the device's clock format. */
 internal fun shopEndPhrase(context: Context): (Long) -> String {
