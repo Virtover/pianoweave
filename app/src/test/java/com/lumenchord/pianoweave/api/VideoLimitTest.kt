@@ -35,14 +35,13 @@ class VideoLimitTest {
 
     @Test
     fun plansAndTheSubscriptionReadTheirLimits() {
-        val info = gson.fromJson(
-            """{"subscriptions": [
-                 {"product_id": "sub_pro", "minutes_per_period": 100, "level": 1, "max_video_length_minutes": null},
-                 {"product_id": "sub_unlimited", "unlimited": true, "level": 2, "max_video_length_minutes": 120}],
-               "max_video_length_minutes": 60}""",
-            ServerInfoResponse::class.java
+        val plans = usablePlans(
+            gson.fromJson(
+                """[{"product_id": "sub_pro", "minutes_per_period": 100, "level": 1, "max_video_length_minutes": null},
+                    {"product_id": "sub_unlimited", "unlimited": true, "level": 2, "max_video_length_minutes": 120}]""",
+                Array<ServerSubscriptionPlan>::class.java
+            ).toList()
         )
-        val plans = usablePlans(info.subscriptions)
         assertNull(plans[0].maxVideoLengthMinutes)
         assertEquals(120, plans[1].maxVideoLengthMinutes)
         val sub = balance("""{"user_id": "u", "minutes": 0, "subscription": {"product_id": "sub_unlimited", "max_video_length_minutes": 120}}""").subscription!!
