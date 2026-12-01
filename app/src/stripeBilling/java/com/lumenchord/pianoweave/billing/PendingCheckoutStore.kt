@@ -19,7 +19,12 @@ data class PendingCheckout(
     val account: String,
     val createdAt: Long,
     /** Null until the server has answered: no payment page was opened yet. */
-    val sessionId: String? = null
+    val sessionId: String? = null,
+    /**
+     * The currency asked to be charged in, lowercase; part of what [requestId] stands for. Null: the price's own,
+     * and in entries stored by builds before currencies were chosen.
+     */
+    val currency: String? = null
 )
 
 /** Pending payments in preferences of their own; every change is on disk when the call returns. */
@@ -40,10 +45,13 @@ class PendingCheckoutStore(
         write(read().filterNot { it.requestId == requestId || isOutdated(it) })
     }
 
-    /** The unsettled payment for this product, account and server, if its request id is still good to repeat. */
-    fun find(productId: String, serverUrl: String, account: String): PendingCheckout? =
+    /**
+     * The unsettled payment for this product in this currency, account and server, if its request id is still good
+     * to repeat. One in another currency is another request: the region's currency changed since.
+     */
+    fun find(productId: String, serverUrl: String, account: String, currency: String? = null): PendingCheckout? =
         of(serverUrl, account).lastOrNull {
-            it.productId == productId && (it.sessionId != null || now() - it.createdAt < REPEAT_MS)
+            it.productId == productId && it.currency == currency && (it.sessionId != null || now() - it.createdAt < REPEAT_MS)
         }
 
     fun of(serverUrl: String, account: String): List<PendingCheckout> =

@@ -1,10 +1,12 @@
 package com.lumenchord.pianoweave.billing
 
+import com.google.gson.JsonElement
 import com.lumenchord.pianoweave.api.ServerErrors
 import com.lumenchord.pianoweave.api.ServerOffer
 import com.lumenchord.pianoweave.api.ServerSubscriptionPlan
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import retrofit2.HttpException
+import java.util.Currency
 import java.util.Locale
 
 /** Stripe's own rules: which pages may be opened, how prices read, and what the server's refusals say. */
@@ -45,7 +47,47 @@ fun minorPrice(priceMinor: Long?, currency: String?, locale: Locale = Locale.get
     return formatMoney(priceMinor * unitMicros, code, locale)
 }
 
-fun ServerOffer.priceText(locale: Locale = Locale.getDefault()): String? = minorPrice(priceMinor, currency, locale)
+/** The server's `prices`: lowercase currency to minor amount. Entries that aren't a currency code and a whole amount are left out. */
+fun readPrices(prices: JsonElement?): Map<String, Long> {
+    if (prices == null || !prices.isJsonObject) return emptyMap()
+    return prices.asJsonObject.entrySet().mapNotNull { (key, value) ->
+        val code = key.trim().lowercase(Locale.ROOT).takeIf { k -> k.length == 3 && k.all { it in 'a'..'z' } }
+        val amount = runCatching {
+            value.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asBigDecimal?.longValueExact()
+        }.getOrNull()?.takeIf { it >= 0 }
+        if (code != null && amount != null) code to amount else null
+    }.toMap()
+}
+
+/** A price as the shop shows it; [requestCurrency] is what checkout asks to be charged in (null: the price's own). */
+data class ShownPrice(val minor: Long, val currency: String, val requestCurrency: String?)
+
+/** The device's region's currency, lowercase; null where it has none the device knows. */
+fun regionCurrency(locale: Locale = Locale.getDefault()): String? =
+    runCatching { Currency.getInstance(Locale.Builder().setRegion(locale.country).build()).currencyCode.lowercase(Locale.ROOT) }.getOrNull()
+
+/**
+ * The price to show and charge: in the region's currency where the server charges it, otherwise the price's own.
+ * Null without a price.
+ */
+fun shownPrice(prices: JsonElement?, priceMinor: Long?, currency: String?, region: String? = regionCurrency()): ShownPrice? {
+    val all = readPrices(prices)
+    val inRegion = region?.let { all[it] }
+    if (region != null && inRegion != null) return ShownPrice(inRegion, region, region)
+    if (priceMinor == null || currency.isNullOrBlank()) return null
+    val own = currency.trim().lowercase(Locale.ROOT)
+    // An older server has no `prices` and takes no currency
+    return ShownPrice(priceMinor, own, own.takeIf { it in all })
+}
+
+fun ShownPrice.text(locale: Locale = Locale.getDefault()): String? = minorPrice(minor, currency, locale)
+
+fun ServerOffer.shownPrice(region: String? = regionCurrency()): ShownPrice? = shownPrice(prices, priceMinor, currency, region)
+
+fun ServerSubscriptionPlan.shownPrice(region: String? = regionCurrency()): ShownPrice? = shownPrice(prices, priceMinor, currency, region)
+
+fun ServerOffer.priceText(locale: Locale = Locale.getDefault(), region: String? = regionCurrency(locale)): String? =
+    shownPrice(region)?.text(locale)
 
 /** The plan's period as ISO 8601 ("P1M"); null if it can't be read. */
 val ServerSubscriptionPlan.billingPeriod: String?
@@ -60,8 +102,8 @@ val ServerSubscriptionPlan.billingPeriod: String?
         return "P${intervalCount?.takeIf { it > 0 } ?: 1}$unit"
     }
 
-fun ServerSubscriptionPlan.priceText(locale: Locale = Locale.getDefault()): String? =
-    pricePerPeriod(minorPrice(priceMinor, currency, locale), billingPeriod)
+fun ServerSubscriptionPlan.priceText(locale: Locale = Locale.getDefault(), region: String? = regionCurrency(locale)): String? =
+    pricePerPeriod(shownPrice(region)?.text(locale), billingPeriod)
 
 /** The credit packs worth showing: with a product, minutes and a price. */
 fun usableOffers(offers: List<ServerOffer>?): List<ServerOffer> =
@@ -77,6 +119,7 @@ const val BOUGHT_IN_PLAY_NOTE =
 const val SUBSCRIPTION_ELSEWHERE = "subscription_elsewhere"
 const val SUBSCRIPTION_EXISTS = "subscription_exists"
 const val NO_STRIPE_CUSTOMER = "no_stripe_customer"
+const val REQUEST_EXPIRED = "request_expired"
 
 /** The token in hand is another account's than the purchase was started with: nothing was sent about it. */
 class OtherAccountException : IllegalStateException()
@@ -88,7 +131,7 @@ fun paymentErrorText(code: Int, errorCode: String?, retryAfterSeconds: Long?): S
     errorCode == SUBSCRIPTION_EXISTS -> "You already have a plan. Use its card in the shop to change, manage or cancel it."
     errorCode == "no_subscription" -> "There is no running plan any more."
     errorCode == "change_unavailable" -> "Your plan can't be changed right now. Nothing was charged; try again later."
-    errorCode == "request_expired" -> "The price or offer changed meanwhile. Close the shop, open it again and retry."
+    errorCode == REQUEST_EXPIRED -> "The price or offer changed meanwhile. Nothing was charged; check the shop's current prices and try again."
     errorCode == NO_STRIPE_CUSTOMER -> "This account has no payments to manage yet."
     code == 400 || code == 404 || code == 422 -> "This isn't on offer any more. Close the shop and open it again to see what is."
     code == 401 || code == 403 -> "Your sign-in couldn't be confirmed. Sign in again and try once more."

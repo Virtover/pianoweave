@@ -5,6 +5,7 @@ import com.lumenchord.pianoweave.api.CheckoutRequest
 import com.lumenchord.pianoweave.api.CheckoutStatusRequest
 import com.lumenchord.pianoweave.api.CheckoutStatusResponse
 import com.lumenchord.pianoweave.api.PortalRequest
+import com.lumenchord.pianoweave.api.ServerOffer
 import com.lumenchord.pianoweave.api.ServerInfoResponse
 import com.lumenchord.pianoweave.api.StripeApi
 import com.lumenchord.pianoweave.api.httpError
@@ -85,6 +86,36 @@ class StripeRulesTest {
         assertTrue(plans[1].isUnlimited)
     }
 
+    private fun offer(prices: String?) = gson.fromJson(
+        """{"product_id": "credits_100", "transcription_minutes": 100, "price_minor": 1899, "currency": "PLN"
+            ${prices?.let { ", \"prices\": $it" } ?: ""}}""",
+        ServerOffer::class.java
+    )
+
+    private val prices = """{"pln": 1899, "eur": 449, "usd": 469, "jpy": 749, "huf": 159900, "XX": 5, "gbp": "a", "chf": -1, "sek": 1.5}"""
+
+    @Test
+    fun theRegionsCurrencyIsShownWhereTheServerChargesIt() {
+        assertEquals(mapOf("pln" to 1899L, "eur" to 449L, "usd" to 469L, "jpy" to 749L, "huf" to 159900L), readPrices(offer(prices).prices))
+        assertEquals(ShownPrice(449, "eur", "eur"), offer(prices).shownPrice("eur"))
+        assertEquals("4.49 EUR", offer(prices).priceText(Locale.US, "eur"))
+        assertEquals("749 JPY", offer(prices).priceText(Locale.US, "jpy"))
+        assertEquals("1,599.00 HUF", offer(prices).priceText(Locale.US, "huf"))
+        // A region without an offer, or none, gets the price's own currency, which is asked for by name
+        assertEquals(ShownPrice(1899, "pln", "pln"), offer(prices).shownPrice("gbp"))
+        assertEquals(ShownPrice(1899, "pln", "pln"), offer(prices).shownPrice(null))
+        // An older server has no prices and takes no currency
+        assertEquals(ShownPrice(1899, "pln", null), offer(null).shownPrice("eur"))
+        assertEquals(ShownPrice(1899, "pln", null), offer("[1]").shownPrice("eur"))
+        assertEquals("18.99 PLN", offer(null).priceText(Locale.US, "eur"))
+        assertEquals("eur", regionCurrency(Locale.GERMANY))
+        assertEquals("jpy", regionCurrency(Locale.JAPAN))
+        assertNull(regionCurrency(Locale.ENGLISH))
+        val plan = buildBilling.plans(info)[0].copy(prices = gson.fromJson("""{"eur": 499, "pln": 1999}""", com.google.gson.JsonElement::class.java))
+        assertEquals("4.99 EUR / 3 months", plan.priceText(Locale.US, "eur"))
+        assertEquals(ShownPrice(499, "eur", "eur"), plan.shownPrice("eur"))
+    }
+
     @Test
     fun aServerWithoutStripeSellsNothingHere() {
         val old = gson.fromJson(
@@ -145,16 +176,19 @@ class StripeRulesTest {
             .addConverterFactory(GsonConverterFactory.create()).build().create(StripeApi::class.java)
 
         assertEquals("cs_1", api.checkout("Bearer t", CheckoutRequest("credits_100", "id-1")).sessionId)
+        api.checkout("Bearer t", CheckoutRequest("credits_100", "id-2", "eur"))
         api.checkoutStatus("Bearer t", CheckoutStatusRequest("cs_1"))
         api.portal("Bearer t", PortalRequest())
         api.portal("Bearer t", PortalRequest("sub_pro"))
 
         assertEquals(
-            listOf("checkout", "checkout/status", "portal", "portal").map { "/base/api/billing/stripe/$it" },
+            listOf("checkout", "checkout", "checkout/status", "portal", "portal").map { "/base/api/billing/stripe/$it" },
             seen.map { it.first.url.encodedPath }
         )
         assertEquals(
-            listOf("""{"product_id":"credits_100","request_id":"id-1"}""", """{"session_id":"cs_1"}""", "{}", """{"product_id":"sub_pro"}"""),
+            listOf(
+                """{"product_id":"credits_100","request_id":"id-1"}""", """{"product_id":"credits_100","request_id":"id-2","currency":"eur"}""",
+                """{"session_id":"cs_1"}""", "{}", """{"product_id":"sub_pro"}"""),
             seen.map { it.second }
         )
         assertTrue(seen.all { it.first.method == "POST" && it.first.header("Authorization") == "Bearer t" })

@@ -301,7 +301,9 @@ data class ServerOffer(
     /** The price in the currency's minor unit, where the server sets it; null where a store does. */
     @SerializedName("price_minor") val priceMinor: Long? = null,
     /** ISO 4217, in any case. */
-    @SerializedName("currency") val currency: String? = null
+    @SerializedName("currency") val currency: String? = null,
+    /** Where the server sets prices: the same price in each currency it charges, as currency to minor amount; read by the provider. */
+    @SerializedName("prices") val prices: JsonElement? = null
 )
 
 /**
@@ -324,7 +326,9 @@ data class ServerSubscriptionPlan(
     @SerializedName("currency") val currency: String? = null,
     /** The period: [intervalCount] times "day", "week", "month" or "year". */
     @SerializedName("interval") val interval: String? = null,
-    @SerializedName("interval_count") val intervalCount: Int? = null
+    @SerializedName("interval_count") val intervalCount: Int? = null,
+    /** As [ServerOffer.prices]. */
+    @SerializedName("prices") val prices: JsonElement? = null
 )
 
 /** What is sold comes with the base class, which each billing provider's source set defines (see BillingProvider). */

@@ -57,7 +57,9 @@ data class StripeCatalog(
 data class CheckoutRequest(
     @SerializedName("product_id") val productId: String,
     /** A UUID the app made, kept until the payment is settled. */
-    @SerializedName("request_id") val requestId: String
+    @SerializedName("request_id") val requestId: String,
+    /** Lowercase, one of the product's `prices`; null (left out) charges the price's own currency. */
+    @SerializedName("currency") val currency: String? = null
 )
 
 data class CheckoutResponse(

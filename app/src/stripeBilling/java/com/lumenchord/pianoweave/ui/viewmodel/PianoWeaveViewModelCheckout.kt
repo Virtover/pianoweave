@@ -14,6 +14,8 @@ import com.lumenchord.pianoweave.billing.NetworkCheckoutServer
 import com.lumenchord.pianoweave.billing.OtherAccountException
 import com.lumenchord.pianoweave.billing.PendingCheckout
 import com.lumenchord.pianoweave.billing.PendingCheckoutStore
+import com.lumenchord.pianoweave.billing.REQUEST_EXPIRED
+import com.lumenchord.pianoweave.billing.shownPrice
 import com.lumenchord.pianoweave.billing.accountTag
 import com.lumenchord.pianoweave.billing.paidText
 import com.lumenchord.pianoweave.billing.paymentErrorText
@@ -38,11 +40,17 @@ private val CHECK_DELAYS_MS = longArrayOf(0, 3_000, 7_000, 15_000)
 private fun PianoWeaveViewModel.checkoutServer(context: Context) =
     NetworkCheckoutServer(context) { url, block -> executeServerCallImpl(context, url, block) }
 
-/** Starts paying for [productId]: the payment page opens in the browser, and the server later says how it went. */
+/**
+ * Starts paying for [productId] in the currency its price is shown in: the payment page opens in the browser, and
+ * the server later says how it went.
+ */
 internal fun PianoWeaveViewModel.startCheckout(context: Context, productId: String, isPlan: Boolean) =
     withPaymentPage(context, productId) { appContext, serverUrl, account ->
+        val shown = if (isPlan) subscriptionPlans.firstOrNull { it.productId == productId }?.shownPrice()
+        else serverOffers.firstOrNull { it.productId == productId }?.shownPrice()
         val checkouts = Checkouts(PendingCheckoutStore.get(appContext), checkoutServer(appContext))
-        when (val start = withContext(Dispatchers.IO) { checkouts.start(productId, isPlan, serverUrl, account) }) {
+        val currency = shown?.requestCurrency
+        when (val start = withContext(Dispatchers.IO) { checkouts.start(productId, isPlan, serverUrl, account, currency) }) {
             is CheckoutStart.Open -> {
                 CheckoutStatusWorker.schedule(appContext)
                 openPaymentPage(context, start.url)
@@ -126,7 +134,10 @@ private fun PianoWeaveViewModel.showPaymentError(context: Context, e: Exception)
     // The refusal says the shop shows an old state (a plan bought meanwhile, a product no longer sold)
     if (e is HttpException && e.code() in 400..499) {
         refreshUserBalanceImpl(context)
-        if (e.code() == 400 || ServerErrors.isGoneFromServer(e)) checkServerHealthAndInfoImpl(context)
+        // An expired request after its retry: a price or currency no longer offered; the shop then shows today's
+        if (e.code() == 400 || ServerErrors.isGoneFromServer(e) || ServerErrors.errorCode(e) == REQUEST_EXPIRED) {
+            checkServerHealthAndInfoImpl(context)
+        }
     }
 }
 

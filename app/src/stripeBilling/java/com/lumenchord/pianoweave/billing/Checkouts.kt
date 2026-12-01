@@ -30,7 +30,7 @@ class NetworkCheckoutServer(
     }
 ) : CheckoutServer {
     override suspend fun checkout(entry: PendingCheckout): CheckoutResponse =
-        asAccount(entry.serverUrl, entry.account) { header -> checkout(header, CheckoutRequest(entry.productId, entry.requestId)) }
+        asAccount(entry.serverUrl, entry.account) { header -> checkout(header, CheckoutRequest(entry.productId, entry.requestId, entry.currency)) }
 
     override suspend fun status(entry: PendingCheckout): CheckoutStatusResponse =
         asAccount(entry.serverUrl, entry.account) { header ->
@@ -85,13 +85,14 @@ class Checkouts(
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { java.util.UUID.randomUUID().toString() }
 ) {
-    suspend fun start(productId: String, isPlan: Boolean, serverUrl: String, account: String): CheckoutStart =
-        start(productId, isPlan, serverUrl, account, retryExpired = true)
+    /** [currency] is the one to charge in, lowercase; null for the price's own. */
+    suspend fun start(productId: String, isPlan: Boolean, serverUrl: String, account: String, currency: String? = null): CheckoutStart =
+        start(productId, isPlan, serverUrl, account, currency, retryExpired = true)
 
     private suspend fun start(
-        productId: String, isPlan: Boolean, serverUrl: String, account: String, retryExpired: Boolean
+        productId: String, isPlan: Boolean, serverUrl: String, account: String, currency: String?, retryExpired: Boolean
     ): CheckoutStart {
-        val earlier = store.find(productId, serverUrl, account)
+        val earlier = store.find(productId, serverUrl, account, currency)
         if (earlier?.sessionId != null) {
             when (val check = check(earlier)) {
                 is CheckoutCheck.Paid -> return CheckoutStart.AlreadyPaid(earlier, check.answer)
@@ -102,18 +103,18 @@ class Checkouts(
             }
         }
         val entry = earlier?.takeIf { old -> store.all().any { it.requestId == old.requestId } }
-            ?: PendingCheckout(newId(), productId, isPlan, serverUrl, account, now())
+            ?: PendingCheckout(newId(), productId, isPlan, serverUrl, account, now(), currency = currency)
         // On disk before the request: a crash from here on repeats this id and finds the same session
         if (!store.put(entry)) return CheckoutStart.NotStored
         val answer = try {
             server.checkout(entry)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            if (ServerErrors.errorCode(e) == "request_expired") {
+            if (ServerErrors.errorCode(e) == REQUEST_EXPIRED) {
                 // Its price changed, say. The server closed its page; follow a payment made there just before
                 val check = if (entry.sessionId != null) check(entry) else CheckoutCheck.Gone.also { store.remove(entry.requestId) }
                 if (check is CheckoutCheck.Paid) return CheckoutStart.AlreadyPaid(entry, check.answer)
-                if (check is CheckoutCheck.Gone && retryExpired) return start(productId, isPlan, serverUrl, account, retryExpired = false)
+                if (check is CheckoutCheck.Gone && retryExpired) return start(productId, isPlan, serverUrl, account, currency, retryExpired = false)
                 if (check is CheckoutCheck.Waiting && check.processing) return CheckoutStart.Processing
                 return CheckoutStart.Failed(e)
             }

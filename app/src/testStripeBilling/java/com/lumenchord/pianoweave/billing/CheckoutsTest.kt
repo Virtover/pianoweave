@@ -40,8 +40,8 @@ class CheckoutsTest {
     /** A new process over the same preferences. */
     private fun checkouts() = Checkouts(PendingCheckoutStore(prefs) { now }, server, { now }, { "id-${++ids}" })
 
-    private fun start(product: String = "credits_100", account: String = "a") = runBlocking {
-        checkouts().start(product, isPlan = false, serverUrl = SERVER, account = account)
+    private fun start(product: String = "credits_100", account: String = "a", currency: String? = null) = runBlocking {
+        checkouts().start(product, isPlan = false, serverUrl = SERVER, account = account, currency = currency)
     }
 
     private fun check() = runBlocking { checkouts().check(store.all().single()) }
@@ -166,6 +166,33 @@ class CheckoutsTest {
         assertEquals(2, store.of(SERVER, "a").size)
         assertEquals(1, store.of(SERVER, "b").size)
         assertTrue(store.of("https://other.example/", "a").isEmpty())
+    }
+
+    @Test
+    fun theCurrencyIsPartOfTheRequest() {
+        val sent = mutableListOf<String?>()
+        onCheckout = { entry -> sent += entry.currency; throw IOException("connection lost") }
+        start(currency = "eur")
+        // A retry repeats the same request in the same currency
+        start(currency = "eur")
+        assertEquals("eur", store.all().single().currency)
+        // The region's currency changed meanwhile: another request, never the old id in a new currency
+        start(currency = "pln")
+        assertEquals(listOf("id-1", "id-1", "id-2"), sentIds)
+        assertEquals(listOf("eur", "eur", "pln"), sent)
+        assertEquals(setOf("eur", "pln"), store.all().map { it.currency }.toSet())
+    }
+
+    @Test
+    fun entriesOfOlderBuildsLoadWithoutACurrency() {
+        prefs.edit().putString(
+            "pending_checkouts",
+            """[{"requestId":"old","productId":"credits_100","isPlan":false,"serverUrl":"$SERVER","account":"a","createdAt":$now,"sessionId":"cs_0"}]"""
+        ).commit()
+        val old = store.all().single()
+        assertNull(old.currency)
+        assertEquals(old, store.find("credits_100", SERVER, "a"))
+        assertNull(store.find("credits_100", SERVER, "a", "eur"))
     }
 
     @Test
