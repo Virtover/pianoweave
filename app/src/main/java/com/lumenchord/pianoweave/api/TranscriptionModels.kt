@@ -297,7 +297,11 @@ fun sanitizeVideoMetadata(meta: VideoMetadata?, fallbackUrl: String = ""): Video
 
 data class ServerOffer(
     @SerializedName("product_id") val productId: String,
-    @SerializedName("transcription_minutes") val transcriptionMinutes: Int
+    @SerializedName("transcription_minutes") val transcriptionMinutes: Int,
+    /** The price in the currency's minor unit, where the server sets it; null where a store does. */
+    @SerializedName("price_minor") val priceMinor: Long? = null,
+    /** ISO 4217, in any case. */
+    @SerializedName("currency") val currency: String? = null
 )
 
 /**
@@ -314,12 +318,20 @@ data class ServerSubscriptionPlan(
     /** 1 is the lowest; a higher level is an upgrade. */
     @SerializedName("level") val level: Int? = null,
     /** The longest video this plan allows; null for the server's general limit. */
-    @SerializedName("max_video_length_minutes") val maxVideoLengthMinutes: Int? = null
+    @SerializedName("max_video_length_minutes") val maxVideoLengthMinutes: Int? = null,
+    /** The price per period, where the server sets it (as [ServerOffer.priceMinor]); null where a store does. */
+    @SerializedName("price_minor") val priceMinor: Long? = null,
+    @SerializedName("currency") val currency: String? = null,
+    /** The period: [intervalCount] times "day", "week", "month" or "year". */
+    @SerializedName("interval") val interval: String? = null,
+    @SerializedName("interval_count") val intervalCount: Int? = null
 )
 
+/** What is sold comes with the base class, which each billing provider's source set defines (see BillingProvider). */
 data class ServerInfoResponse(
     @SerializedName("billing_provider") val billingProvider: String? = "none",
-    @SerializedName("offers") val offers: List<ServerOffer>? = emptyList(),
+    /** Every provider the server sells through; absent on older servers, which have only [billingProvider]. */
+    @SerializedName("billing_providers") val billingProviders: List<String?>? = null,
     /** How long a finished job's status and MIDI stay retrievable, counted from when it ended. Absent on older servers. */
     @SerializedName("result_retention_seconds") val resultRetentionSeconds: Long? = null,
     @SerializedName("max_video_length_minutes") val maxVideoLengthMinutes: Float? = null,
@@ -338,14 +350,12 @@ data class ServerInfoResponse(
     @SerializedName("piano_levels") val pianoLevels: Boolean? = null,
     @SerializedName("free_minutes") val freeMinutes: Int? = null,
     @SerializedName("free_minutes_period") val freeMinutesPeriod: String? = null,
-    /** Subscription plans, lowest level first; absent on older servers and when billing is off. */
-    @SerializedName("subscriptions") val subscriptions: List<ServerSubscriptionPlan>? = null,
     /** Minutes given once to each new account. */
     @SerializedName("welcome_minutes") val welcomeMinutes: Int? = null,
     @SerializedName("google_oauth_client_ids", alternate = ["google_client_ids", "oauth_client_ids", "client_ids", "google_oauth_clients"]) val googleClientIds: List<String>? = null,
     /** A planned restart or shutdown; null when nothing is planned or on older servers. */
     @SerializedName("maintenance") val maintenance: MaintenanceNotice? = null,
-)
+) : ProviderServerInfo()
 
 data class UserBalanceResponse(
     @SerializedName("user_id") val userId: String,
@@ -384,6 +394,8 @@ data class UserBalanceResponse(
 /** A subscription as the server knows it. While its period runs, its minutes are the balance's monthly_minutes. */
 data class ActiveSubscription(
     @SerializedName("product_id") val productId: String? = null,
+    /** Where it was bought; null on older servers (see [com.lumenchord.pianoweave.billing.isBoughtElsewhere]). */
+    @SerializedName("provider") val provider: String? = null,
     @SerializedName("name") val name: String? = null,
     /** Null for an unlimited plan. */
     @SerializedName("minutes_per_period") val minutesPerPeriod: Int? = null,
@@ -411,27 +423,6 @@ data class BillingCostResponse(
     @SerializedName("channel") val channel: String? = null,
     @SerializedName("thumbnail") val thumbnail: String? = null,
     @SerializedName("webpage_url") val webpageUrl: String? = null
-)
-
-data class VerifyPurchaseRequest(
-    @SerializedName("product_id") val productId: String,
-    @SerializedName("purchase_token") val purchaseToken: String
-)
-
-data class VerifySubscriptionResponse(
-    @SerializedName("user_id") val userId: String? = null,
-    /** "started" when a paid period began with this call; "recorded" when it was known, pending or ended. */
-    @SerializedName("status") val status: String? = null,
-    @SerializedName("granted_minutes") val grantedMinutes: Int? = null,
-    @SerializedName("acknowledged") val acknowledged: Boolean? = null,
-    @SerializedName("balance") val balance: UserBalanceResponse? = null
-)
-
-data class VerifyPurchaseResponse(
-    @SerializedName("user_id") val userId: String,
-    @SerializedName("credited_minutes") val creditedMinutes: Int,
-    @SerializedName("minutes") val minutes: Int,
-    @SerializedName("consumed") val consumed: Boolean
 )
 
 private const val UPLOAD_KEY_PREFIX = "upload://"

@@ -43,7 +43,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The shop's states drawn from plain data, without Play Billing. */
+/** The shop's states drawn from plain data, without any billing. */
 @RunWith(AndroidJUnit4::class)
 class ShopPanelInstrumentedTest {
 
@@ -95,7 +95,7 @@ class ShopPanelInstrumentedTest {
         rule.onNodeWithTag(ShopTags.PACKS).assertDoesNotExist()
         rule.onNodeWithText("Replaces the 30 free credits each period. Unused plan credits don't carry over.").assertExists()
         rule.onNodeWithText("Fair use", substring = true).assertDoesNotExist()
-        rule.onNodeWithText("Cancel anytime in Google Play.").performScrollTo().assertExists()
+        rule.onNodeWithText("Cancel anytime.").performScrollTo().assertExists()
         rule.onNodeWithTag(ShopTags.MANAGE).assertDoesNotExist()
         rule.onNodeWithText("10 free · 24 purchased").assertExists()
     }
@@ -114,7 +114,7 @@ class ShopPanelInstrumentedTest {
         rule.onNodeWithTag(ShopTags.PACKS).assertExists()
         rule.onNodeWithTag(ShopTags.PLANS).assertDoesNotExist()
         rule.onNodeWithText("Purchased credits never expire; used after plan or free credits.").assertExists()
-        rule.onNodeWithText("Cancel anytime in Google Play.").assertDoesNotExist()
+        rule.onNodeWithText("Cancel anytime.").assertDoesNotExist()
         rule.onNodeWithText("16.99 PLN").performClick()
         assertEquals(listOf("credits_100"), packsChosen)
     }
@@ -133,7 +133,7 @@ class ShopPanelInstrumentedTest {
         rule.onNodeWithText("Credit packs").performClick()
         rule.onNodeWithTag(ShopTags.PACKS).assertExists()
         rule.onNodeWithTag(ShopTags.PLANS).assertDoesNotExist()
-        rule.onNodeWithText("Cancel anytime in Google Play.").assertDoesNotExist()
+        rule.onNodeWithText("Cancel anytime.").assertDoesNotExist()
         rule.onNodeWithText("16.99 PLN").performClick()
         assertEquals(listOf("credits_100"), packsChosen)
 
@@ -148,7 +148,7 @@ class ShopPanelInstrumentedTest {
         rule.onNodeWithTag(ShopTags.TABS).assertDoesNotExist()
         rule.onNodeWithTag(ShopTags.PLANS).assertDoesNotExist()
         rule.onNodeWithTag(ShopTags.PACKS).assertDoesNotExist()
-        rule.onNodeWithText("Cancel anytime in Google Play.").assertDoesNotExist()
+        rule.onNodeWithText("Cancel anytime.").assertDoesNotExist()
     }
 
     @Test
@@ -193,7 +193,7 @@ class ShopPanelInstrumentedTest {
         ).assertExists()
         rule.onNodeWithText("minutes left", substring = true).assertDoesNotExist()
         rule.onNodeWithText("Busy day", substring = true).assertDoesNotExist()
-        // The plan's card isn't shown here, so the footer links to Google Play
+        // The plan's card isn't shown here, so the footer links to its page
         rule.onNodeWithTag(ShopTags.MANAGE).performScrollTo().performClick()
         assertEquals(1, manageOpened)
     }
@@ -211,7 +211,7 @@ class ShopPanelInstrumentedTest {
         rule.onNodeWithTag(ShopTags.MANAGE).assertDoesNotExist()
         rule.onNodeWithText("Manage or cancel").assertIsEnabled().performClick()
         assertEquals(listOf("sub_unlimited"), plansChosen)
-        rule.onNodeWithText("Cancel anytime in Google Play.").assertDoesNotExist()
+        rule.onNodeWithText("Cancel anytime.").assertDoesNotExist()
     }
 
     @Test

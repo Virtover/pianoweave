@@ -1,6 +1,5 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
-import com.lumenchord.pianoweave.ui.components.AccentButton
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -17,67 +16,45 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import com.android.billingclient.api.ProductDetails
-import com.android.billingclient.api.Purchase
-import com.lumenchord.pianoweave.billing.GooglePlayBillingManager
-import com.lumenchord.pianoweave.billing.CurrentPlanAction
+import com.lumenchord.pianoweave.api.ActiveSubscription
+import com.lumenchord.pianoweave.api.ServerSubscriptionPlan
+import com.lumenchord.pianoweave.billing.NOT_OFFERED_TEXT
 import com.lumenchord.pianoweave.billing.PlanAction
-import com.lumenchord.pianoweave.billing.currentPlanAction
 import com.lumenchord.pianoweave.billing.SCHEDULED_CHANGE_HINT
-import com.lumenchord.pianoweave.billing.scheduledProductId
 import com.lumenchord.pianoweave.billing.SubscriptionState
-import com.lumenchord.pianoweave.billing.longerVideosText
-import com.lumenchord.pianoweave.billing.accountTag
+import com.lumenchord.pianoweave.billing.buildBilling
+import com.lumenchord.pianoweave.billing.currentPlanAction
 import com.lumenchord.pianoweave.billing.freeCreditsPeriodText
+import com.lumenchord.pianoweave.billing.isBoughtElsewhere
 import com.lumenchord.pianoweave.billing.isUnlimited
-import com.lumenchord.pianoweave.billing.manageSubscriptionUrl
-import com.lumenchord.pianoweave.billing.packPrice
+import com.lumenchord.pianoweave.billing.longerVideosText
 import com.lumenchord.pianoweave.billing.periodEndPhrase
-import com.lumenchord.pianoweave.billing.pickBasePlanOffer
 import com.lumenchord.pianoweave.billing.planAction
 import com.lumenchord.pianoweave.billing.planAllowanceText
-import com.lumenchord.pianoweave.billing.planOffers
-import com.lumenchord.pianoweave.billing.planPriceText
-import com.lumenchord.pianoweave.billing.replacementModeFor
-import com.lumenchord.pianoweave.billing.subscriptionState
-import com.lumenchord.pianoweave.billing.scheduledChangeMessage
+import com.lumenchord.pianoweave.billing.scheduledProductId
 import com.lumenchord.pianoweave.billing.scheduledStartText
+import com.lumenchord.pianoweave.billing.subscriptionState
 import com.lumenchord.pianoweave.billing.subscriptionStatusText
+import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.components.DialogSurface
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
-import com.lumenchord.pianoweave.ui.viewmodel.PackVerification
-import com.lumenchord.pianoweave.ui.viewmodel.SubscriptionVerification
-import com.lumenchord.pianoweave.util.findActivity
-import com.lumenchord.pianoweave.util.openUrl
-import kotlinx.coroutines.launch
 
 /** A message the shop shows over itself: a failed purchase, or what happens next with one. */
 internal data class ShopMessage(val title: String, val text: String)
@@ -88,242 +65,57 @@ internal val ShopMessageSaver = listSaver<ShopMessage?, String>(
     restore = { saved -> if (saved.size == 2) ShopMessage(saved[0], saved[1]) else null }
 )
 
-/** The plan change started in Play, kept through a rotation while Play's sheet is open. */
-private val LaunchedPlanSaver = listSaver<Pair<PlanAction, String>?, String>(
-    save = { plan -> if (plan == null) emptyList() else listOf(plan.first.name, plan.second) },
-    restore = { saved ->
-        if (saved.size == 2) PlanAction.entries.firstOrNull { it.name == saved[0] }?.let { it to saved[1] } else null
-    }
-)
-
-/** After Play's own error in a purchase flow. */
-private val PURCHASE_NOT_COMPLETED = ShopMessage(
-    "Purchase not completed",
-    "Google Play couldn't complete the purchase. You can try again later."
-)
-
-/** Shown when the server couldn't be reached to confirm a purchase: it is kept and confirmed later, never "failed". */
-private val SUBSCRIPTION_LATER = ShopMessage(
-    "Almost there",
-    "Your subscription is paid and saved. We'll confirm it as soon as the server is back; there's nothing more to do."
-)
-private val PACK_LATER = ShopMessage(
-    "Almost there",
-    "Your purchase is paid and saved. We'll add the credits as soon as the server is back; there's nothing more to do."
-)
-
 /**
- * The shop with Play Billing behind it: loads prices for the server's plans and packs, buys them, and hands each
- * purchase to the server. What it shows is drawn by [ShopPanel] from a [ShopUiState].
+ * The shop of this build's billing provider; on a server that sells only through others, the balance with a note
+ * that purchases aren't available.
  */
 @Composable
-internal fun ShopDialog(
+internal fun ShopHost(viewModel: PianoWeaveViewModel, context: Context, onDismiss: () -> Unit) {
+    if (viewModel.billingProviders.isEmpty() || viewModel.isBillingOffered) {
+        buildBilling.Shop(viewModel, context, onDismiss)
+        return
+    }
+    LaunchedEffect(Unit) { viewModel.refreshUserBalance(context) }
+    val plan = viewModel.activeSubscription
+    ShopFrame(
+        state = ShopUiState(
+            balance = shopBalance(viewModel, RENEWAL_FAILED, shopEndPhrase(context)),
+            unavailableMessage = NOT_OFFERED_TEXT,
+            subscribedProductId = plan?.productId,
+            manageLabel = null,
+            switchNote = BOUGHT_ELSEWHERE_NOTE.takeIf { plan?.isBoughtElsewhere(buildBilling.id) == true }
+        ),
+        viewModel = viewModel,
+        onPlan = {},
+        onPack = {},
+        onManage = {},
+        onDismiss = onDismiss
+    )
+}
+
+/** A failed renewal payment, where the provider has no words of its own for it. */
+internal const val RENEWAL_FAILED = "Payment issue — update it where you bought the plan"
+
+/** On a plan bought through another provider, in place of buying or changing plans here. */
+internal const val BOUGHT_ELSEWHERE_NOTE =
+    "Your plan was bought outside this version of the app. To change or cancel it, use the place where you bought it."
+
+/** [periodEndPhrase] from now, in the device's clock format. */
+internal fun shopEndPhrase(context: Context): (Long) -> String {
+    val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+    return { periodEndPhrase(it, System.currentTimeMillis(), is24Hour) }
+}
+
+/** [ShopPanel] in its dialog. */
+@Composable
+internal fun ShopFrame(
+    state: ShopUiState,
     viewModel: PianoWeaveViewModel,
-    context: Context,
+    onPlan: (ShopPlan) -> Unit,
+    onPack: (ShopPack) -> Unit,
+    onManage: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    val activity = LocalContext.current.findActivity() ?: context.findActivity()
-    var productDetailsMap by remember { mutableStateOf<Map<String, ProductDetails>>(emptyMap()) }
-    var isLoadingProducts by remember { mutableStateOf(true) }
-    var isBillingConnected by remember { mutableStateOf(false) }
-    var isBillingUnavailable by remember { mutableStateOf(false) }
-    // Saveable: a rotation keeps a message not yet dismissed, and never brings back a dismissed one
-    var message by rememberSaveable(stateSaver = ShopMessageSaver) { mutableStateOf(null) }
-    // From Google confirming a purchase until the server has credited it
-    var verifyingProductId by remember { mutableStateOf<String?>(null) }
-    // The subscriptions this device's Play account holds: null until Play has answered
-    var ownedSubscriptions by remember { mutableStateOf<List<Purchase>?>(null) }
-    // The last plan change started here, to explain a switch that waits for the renewal
-    var launchedPlan by rememberSaveable(stateSaver = LaunchedPlanSaver) { mutableStateOf(null) }
-    // Google Play's page or purchase sheet was opened: what happened there is looked at on the way back
-    var awayInPlay by rememberSaveable { mutableStateOf(false) }
-
-    lateinit var billingManager: GooglePlayBillingManager
-
-    /** Asks Play for the plans this device holds and sends each to the server: renewals, restores, lost answers. */
-    fun refreshOwnedSubscriptions(recheck: Boolean = false) {
-        billingManager.queryOwnedSubscriptions(onFailed = { ownedSubscriptions = emptyList() }) { purchases ->
-            ownedSubscriptions = purchases
-            purchases.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }.forEach { purchase ->
-                val productId = purchase.products.firstOrNull() ?: return@forEach
-                coroutineScope.launch {
-                    viewModel.verifyGooglePlaySubscription(context, productId, purchase.purchaseToken, fromRecovery = true, recheck = recheck)
-                }
-            }
-        }
-    }
-
-    /** Says once, calmly, that a move to a lower plan waits for the renewal; the balance then shows it on the cards. */
-    fun confirmScheduledChange(newPlan: String) {
-        val current = viewModel.activeSubscription
-        val end = current?.periodEndsAt?.takeIf { it > 0 }?.let {
-            periodEndPhrase(it, System.currentTimeMillis(), android.text.format.DateFormat.is24HourFormat(context))
-        }
-        val keep = current?.name?.takeIf { current.productId != null && it.isNotBlank() && it != newPlan }
-        message = ShopMessage("Plan change scheduled", scheduledChangeMessage(newPlan, keep, end))
-    }
-
-    suspend fun creditSubscription(productId: String, token: String) {
-        verifyingProductId = productId
-        val result = viewModel.verifyGooglePlaySubscription(context, productId, token)
-        verifyingProductId = null
-        val launched = launchedPlan
-        launchedPlan = null
-        when (result) {
-            SubscriptionVerification.Started, SubscriptionVerification.Recorded -> {
-                refreshOwnedSubscriptions()
-                if (launched?.first == PlanAction.Switch) confirmScheduledChange(launched.second)
-            }
-            // Kept and retried in the background; said once per purchase, not again on every recovery
-            SubscriptionVerification.Pending -> if (viewModel.purchaseNoticesShown.add(token)) message = SUBSCRIPTION_LATER
-            SubscriptionVerification.Refused -> message = ShopMessage(
-                "Subscription not confirmed",
-                "The server couldn't confirm this subscription. If you were charged, Google Play refunds a subscription that isn't confirmed."
-            )
-            // The view model tells the user (billingNotice); a recheck in flight has nothing to add
-            SubscriptionVerification.OwnedByAnotherAccount, SubscriptionVerification.Skipped -> Unit
-        }
-    }
-
-    billingManager = remember {
-        GooglePlayBillingManager(
-            context = context,
-            onPurchaseCompleted = { token, productId, isSubscription, fromRecovery ->
-                coroutineScope.launch {
-                    if (isSubscription) {
-                        creditSubscription(productId, token)
-                        return@launch
-                    }
-                    // The view model sends a token once at a time, and leaves out recovered packs this server
-                    // refused before, doesn't sell, or verified a moment ago
-                    if (!fromRecovery) verifyingProductId = productId
-                    val result = viewModel.verifyGooglePlayPurchase(context, productId, token, fromRecovery)
-                    if (!fromRecovery) verifyingProductId = null
-                    when (result) {
-                        PackVerification.Done -> viewModel.refreshUserBalance(context)
-                        // Paid, and kept for the server: not a failure, and said once per purchase
-                        PackVerification.Pending -> if (viewModel.purchaseNoticesShown.add(token)) message = PACK_LATER
-                        PackVerification.Skipped -> Unit
-                    }
-                }
-            },
-            onPurchaseError = { _ ->
-                verifyingProductId = null
-                launchedPlan = null
-                // Play has usually shown its own error already: said once, calmly, without its technical details
-                message = PURCHASE_NOT_COMPLETED
-            },
-            onPurchasesChanged = {
-                // e.g. the plan was cancelled in Google Play: show how it stands now
-                refreshOwnedSubscriptions(recheck = true)
-                viewModel.refreshUserBalance(context)
-                // A deferred change Play accepted without handing back a purchase: the recheck above sends its token
-                val launched = launchedPlan
-                launchedPlan = null
-                if (launched?.first == PlanAction.Switch) confirmScheduledChange(launched.second)
-            },
-            onPurchasePending = {
-                message = ShopMessage(
-                    "Payment pending",
-                    "Google Play is still waiting for your payment. Your purchase is added once it goes through."
-                )
-            }
-        )
-    }
-
-    DisposableEffect(Unit) {
-        billingManager.startConnection(
-            onFailed = {
-                isLoadingProducts = false
-                isBillingUnavailable = true
-            }
-        ) {
-            isBillingConnected = true
-            // Credits any earlier pack that was paid for but never reached the server; plans come next
-            billingManager.recoverUncreditedPurchases(includeSubscriptions = false)
-            refreshOwnedSubscriptions()
-        }
-        onDispose { billingManager.destroy() }
-    }
-
-    // Back from Google Play (a cancel, a resubscribe, a closed purchase sheet): the plan may have changed there, so
-    // it is checked again now, past the few minutes recovered plans otherwise rest. Once per return; a plan that
-    // ended is gone from Play's list, and the balance then says so.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (awayInPlay && isBillingConnected) {
-            awayInPlay = false
-            // A pack bought while the shop was re-created reached no listener: recovered here
-            billingManager.recoverUncreditedPurchases(includeSubscriptions = false)
-            refreshOwnedSubscriptions(recheck = true)
-            viewModel.refreshUserBalance(context)
-        }
-    }
-
-    // Job and purchase answers carry only the total, so the free/purchased split may be an estimate
-    LaunchedEffect(Unit) { viewModel.refreshUserBalance(context) }
-
-    LaunchedEffect(isBillingConnected, viewModel.serverOffers, viewModel.subscriptionPlans) {
-        if (!isBillingConnected) return@LaunchedEffect
-        val packIds = viewModel.serverOffers.map { it.productId }
-        val planIds = viewModel.subscriptionPlans.mapNotNull { it.productId }
-        if (packIds.isEmpty() && planIds.isEmpty()) {
-            isLoadingProducts = false
-            return@LaunchedEffect
-        }
-        isLoadingProducts = true
-        billingManager.queryProductDetails(packIds, planIds) { detailsList ->
-            productDetailsMap = detailsList.associateBy { it.productId }
-            isLoadingProducts = false
-        }
-    }
-
-    val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
-    val state = shopState(
-        viewModel = viewModel,
-        details = productDetailsMap,
-        owned = ownedSubscriptions,
-        canLaunch = activity != null,
-        isLoading = isLoadingProducts,
-        unavailable = isBillingUnavailable,
-        busyProductId = verifyingProductId,
-        endPhrase = { periodEndPhrase(it, System.currentTimeMillis(), is24Hour) }
-    )
-
-    fun openManage(productId: String?) {
-        awayInPlay = true
-        context.openUrl(manageSubscriptionUrl(productId, context.packageName))
-    }
-
-    fun onPlan(plan: ShopPlan) {
-        // Managing, resubscribing and fixing a payment happen on Google Play's own page
-        if (plan.action == PlanAction.Current) return openManage(plan.productId)
-        val act = activity ?: return
-        val details = productDetailsMap[plan.productId] ?: return
-        val serverPlan = viewModel.subscriptionPlans.firstOrNull { it.productId == plan.productId } ?: return
-        val offer = pickBasePlanOffer(details.planOffers(), serverPlan.basePlan) ?: return
-        val account = viewModel.billingAccountId
-        if (account == null) {
-            // The plan is bound to the account the balance names; without it, the server couldn't tell whose it is
-            viewModel.refreshUserBalance(context)
-            message = ShopMessage("One moment", "Your account is still loading. Try again in a moment.")
-            return
-        }
-        // The running purchase in Play: after a scheduled change it already names the coming plan
-        val replacing = if (plan.action == PlanAction.Subscribe) null else runningPurchase(ownedSubscriptions) ?: return
-        val action = plan.action
-        launchedPlan = action to plan.name
-        awayInPlay = true
-        billingManager.launchSubscriptionFlow(
-            activity = act,
-            productDetails = details,
-            offerToken = offer.offerToken,
-            accountTag = accountTag(account),
-            replacing = replacing,
-            replacementMode = replacementModeFor(action)
-        )
-    }
-
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             modifier = Modifier
@@ -333,15 +125,9 @@ internal fun ShopDialog(
         ) {
             ShopPanel(
                 state = state,
-                onPlan = ::onPlan,
-                onPack = { pack ->
-                    val details = productDetailsMap[pack.productId]
-                    if (activity != null && details != null) {
-                        awayInPlay = true
-                        billingManager.launchPurchaseFlow(activity, details)
-                    }
-                },
-                onManage = { openManage(state.subscribedProductId) },
+                onPlan = onPlan,
+                onPack = onPack,
+                onManage = onManage,
                 onClose = onDismiss,
                 selectedTab = viewModel.shopSelectedTab,
                 onSelectedTab = { viewModel.shopSelectedTab = it },
@@ -353,78 +139,84 @@ internal fun ShopDialog(
             )
         }
     }
-
-    message?.let { shown ->
-        BillingMessageDialog(title = shown.title, text = shown.text, onDismiss = { message = null })
-    }
 }
 
-/** The shop's content from the view model's billing state and Play's product details. */
-private fun shopState(
+/** A plan's price ("19.99 PLN / month") and ISO 8601 billing period, as far as the provider knows them. */
+internal data class PlanTerms(val price: String?, val billingPeriod: String?)
+
+/**
+ * The plan cards from the server's plans: [terms] gives each its price, [canBuy] says if it can be bought or
+ * switched to now. A plan bought through another provider makes every card plain, without a button.
+ */
+internal fun shopPlans(
     viewModel: PianoWeaveViewModel,
-    details: Map<String, ProductDetails>,
-    owned: List<Purchase>?,
-    canLaunch: Boolean,
-    isLoading: Boolean,
-    unavailable: Boolean,
-    busyProductId: String?,
-    endPhrase: (Long) -> String
-): ShopUiState {
+    paymentIssue: String,
+    endPhrase: (Long) -> String,
+    terms: (ServerSubscriptionPlan) -> PlanTerms?,
+    canBuy: (PlanAction, PlanTerms?) -> Boolean
+): List<ShopPlan> {
     val current = viewModel.activeSubscription
-    // Switching needs the running plan's purchase on this device's Play account
-    val currentPurchase = current?.let { runningPurchase(owned) }
-    val canSwitch = currentPurchase != null
+    val elsewhere = current?.isBoughtElsewhere(buildBilling.id) == true
     val plans = viewModel.subscriptionPlans.map { plan ->
         val id = plan.productId.orEmpty()
-        val offer = details[id]?.let { pickBasePlanOffer(it.planOffers(), plan.basePlan) }
+        val planTerms = terms(plan)
         val action = planAction(current, id, plan.level ?: 0)
         val isCurrent = action == PlanAction.Current
         ShopPlan(
             productId = id,
             name = plan.name?.takeIf { it.isNotBlank() } ?: id,
-            allowance = planAllowanceText(plan.minutesPerPeriod, plan.isUnlimited, offer?.billingPeriod),
-            price = planPriceText(offer),
+            allowance = planAllowanceText(plan.minutesPerPeriod, plan.isUnlimited, planTerms?.billingPeriod),
+            price = planTerms?.price,
             action = action,
             isUnlimited = plan.isUnlimited,
             status = when {
                 current == null -> null
-                isCurrent -> subscriptionStatusText(current, endPhrase)
+                isCurrent -> subscriptionStatusText(current, paymentIssue, endPhrase)
                 action == PlanAction.Scheduled -> scheduledStartText(current, endPhrase)
                 else -> null
             },
             state = if (isCurrent) current?.subscriptionState else null,
             currentAction = if (isCurrent && current != null) currentPlanAction(current) else null,
-            hint = if (isCurrent && current != null && current.scheduledProductId != null &&
+            hint = if (isCurrent && !elsewhere && current != null && current.scheduledProductId != null &&
                 current.subscriptionState == SubscriptionState.Active
             ) SCHEDULED_CHANGE_HINT else null,
             // A plan that allows longer videos than the server's general limit says so
             note = longerVideosText(plan.maxVideoLengthMinutes, viewModel.serverMaxVideoLengthMinutes),
-            canBuy = canLaunch && offer != null && (action == PlanAction.Subscribe || canSwitch)
+            canBuy = !elsewhere && canBuy(action, planTerms),
+            hasAction = !elsewhere
         )
     }.toMutableList()
     // A running plan the server no longer offers is still shown, so its state and the way to manage it stay
     if (current != null && plans.none { it.action == PlanAction.Current }) {
-        val unlimited = current.minutesPerPeriod == null
-        plans.add(
-            0,
-            ShopPlan(
-                productId = current.productId.orEmpty(),
-                name = current.name?.takeIf { it.isNotBlank() } ?: "Your plan",
-                allowance = planAllowanceText(current.minutesPerPeriod, unlimited, null),
-                price = null,
-                action = PlanAction.Current,
-                isUnlimited = unlimited,
-                status = subscriptionStatusText(current, endPhrase),
-                state = current.subscriptionState,
-                currentAction = currentPlanAction(current)
-            )
-        )
+        plans.add(0, unlistedPlan(current, paymentIssue, endPhrase, hasAction = !elsewhere))
     }
-    val packs = viewModel.serverOffers.map { offer ->
-        val pack = details[offer.productId]
-        ShopPack(offer.productId, offer.transcriptionMinutes, pack?.packPrice(), canBuy = canLaunch && pack != null)
-    }
+    return plans
+}
 
+private fun unlistedPlan(
+    current: ActiveSubscription,
+    paymentIssue: String,
+    endPhrase: (Long) -> String,
+    hasAction: Boolean
+): ShopPlan {
+    val unlimited = current.minutesPerPeriod == null
+    return ShopPlan(
+        productId = current.productId.orEmpty(),
+        name = current.name?.takeIf { it.isNotBlank() } ?: "Your plan",
+        allowance = planAllowanceText(current.minutesPerPeriod, unlimited, null),
+        price = null,
+        action = PlanAction.Current,
+        isUnlimited = unlimited,
+        status = subscriptionStatusText(current, paymentIssue, endPhrase),
+        state = current.subscriptionState,
+        currentAction = currentPlanAction(current),
+        hasAction = hasAction
+    )
+}
+
+/** The balance card from the view model's billing state. */
+internal fun shopBalance(viewModel: PianoWeaveViewModel, paymentIssue: String, endPhrase: (Long) -> String): ShopBalance {
+    val current = viewModel.activeSubscription
     val fm = viewModel.freeMinutes
     val grantSec = viewModel.freeMinutesSecondsUntilNextGrant
     val paid = viewModel.paidCredits
@@ -441,33 +233,20 @@ private fun shopState(
         if (grantSec <= 0) "Free $fm credits renewal ready" else "Free $fm credits renewal in: ${formatRenewalTime(grantSec)}"
     } else null
     val planMinutes = current?.minutesPerPeriod
-    val balance = ShopBalance(
+    return ShopBalance(
         total = credits,
         periodCredits = viewModel.freeCredits,
         paidCredits = paid,
         planName = current?.name?.takeIf { it.isNotBlank() } ?: current?.let { "your plan" },
         planMinutes = planMinutes,
         unlimited = viewModel.isUnlimitedPlan,
-        planStatus = current?.let { subscriptionStatusText(it, endPhrase) },
+        planStatus = current?.let { subscriptionStatusText(it, paymentIssue, endPhrase) },
         heavyUse = viewModel.isUnlimitedHeavyUse,
         developer = viewModel.isDeveloper,
         freeMinutes = fm,
         freeEvery = freeCreditsPeriodText(viewModel.freeMinutesPeriod),
         renewal = renewal,
         legacyRenewal = legacyRenewal
-    )
-    return ShopUiState(
-        balance = balance,
-        plans = plans,
-        packs = packs,
-        isLoading = isLoading,
-        unavailableMessage = if (unavailable) "Google Play Billing isn't available. Check that you're signed in to the Play Store." else null,
-        busyProductId = busyProductId,
-        freeMinutes = fm,
-        subscribedProductId = current?.productId,
-        switchNote = if (current != null && owned != null && !canSwitch && plans.any { it.action == PlanAction.Upgrade || it.action == PlanAction.Switch }) {
-            "Your plan was bought with another Google Play account. To change it, use Google Play on that account."
-        } else null
     )
 }
 
@@ -540,10 +319,3 @@ internal fun BillingMessageDialog(
         }
     }
 }
-
-/**
- * The subscription purchase Play holds now: the newest paid one. After a scheduled change it is the token Play
- * replaced the plan with, and names the coming plan, so it can't be found by the current plan's product id.
- */
-private fun runningPurchase(owned: List<Purchase>?): Purchase? =
-    owned?.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }?.maxByOrNull { it.purchaseTime }

@@ -15,6 +15,9 @@ import com.lumenchord.pianoweave.audio.VoiceModelError
 import com.lumenchord.pianoweave.api.ServerOffer
 import com.lumenchord.pianoweave.api.ServerSubscriptionPlan
 import com.lumenchord.pianoweave.api.ActiveSubscription
+import com.lumenchord.pianoweave.billing.BillingNotice
+import com.lumenchord.pianoweave.billing.BillingSession
+import com.lumenchord.pianoweave.billing.buildBilling
 import com.lumenchord.pianoweave.api.VideoLimit
 import com.lumenchord.pianoweave.api.effectiveMaxVideoMinutes
 import com.lumenchord.pianoweave.api.DeveloperJobDetails
@@ -176,15 +179,21 @@ class PianoWeaveViewModel : ViewModel() {
     var userId by mutableStateOf("")
         internal set
 
-    var billingProvider by mutableStateOf("none")
+    /** The providers the server sells through; empty when it charges for nothing. */
+    var billingProviders by mutableStateOf<Set<String>>(emptySet())
         internal set
 
     /**
      * Billing needs the user's Google identity, which is only ever shared with the official
-     * server, so custom servers are always used anonymously and unbilled.
+     * server, so custom servers are always used anonymously and unbilled. True whichever provider the server sells
+     * through: a build that can't buy there still signs in and shows the balance (see [isBillingOffered]).
      */
     val isBilledServer: Boolean
-        get() = isUsingDefaultServer && billingProvider.equals("google_play", ignoreCase = true)
+        get() = isUsingDefaultServer && billingProviders.isNotEmpty()
+
+    /** The server sells through this build's provider. */
+    internal val isBillingOffered: Boolean
+        get() = buildBilling.id in billingProviders
 
     private var userCreditsState by mutableStateOf<Int?>(null)
 
@@ -265,7 +274,7 @@ class PianoWeaveViewModel : ViewModel() {
     var serverOffers by mutableStateOf<List<ServerOffer>>(emptyList())
         internal set
 
-    // --- Subscriptions (see PianoWeaveViewModelSubscriptions) ---
+    // --- Subscriptions ---
     /** The server's plans, lowest level first; empty on older servers and when billing is off. */
     var subscriptionPlans by mutableStateOf<List<ServerSubscriptionPlan>>(emptyList())
         internal set
@@ -300,25 +309,12 @@ class PianoWeaveViewModel : ViewModel() {
     /** When the app last refreshed the server state on returning to the foreground (elapsedRealtime). */
     internal var lastResumeRefreshAt = 0L
 
-    /** Credit-pack tokens being verified now, and when each was last verified (elapsedRealtime). */
-    internal val packVerificationsInFlight = mutableSetOf<String>()
-    internal val packVerifiedAt = mutableMapOf<String, Long>()
+    /** What this build's billing provider remembers while the view model lives. */
+    internal val billingSession = BillingSession()
 
-    /** Purchase tokens whose "we'll confirm it later" note was shown: said once, not on every recovery. */
-    internal val purchaseNoticesShown = mutableSetOf<String>()
-
-    /** A billing problem to tell the user plainly, e.g. a subscription another account owns. */
-    var billingNotice by mutableStateOf<String?>(null)
+    /** Something about billing to tell the user plainly, e.g. a subscription another account owns. */
+    var billingNotice by mutableStateOf<BillingNotice?>(null)
         internal set
-
-    /** Subscription purchase tokens being verified now, so a token found twice at once is sent once. */
-    internal val subscriptionVerificationsInFlight = mutableSetOf<String>()
-
-    /** When each subscription token was last verified (elapsedRealtime), so reopening the shop doesn't resend it. */
-    internal val subscriptionVerifiedAt = mutableMapOf<String, Long>()
-
-    /** The account whose subscriptions were recovered this run after its first balance; the shop recovers them again. */
-    internal var subscriptionsRecoveredFor: String? = null
 
     /** The server never charges this account's jobs: a developer's, or an unlimited plan's. */
     val hasUnlimitedCredits: Boolean get() = isDeveloper || isUnlimitedPlan
@@ -634,13 +630,11 @@ class PianoWeaveViewModel : ViewModel() {
     fun loadPreferences(context: Context) = loadPreferencesImpl(context)
     fun updateServerSettings(context: Context, useCustom: Boolean, customUrl: String, customClientId: String = customGoogleClientId) = updateServerSettingsImpl(context, useCustom, customUrl, customClientId)
     fun updateServerPassword(context: Context, password: String) = updateServerPasswordImpl(context, password)
-    suspend fun verifyGooglePlayPurchase(context: Context, productId: String, purchaseToken: String, fromRecovery: Boolean = false): PackVerification =
-        verifyGooglePlayPurchaseImpl(context, productId, purchaseToken, fromRecovery)
-    suspend fun verifyGooglePlaySubscription(
-        context: Context, productId: String, purchaseToken: String, fromRecovery: Boolean = false, recheck: Boolean = false
-    ) = verifyGooglePlaySubscriptionImpl(context, productId, purchaseToken, fromRecovery, recheck)
     fun dismissBillingNotice() { billingNotice = null }
-    fun refreshServerStateOnResume(context: Context) = refreshServerStateOnResumeImpl(context)
+    fun refreshServerStateOnResume(context: Context) {
+        refreshServerStateOnResumeImpl(context)
+        buildBilling.onResume(this, context)
+    }
 
     fun setSelectedTheme(context: Context, themeId: String) = setSelectedThemeImpl(context, themeId)
     fun unlockLightTheme(context: Context): Boolean = unlockLightThemeImpl(context)

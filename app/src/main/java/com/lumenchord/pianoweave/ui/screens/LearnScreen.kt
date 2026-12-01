@@ -148,7 +148,7 @@ fun LearnScreen(
     }
 
     if (viewModel.showShopDialog) {
-        ShopDialog(
+        ShopHost(
             viewModel = viewModel,
             context = context,
             onDismiss = { viewModel.dismissShop() }
@@ -156,7 +156,7 @@ fun LearnScreen(
     }
 
     viewModel.billingNotice?.let { notice ->
-        BillingMessageDialog(title = "Subscription", text = notice, onDismiss = { viewModel.dismissBillingNotice() })
+        BillingMessageDialog(title = notice.title, text = notice.text, onDismiss = { viewModel.dismissBillingNotice() })
     }
 
     songBeingEdited?.let { song ->
