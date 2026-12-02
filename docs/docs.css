@@ -190,6 +190,8 @@ p { margin: 0 0 14px; }
 ul, ol { margin: 0 0 14px; padding-left: 22px; }
 li { margin: 0 0 6px; }
 li::marker { color: var(--muted); }
+/* Lettered points of a clause ("a) …"): the letter is part of the text. */
+ul.letters { list-style: none; }
 
 .meta { margin: 0 0 26px; color: var(--muted); font-size: 0.95rem; }
 .muted { color: var(--muted); }
