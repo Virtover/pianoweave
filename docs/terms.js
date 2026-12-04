@@ -4,7 +4,7 @@
 // Each version is <dir>/<effective date>.html (+ _pl.html where there is a Polish one) and is listed in
 // terms_versions.json, which the app reads too: "versions" holds the Terms (the name older app releases read),
 // "privacy_policy" and "above_all" the others. To change a document: add its page(s), the date, and a link in its
-// fixed pages' fallback lists, at least 14 days ahead (the Terms promise that much notice).
+// fixed pages' fallback lists, at least 7 days ahead (the Terms promise that much notice).
 //
 // - Fixed pages carry data-doc and data-pick="current" or "upcoming" on <body> and redirect to that version
 //   ("upcoming" falls back to the current one when no change is announced).
@@ -12,6 +12,9 @@
 //   announced, or archived.
 // - A version page's #doc-changes box (what changes from the previous version) shows only while that version is
 //   upcoming. It is hidden here rather than in the HTML, so readers without JavaScript still see the announcement.
+//   Its data-version may be later than the page's own, to keep it shown longer (see data-until).
+// - Any element with data-until="YYYY-MM-DD" is hidden from that date on: a note that stops being true, such as a
+//   later effective date for one way of getting the App.
 //
 // Testing: add ?today=YYYY-MM-DD to any of these pages to see them as on that date. The links and redirects the
 // script makes keep the parameter, so you can click through.
@@ -112,6 +115,9 @@
 
     var changes = document.getElementById('doc-changes');
     if (changes && changes.getAttribute('data-version') <= today()) changes.hidden = true;
+    document.querySelectorAll('[data-until]').forEach(function (element) {
+        if (element.getAttribute('data-until') <= today()) element.hidden = true;
+    });
 
     var pick = document.body.getAttribute('data-pick');
     var box = document.getElementById('doc-status');

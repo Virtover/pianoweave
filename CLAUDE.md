@@ -103,8 +103,8 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   (`LegalConsent`) fetches the same list for Terms and Privacy Policy: from a Terms version's date the transcription
   consent asks again; before it, people who already had the app see `TermsChangeDialog` once per version (fresh
   installs don't), with Terms and Privacy changes in one dialog. To change a document: add its page(s), the date
-  (Terms/Privacy also in `LegalDocument.bundledVersions`) and links in the fixed pages' fallback lists, at least 14
-  days ahead (the Terms promise that notice). The Privacy Policy promises no lead time. All `docs/` pages share `docs/docs.css` (the look of
+  (Terms/Privacy also in `LegalDocument.bundledVersions`) and links in the fixed pages' fallback lists, at least 7
+  days ahead (the Terms promise that notice). The Privacy Policy promises no lead time. A `data-until="YYYY-MM-DD"` element on a version page (`terms.js`) is hidden from that date: e.g. the December 4, 2026 Terms note that they take effect on December 18 in the App from Google Play. All `docs/` pages share `docs/docs.css` (the look of
   pianoweave.com) and the site header and footer: start a new version from a copy of the previous one. **A new user must never get the change notice** (this bug has come
   back before): "new" means no preferences at all on the first launch, not install time = update time (they differ
   after an update before the first launch, or two installs in a row), and the user stays new until the version

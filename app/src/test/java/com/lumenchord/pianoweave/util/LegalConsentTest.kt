@@ -10,7 +10,7 @@ import org.junit.Test
  * happened (this regressed once already).
  */
 class LegalConsentTest {
-    // Bundled lists: Terms 2026-10-28, 2026-11-20 and 2026-12-16, Privacy Policy 2026-11-04, 2026-11-16, 2026-11-23 and 2026-12-16
+    // Bundled lists: Terms 2026-10-28, 2026-11-20 and 2026-12-04, Privacy Policy 2026-11-04, 2026-11-16, 2026-11-23 and 2026-12-04
     private val today = "2026-11-14"
 
     @Test
@@ -75,7 +75,7 @@ class LegalConsentTest {
         val later = "2026-11-25" // next opened after the new Terms took effect
         LegalConsent.onAppStart(prefs, later)
         // The upcoming bundled Privacy Policy comes in the same notice
-        assertEquals(LegalChanges(terms = "2026-11-20", privacyPolicy = "2026-12-16"), LegalConsent.changesToAnnounce(prefs, later))
+        assertEquals(LegalChanges(terms = "2026-11-20", privacyPolicy = "2026-12-04"), LegalConsent.changesToAnnounce(prefs, later))
     }
 
     @Test
@@ -83,8 +83,8 @@ class LegalConsentTest {
         val prefs = FakePrefs().apply { edit().putString("theme", "gold").apply() }
         LegalConsent.onAppStart(prefs, today)
         prefs.edit() // dismissed the notice
-            .putString(AppPrefs.SEEN_TERMS_CHANGE_NOTICE, "2026-12-16")
-            .putString(AppPrefs.SEEN_PRIVACY_CHANGE_NOTICE, "2026-12-16")
+            .putString(AppPrefs.SEEN_TERMS_CHANGE_NOTICE, "2026-12-04")
+            .putString(AppPrefs.SEEN_PRIVACY_CHANGE_NOTICE, "2026-12-04")
             .apply()
         assertNull(LegalConsent.changesToAnnounce(prefs, "2026-12-18"))
     }
