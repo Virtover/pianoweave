@@ -1,10 +1,7 @@
 package com.lumenchord.pianoweave.billing
 
-import com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode
 import com.lumenchord.pianoweave.api.ActiveSubscription
-import com.lumenchord.pianoweave.api.ServerErrors
 import com.lumenchord.pianoweave.api.ServerSubscriptionPlan
-import retrofit2.HttpException
 import java.security.MessageDigest
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -16,40 +13,16 @@ import java.util.Currency
 import java.util.Locale
 
 /**
- * Subscriptions: the pure rules the shop and the billing manager share, kept apart from Play Billing so they can
- * be tested. The plans themselves always come from the server's server-info, never from the app.
+ * Subscriptions: the pure rules every billing provider's shop shares, kept apart from the provider so they can be
+ * tested. The plans themselves always come from the server's server-info, never from the app.
  */
 
 /**
- * The obfuscated account id a subscription is bought with: lowercase hex SHA-256 of the server's user id. The
- * server refuses a subscription whose id belongs to another account, so one Play purchase can't serve two.
+ * An account as purchases and notes about them name it: lowercase hex SHA-256 of the server's user id.
  */
 fun accountTag(userId: String): String =
     MessageDigest.getInstance("SHA-256").digest(userId.toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
-
-/** One of a subscription product's offers, as Play lists it, with the price of its recurring phase. */
-data class PlanOffer(
-    val basePlanId: String,
-    /** Null (or empty) for the base plan itself; set for a promotional offer on top of it. */
-    val offerId: String?,
-    val offerToken: String,
-    val priceMicros: Long? = null,
-    val currencyCode: String? = null,
-    val formattedPrice: String? = null,
-    /** ISO 8601, e.g. "P1M". */
-    val billingPeriod: String? = null
-)
-
-/**
- * The offer to buy for a plan: the plain base-plan offer (no offer id) of [basePlan], or of the first base plan
- * when the server names none. Promotional offers are left out, so the price shown is the one that renews.
- */
-fun pickBasePlanOffer(offers: List<PlanOffer>, basePlan: String?): PlanOffer? {
-    val basePlanOffers = offers.filter { it.offerId.isNullOrEmpty() }
-    return if (basePlan.isNullOrBlank()) basePlanOffers.firstOrNull()
-    else basePlanOffers.firstOrNull { it.basePlanId == basePlan }
-}
 
 /**
  * What choosing a plan does, given the plan the account has now. [Scheduled] is the plan a deferred change moves
@@ -64,16 +37,6 @@ fun planAction(current: ActiveSubscription?, productId: String, level: Int): Pla
     current.scheduledProductId == productId && current.subscriptionState != SubscriptionState.Canceled -> PlanAction.Scheduled
     level > (current.level ?: 0) -> PlanAction.Upgrade
     else -> PlanAction.Switch
-}
-
-/**
- * How Play replaces the current plan: an upgrade starts now and charges the difference for the rest of the
- * period; a move to a lower plan waits for the renewal, so nothing already paid for is taken away.
- */
-fun replacementModeFor(action: PlanAction): Int? = when (action) {
-    PlanAction.Upgrade -> ReplacementMode.CHARGE_PRORATED_PRICE
-    PlanAction.Switch -> ReplacementMode.DEFERRED
-    PlanAction.Subscribe, PlanAction.Current, PlanAction.Scheduled -> null
 }
 
 /** The server's plans worth showing: with a product id, lowest level first. */
@@ -99,9 +62,9 @@ fun billingPeriodText(period: String?): String? {
 }
 
 /**
- * A price as "16.99 PLN": the amount in [locale]'s number format, then the currency code. Built from Play's amount
- * and currency rather than its own text, which can mix decimal commas and dots between products. Null if the
- * currency is unknown, so the caller falls back to Play's text.
+ * A price as "16.99 PLN": the amount in [locale]'s number format, then the currency code. Built from the amount
+ * and currency rather than a store's own text, which can mix decimal commas and dots between products. Null if the
+ * currency is unknown, so the caller falls back to such a text.
  */
 fun formatMoney(amountMicros: Long, currencyCode: String, locale: Locale = Locale.getDefault()): String? = try {
     val currency = Currency.getInstance(currencyCode)
@@ -116,16 +79,13 @@ fun formatMoney(amountMicros: Long, currencyCode: String, locale: Locale = Local
 }
 
 /** "19.99 PLN / month"; the price alone when the period is unknown; null without a price. */
-fun planPriceText(offer: PlanOffer?, locale: Locale = Locale.getDefault()): String? {
-    offer ?: return null
-    val price = offer.priceMicros?.let { micros -> offer.currencyCode?.let { formatMoney(micros, it, locale) } }
-        ?: offer.formattedPrice?.takeIf { it.isNotBlank() }
-        ?: return null
-    val period = billingPeriodText(offer.billingPeriod)
+fun pricePerPeriod(price: String?, billingPeriod: String?): String? {
+    price ?: return null
+    val period = billingPeriodText(billingPeriod)
     return if (period != null) "$price / $period" else price
 }
 
-/** "100 Credits a month", "100 Credits each period" when Play's period isn't known, or "Unlimited". */
+/** "100 Credits a month", "100 Credits each period" when the period isn't known, or "Unlimited". */
 fun planAllowanceText(minutesPerPeriod: Int?, unlimited: Boolean, period: String?): String {
     if (unlimited || minutesPerPeriod == null) return "Unlimited transcriptions"
     val credits = if (minutesPerPeriod == 1) "Credit" else "Credits"
@@ -181,17 +141,17 @@ val ActiveSubscription.scheduledProductId: String? get() = nextProductId?.takeIf
 
 /** What the running plan's card offers. */
 enum class CurrentPlanAction {
-    /** Google Play's page for it: manage or cancel. */
+    /** The provider's page for it: manage or cancel. */
     Manage,
-    /** Cancelled with nothing scheduled: Play's page resubscribes it. */
+    /** Cancelled with nothing scheduled: the provider's page resubscribes it. */
     Resubscribe,
-    /** A payment failed: Play's page fixes it. */
+    /** A payment failed: the provider's page fixes it. */
     FixPayment
 }
 
 fun currentPlanAction(sub: ActiveSubscription): CurrentPlanAction = when {
     sub.subscriptionState == SubscriptionState.GracePeriod -> CurrentPlanAction.FixPayment
-    // After a scheduled change Play's page only offers the coming plan, and Play refuses to buy the running plan
+    // After a scheduled change a store's page only offers the coming plan, and it refuses to buy the running plan
     // as a replacement of itself: the card can only manage it, and says the plan can be upgraded after the switch
     sub.scheduledProductId != null -> CurrentPlanAction.Manage
     sub.subscriptionState == SubscriptionState.Canceled -> CurrentPlanAction.Resubscribe
@@ -200,15 +160,15 @@ fun currentPlanAction(sub: ActiveSubscription): CurrentPlanAction = when {
 
 /**
  * "Renews on Dec 17, 2026", "Ends today at 21:14", "Switches to Pro on Dec 17, 2026" (a change waiting for the
- * renewal), or the grace-period request; null when there's nothing to say.
+ * renewal), or in the grace period [paymentIssue]; null when there's nothing to say.
  */
-fun subscriptionStatusText(sub: ActiveSubscription, endPhrase: (Long) -> String): String? {
+fun subscriptionStatusText(sub: ActiveSubscription, paymentIssue: String, endPhrase: (Long) -> String): String? {
     val end = sub.periodEndsAt?.takeIf { it > 0 }?.let(endPhrase)
     if (sub.scheduledProductId != null && sub.subscriptionState == SubscriptionState.Active && end != null) {
         return "Switches to ${sub.nextName?.takeIf { it.isNotBlank() } ?: "your new plan"} $end"
     }
     return when (sub.subscriptionState) {
-        SubscriptionState.GracePeriod -> "Payment issue — update it in Google Play"
+        SubscriptionState.GracePeriod -> paymentIssue
         SubscriptionState.Canceled -> end?.let { "Ends $it" } ?: "Won't renew"
         SubscriptionState.Active -> end?.let { "Renews $it" }
     }
@@ -221,72 +181,12 @@ const val SCHEDULED_CHANGE_HINT = "Changed your mind? You can upgrade again afte
 fun scheduledStartText(sub: ActiveSubscription, endPhrase: (Long) -> String): String =
     sub.periodEndsAt?.takeIf { it > 0 }?.let { "Starts ${endPhrase(it)}" } ?: "Starts at the next renewal"
 
-/** The confirmation after a move to a lower plan, which Play makes at the renewal. */
+/** The confirmation after a move to a lower plan, which is made at the renewal. */
 fun scheduledChangeMessage(newPlan: String, currentPlan: String?, endPhrase: String?): String {
     val start = endPhrase?.let { "at your next renewal ($it)" } ?: "at your next renewal"
     val keep = currentPlan?.let { " Until then you keep $it." } ?: ""
     return "$newPlan starts $start.$keep"
 }
-
-/** Play's subscription page for [productId] of this app; the user cancels, resubscribes or fixes payment there. */
-fun manageSubscriptionUrl(productId: String?, packageName: String): String =
-    if (productId.isNullOrBlank()) "https://play.google.com/store/account/subscriptions?package=$packageName"
-    else "https://play.google.com/store/account/subscriptions?sku=$productId&package=$packageName"
-
-/** The server refused a subscription because another account of the app bought it. */
-const val SUBSCRIPTION_OWNED = "subscription_owned"
-
-/** The server's answer to a verification that didn't succeed: what to do with the stored purchase. */
-enum class VerificationOutcome {
-    /** No answer about the purchase yet: keep it and try again later. */
-    Retry,
-    /** A real answer (unknown product or token, ended): forget it. */
-    Drop,
-    /** Bought by another account of the app: forget it and tell the user. */
-    OwnedByAnotherAccount
-}
-
-/** The server's words for a subscription token Google doesn't know (expired or never valid). */
-const val UNKNOWN_SUBSCRIPTION_PURCHASE = "Unknown subscription purchase"
-
-/**
- * What to do with a subscription the server didn't record. Only two answers are final: another account owns it
- * (409 subscription_owned), or Google doesn't know the token (400 "Unknown subscription purchase"). Everything
- * else, a 409 "billing is disabled" (also briefly without the auth header), a 400 for a plan missing from the
- * server's settings for a moment, a 5xx, is kept and tried again: dropping a paid purchase the server never recorded
- * would get it refunded by Google after three days.
- */
-fun verificationOutcome(code: Int, errorCode: String?, detail: String? = null): VerificationOutcome = when {
-    code == 409 && errorCode == SUBSCRIPTION_OWNED -> VerificationOutcome.OwnedByAnotherAccount
-    code == 400 && detail == UNKNOWN_SUBSCRIPTION_PURCHASE -> VerificationOutcome.Drop
-    else -> VerificationOutcome.Retry
-}
-
-fun verificationOutcome(e: HttpException): VerificationOutcome {
-    val body = ServerErrors.errorBody(e)
-    return verificationOutcome(e.code(), ServerErrors.errorCode(body), ServerErrors.detailMessage(body))
-}
-
-/**
- * The server's final refusal of a credit pack: a product it doesn't sell. Not "Purchase is not completed": that is a
- * payment still pending at Google, credited once it completes, so it is kept and tried again.
- */
-val FINAL_PACK_REFUSALS = setOf("Unknown product")
-
-/**
- * What to do with a credit pack the server didn't credit: forgotten (and never sent again) only after a 400 with
- * one of [FINAL_PACK_REFUSALS]; any other answer keeps it for another try, for the same reason as subscriptions.
- */
-fun packVerificationOutcome(code: Int, detail: String?): VerificationOutcome =
-    if (code == 400 && detail in FINAL_PACK_REFUSALS) VerificationOutcome.Drop else VerificationOutcome.Retry
-
-fun packVerificationOutcome(e: HttpException): VerificationOutcome =
-    packVerificationOutcome(e.code(), ServerErrors.detailMessage(ServerErrors.errorBody(e)))
-
-/** What a refused subscription says to the user. */
-const val SUBSCRIPTION_OWNED_MESSAGE =
-    "This Google Play subscription belongs to another account of Piano Weave. Sign in with that account to use it, " +
-        "or manage the subscription in Google Play."
 
 /** "Videos up to 120 min" on a plan that allows longer videos than the server's general limit; else null. */
 fun longerVideosText(planMinutes: Int?, generalMinutes: Float?): String? {

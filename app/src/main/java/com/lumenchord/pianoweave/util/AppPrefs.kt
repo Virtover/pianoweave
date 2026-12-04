@@ -147,6 +147,16 @@ object AppPrefs {
     /** Play version code of the last flexible in-app update the user declined, and when (epoch ms). */
     const val DECLINED_UPDATE_VERSION_CODE = "declined_update_version_code"
     const val DECLINED_UPDATE_AT = "declined_update_at"
+    /** Release updates: when the latest release was last asked for (epoch ms), and no request before NOT_BEFORE. */
+    const val RELEASE_CHECKED_AT = "release_checked_at"
+    const val RELEASE_CHECK_NOT_BEFORE = "release_check_not_before"
+    /** Release updates: rate-limit answers in a row, for the growing pause. */
+    const val RELEASE_RATE_LIMIT_STRIKES = "release_rate_limit_strikes"
+    /** Release updates: the last good answer (JSON) and its ETag, so an unchanged release costs no rate limit. */
+    const val RELEASE_JSON = "release_json"
+    const val RELEASE_ETAG = "release_etag"
+    /** Release updates: the versionCode the user answered "Later" to; it is not offered again, a newer one is. */
+    const val RELEASE_LATER_VERSION_CODE = "release_later_version_code"
     /**
      * A developer's background choice: true (the default) the developer look, the cat background, logo and
      * launcher icon; false the regular background and icons.

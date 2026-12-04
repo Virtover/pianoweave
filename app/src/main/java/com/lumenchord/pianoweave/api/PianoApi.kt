@@ -25,7 +25,11 @@ interface PianoApi {
     suspend fun getAnnouncements(
         @Query("platform") platform: String,
         @Query("app_version") appVersion: Long?,
-        @Query("lang") lang: String
+        @Query("lang") lang: String,
+        /** This build's billing provider: google_play or stripe. */
+        @Query("billing") billing: String,
+        /** Where this build gets new versions: google_play or github. */
+        @Query("updates") updates: String
     ): Response<ResponseBody>
 
     @GET("api/billing/balance")
@@ -44,20 +48,6 @@ interface PianoApi {
         @Query("duration_seconds") durationSeconds: Float? = null,
         @Header("Authorization") authHeader: String? = null
     ): BillingCostResponse
-
-    @POST("api/billing/google-play/verify")
-    suspend fun verifyPurchase(
-        @Header("Authorization") authHeader: String? = null,
-        @Header("X-User-Id") userId: String? = null,
-        @Body request: VerifyPurchaseRequest
-    ): VerifyPurchaseResponse
-
-    /** Records a subscription purchase for the signed-in account; safe to repeat (renewals, restores). */
-    @POST("api/billing/google-play/subscriptions/verify")
-    suspend fun verifySubscription(
-        @Header("Authorization") authHeader: String? = null,
-        @Body request: VerifyPurchaseRequest
-    ): VerifySubscriptionResponse
 
     /**
      * Queues a link. The same [idempotencyKey] on a retry answers with the job it already queued (202) instead

@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.lumenchord.pianoweave.api.GooglePlayApi
 import com.lumenchord.pianoweave.api.PianoApiFactory
 import com.lumenchord.pianoweave.api.executeServerCall
 import com.lumenchord.pianoweave.billing.PendingPurchase
@@ -40,7 +41,7 @@ class PurchaseVerificationWorker(
         // In a cold process: tells the official server apart (the token goes only there) and gives each
         // server its password, without which a password-protected server refuses every request.
         PianoApiFactory.initializeInBackground(applicationContext)
-        val api = PianoApiFactory.getApi(purchase.serverUrl)
+        val api = PianoApiFactory.service(purchase.serverUrl, GooglePlayApi::class.java)
 
         return try {
             val minutes = executeServerCall(applicationContext, purchase.serverUrl) { header ->

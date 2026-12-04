@@ -4,7 +4,9 @@ import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.viewModelScope
 import com.android.billingclient.api.Purchase
+import com.lumenchord.pianoweave.api.GooglePlayApi
 import com.lumenchord.pianoweave.api.PianoApiFactory
+import com.lumenchord.pianoweave.billing.BillingNotice
 import com.lumenchord.pianoweave.billing.GooglePlayBillingManager
 import com.lumenchord.pianoweave.billing.PendingPurchase
 import com.lumenchord.pianoweave.billing.PendingPurchaseStore
@@ -57,10 +59,10 @@ internal suspend fun PianoWeaveViewModel.verifyGooglePlaySubscriptionImpl(
     val refusedKey = billingAccountId?.let { "${accountTag(it)}:$purchaseToken" }
     if (fromRecovery) {
         if (refusedKey != null && refusedKey in refusedSubscriptions(context)) return SubscriptionVerification.Skipped
-        val last = subscriptionVerifiedAt[purchaseToken]
+        val last = billingSession.subscriptionVerifiedAt[purchaseToken]
         if (!recheck && last != null && SystemClock.elapsedRealtime() - last < RECOVERY_RECHECK_MS) return SubscriptionVerification.Skipped
     }
-    if (!subscriptionVerificationsInFlight.add(purchaseToken)) return SubscriptionVerification.Skipped
+    if (!billingSession.subscriptionVerificationsInFlight.add(purchaseToken)) return SubscriptionVerification.Skipped
 
     val purchase = PendingPurchase(
         productId = productId,
@@ -76,11 +78,11 @@ internal suspend fun PianoWeaveViewModel.verifyGooglePlaySubscriptionImpl(
     return try {
         val response = withContext(Dispatchers.IO) {
             executeServerCallImpl(context, purchase.serverUrl) { authHeader ->
-                PianoApiFactory.getApi(purchase.serverUrl).verifySubscription(purchase, authHeader)
+                PianoApiFactory.service(purchase.serverUrl, GooglePlayApi::class.java).verifySubscription(purchase, authHeader)
             }
         }
         PendingPurchaseStore.removePendingPurchase(context, purchaseToken)
-        subscriptionVerifiedAt[purchaseToken] = SystemClock.elapsedRealtime()
+        billingSession.subscriptionVerifiedAt[purchaseToken] = SystemClock.elapsedRealtime()
         response.balance?.let { applyBalance(context, it) }
         if (response.status == "started") SubscriptionVerification.Started else SubscriptionVerification.Recorded
     } catch (e: HttpException) {
@@ -97,7 +99,7 @@ internal suspend fun PianoWeaveViewModel.verifyGooglePlaySubscriptionImpl(
             VerificationOutcome.OwnedByAnotherAccount -> {
                 PendingPurchaseStore.removePendingPurchase(context, purchaseToken)
                 refusedKey?.let { rememberRefusedSubscription(context, it) }
-                billingNotice = SUBSCRIPTION_OWNED_MESSAGE
+                billingNotice = BillingNotice("Subscription", SUBSCRIPTION_OWNED_MESSAGE)
                 SubscriptionVerification.OwnedByAnotherAccount
             }
         }
@@ -107,7 +109,7 @@ internal suspend fun PianoWeaveViewModel.verifyGooglePlaySubscriptionImpl(
         PurchaseVerificationWorker.scheduleVerification(context, purchase)
         SubscriptionVerification.Pending
     } finally {
-        subscriptionVerificationsInFlight.remove(purchaseToken)
+        billingSession.subscriptionVerificationsInFlight.remove(purchaseToken)
     }
 }
 
@@ -118,8 +120,8 @@ internal suspend fun PianoWeaveViewModel.verifyGooglePlaySubscriptionImpl(
  */
 internal fun PianoWeaveViewModel.recoverSubscriptionsOnce(context: Context) {
     val account = billingAccountId ?: return
-    if (!isBilledServer || subscriptionsRecoveredFor == account) return
-    subscriptionsRecoveredFor = account
+    if (!isBilledServer || !isBillingOffered || billingSession.subscriptionsRecoveredFor == account) return
+    billingSession.subscriptionsRecoveredFor = account
     val appContext = context.applicationContext
     val manager = GooglePlayBillingManager(appContext, onPurchaseCompleted = { _, _, _, _ -> })
     manager.queryOwnedSubscriptions(onFailed = { manager.destroy() }) { purchases ->

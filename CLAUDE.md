@@ -25,7 +25,7 @@ the app talks to it via Retrofit. Audio is FluidSynth (bundled SoundFont) throug
 - `audio/` – `PianoPlayer` (FluidSynth), `AcousticNoteDetector` (mic + TFLite note model, used by wait mode),
   `NativeAudioEngine` (JNI, `app/src/main/cpp/`).
 - `midi/` – MIDI file read/write/storage, `MidiInputManager` (USB/virtual MIDI keyboards) + `MidiNoteParser`.
-- `api/`, `auth/`, `billing/`, `cloud/` – server API, Google sign-in, Play Billing, Google Drive sync.
+- `api/`, `auth/`, `billing/`, `cloud/` – server API, Google sign-in, billing (provider code in its own source set), Google Drive sync.
 - `util/AppPrefs.kt` – **every** SharedPreferences key lives here; add new keys here, not inline.
 
 Assets (`app/src/main/assets/`): SoundFont, TFLite models, `bible_verses.json`, `config/config.txt` (gitignored;
@@ -42,6 +42,7 @@ scripts/test.sh ['*VoiceCommandsTest']     # JVM unit tests (app/src/test), opti
 scripts/itest.sh <TestClass> [am args]     # install app + test APK on the emulator, run one class
 scripts/logcat.sh <Tag>... [-n 150]        # emulator logcat for given tags only (-c clears)
 scripts/ui.sh                              # on-screen texts + tap coordinates (cheap, text only)
+scripts/release-apk.sh stripe github       # signed release as build/release-assets/pianoweave-<billing>-<code>.apk
 scripts/shot.sh [out.png]                  # screenshot downscaled to 720 px (default build/shot.png)
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:installDebug -q
 ```
@@ -138,6 +139,16 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   `variants` is `[]` until completed and always ends with `raw` (piano jobs: `["raw"]`). An ensemble completed with only
   `["raw"]` is read again every 2 s for up to 20 s (`awaitLateLevels`: an older RunPod image's levels come late); a 404
   (`variant_unavailable`) leaves that level out.
+- **Billing provider** (`BILLING_PROVIDER` in config.txt, `google_play` or `stripe`; `-PbillingProvider=stripe` or
+  `ORG_GRADLE_PROJECT_billingProvider=stripe scripts/test.sh` overrides it): `app/build.gradle.kts` puts exactly one of
+  `src/googlePlayBilling` / `src/stripeBilling` (tests: `src/testGooglePlayBilling` / `src/testStripeBilling`) into the
+  build. Each defines `buildBilling` (a `BillingProvider`, see `main/…/billing/BillingProvider.kt`), `BillingSession` and
+  `api.ProviderServerInfo`. **main/ stays neutral: never the word "stripe" there** (Play's payments policy; release
+  builds fail in `check<Variant>ApkBilling` / `BundleBilling` if a Google Play package contains it, or a Stripe one Play
+  Billing). Run the tests in both settings after touching billing. Stripe: pages open only on `checkout.stripe.com` /
+  `billing.stripe.com`; the request id is on disk before the call (`PendingCheckoutStore`), entries belong to one account
+  and server, and only the server's `paid` is success (`Checkouts`, `CheckoutStatusWorker`). `isBilledServer` is true for
+  any provider; `isBillingOffered` only for the build's own (otherwise the shop says purchases aren't available).
 - **Link preview** (server `GET api/billing/cost`: `title`, `channel`, `thumbnail`; billed servers, signed in, 450 ms
   after the field rests): no row of its own and nothing in the Transcribe button. A read link's field shows its title
   instead of the URL while unfocused (`ResolvedLinkTransformation`, cut to the field with an ellipsis), the thumbnail
@@ -149,7 +160,25 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   song are separate songs locally and on Drive (sync matches exact keys). A link's part that overlaps a part (or the
   whole) already in the library in the same mode asks first (`PartOverlapDialog`); uploads never do, as each is its
   own song. `ClipsTest` covers keys, overlaps, requests and the Drive description round trip.
-- **In-app updates** (`update/AppUpdates.kt`, Play `app-update`): once per start, after the permission prompts, a
+- **Update source** (`UPDATE_SOURCE` in config.txt, `google_play` or `github`, independent of billing;
+  `-PupdateSource=github -PupdateRepository=owner/repo` override it): exactly one of `src/googlePlayUpdates` /
+  `src/githubUpdates` (tests `src/testGooglePlayUpdates` / `src/testGithubUpdates`) is in the build, each with the
+  same `update.AppUpdates` entry points and an `AppUpdateNotices` composable, so main/ doesn't know which. Only
+  google_play has the Play `app-update` library; only github has `REQUEST_INSTALL_PACKAGES` and installer code
+  (its own manifest); `check<Variant>ApkUpdates` / `BundleUpdates` fail a release that holds the other's (a Play
+  one: the permission in the manifest, or `api.github.com`). `BuildConfig.UPDATE_SOURCE` / `UPDATE_REPOSITORY`
+  carry the choice; announcements send `billing` and `updates` query params. Run the unit tests in all four
+  billing x update combinations after touching either.
+- **GitHub updates** (`src/githubUpdates/…/update/`): `releases/latest` of UPDATE_REPOSITORY at start and on
+  resume, at most every 6 h, with ETag; 403/429 pause by Retry-After / reset or 1 h doubling, other failures 30 min,
+  all silent (`UpdateSchedule`). The asset `pianoweave-<billing>-<versionCode>.apk` above the installed version is
+  offered in a dialog ("Later" remembered per versionCode); accepting needs "Install unknown apps" (dialog sends to
+  that setting, resumes after), downloads to cache (HTTPS, 400 MB cap, exact listed size), then `refuseArchive`:
+  same package, the named and a higher versionCode, signing certificate SHA-256 set equal to the installed app's;
+  then a `PackageInstaller` session (user confirms Android's prompt). The file is deleted after the hand-off or a
+  failure. `scripts/release-apk.sh` builds the assets. Debug: Settings → Debug → "Simulate app update" asks GitHub
+  now (ignores the pause and Later); "Preview update offer" steps through the screens with a made-up release.
+- **In-app updates** (google_play update source: `src/googlePlayUpdates/…/update/AppUpdates.kt`, Play `app-update`): once per start, after the permission prompts, a
   newer Play version is offered as a flexible update (Restart snackbar when downloaded); priority 4–5 forces the
   immediate flow; a declined version rests 3 days. Debug builds: Settings → Debug → "Simulate app update" runs it
   against `FakeAppUpdateManager`. A real check only works on a Play install (internal app sharing).

@@ -107,6 +107,20 @@ app are always used anonymously and without in-app purchases.
 1. Copy `app/src/main/assets/config/config.example.txt` to `app/src/main/assets/config/config.txt`.
 2. Set your `DEFAULT_API_BASE_URL` in the config file (e.g., `http://10.0.2.2:8000/` for a local emulator).
 3. Set `WEB_CLIENT_ID` to your Google OAuth "Web application" client ID, and optionally `DISCORD_URL` to show a Discord button in app settings.
+4. `BILLING_PROVIDER` chooses how the build sells credits and plans: `google_play` (the default) or `stripe`. It is
+   read when the app is built, and only that provider's code is in the package. `./gradlew assembleDebug
+   -PbillingProvider=stripe` overrides it for one build. Stripe builds are named `app-stripe-…` and must never be
+   uploaded to Google Play.
+5. `UPDATE_SOURCE` chooses where the build finds new versions: `google_play` (the default; Play in-app updates) or
+   `github`, which needs `UPDATE_REPOSITORY=owner/repo` (e.g. `Virtover/pianoweave`). A `github` build reads that
+   repository's latest release at most every 6 hours, offers the asset `pianoweave-<billing>-<versionCode>.apk`
+   for its billing provider when it is newer, and installs it after checking it is signed like the installed app
+   (Android asks the user to confirm, and to allow installing apps the first time). `-PupdateSource=github
+   -PupdateRepository=owner/repo` override them for one build. Such builds are named `app-github-…`, hold the
+   `REQUEST_INSTALL_PACKAGES` permission and must never be uploaded to Google Play; a release build of either
+   source fails if it holds the other's code. `scripts/release-apk.sh <google_play|stripe> [github] [owner/repo]`
+   builds a signed release with the asset's name in `build/release-assets/` and prints the `gh release create`
+   command to publish it.
 
 ### Build
 
@@ -120,7 +134,7 @@ Debug builds do not need a keystore. They are signed with the default Android de
 
 > [!NOTE]
 > Self-built apps cannot make in-app purchases on the official Piano Weave server. Google Play Billing only works for the
-> official app installed from Google Play, so buying credits fails in any build you compile and sign yourself.
+> official app installed from Google Play, so buying credits fails in any Google Play billing build you compile and sign yourself.
 > Transcription through your own server does not need purchases and works normally.
 
 All dependencies resolve from Maven Central, Google Maven, and the bundled `local-maven/` folder (see [Third-party software](#third-party-software)). No extra steps are required after cloning.
@@ -151,7 +165,8 @@ To generate a signed Android App Bundle for Google Play:
 ./gradlew bundleRelease      # Windows: .\gradlew bundleRelease
 ```
 
-The resulting bundle is located at `app/build/outputs/bundle/release/app-release.aab`.
+The resulting bundle is located at `app/build/outputs/bundle/release/app-release.aab`. Every release build checks that
+the package holds only its own billing provider (`checkReleaseApkBilling`, `checkReleaseBundleBilling`).
 
 Keep the upload keystore safe. It is required for future release uploads to Google Play.
 

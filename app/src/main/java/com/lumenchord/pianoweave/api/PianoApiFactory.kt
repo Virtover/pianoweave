@@ -137,15 +137,19 @@ object PianoApiFactory {
         val normalizedUrl = withTrailingSlash(baseUrl)
         if (cachedApi == null || cachedBaseUrl != normalizedUrl) {
             cachedBaseUrl = normalizedUrl
-            cachedApi = Retrofit.Builder()
-                .baseUrl(normalizedUrl)
-                .client(client)
-                .addConverterFactory(GsonConverterFactory.create())
-                .build()
-                .create(PianoApi::class.java)
+            cachedApi = service(normalizedUrl, PianoApi::class.java)
         }
         return cachedApi!!
     }
+
+    /** Another part of the server's API (a billing provider's), with the same rules about tokens and passwords. */
+    fun <T> service(baseUrl: String, api: Class<T>): T =
+        Retrofit.Builder()
+            .baseUrl(withTrailingSlash(baseUrl))
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(api)
 
     fun getApi(context: Context): PianoApi {
         val prefs = AppPrefs.get(context)

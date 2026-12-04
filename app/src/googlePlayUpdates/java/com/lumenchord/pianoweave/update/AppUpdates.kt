@@ -40,6 +40,15 @@ object AppUpdates {
     private const val HIGH_PRIORITY = 4
     private const val DECLINE_COOLDOWN_MS = 3L * 24 * 60 * 60 * 1000
 
+    /** What Settings -> Debug -> "Simulate app update" does in this build. */
+    const val SIMULATION_DESCRIPTION = "Fake Play update: download, then Restart prompt"
+
+    /** Debug previews of the update screens: Play draws its own, so none here (GitHub builds have them). */
+    val PREVIEW_CASES = emptyList<String>()
+
+    @Suppress("UNUSED_PARAMETER")
+    fun preview(case: Int, currentVersionCode: Long) = Unit
+
     sealed interface State {
         data object Idle : State
         /** Debug: the stand-in for Play's "Update available" sheet during a [simulate]d update. */
