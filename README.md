@@ -177,7 +177,8 @@ normal release (apps ignore pre-releases):
 
 ```bash
 scripts/release-apk.sh stripe github Virtover/pianoweave
-gh release create v<versionCode> --repo Virtover/pianoweave --title "Piano Weave <versionName> (<versionCode>)" \n  --notes "What changed" build/release-assets/pianoweave-stripe-<versionCode>.apk
+gh release create v<versionCode> --repo Virtover/pianoweave --title "Piano Weave <versionName> (<versionCode>)" \
+  --notes "What changed" build/release-assets/pianoweave-stripe-<versionCode>.apk
 ```
 
 `scripts/release-apk.sh` is a bash script; in PowerShell run it as
