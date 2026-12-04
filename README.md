@@ -182,7 +182,7 @@ gh release create v<versionCode> --repo Virtover/pianoweave --title "Piano Weave
 ```
 
 `scripts/release-apk.sh` is a bash script; in PowerShell run it as
-`& "C:\Program Files\Gitinash.exe" scripts/release-apk.sh stripe github Virtover/pianoweave`.
+`& "C:\Program Files\Git\bin\bash.exe" scripts/release-apk.sh stripe github Virtover/pianoweave`.
 
 Keep the upload keystore safe. It is required for future release uploads to Google Play.
 
