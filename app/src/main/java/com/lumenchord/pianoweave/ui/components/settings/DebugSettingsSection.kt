@@ -108,7 +108,7 @@ fun DebugSettingsSection(
         // Debug builds only (builds with their own update screens): steps through the update offer's states with a
         // made-up release, a different one each tap; nothing is downloaded or installed
             if (AppUpdates.PREVIEW_CASES.isNotEmpty()) {
-                var updateCase by remember { mutableIntStateOf(0) }
+                var updateCase by UpdatePreviewStep::next
                 LinkRow(
                     icon = Icons.Default.SystemUpdate,
                     title = "Preview update offer",
@@ -212,3 +212,8 @@ private fun installedVersionCode(context: Context): Long = runCatching {
     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) info.longVersionCode
     else @Suppress("DEPRECATION") info.versionCode.toLong()
 }.getOrDefault(0)
+
+/** Which update state the preview shows next; kept while the app runs, so states that show only once Settings is closed can be reached one by one. */
+private object UpdatePreviewStep {
+    var next by mutableIntStateOf(0)
+}
