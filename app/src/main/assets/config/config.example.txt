@@ -13,6 +13,11 @@ DEFAULT_SERVER_PASSWORD=""
 # How this build sells credits and plans, read when the app is built; exactly one. Missing means google_play.
 BILLING_PROVIDER=google_play
 # BILLING_PROVIDER=stripe   payment pages in the browser; such a build must never be uploaded to Google Play.
+# Where this build finds new versions, read when the app is built. Missing means google_play (Play in-app updates).
+UPDATE_SOURCE=google_play
+# UPDATE_SOURCE=github      installs pianoweave-<billing>-<versionCode>.apk from the latest release of the repository
+#                           below; such a build must never be uploaded to Google Play.
+# UPDATE_REPOSITORY=Virtover/pianoweave
 # Optional, debug builds only: what the dev server fields of Settings -> Debug start with.
 # DEV_API_BASE_URL=https://dev.example.com/
 # DEV_SERVER_NAME="Piano Weave Dev"

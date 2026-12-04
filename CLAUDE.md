@@ -42,6 +42,7 @@ scripts/test.sh ['*VoiceCommandsTest']     # JVM unit tests (app/src/test), opti
 scripts/itest.sh <TestClass> [am args]     # install app + test APK on the emulator, run one class
 scripts/logcat.sh <Tag>... [-n 150]        # emulator logcat for given tags only (-c clears)
 scripts/ui.sh                              # on-screen texts + tap coordinates (cheap, text only)
+scripts/release-apk.sh stripe github       # signed release as build/release-assets/pianoweave-<billing>-<code>.apk
 scripts/shot.sh [out.png]                  # screenshot downscaled to 720 px (default build/shot.png)
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:installDebug -q
 ```
@@ -159,7 +160,25 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   song are separate songs locally and on Drive (sync matches exact keys). A link's part that overlaps a part (or the
   whole) already in the library in the same mode asks first (`PartOverlapDialog`); uploads never do, as each is its
   own song. `ClipsTest` covers keys, overlaps, requests and the Drive description round trip.
-- **In-app updates** (`update/AppUpdates.kt`, Play `app-update`): once per start, after the permission prompts, a
+- **Update source** (`UPDATE_SOURCE` in config.txt, `google_play` or `github`, independent of billing;
+  `-PupdateSource=github -PupdateRepository=owner/repo` override it): exactly one of `src/googlePlayUpdates` /
+  `src/githubUpdates` (tests `src/testGooglePlayUpdates` / `src/testGithubUpdates`) is in the build, each with the
+  same `update.AppUpdates` entry points and an `AppUpdateNotices` composable, so main/ doesn't know which. Only
+  google_play has the Play `app-update` library; only github has `REQUEST_INSTALL_PACKAGES` and installer code
+  (its own manifest); `check<Variant>ApkUpdates` / `BundleUpdates` fail a release that holds the other's (a Play
+  one: the permission in the manifest, or `api.github.com`). `BuildConfig.UPDATE_SOURCE` / `UPDATE_REPOSITORY`
+  carry the choice; announcements send `billing` and `updates` query params. Run the unit tests in all four
+  billing x update combinations after touching either.
+- **GitHub updates** (`src/githubUpdates/…/update/`): `releases/latest` of UPDATE_REPOSITORY at start and on
+  resume, at most every 6 h, with ETag; 403/429 pause by Retry-After / reset or 1 h doubling, other failures 30 min,
+  all silent (`UpdateSchedule`). The asset `pianoweave-<billing>-<versionCode>.apk` above the installed version is
+  offered in a dialog ("Later" remembered per versionCode); accepting needs "Install unknown apps" (dialog sends to
+  that setting, resumes after), downloads to cache (HTTPS, 400 MB cap, exact listed size), then `refuseArchive`:
+  same package, the named and a higher versionCode, signing certificate SHA-256 set equal to the installed app's;
+  then a `PackageInstaller` session (user confirms Android's prompt). The file is deleted after the hand-off or a
+  failure. `scripts/release-apk.sh` builds the assets. Debug: Settings → Debug → "Simulate app update" asks GitHub
+  now (ignores the pause and Later); "Preview update offer" steps through the screens with a made-up release.
+- **In-app updates** (google_play update source: `src/googlePlayUpdates/…/update/AppUpdates.kt`, Play `app-update`): once per start, after the permission prompts, a
   newer Play version is offered as a flexible update (Restart snackbar when downloaded); priority 4–5 forces the
   immediate flow; a declined version rests 3 days. Debug builds: Settings → Debug → "Simulate app update" runs it
   against `FakeAppUpdateManager`. A real check only works on a Play install (internal app sharing).

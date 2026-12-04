@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SystemUpdate
+import com.lumenchord.pianoweave.update.AppUpdates
 import androidx.compose.material.icons.filled.ToggleOff
 import androidx.compose.material.icons.filled.ToggleOn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -75,11 +76,11 @@ fun DebugSettingsSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        // Debug builds only: runs the in-app update flow against a fake Play (see AppUpdates.simulate)
+        // Debug builds only: tries this build's update flow (see AppUpdates.simulate)
             LinkRow(
                 icon = Icons.Default.SystemUpdate,
                 title = "Simulate app update",
-                subtitle = "Fake Play update: download, then Restart prompt",
+                subtitle = AppUpdates.SIMULATION_DESCRIPTION,
                 previewTheme = previewTheme,
                 onClick = onSimulateUpdate,
                 trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
@@ -102,6 +103,23 @@ fun DebugSettingsSection(
             )
             previewChanges?.let { changes ->
                 TermsChangeDialog(changes = changes, onDismiss = { previewChanges = null }, linkToUpcomingPages = true)
+            }
+
+        // Debug builds only (builds with their own update screens): steps through the update offer's states with a
+        // made-up release, a different one each tap; nothing is downloaded or installed
+            if (AppUpdates.PREVIEW_CASES.isNotEmpty()) {
+                var updateCase by remember { mutableIntStateOf(0) }
+                LinkRow(
+                    icon = Icons.Default.SystemUpdate,
+                    title = "Preview update offer",
+                    subtitle = "Next: " + AppUpdates.PREVIEW_CASES[updateCase % AppUpdates.PREVIEW_CASES.size],
+                    previewTheme = previewTheme,
+                    onClick = {
+                        AppUpdates.preview(updateCase, installedVersionCode(context))
+                        updateCase++
+                    },
+                    trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+                )
             }
 
         // Debug builds only: tutorials, the light themes and the verse screen as a newcomer would meet them,
@@ -189,3 +207,8 @@ private fun legalPreviewChanges(case: Int): LegalChanges {
     }
 }
 
+private fun installedVersionCode(context: Context): Long = runCatching {
+    val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) info.longVersionCode
+    else @Suppress("DEPRECATION") info.versionCode.toLong()
+}.getOrDefault(0)

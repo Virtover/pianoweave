@@ -111,6 +111,16 @@ app are always used anonymously and without in-app purchases.
    read when the app is built, and only that provider's code is in the package. `./gradlew assembleDebug
    -PbillingProvider=stripe` overrides it for one build. Stripe builds are named `app-stripe-…` and must never be
    uploaded to Google Play.
+5. `UPDATE_SOURCE` chooses where the build finds new versions: `google_play` (the default; Play in-app updates) or
+   `github`, which needs `UPDATE_REPOSITORY=owner/repo` (e.g. `Virtover/pianoweave`). A `github` build reads that
+   repository's latest release at most every 6 hours, offers the asset `pianoweave-<billing>-<versionCode>.apk`
+   for its billing provider when it is newer, and installs it after checking it is signed like the installed app
+   (Android asks the user to confirm, and to allow installing apps the first time). `-PupdateSource=github
+   -PupdateRepository=owner/repo` override them for one build. Such builds are named `app-github-…`, hold the
+   `REQUEST_INSTALL_PACKAGES` permission and must never be uploaded to Google Play; a release build of either
+   source fails if it holds the other's code. `scripts/release-apk.sh <google_play|stripe> [github] [owner/repo]`
+   builds a signed release with the asset's name in `build/release-assets/` and prints the `gh release create`
+   command to publish it.
 
 ### Build
 
