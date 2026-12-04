@@ -10,7 +10,7 @@ import org.junit.Test
  * happened (this regressed once already).
  */
 class LegalConsentTest {
-    // Bundled lists: Terms 2026-10-28 and 2026-11-20, Privacy Policy 2026-11-04, 2026-11-16 and 2026-11-23
+    // Bundled lists: Terms 2026-10-28, 2026-11-20 and 2026-12-16, Privacy Policy 2026-11-04, 2026-11-16, 2026-11-23 and 2026-12-16
     private val today = "2026-11-14"
 
     @Test
@@ -74,7 +74,8 @@ class LegalConsentTest {
         prefs.edit().putString(AppPrefs.SEEN_TERMS_CHANGE_NOTICE, "2026-10-28").apply()
         val later = "2026-11-25" // next opened after the new Terms took effect
         LegalConsent.onAppStart(prefs, later)
-        assertEquals(LegalChanges(terms = "2026-11-20", privacyPolicy = null), LegalConsent.changesToAnnounce(prefs, later))
+        // The upcoming bundled Privacy Policy comes in the same notice
+        assertEquals(LegalChanges(terms = "2026-11-20", privacyPolicy = "2026-12-16"), LegalConsent.changesToAnnounce(prefs, later))
     }
 
     @Test
@@ -82,10 +83,10 @@ class LegalConsentTest {
         val prefs = FakePrefs().apply { edit().putString("theme", "gold").apply() }
         LegalConsent.onAppStart(prefs, today)
         prefs.edit() // dismissed the notice
-            .putString(AppPrefs.SEEN_TERMS_CHANGE_NOTICE, "2026-11-20")
-            .putString(AppPrefs.SEEN_PRIVACY_CHANGE_NOTICE, "2026-11-23")
+            .putString(AppPrefs.SEEN_TERMS_CHANGE_NOTICE, "2026-12-16")
+            .putString(AppPrefs.SEEN_PRIVACY_CHANGE_NOTICE, "2026-12-16")
             .apply()
-        assertNull(LegalConsent.changesToAnnounce(prefs, "2026-11-25"))
+        assertNull(LegalConsent.changesToAnnounce(prefs, "2026-12-18"))
     }
 
     @Test
@@ -118,7 +119,7 @@ class LegalConsentTest {
         val prefs = FakePrefs().apply {
             edit().putString(AppPrefs.SEEN_TERMS_CHANGE_NOTICE, "").putString(AppPrefs.SEEN_PRIVACY_CHANGE_NOTICE, "").apply()
         }
-        val later = "2026-11-25"
+        val later = "2026-12-18" // after the latest bundled versions took effect
         LegalConsent.onAppStart(prefs, later)
         assertNull(LegalConsent.changesToAnnounce(prefs, later))
     }
