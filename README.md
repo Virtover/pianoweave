@@ -13,6 +13,8 @@
   <img src="https://img.shields.io/badge/Google%20Play-Coming%20soon-34A853?style=for-the-badge&logo=googleplay&logoColor=white"
        alt="Coming soon to Google Play" height="36" />
   &nbsp;
+  <a href="https://github.com/Virtover/pianoweave/releases/latest"><img src="https://img.shields.io/badge/Download-APK-2EA043?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="36" /></a>
+  &nbsp;
   <a href="https://discord.gg/apuqsu5Z7A"><img src="https://img.shields.io/badge/Join%20the%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord" height="36" /></a>
   &nbsp;
   <a href="https://ko-fi.com/Y3G527Q9PN"><img src="https://img.shields.io/badge/Support%20on%20Ko--fi-29ABE0?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" height="36" /></a>
@@ -133,9 +135,9 @@ Open the project in Android Studio and build the `:app` module, or build a debug
 Debug builds do not need a keystore. They are signed with the default Android debug key.
 
 > [!NOTE]
-> Self-built apps cannot make in-app purchases on the official Piano Weave server. Google Play Billing only works for the
-> official app installed from Google Play, so buying credits fails in any Google Play billing build you compile and sign yourself.
-> Transcription through your own server does not need purchases and works normally.
+> Self-built apps cannot make purchases on the official Piano Weave server. Google Play Billing only works for the
+> official app installed from Google Play, and the official server's sign-in only accepts apps signed with the official
+> key, which Stripe purchases need too. Transcription through your own server does not need purchases and works normally.
 
 All dependencies resolve from Maven Central, Google Maven, and the bundled `local-maven/` folder (see [Third-party software](#third-party-software)). No extra steps are required after cloning.
 
@@ -166,7 +168,20 @@ To generate a signed Android App Bundle for Google Play:
 ```
 
 The resulting bundle is located at `app/build/outputs/bundle/release/app-release.aab`. Every release build checks that
-the package holds only its own billing provider (`checkReleaseApkBilling`, `checkReleaseBundleBilling`).
+the package holds only its own billing provider and update source (`checkReleaseApkBilling`, `checkReleaseBundleBilling`,
+`checkReleaseApkUpdates`, `checkReleaseBundleUpdates`).
+
+**Publish a GitHub release** (for builds outside Google Play, which update themselves from it): raise `versionCode` in
+`app/build.gradle.kts`, then build the Stripe APK and publish it with the [GitHub CLI](https://cli.github.com/) as a
+normal release (apps ignore pre-releases):
+
+```bash
+scripts/release-apk.sh stripe github Virtover/pianoweave
+gh release create v<versionCode> --repo Virtover/pianoweave --title "Piano Weave <versionName> (<versionCode>)" \n  --notes "What changed" build/release-assets/pianoweave-stripe-<versionCode>.apk
+```
+
+`scripts/release-apk.sh` is a bash script; in PowerShell run it as
+`& "C:\Program Files\Gitinash.exe" scripts/release-apk.sh stripe github Virtover/pianoweave`.
 
 Keep the upload keystore safe. It is required for future release uploads to Google Play.
 
@@ -195,7 +210,8 @@ For the page to work:
 * **`audio`:** Real-time FluidSynth integration for grand piano synthesis, plus microphone note detection for wait mode and on-device voice commands.
 * **`midi`:** Binary MIDI parsing, the song library and hardware input management.
 * **`api`:** Retrofit-based communication with the transcription backend.
-* **`auth`, `billing`, `cloud`:** Google sign-in, Play Billing credits and Google Drive sync.
+* **`auth`, `billing`, `cloud`:** Google sign-in, credits and plans (Google Play Billing or Stripe, per build) and Google Drive sync.
+* **`update`:** New versions, from Google Play in-app updates or from GitHub releases, per build.
 * **`ui`:** Jetpack Compose screens, components and themes.
 
 ## License
