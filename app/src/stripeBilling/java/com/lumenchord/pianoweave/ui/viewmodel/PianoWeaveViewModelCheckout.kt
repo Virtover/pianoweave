@@ -1,6 +1,9 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
 import androidx.lifecycle.viewModelScope
 import com.lumenchord.pianoweave.api.CheckoutStatusResponse
@@ -116,9 +119,27 @@ private fun PianoWeaveViewModel.withPaymentPage(
     }
 }
 
+/**
+ * Stripe offers Google Pay only in Chrome, so payment pages open there when it is installed and enabled, whatever
+ * the default browser (Brave, Firefox, and others show the card form only); otherwise in the default browser.
+ * Chrome itself rather than a Custom Tab: pianoweave://billing/return then finds the app's own screen on top of its
+ * task, not the tab.
+ */
+private fun Context.openInChromeOrBrowser(url: String): Boolean {
+    val chrome = Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(CHROME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return try {
+        startActivity(chrome)
+        true
+    } catch (_: ActivityNotFoundException) {
+        openUrl(url)
+    }
+}
+
+private const val CHROME = "com.android.chrome"
+
 private fun PianoWeaveViewModel.openPaymentPage(context: Context, url: String) {
     billingSession.awayOnPage = true
-    if (!context.openUrl(url)) {
+    if (!context.openInChromeOrBrowser(url)) {
         billingSession.awayOnPage = false
         billingNotice = BillingNotice(NOT_OPENED, "No browser could open the page. Install or enable one and try again.")
     }
