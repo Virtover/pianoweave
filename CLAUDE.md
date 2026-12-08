@@ -149,6 +149,14 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   Only the drawing changes: wait mode always listens to all 88 keys. Notes outside the keys shown get edge markers, and
   a strip under the keys shows the whole keyboard. The song map (`SongMap.kt`) sits under Loop in Practice and is also
   switched by holding the loop button, as the metronome by holding the speed button (both say so in their subtitle).
+- **Sheet music** (piano roll, the toolbar's music-book button): the server makes it from the song's MIDI file
+  (`POST /api/sheet-music`, any song, free; 404 on older servers), and `sheet/SheetMusicStore` keeps it by the file's
+  SHA-256 in `noBackupFilesDir/sheet_music`, so it opens offline after the first time. The store is written to survive
+  power cuts (synced temp file, atomic rename, a checksum header checked on every read); `SheetScoreParser` checks
+  every index before anything is drawn. `SheetLayout` + `drawSheet` draw it for the screen (theme colors, a line that
+  follows playback, wait mode's notes lit) and for the PDF export (ink on white); MusicXML export comes from the server.
+  The sheet stays in the original key when transposed. `SheetMusicStoreTest` (kills a real writer process mid-write)
+  and `SheetScoreParserTest` (cut-off and damaged answers) cover it on the JVM.
 - **Piano roll tutorial**: 4-step dialog (incl. voice commands) on first open (`HAS_SEEN_PIANO_ROLL_TUTORIAL`, account progress); closes only via its buttons.
 - **Verse of Light** (hidden): hold the round Piano Weave icon (top bar / rail) for 7 s the first time, 3 s the
   second, 2 s after (`VERSE_OF_LIGHT_OPEN_COUNT`); a normal tap still opens Settings. Shows a gold cross and a

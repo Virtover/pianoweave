@@ -109,6 +109,20 @@ interface PianoApi {
         @Header("Authorization") authHeader: String? = null
     ): DeveloperServerState
 
+    /**
+     * Sheet music of a MIDI file sent as the raw body: [format] `json`, the score to draw
+     * ([com.lumenchord.pianoweave.sheet.SheetScoreParser]), or `musicxml`, a file to export. Free; 404 on servers from
+     * before sheet music.
+     */
+    @Streaming
+    @POST("api/sheet-music")
+    suspend fun createSheetMusic(
+        @Body midi: RequestBody,
+        @Query("format") format: String,
+        @Query("title") title: String? = null,
+        @Header("Authorization") authHeader: String? = null
+    ): ResponseBody
+
     @Streaming
     @GET("api/transcriptions/{jobId}/midi")
     suspend fun downloadMidi(

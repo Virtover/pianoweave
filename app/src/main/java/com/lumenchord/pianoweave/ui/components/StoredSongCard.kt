@@ -40,6 +40,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.PictureAsPdf
+import com.lumenchord.pianoweave.ui.viewmodel.SheetExportFormat
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -84,7 +87,9 @@ fun StoredSongCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     /** Null for songs whose details come from their source link. */
-    onEditDetails: (() -> Unit)? = null
+    onEditDetails: (() -> Unit)? = null,
+    /** Exports the song's sheet music; null hides it (a server that can't make sheet music). */
+    onExportSheet: ((SheetExportFormat) -> Unit)? = null
 ) {
     val room = rememberWindowRoom()
     val isShort = room.isShort
@@ -149,7 +154,8 @@ fun StoredSongCard(
                     exportState = exportState,
                     onExport = onExport,
                     onDelete = onDelete,
-                    onEditDetails = onEditDetails
+                    onEditDetails = onEditDetails,
+                    onExportSheet = onExportSheet
                 )
             }
         }
@@ -290,7 +296,8 @@ private fun SongMenu(
     exportState: ExportState,
     onExport: () -> Unit,
     onDelete: () -> Unit,
-    onEditDetails: (() -> Unit)?
+    onEditDetails: (() -> Unit)?,
+    onExportSheet: ((SheetExportFormat) -> Unit)?
 ) {
     var expanded by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
@@ -333,6 +340,20 @@ private fun SongMenu(
                     showExportDialog = true
                 }
             )
+            if (onExportSheet != null) {
+                // White A4 pages whatever the app's theme; MusicXML for notation programs
+                SheetExportFormat.entries.forEach { format ->
+                    AppMenuItem(
+                        text = "Export sheet music (${format.title})",
+                        icon = if (format == SheetExportFormat.PDF) Icons.Default.PictureAsPdf else Icons.Default.LibraryMusic,
+                        tint = accent,
+                        onClick = {
+                            expanded = false
+                            onExportSheet(format)
+                        }
+                    )
+                }
+            }
             // Set apart, so it isn't hit while reaching for the others
             AppMenuDivider()
             AppMenuItem(
