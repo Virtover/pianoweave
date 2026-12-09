@@ -5,8 +5,8 @@
 -keep class com.google.gson.** { *; }
 -dontwarn com.google.gson.**
 
-# Keep Retrofit API interface
--keep interface com.lumenchord.pianoweave.api.PianoApi { *; }
+# Keep Retrofit API interfaces
+-keep interface com.lumenchord.pianoweave.api.*Api { *; }
 
 # Keep API data classes and their field names un-obfuscated for Gson
 -keep class com.lumenchord.pianoweave.api.** {
@@ -26,6 +26,7 @@
 -keep class com.lumenchord.pianoweave.cloud.CloudMetadataEnvelope { <fields>; <init>(...); }
 -keep class com.lumenchord.pianoweave.cloud.CloudMidi { <fields>; <init>(...); }
 -keep class com.lumenchord.pianoweave.billing.PendingPurchase { <fields>; <init>(...); }
+-keep class com.lumenchord.pianoweave.billing.PendingCheckout { <fields>; <init>(...); }
 
 # Vosk (voice commands) calls its native library through JNA, which finds classes and methods by name
 -keep class com.sun.jna.** { *; }

@@ -88,7 +88,7 @@ import com.lumenchord.pianoweave.midi.RemoteControl
 import com.lumenchord.pianoweave.midi.RollSync
 import com.lumenchord.pianoweave.ui.viewmodel.PLAYBACK_SPEEDS
 import com.lumenchord.pianoweave.midi.StoredMidi
-import com.lumenchord.pianoweave.midi.SustainPedalSpan
+import com.lumenchord.pianoweave.midi.SongVoices
 import com.lumenchord.pianoweave.ui.screens.pianoroll.*
 import com.lumenchord.pianoweave.ui.components.KeyboardNotices
 import com.lumenchord.pianoweave.ui.components.MicPermissionDialog
@@ -102,6 +102,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import android.os.SystemClock
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -109,7 +113,6 @@ import kotlin.math.roundToInt
 internal fun ModernPianoPlayerContent(
     song: StoredMidi,
     rawEvents: List<MidiNoteEvent>,
-    sustainPedal: List<SustainPedalSpan>,
     beats: List<Beat>,
     viewModel: PianoWeaveViewModel,
     onBack: () -> Unit
@@ -128,6 +131,9 @@ internal fun ModernPianoPlayerContent(
     val noteEvents = remember(rawEvents, viewModel.transposeOffset) {
         rawEvents.map { it.copy(pitch = it.pitch + viewModel.transposeOffset) }
     }
+    // Sorted by start (as read), so what plays or shows near the playhead is found by binary search: the playback
+    // loop and the values below run every 10 ms, and a whole-song filter there made long songs stutter
+    val longestNoteMs = remember(noteEvents) { noteEvents.longestNoteMs() }
 
     val context = LocalContext.current
     // Which keys are shown (Settings → Display → Keyboard). Only the drawing changes: wait mode listens to all 88.
@@ -140,11 +146,13 @@ internal fun ModernPianoPlayerContent(
     val follows = range == KeyboardRange.Follow || (range == KeyboardRange.Song && songKeys.whiteKeys > comfortableWhiteKeys)
     var followLow by remember { mutableIntStateOf(octaveFloor(songKeys.low).coerceAtLeast(24)) }
     var followHeldUntil by remember { mutableLongStateOf(0L) }
-    val followTick = viewModel.playheadMs / 250L
+    // Derived: reading the playhead itself here recomposed the whole screen at every step of playback
+    val followTick by remember { derivedStateOf { viewModel.playheadMs / 250L } }
     LaunchedEffect(follows, followTick, noteEvents) {
         if (!follows || System.currentTimeMillis() < followHeldUntil) return@LaunchedEffect
         val head = viewModel.playheadMs
-        val upcoming = noteEvents.filter { it.startMs + it.durationMs >= head && it.startMs <= head + 2500L }.map { it.pitch }
+        val upcoming = ArrayList<Int>()
+        noteEvents.forEachSounding(head, head + 2500L, longestNoteMs) { upcoming += it.pitch }
         followLow = bestFollowLow(upcoming, followLow)
     }
     // While two fingers pinch or slide the keys: the window as it is right now (committed when they lift)
@@ -203,21 +211,15 @@ internal fun ModernPianoPlayerContent(
         PianoPlayer.initialize(context)
     }
 
-    var showTutorial by remember { mutableStateOf(!viewModel.hasSeenPianoRollTutorial(context)) }
+    // The walkthrough opens only when asked for: from the invite on the stage or from Settings. The invite shows
+    // whenever the song is paused, on every song, until it's opened or dismissed
+    var showTutorial by remember { mutableStateOf(false) }
+    val songPath = song.file.absolutePath
+    var invites by remember { mutableStateOf(!viewModel.hasSeenPianoRollTutorial(context)) }
 
     // Keep the song paused while the tutorial is open
     LaunchedEffect(showTutorial) {
         if (showTutorial) viewModel.isPlaying = false
-    }
-
-    LaunchedEffect(viewModel.isVoiceCommandsEnabled, viewModel.voiceModelState, viewModel.isVoiceCommandsPillEnabled) {
-        if (!viewModel.isVoiceCommandsEnabled || !viewModel.isVoiceCommandsPillEnabled || viewModel.voiceModelState != VoiceModelState.READY) {
-            showVoiceCommandsStatus = false
-            return@LaunchedEffect
-        }
-        showVoiceCommandsStatus = true
-        delay(3000)
-        showVoiceCommandsStatus = false
     }
 
     var showVoiceHelp by remember { mutableStateOf(false) }
@@ -274,20 +276,29 @@ internal fun ModernPianoPlayerContent(
      * (at [completedOnsetMs], -1 if none). Both windows can hold the same note (one 15 ms after the last chord
      * and 25 ms before this one), and it was then wanted twice: a second press for one note.
      */
-    fun waitChordNotes(onsetMs: Long, completedOnsetMs: Long) = noteEvents.filter {
-        abs(it.startMs - onsetMs) <= 30L && (completedOnsetMs == -1L || it.startMs > completedOnsetMs + 30L)
+    fun waitChordNotes(onsetMs: Long, completedOnsetMs: Long): List<MidiNoteEvent> {
+        val chord = ArrayList<MidiNoteEvent>()
+        var i = noteEvents.firstStartingAtOrAfter(onsetMs - 30L)
+        while (i < noteEvents.size && noteEvents[i].startMs <= onsetMs + 30L) {
+            val e = noteEvents[i++]
+            if (completedOnsetMs == -1L || e.startMs > completedOnsetMs + 30L) chord += e
+        }
+        return chord
     }
 
-    val sustainedPitches = remember(noteEvents, viewModel.playheadMs, viewModel.isPlaying, viewModel.isWaitModeEnabled, currentWaitOnsetMs, lastCompletedWaitOnsetMs) {
-        val waitTargetPitches = if (viewModel.isWaitModeEnabled && currentWaitOnsetMs != -1L) {
-            waitChordNotes(currentWaitOnsetMs, lastCompletedWaitOnsetMs).map { it.pitch }.toSet()
-        } else {
-            emptySet()
+    // Derived, so the screen recomposes only when the set changes, not at every step of the playhead
+    val sustainedPitches by remember(noteEvents) {
+        derivedStateOf {
+            val waitTargetPitches = if (viewModel.isWaitModeEnabled && currentWaitOnsetMs != -1L) {
+                waitChordNotes(currentWaitOnsetMs, lastCompletedWaitOnsetMs).map { it.pitch }.toSet()
+            } else {
+                emptySet()
+            }
+            val head = viewModel.playheadMs
+            val sounding = HashSet<Int>()
+            noteEvents.forEachSounding(head, head, longestNoteMs) { sounding += it.pitch }
+            sounding - waitTargetPitches
         }
-
-        noteEvents.filter {
-            viewModel.playheadMs >= it.startMs && viewModel.playheadMs <= (it.startMs + it.durationMs)
-        }.map { it.pitch }.toSet() - waitTargetPitches
     }
 
     LaunchedEffect(sustainedPitches) {
@@ -307,20 +318,21 @@ internal fun ModernPianoPlayerContent(
         }
     }
 
-    val nextRequiredOnset = remember(noteEvents, viewModel.playheadMs) {
-        noteEvents.filter { it.startMs >= viewModel.playheadMs }.minOfOrNull { it.startMs }
+    val nextRequiredOnset by remember(noteEvents) {
+        derivedStateOf { noteEvents.getOrNull(noteEvents.firstStartingAtOrAfter(viewModel.playheadMs))?.startMs }
     }
 
     val notesToStrike = remember(noteEvents, nextRequiredOnset, lastCompletedWaitOnsetMs) {
-        if (nextRequiredOnset == null) emptySet()
-        else waitChordNotes(nextRequiredOnset, lastCompletedWaitOnsetMs).map { it.pitch }.toSet()
+        val onset = nextRequiredOnset
+        if (onset == null) emptySet()
+        else waitChordNotes(onset, lastCompletedWaitOnsetMs).map { it.pitch }.toSet()
     }
 
     // The chord right after (close enough to be carried over, see WaitGate) may be played together with
     // this one, so the microphone listens for its keys as closely as for this chord's
     val notesToStrikeWithNext = remember(noteEvents, nextRequiredOnset, notesToStrike) {
-        if (nextRequiredOnset == null) return@remember emptySet()
-        val closeNext = noteEvents.filter { it.startMs > nextRequiredOnset + 30L }.minOfOrNull { it.startMs }
+        val nextRequiredOnset = nextRequiredOnset ?: return@remember emptySet()
+        val closeNext = noteEvents.getOrNull(noteEvents.firstStartingAtOrAfter(nextRequiredOnset + 31L))?.startMs
             ?.takeIf { it - nextRequiredOnset <= WaitGate.CARRY_OVER_GAP_MS }
             ?: return@remember notesToStrike
         notesToStrike + waitChordNotes(closeNext, nextRequiredOnset).map { it.pitch }
@@ -346,6 +358,8 @@ internal fun ModernPianoPlayerContent(
         }
         val isFreshStart = !playRun.isRunning
         playRun.isRunning = true
+        // Pausing stopped every note
+        if (isFreshStart) playRun.voices.clear()
 
         // The metronome follows the song's beats; wait mode stops at every chord, so it has none
         val hasMetronome = beats.isNotEmpty() && !viewModel.isWaitModeEnabled
@@ -396,23 +410,19 @@ internal fun ModernPianoPlayerContent(
         }
         if (isFreshStart) countIn(viewModel.playheadMs)
 
-        // Pitches the song itself is sounding, so each gets its note off once no note of it is under the
-        // playhead any more (ended, or jumped past by wait mode) and the sustain pedal is up
-        val songSoundingPitches = mutableSetOf<Int>()
+        // Each pitch the song sounds gets its note off once no note of it sounds any more: ended (or jumped past
+        // by wait mode) and not held by its channel's sustain pedal
+        val songVoices = playRun.voices
         fun songNoteOn(note: MidiNoteEvent) {
             PianoPlayer.noteOn(note.pitch, note.velocity)
             MidiInputManager.sendNoteOn(note.pitch, note.velocity)
-            songSoundingPitches.add(note.pitch)
+            songVoices.started(note.pitch)
         }
         fun releaseEndedNotes() {
-            val head = viewModel.playheadMs
-            if (sustainPedal.any { head >= it.startMs && head < it.endMs }) return
-            songSoundingPitches.retainAll { pitch ->
-                val stillSounding = noteEvents.any { it.pitch == pitch && head >= it.startMs && head < it.startMs + it.durationMs }
+            songVoices.releaseEnded(noteEvents, viewModel.playheadMs) { pitch ->
                 // A key the user holds (keyboard or on screen) shares the channel; cutting it would silence them
-                if (!stillSounding && pitch !in MidiInputManager.pressedKeys && !MidiInputManager.isSustaining(pitch)) PianoPlayer.noteOff(pitch)
-                if (!stillSounding) MidiInputManager.sendNoteOff(pitch)
-                stillSounding
+                if (pitch !in MidiInputManager.pressedKeys && !MidiInputManager.isSustaining(pitch)) PianoPlayer.noteOff(pitch)
+                MidiInputManager.sendNoteOff(pitch)
             }
         }
 
@@ -483,13 +493,14 @@ internal fun ModernPianoPlayerContent(
                 if (currentWaitOnsetMs == -1L) waitGate.restartWait()
                 if (lastCompletedWaitOnsetMs == -1L) waitGate.clearCarry()
 
-                val upcoming = noteEvents.filter {
-                    it.startMs >= viewModel.playheadMs &&
-                            it.startMs <= targetNext &&
-                            // -1 is "no chord done yet", not a time: as one, it hid every note of the song's
-                            // first 30 ms, so playing from the start skipped the first chord
-                            (lastCompletedWaitOnsetMs == -1L || abs(it.startMs - lastCompletedWaitOnsetMs) > 30L)
-                }.minOfOrNull { it.startMs }
+                var upcoming: Long? = null
+                var u = noteEvents.firstStartingAtOrAfter(viewModel.playheadMs)
+                while (u < noteEvents.size && noteEvents[u].startMs <= targetNext) {
+                    val onset = noteEvents[u++].startMs
+                    // -1 is "no chord done yet", not a time: as one, it hid every note of the song's
+                    // first 30 ms, so playing from the start skipped the first chord
+                    if (lastCompletedWaitOnsetMs == -1L || abs(onset - lastCompletedWaitOnsetMs) > 30L) { upcoming = onset; break }
+                }
 
                 if (upcoming != null) {
                     val chordNotes = waitChordNotes(upcoming, lastCompletedWaitOnsetMs)
@@ -512,6 +523,7 @@ internal fun ModernPianoPlayerContent(
                     if (!gate.passed && required.isNotEmpty()) {
                         gate.expired.forEach(MidiInputManager::simulateExternalNoteOff)
                         viewModel.playheadMs = upcoming
+                        playRun.still()
                         releaseEndedNotes()
                         delay(10)
                         continue
@@ -538,8 +550,8 @@ internal fun ModernPianoPlayerContent(
 
             val next = targetNext
             if (isSongSoundOn && abs(next - lastTriggeredHeadMs) < 500L) {
-                val triggered = noteEvents.filter { it.startMs > lastTriggeredHeadMs && it.startMs <= next }
-                triggered.forEach(::songNoteOn)
+                var t = noteEvents.firstStartingAtOrAfter(lastTriggeredHeadMs + 1L)
+                while (t < noteEvents.size && noteEvents[t].startMs <= next) songNoteOn(noteEvents[t++])
             }
             lastTriggeredHeadMs = next
 
@@ -550,7 +562,7 @@ internal fun ModernPianoPlayerContent(
                 viewModel.playheadMs = viewModel.loopStartMs
                 lastTriggeredHeadMs = viewModel.loopStartMs
                 PianoPlayer.stopAllNotes()
-                songSoundingPitches.clear()
+                songVoices.clear()
                 countIn(viewModel.loopStartMs)
                 // The count-in may have moved it back to a beat
                 val restartMs = viewModel.playheadMs
@@ -570,8 +582,10 @@ internal fun ModernPianoPlayerContent(
             releaseEndedNotes()
             // Where the song is now, for the clicks; in wait mode it stands still at chords, so none
             clock.set(if (hasMetronome && viewModel.isPlaying) PlaybackClock(viewModel.playheadMs + carryMs, lastTime, viewModel.speedMultiplier) else null)
+            if (viewModel.isPlaying) playRun.stepped(viewModel.playheadMs, carryMs, lastTime) else playRun.still()
             delay(10)
         }
+        playRun.still()
         clickJob?.cancel()
     }
 
@@ -631,6 +645,10 @@ internal fun ModernPianoPlayerContent(
         }
     }
     val waitTargetPitches = if (isWaitingAtBaseline) notesToStrike else emptySet()
+    // Where the stage is drawn, read only while drawing: the playhead moved on to this frame (see PlayRun.headAt)
+    val stageHead: () -> Long = remember(playRun) {
+        { playRun.headAt(viewModel.playheadMs, System.nanoTime(), viewModel.speedMultiplier, viewModel.isPlaying) }
+    }
     var seekInfo by remember { mutableStateOf<SeekInfo?>(null) }
     var isUiHidden by remember { mutableStateOf(false) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
@@ -651,6 +669,74 @@ internal fun ModernPianoPlayerContent(
         isOn = isSheetView,
         onToggle = { isSheetView = !isSheetView }
     )
+
+    // One-time hints, each answering something just done (only changes count, not how the song opened)
+    val hints = remember(songPath) {
+        PianoRollHints(context, viewModel) {
+            showSettingsDialog || showTutorial || showVoiceHelp || countInBeat > 0 || isWaitingNow || isUiHidden
+        }
+    }
+    LaunchedEffect(hints.current) {
+        if (hints.current == null) return@LaunchedEffect
+        delay(HINT_SHOWN_MILLIS)
+        hints.dismiss()
+    }
+    // "Voice commands on / What can I say?": it shares the strip under the toolbar with the tips, and a tip is
+    // one-time, so the pill gives way to one and stays away
+    LaunchedEffect(hints, viewModel.isVoiceCommandsEnabled, viewModel.voiceModelState, viewModel.isVoiceCommandsPillEnabled) {
+        showVoiceCommandsStatus = false
+        if (!viewModel.isVoiceCommandsEnabled || !viewModel.isVoiceCommandsPillEnabled ||
+            viewModel.voiceModelState != VoiceModelState.READY || hints.current != null
+        ) return@LaunchedEffect
+        showVoiceCommandsStatus = true
+        withTimeoutOrNull(3000) { snapshotFlow { hints.current }.first { it != null } }
+        showVoiceCommandsStatus = false
+    }
+    val currentBeatsForHints by rememberUpdatedState(beats)
+    // Until when a change counts as made by a voice command (set as one is applied): those never prompt a tip
+    val voiceActsUntil = remember { longArrayOf(0L) }
+    fun byVoice() = SystemClock.uptimeMillis() < voiceActsUntil[0]
+    // Pauses by tapping the notes, this open: the second says hands keep leaving the keys
+    val tapPauses = remember(songPath) { intArrayOf(0) }
+    LaunchedEffect(hints) {
+        launch {
+            var previous = viewModel.speedMultiplier
+            snapshotFlow { viewModel.speedMultiplier }.drop(1).collect { speed ->
+                val slower = speed < previous
+                previous = speed
+                if (byVoice()) return@collect
+                // Slowing a song down says it's hard: an easier level, where the song has one
+                if (slower && speed < 1f && viewModel.songVariants.size >= 2 && hints.offer(PianoRollHint.DIFFICULTY)) return@collect
+                if (speed != 1f && currentBeatsForHints.isNotEmpty() && !viewModel.isWaitModeEnabled && !viewModel.isMetronomeEnabled) {
+                    hints.offer(PianoRollHint.METRONOME)
+                }
+            }
+        }
+        launch {
+            snapshotFlow { viewModel.isLoopingEnabled }.drop(1).collect { on ->
+                if (on && !byVoice() && !viewModel.isSongMapEnabled) hints.offer(PianoRollHint.SONG_MAP)
+            }
+        }
+        // Playing is back to practice: a tip still showing steps aside
+        launch { snapshotFlow { viewModel.isPlaying }.drop(1).collect { playing -> if (playing) hints.dismiss() } }
+        launch {
+            snapshotFlow { viewModel.isVoiceCommandsEnabled }.drop(1).collect { on ->
+                if (!on) return@collect
+                // The whole list of commands, a hold of the mic away: on turning them on a second time
+                val timesOn = viewModel.countVoiceCommandsTurnedOn(context)
+                if (isDebuggableBuild(context)) android.util.Log.d("PianoRollHints", "Voice commands turned on, time $timesOn")
+                if (timesOn >= 2) hints.offer(PianoRollHint.VOICE_HELP)
+            }
+        }
+        // Found without a tip
+    }
+    /** A tap on the notes or keys: plays or pauses, and the second pause this way offers voice commands instead. */
+    fun tapPlayPause() {
+        viewModel.isPlaying = !viewModel.isPlaying
+        if (viewModel.isPlaying) return
+        tapPauses[0]++
+        if (tapPauses[0] >= 2 && !viewModel.isVoiceCommandsEnabled) hints.offer(PianoRollHint.VOICE_COMMANDS)
+    }
 
     KeyboardNotices(snackbarHostState)
 
@@ -691,6 +777,10 @@ internal fun ModernPianoPlayerContent(
         )
     }
     val isVoiceActive = viewModel.isVoiceCommandsEnabled && viewModel.voiceModelState == VoiceModelState.READY
+    // The note of what a command did shows where the toolbar's tips do, and answers something just done: a tip goes
+    LaunchedEffect(voiceController.feedback) {
+        if (voiceController.feedback != null) hints.dismiss()
+    }
 
     // Wait mode stops at every chord, so a steady click can't go with it (and the mic would hear it):
     // turning wait mode on, however it's done, turns the metronome off and says so
@@ -746,6 +836,7 @@ internal fun ModernPianoPlayerContent(
         VoiceCommandRecognizer.commands.collect { commands ->
             // Dialogs keep the song paused; a command there would start it behind them
             if (showTutorial || showSettingsDialog) return@collect
+            voiceActsUntil[0] = SystemClock.uptimeMillis() + 1500
             if (voiceController.apply(context, commands, currentSongDurationMs)) afterVoiceJump()
         }
     }
@@ -778,6 +869,60 @@ internal fun ModernPianoPlayerContent(
         else -> if (isUiHidden) (if (stripTakesRoom) 88.dp else 100.dp) else 70.dp
     }
 
+    val toolbarInvite = remember {
+        ToolbarInvite(
+            onOpen = {
+                viewModel.isPlaying = false
+                showTutorial = true
+            },
+            onHide = {
+                invites = false
+                viewModel.setPianoRollTutorialSeen(context, true)
+                coroutineScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = "How it works hidden. It's still in Settings.",
+                        actionLabel = "Undo",
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        viewModel.setPianoRollTutorialSeen(context, false)
+                        invites = true
+                    }
+                }
+            }
+        )
+    }
+
+    // The walkthrough's invite, while paused, on every song, until its words are tapped (the walkthrough finished or
+    // skipped) or its close mark
+    // A tip has the floor for its few seconds (one thing to read at a time); the invite comes back after
+    val showInvite = invites && !showTutorial && !viewModel.isPlaying && hints.current == null
+    // As the toolbar decides it, so exactly one of the two places shows the invite
+    val isPortraitScreen = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+
+    // Holding the speed button
+    val toggleMetronome: () -> Unit = {
+        when {
+            beats.isEmpty() ->
+                voiceController.showNote("No beat information for this piece", Icons.Default.MusicNote)
+            viewModel.isWaitModeEnabled && !viewModel.isMetronomeEnabled ->
+                voiceController.showNote("No metronome in wait mode · turn wait mode off first", Icons.Default.MusicNote)
+            else -> {
+                val on = !viewModel.isMetronomeEnabled
+                viewModel.setMetronomeEnabled(context, on)
+                voiceController.showNote(
+                    when {
+                        !on -> "Metronome off"
+                        isTempoUnstable -> "Metronome on · $UNSTABLE_TEMPO_NOTE"
+                        else -> "Metronome on · tap ♪ to turn off"
+                    },
+                    if (on && isTempoUnstable) Icons.Default.Warning else Icons.Default.MusicNote
+                )
+            }
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -797,9 +942,7 @@ internal fun ModernPianoPlayerContent(
                     val maxDist = 35.dp.toPx()
                     detectPianoRollGestures(
                         maxDistance = maxDist,
-                        onTap = {
-                            viewModel.isPlaying = !viewModel.isPlaying
-                        },
+                        onTap = { tapPlayPause() },
                         onDoubleTap = { offset ->
                             // Double tap on falling notes section turns on / off UI bars visibility
                             isUiHidden = !isUiHidden
@@ -850,14 +993,14 @@ internal fun ModernPianoPlayerContent(
                     transposeOffset = viewModel.transposeOffset,
                     topPadding = if (isUiHidden) 8.dp else 64.dp,
                     onRetry = { sheetAttempt++ },
-                    onTap = { viewModel.isPlaying = !viewModel.isPlaying },
+                    onTap = { tapPlayPause() },
                     onDoubleTap = { isUiHidden = !isUiHidden }
                 )
             } else {
                 FallingNotesVisualizer(
                     events = noteEvents,
                     beats = beats,
-                    head = viewModel.playheadMs,
+                    head = stageHead,
                     start = keyWindow.low,
                     end = keyWindow.high,
                     numWhiteKeys = visibleWhiteKeys,
@@ -935,10 +1078,24 @@ internal fun ModernPianoPlayerContent(
                 }
             }
 
-            if (!isUiHidden) {
+            // Portrait: the invite as one quiet line on the stage under the toolbar (the title keeps its place)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showInvite && (isPortraitScreen || isUiHidden),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = if (isUiHidden) 16.dp else 70.dp),
+                enter = fadeIn(tween(400)),
+                exit = fadeOut(tween(250))
+            ) {
+                PianoRollInvite(toolbarInvite, onStage = true)
+            }
+
+            if (!isUiHidden) CompositionLocalProvider(LocalPianoRollHints provides hints) {
                 ModernToolbar(
                     viewModel = viewModel,
                     onBack = onBack,
+                    // Landscape: the invite in the title's place while paused; the title is back while the song plays
+                    invite = if (showInvite && !isPortraitScreen) toolbarInvite else null,
                     onSetClick = {
                         viewModel.isPlaying = false
                         showSettingsDialog = true
@@ -946,26 +1103,7 @@ internal fun ModernPianoPlayerContent(
                     metronome = SpeedChipMetronome(
                         isOn = beats.isNotEmpty() && viewModel.isMetronomeEnabled,
                         label = beatInfo?.let { "${(it.bpm * viewModel.speedMultiplier).roundToInt()} BPM · ${it.meter}" },
-                        onToggle = {
-                            when {
-                                beats.isEmpty() ->
-                                    voiceController.showNote("No beat information for this piece", Icons.Default.MusicNote)
-                                viewModel.isWaitModeEnabled && !viewModel.isMetronomeEnabled ->
-                                    voiceController.showNote("No metronome in wait mode · turn wait mode off first", Icons.Default.MusicNote)
-                                else -> {
-                                    val on = !viewModel.isMetronomeEnabled
-                                    viewModel.setMetronomeEnabled(context, on)
-                                    voiceController.showNote(
-                                        when {
-                                            !on -> "Metronome off"
-                                            isTempoUnstable -> "Metronome on · $UNSTABLE_TEMPO_NOTE"
-                                            else -> "Metronome on · tap ♪ to turn off"
-                                        },
-                                        if (on && isTempoUnstable) Icons.Default.Warning else Icons.Default.MusicNote
-                                    )
-                                }
-                            }
-                        },
+                        onToggle = toggleMetronome,
                         pulse = {
                             // Bright on each beat, fading over 200 ms of real time; dim while paused
                             val beat = beatAtOrBefore(beats, viewModel.playheadMs)
@@ -1069,9 +1207,7 @@ internal fun ModernPianoPlayerContent(
                             val maxDist = 35.dp.toPx()
                             detectTapAndDoubleTap(
                                 maxDistance = maxDist,
-                                onTap = {
-                                    viewModel.isPlaying = !viewModel.isPlaying
-                                },
+                                onTap = { tapPlayPause() },
                                 onDoubleTap = { offset ->
                                     val isLeft = offset.x < size.width / 2f
                                     PianoPlayer.stopAllNotes()
@@ -1128,7 +1264,7 @@ internal fun ModernPianoPlayerContent(
             )
         }
 
-        if (!isUiHidden) {
+        if (!isUiHidden) CompositionLocalProvider(LocalPianoRollHints provides hints) {
             MediaTimelineFooter(
                 viewModel = viewModel,
                 dur = songDurationMs,
@@ -1149,6 +1285,7 @@ internal fun ModernPianoPlayerContent(
     if (showSettingsDialog) {
         SettingsDialog(
             viewModel = viewModel,
+            song = song,
             songDurationMs = songDurationMs,
             hasBeats = beats.isNotEmpty(),
             isTempoUnstable = isTempoUnstable,
@@ -1178,9 +1315,23 @@ internal fun ModernPianoPlayerContent(
 
     if (showTutorial) {
         PianoRollTutorialDialog(
-            onDismiss = {
+            onDismiss = { exit ->
                 showTutorial = false
-                viewModel.markPianoRollTutorialSeen(context)
+                // "Later" on its first step: the invite stays for another time
+                if (exit == TutorialExit.Later) return@PianoRollTutorialDialog
+                // Otherwise it was opened on purpose (only its link opens it), so skipping counts too: the invite never
+                // comes back, and the first time says where the walkthrough lives from now on
+                if (invites) {
+                    coroutineScope.launch {
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = "How it works is in Settings whenever you need it.",
+                            duration = SnackbarDuration.Short
+                        )
+                    }
+                }
+                viewModel.setPianoRollTutorialSeen(context, true)
+                invites = false
             }
         )
     }
@@ -1260,7 +1411,41 @@ private fun DraggableVisibilityButton(
 /** See `playRun` in [ModernPianoPlayerContent]. */
 private class PlayRun {
     var isRunning = false
+    /** The song's sounding pitches, kept across restarts of the playback loop (see [SongVoices]). */
+    val voices = SongVoices()
+
+    // The playhead the loop last moved on, the song time it hadn't added yet, and when (System.nanoTime)
+    private var stepHead = -1L
+    private var stepCarryMs = 0.0
+    private var stepNanos = 0L
+
+    /** The loop moved the playhead on to [head] at [nanos], with [carryMs] of song time still to add. */
+    fun stepped(head: Long, carryMs: Double, nanos: Long) {
+        stepHead = head
+        stepCarryMs = carryMs
+        stepNanos = nanos
+    }
+
+    /** The playhead stands still (paused, waiting at a chord, stopped): the stage shows it as it is. */
+    fun still() {
+        stepHead = -1L
+    }
+
+    /**
+     * Where the stage is drawn at [now]: [head] moved on by the time since the loop's last step. The loop steps
+     * every 10 ms or so, which doesn't line up with frames, so the notes moved one step on some frames and two on
+     * others and the roll juddered. Any other change of the playhead (a seek, a loop wrap) is shown as it is.
+     */
+    fun headAt(head: Long, now: Long, speed: Float, isPlaying: Boolean): Long {
+        if (!isPlaying || head != stepHead) return head
+        val ahead = stepCarryMs + (now - stepNanos) / 1_000_000.0 * speed
+        // A late step (a busy main thread) mustn't run the stage far ahead of the sound
+        return head + ahead.coerceIn(0.0, MAX_STAGE_LEAD_MS * speed).toLong()
+    }
 }
+
+/** How far the stage may be drawn ahead of the playhead waiting for the loop's next step. */
+private const val MAX_STAGE_LEAD_MS = 40.0
 
 /** The count-in without the metronome: a countdown of this many seconds. */
 private const val COUNTDOWN_SECONDS = 3

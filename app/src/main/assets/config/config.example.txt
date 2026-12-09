@@ -2,7 +2,8 @@
 # Release value is also set in docs/config.js (apiBaseUrl).
 DEFAULT_API_BASE_URL=https://server.pianoweave.com/
 DEFAULT_SERVER_NAME="Piano Weave Cloud"
-SUPPORT_ME_URL=https://ko-fi.com/krzysztofolszak
+# Optional: shows a support button in app settings when set (paused for now).
+# SUPPORT_ME_URL=https://ko-fi.com/krzysztofolszak
 # Optional: shows a Discord button in app settings when set.
 DISCORD_URL=https://discord.gg/apuqsu5Z7A
 # Google OAuth "Web application" client ID. Also set in docs/config.js (webClientId).
@@ -10,3 +11,15 @@ WEB_CLIENT_ID="364237387363-9uhsmnol0lp4ndmkaf2i1v0456gfivp4.apps.googleusercont
 # Optional: only if the official server has a password (secrets/server_password on the server).
 # It ships inside the APK, so it keeps strangers off the server but is not a real secret.
 DEFAULT_SERVER_PASSWORD=""
+# How this build sells credits and plans, read when the app is built; exactly one. Missing means google_play.
+BILLING_PROVIDER=google_play
+# BILLING_PROVIDER=stripe   payment pages in the browser; such a build must never be uploaded to Google Play.
+# Where this build finds new versions, read when the app is built. Missing means google_play (Play in-app updates).
+UPDATE_SOURCE=google_play
+# UPDATE_SOURCE=github      installs pianoweave-<billing>-<versionCode>.apk from the latest release of the repository
+#                           below; such a build must never be uploaded to Google Play.
+# UPDATE_REPOSITORY=Virtover/pianoweave
+# Optional, debug builds only: what the dev server fields of Settings -> Debug start with.
+# DEV_API_BASE_URL=https://dev.example.com/
+# DEV_SERVER_NAME="Piano Weave Dev"
+# Dev servers have no password unless one is typed in that setting.

@@ -21,6 +21,8 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import retrofit2.HttpException
+import retrofit2.Response
 import java.time.Instant
 
 data class CloudMidi(
@@ -110,7 +112,18 @@ object GoogleDriveManager {
     suspend fun backUpNewSong(context: Context, song: StoredMidi, authHeader: String?): Result<Unit> = libraryMutex.withLock {
         val current = MidiStorage.listAll(context).firstOrNull { it.file == song.file }
         if (current == null || current.isDeleted || current.cloudFileId.isNotBlank()) return@withLock Result.success(Unit)
-        uploadMidi(context, current, authHeader).map { MidiStorage.updateCloudFileId(context, current, it.id) }
+        uploadMidi(context, current, authHeader).map { uploaded ->
+            MidiStorage.updateCloudFileId(context, current, uploaded.id)
+            pushPendingDeletions(context, current.copy(cloudFileId = uploaded.id), authHeader)
+        }
+    }
+
+    /** Deletes the copies of [song]'s key deleted here before it was added again; what fails is left to the next sync. */
+    private suspend fun pushPendingDeletions(context: Context, song: StoredMidi, authHeader: String?) {
+        if (song.deletionsToPush.isEmpty()) return
+        val cloud = listCloudMidis(context, authHeader).getOrNull() ?: return
+        val results = LibrarySyncRules.cloudCopiesDeletedBy(song, cloud).map { deleteCloudMidi(context, it.id, authHeader) }
+        if (results.all { it.isSuccess }) MidiStorage.forgetDeleted(song)
     }
 
     /**
@@ -317,6 +330,35 @@ object GoogleDriveManager {
         }
     }
 
+    /**
+     * Downloads [cloudMidi] over [song], whose own copy is gone ([LibrarySyncRules.Transfers.replace]).
+     * A failed download leaves the song as it was, for the next sync.
+     */
+    suspend fun replaceWithCloudCopy(
+        context: Context,
+        song: StoredMidi,
+        cloudMidi: CloudMidi,
+        keepDetails: Boolean,
+        authHeader: String? = null
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val bytes = GoogleAuthManager.executeWithAuthRetry(context, authHeader) { header ->
+                GoogleDriveApiFactory.api.downloadFile(fileId = cloudMidi.id, authHeader = header).bytes()
+            }
+            check(bytes.isNotEmpty()) { "Downloaded file from cloud is empty" }
+            MidiStorage.replaceContent(
+                song = song,
+                bytes = bytes,
+                cloudFileId = cloudMidi.id,
+                metadata = cloudMidi.metadata.takeUnless { keepDetails },
+                addedAt = cloudMidi.effectiveAddedAt
+            )
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     suspend fun deleteCloudMidi(
         context: Context,
         fileId: String,
@@ -324,15 +366,21 @@ object GoogleDriveManager {
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             GoogleAuthManager.executeWithAuthRetry(context, authHeader) { header ->
-                val response = GoogleDriveApiFactory.api.deleteFile(fileId = fileId, authHeader = header)
-                if (!response.isSuccessful && response.code() != 404) {
-                    val errBody = response.errorBody()?.string() ?: ""
-                    throw Exception("Failed to delete file from Drive (${response.code()}): $errBody")
-                }
+                requireDeleted(GoogleDriveApiFactory.api.deleteFile(fileId = fileId, authHeader = header))
             }
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    /**
+     * A delete that Drive refused throws [HttpException], like every other Drive call: only that lets
+     * [GoogleAuthManager.executeWithAuthRetry] refresh an expired token and try again. A plain exception
+     * here made every deletion fail once the token was an hour old, silently during a sync, so a song
+     * deleted on one device stayed in Drive and reached the others. 404: already gone, which is the goal.
+     */
+    internal fun requireDeleted(response: Response<*>) {
+        if (!response.isSuccessful && response.code() != 404) throw HttpException(response)
     }
 }

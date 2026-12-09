@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.util.AppPrefs
+import com.lumenchord.pianoweave.midi.PianoLevels
 import android.content.Context
 import androidx.lifecycle.viewModelScope
 import androidx.work.Constraints
@@ -17,6 +19,7 @@ import com.lumenchord.pianoweave.api.failureMessage
 import com.lumenchord.pianoweave.api.TranscriptionMode
 import com.lumenchord.pianoweave.api.isUploadSourceKey
 import com.lumenchord.pianoweave.api.libraryKeyClip
+import com.lumenchord.pianoweave.api.jobNoun
 import com.lumenchord.pianoweave.api.libraryKeyMode
 import com.lumenchord.pianoweave.api.sourceOfLibraryKey
 import com.lumenchord.pianoweave.cloud.GoogleDriveManager
@@ -136,7 +139,7 @@ private suspend fun PianoWeaveViewModel.fetchJobStatusOrNull(context: Context, j
 /** The job or its MIDI expired on the server (or was removed): waiting longer would never end. */
 private fun PianoWeaveViewModel.failGoneJob(context: Context) {
     showTranscriptionError(
-        "This ${if (transcriptionMode == TranscriptionMode.Arrangement) "arrangement" else "transcription"} is no longer " +
+        "This ${transcriptionMode.jobNoun} is no longer " +
             "on the server; it may have expired. Tap Transcribe to start it again.",
         offerUpload = false
     )
@@ -150,14 +153,20 @@ private fun PianoWeaveViewModel.applyJobStatus(job: TranscriptionStatusResponse)
     rememberDeveloperJob(job)
 
     val isArrangement = transcriptionMode == TranscriptionMode.Arrangement
+    val isEnsemble = transcriptionMode == TranscriptionMode.Ensemble
     status = when (job.status) {
         "queued" -> "Queued in server pipeline..."
         "running", "processing" -> when {
             job.metadata != null -> "${if (isArrangement) "Arranging" else "Transcribing"} \"${job.metadata.title}\"..."
             isArrangement -> "AI model arranging notes..."
+            isEnsemble -> "AI model transcribing each instrument..."
             else -> "AI model transcribing notes..."
         }
-        "completed" -> if (isArrangement) "Arrangement completed." else "Transcription completed."
+        "completed" -> when {
+            isArrangement -> "Arrangement completed."
+            isEnsemble -> "Ensemble transcription completed."
+            else -> "Transcription completed."
+        }
         "failed" -> {
             val errMsg = job.failureMessage
             transcriptionError = errMsg
@@ -207,9 +216,17 @@ private suspend fun PianoWeaveViewModel.downloadMidiWithRetry(
     while (currentJobId == jobId) {
         try {
             return withContext(Dispatchers.IO) {
-                val savedMidi = CompletedTranscriptions.saveOnce(context, stableUrl, job) {
+                val savedMidi = CompletedTranscriptions.saveOnce(
+                    context, stableUrl, job,
+                    refreshStatus = {
+                        executeServerCallImpl(context) { authHeader ->
+                            PianoApiFactory.getApi(activeServerUrl).getTranscription(jobId, authHeader = authHeader)
+                        }
+                    },
+                    serverMakesPianoLevels = PianoLevels.isMadeBy(AppPrefs.get(context), activeServerUrl)
+                ) { variant ->
                     executeServerCallImpl(context) { authHeader ->
-                        PianoApiFactory.getApi(activeServerUrl).downloadMidi(jobId, authHeader = authHeader)
+                        PianoApiFactory.getApi(activeServerUrl).downloadMidi(jobId, authHeader = authHeader, variant = variant)
                     }
                 }
                 if (savedMidi != null) {

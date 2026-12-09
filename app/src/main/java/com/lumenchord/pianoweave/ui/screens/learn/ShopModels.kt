@@ -6,8 +6,8 @@ import com.lumenchord.pianoweave.billing.PlanAction
 import com.lumenchord.pianoweave.billing.SubscriptionState
 
 /**
- * What the shop shows, as plain data: [ShopDialog] builds it from the server's answers and Play's prices, and
- * [ShopPanel] draws it, so the panel can be drawn (and tested) without Play Billing.
+ * What the shop shows, as plain data: the billing provider's shop builds it from the server's answers and
+ * prices, and [ShopPanel] draws it, so the panel can be drawn (and tested) without any billing.
  */
 @Immutable
 data class ShopUiState(
@@ -15,18 +15,22 @@ data class ShopUiState(
     /** Lowest level first; the current plan is always among them. */
     val plans: List<ShopPlan> = emptyList(),
     val packs: List<ShopPack> = emptyList(),
-    /** Prices are still loading from Play. */
+    /** Prices are still loading. */
     val isLoading: Boolean = false,
-    /** Play Billing can't be used (no Play Store, not signed in to it): nothing can be bought. */
+    /** Nothing can be bought: the provider isn't available, or the server doesn't sell through it. */
     val unavailableMessage: String? = null,
     /** A purchase of this product is being confirmed with the server; everything else waits. */
     val busyProductId: String? = null,
     /** The free credits a plan's replace (0: the server gives none). */
     val freeMinutes: Int = 0,
-    /** The running plan's product, for Google Play's subscription page; null without a plan. */
+    /** The running plan's product, for the page that manages it; null without a plan. */
     val subscribedProductId: String? = null,
-    /** Why switching plans isn't possible from here, e.g. the plan was bought with another Play account. */
-    val switchNote: String? = null
+    /** Why switching plans isn't possible from here, e.g. the plan was bought with another account. */
+    val switchNote: String? = null,
+    /** The footer's link to the running plan's page; null when it can't be managed from here. */
+    val manageLabel: String? = "Manage plan",
+    /** Under the plans, for someone without one. */
+    val cancelNote: String = "Cancel anytime."
 ) {
     val isEmpty: Boolean get() = !isLoading && plans.isEmpty() && packs.isEmpty()
 
@@ -66,7 +70,7 @@ data class ShopPlan(
     val name: String,
     /** "100 Credits a month" or "Unlimited transcriptions". */
     val allowance: String,
-    /** "19.99 PLN / month"; null while Play hasn't given a price. */
+    /** "19.99 PLN / month"; null while there is no price yet. */
     val price: String?,
     val action: PlanAction,
     val isUnlimited: Boolean = false,
@@ -79,15 +83,17 @@ data class ShopPlan(
     val hint: String? = null,
     /** For the current plan: what its card offers; null falls back to what [state] implies. */
     val currentAction: CurrentPlanAction? = null,
-    /** Play can sell it now (details and an offer loaded, nothing else in progress). */
-    val canBuy: Boolean = false
+    /** It can be bought now (its price known, nothing else in progress). */
+    val canBuy: Boolean = false,
+    /** False when the running plan was bought elsewhere: the card then has no button. */
+    val hasAction: Boolean = true
 )
 
 @Immutable
 data class ShopPack(
     val productId: String,
     val credits: Int,
-    /** Null while Play hasn't given a price. */
+    /** Null while there is no price yet. */
     val price: String?,
     val canBuy: Boolean = false
 )

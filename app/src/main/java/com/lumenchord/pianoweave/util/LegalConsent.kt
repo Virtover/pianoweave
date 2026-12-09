@@ -19,8 +19,8 @@ enum class LegalDocument(
     val seenNoticePref: String
 ) {
     // "versions" is the Terms' key because app releases from before the Privacy Policy was versioned read it
-    TERMS("versions", listOf("2026-10-28", "2026-11-20"), AppPrefs.TERMS_VERSIONS, AppPrefs.SEEN_TERMS_CHANGE_NOTICE),
-    PRIVACY_POLICY("privacy_policy", listOf("2026-11-04", "2026-11-16", "2026-11-23"), AppPrefs.PRIVACY_VERSIONS, AppPrefs.SEEN_PRIVACY_CHANGE_NOTICE)
+    TERMS("versions", listOf("2026-10-28", "2026-11-20", "2026-12-04"), AppPrefs.TERMS_VERSIONS, AppPrefs.SEEN_TERMS_CHANGE_NOTICE),
+    PRIVACY_POLICY("privacy_policy", listOf("2026-11-04", "2026-11-16", "2026-11-23", "2026-12-04"), AppPrefs.PRIVACY_VERSIONS, AppPrefs.SEEN_PRIVACY_CHANGE_NOTICE)
 }
 
 /** Announced versions the user hasn't been told about yet (at least one is set), told together in one notice. */
@@ -29,7 +29,7 @@ data class LegalChanges(val terms: String?, val privacyPolicy: String?)
 /**
  * Which Terms of Service and Privacy Policy apply, whether the user has agreed to the Terms (asked before
  * transcribing), and whether they have been told about an announced change to either (the Terms promise notice in
- * the App 14 days ahead). "Above all" needs nothing here: each Terms version links the version it applies.
+ * the App 7 days ahead). "Above all" needs nothing here: each Terms version links the version it applies.
  *
  * Change notices are only for people who were using the App when the change was announced. A new user starts on
  * the documents as they are, never with a notice: see [onAppStart] (a regression of this was fixed twice; keep

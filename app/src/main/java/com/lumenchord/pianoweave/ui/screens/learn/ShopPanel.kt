@@ -512,10 +512,10 @@ private fun PlansList(state: ShopUiState, onPlan: (ShopPlan) -> Unit) {
 }
 
 /**
- * What a plan's button says. The running plan's card opens Google Play's page for it: to manage or cancel it,
+ * What a plan's button says. The running plan's card opens the provider's page for it: to manage or cancel it,
  * resubscribe once cancelled, or fix a failed payment.
  */
-internal fun planButtonText(plan: ShopPlan): String? = when (plan.action) {
+internal fun planButtonText(plan: ShopPlan): String? = if (!plan.hasAction) null else when (plan.action) {
     PlanAction.Scheduled -> null
     PlanAction.Subscribe -> "Subscribe"
     PlanAction.Upgrade -> "Upgrade"
@@ -614,7 +614,7 @@ private fun PlanCard(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                // Managing, resubscribing and fixing payment happen in Google Play, so they always work
+                // Managing, resubscribing and fixing payment happen on the provider's page, so they always work
                 val enabled = !locked && (isCurrent || plan.canBuy)
                 // A scheduled plan has nothing left to do: its badge says it all
                 planButtonText(plan)?.let { text ->
@@ -753,7 +753,7 @@ private fun PacksList(state: ShopUiState, onPack: (ShopPack) -> Unit) {
 
 // --- Notes and footer ---
 
-/** One calm note in place of the lists: nothing on offer, or Play can't sell. */
+/** One calm note in place of the lists: nothing on offer, or nothing can be bought. */
 @Composable
 private fun QuietNote(icon: ImageVector, title: String, text: String, modifier: Modifier = Modifier) {
     Column(
@@ -780,12 +780,15 @@ private fun QuietNote(icon: ImageVector, title: String, text: String, modifier: 
 @Composable
 private fun ShopFooter(state: ShopUiState, plansShown: Boolean, onManage: () -> Unit) {
     when {
-        state.subscribedProductId != null && !plansShown -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            TextButton(onClick = onManage, modifier = Modifier.testTag(ShopTags.MANAGE)) {
-                Text("Manage in Google Play", color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.SemiBold)
+        state.subscribedProductId != null && !plansShown && state.manageLabel != null ->
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                TextButton(onClick = onManage, modifier = Modifier.testTag(ShopTags.MANAGE)) {
+                    Text(state.manageLabel, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.SemiBold)
+                }
             }
-        }
-        state.subscribedProductId == null && plansShown -> ListNote("Cancel anytime in Google Play.")
+        // Bought elsewhere: where to manage it, as there is no link
+        state.subscribedProductId != null && !plansShown -> state.switchNote?.let { ListNote(it) }
+        state.subscribedProductId == null && plansShown -> ListNote(state.cancelNote)
     }
 }
 

@@ -7,8 +7,10 @@ import com.lumenchord.pianoweave.ui.components.developer.DeveloperIdle
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Lightbulb
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
+import com.lumenchord.pianoweave.ui.viewmodel.DebugServerResult
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
@@ -17,9 +19,17 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SystemUpdate
+import com.lumenchord.pianoweave.update.AppUpdates
 import androidx.compose.material.icons.filled.ToggleOff
 import androidx.compose.material.icons.filled.ToggleOn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.lumenchord.pianoweave.api.config.normalizeDevServerUrl
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,7 +61,13 @@ fun DebugSettingsSection(
     onCycleHeaderPill: () -> Unit,
     isLightThemeUnlocked: Boolean,
     onResetLightTheme: () -> Unit,
-    onResetVerseOfLight: () -> Unit
+    onResetVerseOfLight: () -> Unit,
+    onResetPianoRollTips: () -> Unit,
+    debugServerEnabled: Boolean,
+    debugServerUrl: String,
+    debugServerName: String,
+    debugServerPassword: String,
+    onSetDebugServer: (enabled: Boolean, url: String, name: String, password: String) -> DebugServerResult
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -64,11 +80,11 @@ fun DebugSettingsSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        // Debug builds only: runs the in-app update flow against a fake Play (see AppUpdates.simulate)
+        // Debug builds only: tries this build's update flow (see AppUpdates.simulate)
             LinkRow(
                 icon = Icons.Default.SystemUpdate,
                 title = "Simulate app update",
-                subtitle = "Fake Play update: download, then Restart prompt",
+                subtitle = AppUpdates.SIMULATION_DESCRIPTION,
                 previewTheme = previewTheme,
                 onClick = onSimulateUpdate,
                 trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
@@ -119,6 +135,23 @@ fun DebugSettingsSection(
                 TermsChangeDialog(changes = changes, onDismiss = { previewChanges = null }, linkToUpcomingPages = true)
             }
 
+        // Debug builds only (builds with their own update screens): steps through the update offer's states with a
+        // made-up release, a different one each tap; nothing is downloaded or installed
+            if (AppUpdates.PREVIEW_CASES.isNotEmpty()) {
+                var updateCase by UpdatePreviewStep::next
+                LinkRow(
+                    icon = Icons.Default.SystemUpdate,
+                    title = "Preview update offer",
+                    subtitle = "Next: " + AppUpdates.PREVIEW_CASES[updateCase % AppUpdates.PREVIEW_CASES.size],
+                    previewTheme = previewTheme,
+                    onClick = {
+                        AppUpdates.preview(updateCase, installedVersionCode(context))
+                        updateCase++
+                    },
+                    trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+                )
+            }
+
         // Debug builds only: tutorials, the light themes and the verse screen as a newcomer would meet them,
         // without the progress Android's backup or the Google account would bring back (see AccountProgress)
             LinkRow(
@@ -129,6 +162,17 @@ fun DebugSettingsSection(
                 previewTheme = previewTheme,
                 onClick = { onSetIgnoringAccountProgress(!isIgnoringAccountProgress) },
                 trailingIcon = if (isIgnoringAccountProgress) Icons.Default.ToggleOn else Icons.Default.ToggleOff
+            )
+
+        // Debug builds only: the "official server" (the one that gets the Google token and shows its announcements)
+        // is a dev server instead of the real one; release builds never read this
+            DebugServerCard(
+                previewTheme = previewTheme,
+                enabled = debugServerEnabled,
+                url = debugServerUrl,
+                name = debugServerName,
+                password = debugServerPassword,
+                onApply = onSetDebugServer
             )
 
         // Debug builds only: the Learn header's pill as the server decides, or forced to credits or to support
@@ -158,6 +202,14 @@ fun DebugSettingsSection(
                 onClick = onResetVerseOfLight,
                 trailingIcon = Icons.Default.RestartAlt
             )
+            LinkRow(
+                icon = Icons.Default.Lightbulb,
+                title = "Reset tips",
+                subtitle = "Piano roll: the How it works invite and every one-time hint, as never shown",
+                previewTheme = previewTheme,
+                onClick = onResetPianoRollTips,
+                trailingIcon = Icons.Default.RestartAlt
+            )
 
     }
 }
@@ -185,3 +237,13 @@ private fun legalPreviewChanges(case: Int): LegalChanges {
     }
 }
 
+private fun installedVersionCode(context: Context): Long = runCatching {
+    val info = context.packageManager.getPackageInfo(context.packageName, 0)
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) info.longVersionCode
+    else @Suppress("DEPRECATION") info.versionCode.toLong()
+}.getOrDefault(0)
+
+/** Which update state the preview shows next; kept while the app runs, so states that show only once Settings is closed can be reached one by one. */
+private object UpdatePreviewStep {
+    var next by mutableIntStateOf(0)
+}

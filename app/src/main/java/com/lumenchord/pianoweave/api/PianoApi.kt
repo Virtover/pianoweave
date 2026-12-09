@@ -25,7 +25,11 @@ interface PianoApi {
     suspend fun getAnnouncements(
         @Query("platform") platform: String,
         @Query("app_version") appVersion: Long?,
-        @Query("lang") lang: String
+        @Query("lang") lang: String,
+        /** This build's billing provider: google_play or stripe. */
+        @Query("billing") billing: String,
+        /** Where this build gets new versions: google_play or github. */
+        @Query("updates") updates: String
     ): Response<ResponseBody>
 
     @GET("api/billing/balance")
@@ -45,20 +49,6 @@ interface PianoApi {
         @Header("Authorization") authHeader: String? = null
     ): BillingCostResponse
 
-    @POST("api/billing/google-play/verify")
-    suspend fun verifyPurchase(
-        @Header("Authorization") authHeader: String? = null,
-        @Header("X-User-Id") userId: String? = null,
-        @Body request: VerifyPurchaseRequest
-    ): VerifyPurchaseResponse
-
-    /** Records a subscription purchase for the signed-in account; safe to repeat (renewals, restores). */
-    @POST("api/billing/google-play/subscriptions/verify")
-    suspend fun verifySubscription(
-        @Header("Authorization") authHeader: String? = null,
-        @Body request: VerifyPurchaseRequest
-    ): VerifySubscriptionResponse
-
     /**
      * Queues a link. The same [idempotencyKey] on a retry answers with the job it already queued (202) instead
      * of a second one; see PendingSubmissionStore.
@@ -72,14 +62,14 @@ interface PianoApi {
     ): CreateTranscriptionResponse
 
     /**
-     * Transcribes or arranges an audio or video file sent as the raw body; [filename] becomes the song's title. A retry
+     * Transcribes an audio or video file sent as the raw body; [filename] becomes the song's title. A retry
      * with the same [idempotencyKey] is answered before the server reads the file.
      */
     @POST("api/transcriptions/upload")
     suspend fun uploadTranscription(
         @Query("filename") filename: String,
         @Body file: RequestBody,
-        /** [TranscriptionMode.apiValue]; null (a transcription) keeps the request what older servers know. */
+        /** [TranscriptionMode.requestValue]; null (Piano on an older server) keeps the request it knows. */
         @Query("mode") mode: String? = null,
         @Query("style") style: String? = null,
         /** A part of the file ([Clip]); only to servers with `trimming`, which would otherwise transcribe it all. */
@@ -145,6 +135,8 @@ interface PianoApi {
     @GET("api/transcriptions/{jobId}/midi")
     suspend fun downloadMidi(
         @Path("jobId") jobId: String,
-        @Header("Authorization") authHeader: String? = null
+        @Header("Authorization") authHeader: String? = null,
+        /** One of the job status's `variants` (see MidiVariants); null (left out) for the default result. */
+        @Query("variant") variant: String? = null
     ): ResponseBody
 }

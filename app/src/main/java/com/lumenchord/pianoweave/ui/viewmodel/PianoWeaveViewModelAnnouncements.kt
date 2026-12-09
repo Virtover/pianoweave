@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.BuildConfig
+import com.lumenchord.pianoweave.billing.buildBilling
 import android.content.Context
 import android.os.SystemClock
 import android.util.Log
@@ -73,7 +75,9 @@ private suspend fun fetchAnnouncements(context: Context, server: String) {
         val response = PianoApiFactory.getApi(server).getAnnouncements(
             platform = "android",
             appVersion = appVersionCode(context),
-            lang = languageTag()
+            lang = languageTag(),
+            billing = buildBilling.id,
+            updates = BuildConfig.UPDATE_SOURCE
         )
         val body = response.body()?.use { it.string() }
         if (!response.isSuccessful || body == null) {

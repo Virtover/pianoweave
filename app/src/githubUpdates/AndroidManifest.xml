@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Installing this app's own updates from its GitHub releases (Android asks the user each time) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+
+        <!-- The package installer's answer to an update's install session -->
+        <receiver
+            android:name="com.lumenchord.pianoweave.update.InstallStatusReceiver"
+            android:exported="false" />
+
+    </application>
+
+</manifest>

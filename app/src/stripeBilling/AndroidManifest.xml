@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+
+        <!-- Where the browser returns after a payment page: pianoweave://billing/return, which carries no data -->
+        <activity
+            android:name="com.lumenchord.pianoweave.BillingReturnActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="pianoweave"
+                    android:host="billing"
+                    android:path="/return" />
+            </intent-filter>
+        </activity>
+
+    </application>
+
+</manifest>

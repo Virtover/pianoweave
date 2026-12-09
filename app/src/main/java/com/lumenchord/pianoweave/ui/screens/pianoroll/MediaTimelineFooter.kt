@@ -61,6 +61,7 @@ internal fun MediaTimelineFooter(
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val showSongMap = viewModel.isSongMapEnabled && songBars.isNotEmpty()
+    val hints = LocalPianoRollHints.current
     val appTheme = LocalAppTheme.current
     val ColorGold = appTheme.litColor
     val ColorGoldLight = appTheme.lightColor
@@ -342,24 +343,30 @@ internal fun MediaTimelineFooter(
             }
         }
         Spacer(modifier = Modifier.width(14.dp))
-        RollButton(
-            onClick = { viewModel.isLoopingEnabled = !viewModel.isLoopingEnabled },
-            isOn = viewModel.isLoopingEnabled,
-            // Its own gesture, as the speed button's for the metronome; the hint is in the Loop settings
-            onLongClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                viewModel.setSongMapEnabled(context, !viewModel.isSongMapEnabled)
-            },
-            onLongClickLabel = if (viewModel.isSongMapEnabled) "Hide the song map" else "Show the song map",
-            role = Role.Switch,
-            size = 44.dp,
-            shape = CircleShape
-        ) {
-            Icon(
-                imageVector = Icons.Default.Repeat,
-                contentDescription = if (viewModel.isLoopingEnabled) "Turn off loop" else "Loop a section",
-                modifier = Modifier.size(22.dp)
-            )
+        Box {
+            RollButton(
+                onClick = { viewModel.isLoopingEnabled = !viewModel.isLoopingEnabled },
+                isOn = viewModel.isLoopingEnabled,
+                // Its own gesture, as the speed button's for the metronome; the hint is in the Loop settings
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    // The gesture its tip teaches: only this hold finds it (Settings or a voice command don't)
+                    hints?.found(PianoRollHint.SONG_MAP)
+                    viewModel.setSongMapEnabled(context, !viewModel.isSongMapEnabled)
+                },
+                onLongClickLabel = if (viewModel.isSongMapEnabled) "Hide the song map" else "Show the song map",
+                role = Role.Switch,
+                size = 44.dp,
+                shape = CircleShape
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Repeat,
+                    contentDescription = if (viewModel.isLoopingEnabled) "Turn off loop" else "Loop a section",
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            // Pointing down at it from above, the button lit in its own round shape
+            HintAnchor(PianoRollHint.SONG_MAP, below = false, shape = CircleShape)
         }
     }
 }

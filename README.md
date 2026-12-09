@@ -6,16 +6,19 @@
 
 <p align="center">
   <b>Learn piano from the songs you love.</b><br>
-  Piano Weave turns songs from online videos into MIDI and lets you practice them on an interactive falling-notes piano roll.
+  Piano Weave turns songs from online videos into MIDI, the piano alone or the whole song with every instrument, and lets you practice them on an interactive falling-notes piano roll.
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Google%20Play-Coming%20soon-34A853?style=for-the-badge&logo=googleplay&logoColor=white"
        alt="Coming soon to Google Play" height="36" />
   &nbsp;
-  <a href="https://discord.gg/apuqsu5Z7A"><img src="https://img.shields.io/badge/Join%20the%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord" height="36" /></a>
+  <a href="https://github.com/Virtover/pianoweave/releases/latest"><img src="https://img.shields.io/badge/Download-APK-2EA043?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK" height="36" /></a>
   &nbsp;
-  <a href="https://ko-fi.com/Y3G527Q9PN"><img src="https://img.shields.io/badge/Support%20on%20Ko--fi-29ABE0?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" height="36" /></a>
+  <a href="https://discord.gg/apuqsu5Z7A"><img src="https://img.shields.io/badge/Join%20the%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Discord" height="36" /></a>
+  <!-- Ko-fi support is paused for now.
+  &nbsp;
+  <a href="https://ko-fi.com/Y3G527Q9PN"><img src="https://img.shields.io/badge/Support%20on%20Ko--fi-29ABE0?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" height="36" /></a> -->
 </p>
 
 <p align="center">
@@ -29,8 +32,8 @@
 
 ## Features
 
-* **AI transcription:** Turns the piano part of a video link (e.g. YouTube), an audio/video file or a microphone recording into MIDI. Vocals and other instruments are left out, so you get the piano part, not a full arrangement. Piano covers give the best results.
-* **AI piano arrangements:** Any song, arranged for piano by AI: an approximation of how it might sound on piano.
+* **AI transcription, Piano:** For piano pieces, or to take just the piano out of a full song. Works from a video link (such as YouTube), an audio/video file or a microphone recording.
+* **AI transcription, Ensemble:** Transcribes the whole song, not just the piano. For a full song with other instruments: two-hand piano versions at the difficulty you choose (Full, Advanced, Intermediate, Easy, Beginner), plus the raw multi-track with each instrument on its own track.
 * **Interactive piano roll:** Falling notes with A/B looping, speed control and transposition.
 * **Wait mode:** Pauses at each note until you play it. It listens to your acoustic piano through the microphone, or to a MIDI keyboard, with the rest of the song playing along.
 * **Voice commands:** Practice hands-free. Say a command on its own (play, pause, wait, loop, full screen, loop start / loop end, again, back, forward, slower, faster, normal), or a few in a row ("full screen, play"), and "undo" to take one back. For noisy rooms it can listen only to what starts with "Selah" ("Selah, full screen wait"). Recognized on the device with Vosk; the 40 MB model downloads the first time it is turned on.
@@ -107,6 +110,20 @@ app are always used anonymously and without in-app purchases.
 1. Copy `app/src/main/assets/config/config.example.txt` to `app/src/main/assets/config/config.txt`.
 2. Set your `DEFAULT_API_BASE_URL` in the config file (e.g., `http://10.0.2.2:8000/` for a local emulator).
 3. Set `WEB_CLIENT_ID` to your Google OAuth "Web application" client ID, and optionally `DISCORD_URL` to show a Discord button in app settings.
+4. `BILLING_PROVIDER` chooses how the build sells credits and plans: `google_play` (the default) or `stripe`. It is
+   read when the app is built, and only that provider's code is in the package. `./gradlew assembleDebug
+   -PbillingProvider=stripe` overrides it for one build. Stripe builds are named `app-stripe-…` and must never be
+   uploaded to Google Play.
+5. `UPDATE_SOURCE` chooses where the build finds new versions: `google_play` (the default; Play in-app updates) or
+   `github`, which needs `UPDATE_REPOSITORY=owner/repo` (e.g. `Virtover/pianoweave`). A `github` build reads that
+   repository's latest release at most every 6 hours, offers the asset `pianoweave-<billing>-<versionCode>.apk`
+   for its billing provider when it is newer, and installs it after checking it is signed like the installed app
+   (Android asks the user to confirm, and to allow installing apps the first time). `-PupdateSource=github
+   -PupdateRepository=owner/repo` override them for one build. Such builds are named `app-github-…`, hold the
+   `REQUEST_INSTALL_PACKAGES` permission and must never be uploaded to Google Play; a release build of either
+   source fails if it holds the other's code. `scripts/release-apk.sh <google_play|stripe> [github] [owner/repo]`
+   builds a signed release with the asset's name in `build/release-assets/` and prints the `gh release create`
+   command to publish it.
 
 ### Build
 
@@ -119,9 +136,9 @@ Open the project in Android Studio and build the `:app` module, or build a debug
 Debug builds do not need a keystore. They are signed with the default Android debug key.
 
 > [!NOTE]
-> Self-built apps cannot make in-app purchases on the official Piano Weave server. Google Play Billing only works for the
-> official app installed from Google Play, so buying credits fails in any build you compile and sign yourself.
-> Transcription through your own server does not need purchases and works normally.
+> Self-built apps cannot make purchases on the official Piano Weave server. Google Play Billing only works for the
+> official app installed from Google Play, and the official server's sign-in only accepts apps signed with the official
+> key, which Stripe purchases need too. Transcription through your own server does not need purchases and works normally.
 
 All dependencies resolve from Maven Central, Google Maven, and the bundled `local-maven/` folder (see [Third-party software](#third-party-software)). No extra steps are required after cloning.
 
@@ -151,7 +168,22 @@ To generate a signed Android App Bundle for Google Play:
 ./gradlew bundleRelease      # Windows: .\gradlew bundleRelease
 ```
 
-The resulting bundle is located at `app/build/outputs/bundle/release/app-release.aab`.
+The resulting bundle is located at `app/build/outputs/bundle/release/app-release.aab`. Every release build checks that
+the package holds only its own billing provider and update source (`checkReleaseApkBilling`, `checkReleaseBundleBilling`,
+`checkReleaseApkUpdates`, `checkReleaseBundleUpdates`).
+
+**Publish a GitHub release** (for builds outside Google Play, which update themselves from it): raise `versionCode` in
+`app/build.gradle.kts`, then build the Stripe APK and publish it with the [GitHub CLI](https://cli.github.com/) as a
+normal release (apps ignore pre-releases):
+
+```bash
+scripts/release-apk.sh stripe github Virtover/pianoweave
+gh release create v<versionCode> --repo Virtover/pianoweave --title "Piano Weave <versionName> (<versionCode>)" \
+  --notes "What changed" build/release-assets/pianoweave-stripe-<versionCode>.apk
+```
+
+`scripts/release-apk.sh` is a bash script; in PowerShell run it as
+`& "C:\Program Files\Git\bin\bash.exe" scripts/release-apk.sh stripe github Virtover/pianoweave`.
 
 Keep the upload keystore safe. It is required for future release uploads to Google Play.
 
@@ -180,7 +212,8 @@ For the page to work:
 * **`audio`:** Real-time FluidSynth integration for grand piano synthesis, plus microphone note detection for wait mode and on-device voice commands.
 * **`midi`:** Binary MIDI parsing, the song library and hardware input management.
 * **`api`:** Retrofit-based communication with the transcription backend.
-* **`auth`, `billing`, `cloud`:** Google sign-in, Play Billing credits and Google Drive sync.
+* **`auth`, `billing`, `cloud`:** Google sign-in, credits and plans (Google Play Billing or Stripe, per build) and Google Drive sync.
+* **`update`:** New versions, from Google Play in-app updates or from GitHub releases, per build.
 * **`ui`:** Jetpack Compose screens, components and themes.
 
 ## License

@@ -4,8 +4,8 @@ Quick orientation for Claude Code sessions in this repo. Read this first; README
 
 ## What this is
 
-**Piano Weave** (brand: Lumenchord, package `com.lumenchord.pianoweave`): an Android app that turns piano
-performances from online videos into MIDI and lets you practice them on an interactive falling-notes piano roll.
+**Piano Weave** (brand: Lumenchord, package `com.lumenchord.pianoweave`): an Android app that turns songs from
+online videos into MIDI (the piano part or the whole song) and lets you practice them on an interactive falling-notes piano roll.
 Kotlin + Jetpack Compose (Material 3), single module `:app`, minSdk 26, targetSdk 37. Owner/author: Krzysztof
 Olszak (GitHub `Virtover`). Source is PolyForm Noncommercial (see `LICENSE`, `COMMERCIAL.MD`).
 
@@ -25,7 +25,7 @@ the app talks to it via Retrofit. Audio is FluidSynth (bundled SoundFont) throug
 - `audio/` – `PianoPlayer` (FluidSynth), `AcousticNoteDetector` (mic + TFLite note model, used by wait mode),
   `NativeAudioEngine` (JNI, `app/src/main/cpp/`).
 - `midi/` – MIDI file read/write/storage, `MidiInputManager` (USB/virtual MIDI keyboards) + `MidiNoteParser`.
-- `api/`, `auth/`, `billing/`, `cloud/` – server API, Google sign-in, Play Billing, Google Drive sync.
+- `api/`, `auth/`, `billing/`, `cloud/` – server API, Google sign-in, billing (provider code in its own source set), Google Drive sync.
 - `util/AppPrefs.kt` – **every** SharedPreferences key lives here; add new keys here, not inline.
 
 Assets (`app/src/main/assets/`): SoundFont, TFLite models, `bible_verses.json`, `config/config.txt` (gitignored;
@@ -42,6 +42,7 @@ scripts/test.sh ['*VoiceCommandsTest']     # JVM unit tests (app/src/test), opti
 scripts/itest.sh <TestClass> [am args]     # install app + test APK on the emulator, run one class
 scripts/logcat.sh <Tag>... [-n 150]        # emulator logcat for given tags only (-c clears)
 scripts/ui.sh                              # on-screen texts + tap coordinates (cheap, text only)
+scripts/release-apk.sh stripe github       # signed release as build/release-assets/pianoweave-<billing>-<code>.apk
 scripts/shot.sh [out.png]                  # screenshot downscaled to 720 px (default build/shot.png)
 ANDROID_SERIAL=emulator-5554 ./gradlew :app:installDebug -q
 ```
@@ -102,25 +103,82 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   (`LegalConsent`) fetches the same list for Terms and Privacy Policy: from a Terms version's date the transcription
   consent asks again; before it, people who already had the app see `TermsChangeDialog` once per version (fresh
   installs don't), with Terms and Privacy changes in one dialog. To change a document: add its page(s), the date
-  (Terms/Privacy also in `LegalDocument.bundledVersions`) and links in the fixed pages' fallback lists, at least 14
-  days ahead (the Terms promise that notice). The Privacy Policy promises no lead time. All `docs/` pages share `docs/docs.css` (the look of
+  (Terms/Privacy also in `LegalDocument.bundledVersions`) and links in the fixed pages' fallback lists, at least 7
+  days ahead (the Terms promise that notice). The Privacy Policy promises no lead time. A `data-until="YYYY-MM-DD"` element on a version page (`terms.js`) is hidden from that date: e.g. the December 4, 2026 Terms note that they take effect on December 18 in the App from Google Play. All `docs/` pages share `docs/docs.css` (the look of
   pianoweave.com) and the site header and footer: start a new version from a copy of the previous one. **A new user must never get the change notice** (this bug has come
   back before): "new" means no preferences at all on the first launch, not install time = update time (they differ
   after an update before the first launch, or two installs in a row), and the user stays new until the version
   lists are first fetched (`LEGAL_NEW_USER`). `LegalConsentTest` covers this; run it after touching `LegalConsent`
   or anything that writes preferences before `LegalConsent.onAppStart`. Testing needs no made-up versions: debug builds have Settings → Debug →
   "Preview legal change notice" (each tap a different case), and any page takes `?today=YYYY-MM-DD`.
-- **Piano arrangements**: when server-info says `arrangement: true`, Transcribe opens `TranscriptionModeDialog`
-  (transcription vs arrangement, one style: `level2`). An arrangement's library key is its source key plus
-  `#piano-arrangement` (`libraryKey()` in `api/TranscriptionModels.kt`), so it never collides with the transcription
-  of the same link and stays a working link; the mode is read back from the key (resume, cards, library tag).
+- **Modes** (`TranscriptionMode` in `api/TranscriptionModels.kt`): Piano (Transkun, request mode `piano`), Ensemble
+  (every instrument its own track plus drums on channel index 9, `ensemble`) and, old servers only, Piano arrangement
+  (`arrangement` + style `level2`). `offeredModes(arrangement, ensemble)` decides from server-info: `ensemble: true`
+  gives Piano + Ensemble; no `ensemble` and `arrangement: true` (an old server) gives Piano + the arrangement; else
+  Piano only. Piano sends no `mode` to old servers and `piano` to ones with `ensemble`; no style goes to new servers.
+  Transcribe opens `TranscriptionModeDialog` when there are two. Library keys: the source key, plus `#piano-arrangement`
+  or `#ensemble` (`libraryKey()`), so a link's piano, arrangement and ensemble songs are three songs and stay working
+  links; the mode is read back from the key (resume, cards, library tag).
+- **Multi-track MIDI**: `SimpleMidiReader` merges the notes of every track and channel (each `MidiNoteEvent` keeps its
+  `channel`); the piano roll has no per-track UI, and everything plays as piano. Drums (channel index 9) are off by
+  default and always in release builds (`drumNotesEnabled`): hidden, silent, not waited for. Only debug builds have
+  Settings "Drum notes (debug)" (`includeDrumNotes`) to switch them on at once (`withoutDrumsUnless`). Export copies
+  the server's file unchanged, drums included (an ensemble song with difficulty levels: one file per level, below).
+- **Ensemble difficulty levels** (`midi/MidiVariants.kt`; server status `variants`, download `?variant=`): a job listing
+  two or more gets every one downloaded into the song's one `.mid`: the primary (full) as the server sent it, then
+  chunks of our own (index `PWvi`, one `PWvr` per other level) that every MIDI reader, older app versions included,
+  skips. So the song stays one card, one Drive file and one delete, and old devices see full. Default and raw failing
+  retry the download; other levels are tried twice and left out. Piano roll Settings → Difficulty (top, only with
+  levels; Raw has an info tooltip) re-parses in place; the choice is line 17 of the song's `.meta`, per song and
+  device (`MidiVariants.choose`: stored, else the mode's `defaultOrder`: ensemble full, then the hardest listed, then raw;
+  piano raw first). Piano jobs get levels too: their raw is Transkun's own result, shown as "Original" (export
+  `<title> - original.mid`) and kept as the primary, so older versions play what the pianist played. Piano jobs
+  wait for late levels only on servers whose server-info says `piano_levels: true` (`midi/PianoLevels.kt`, kept by
+  URL in prefs so the worker knows too). The server lists only levels that
+  differ (a simple song: e.g. full and easy; drums alone: raw), and the menu offers exactly those; one alone is a plain file.
+  `variants` is `[]` until completed and always ends with `raw` (piano jobs: `["raw"]`). An ensemble completed with only
+  `["raw"]` is read again every 2 s for up to 20 s (`awaitLateLevels`: an older RunPod image's levels come late); a 404
+  (`variant_unavailable`) leaves that level out.
+- **Billing provider** (`BILLING_PROVIDER` in config.txt, `google_play` or `stripe`; `-PbillingProvider=stripe` or
+  `ORG_GRADLE_PROJECT_billingProvider=stripe scripts/test.sh` overrides it): `app/build.gradle.kts` puts exactly one of
+  `src/googlePlayBilling` / `src/stripeBilling` (tests: `src/testGooglePlayBilling` / `src/testStripeBilling`) into the
+  build. Each defines `buildBilling` (a `BillingProvider`, see `main/…/billing/BillingProvider.kt`), `BillingSession` and
+  `api.ProviderServerInfo`. **main/ stays neutral: never the word "stripe" there** (Play's payments policy; release
+  builds fail in `check<Variant>ApkBilling` / `BundleBilling` if a Google Play package contains it, or a Stripe one Play
+  Billing). Run the tests in both settings after touching billing. Stripe: pages open only on `checkout.stripe.com` /
+  `billing.stripe.com`; the request id is on disk before the call (`PendingCheckoutStore`), entries belong to one account
+  and server, and only the server's `paid` is success (`Checkouts`, `CheckoutStatusWorker`). `isBilledServer` is true for
+  any provider; `isBillingOffered` only for the build's own (otherwise the shop says purchases aren't available).
+- **Link preview** (server `GET api/billing/cost`: `title`, `channel`, `thumbnail`; billed servers, signed in, 450 ms
+  after the field rests): no row of its own and nothing in the Transcribe button. A read link's field shows its title
+  instead of the URL while unfocused (`ResolvedLinkTransformation`, cut to the field with an ellipsis), the thumbnail
+  in the leading icon's place; focus brings the URL back with the cursor at its end. Channel and length are only in
+  the screen-reader text. No title: the card is as it was.
 - **Trim** (server-info `trimming: true`): the scissors end of the Transcribe button (`TrimSegment`) opens `TrimDialog`, and the chosen part shows under its label; the part (whole seconds,
   end null = to the end) is sent as `start_seconds`/`end_seconds` and only its length is charged. A part's library key
   is its source key plus `#part=<start>-<end>` before any `#piano-arrangement` (`api/Clips.kt`), so parts and the whole
   song are separate songs locally and on Drive (sync matches exact keys). A link's part that overlaps a part (or the
   whole) already in the library in the same mode asks first (`PartOverlapDialog`); uploads never do, as each is its
   own song. `ClipsTest` covers keys, overlaps, requests and the Drive description round trip.
-- **In-app updates** (`update/AppUpdates.kt`, Play `app-update`): once per start, after the permission prompts, a
+- **Update source** (`UPDATE_SOURCE` in config.txt, `google_play` or `github`, independent of billing;
+  `-PupdateSource=github -PupdateRepository=owner/repo` override it): exactly one of `src/googlePlayUpdates` /
+  `src/githubUpdates` (tests `src/testGooglePlayUpdates` / `src/testGithubUpdates`) is in the build, each with the
+  same `update.AppUpdates` entry points and an `AppUpdateNotices` composable, so main/ doesn't know which. Only
+  google_play has the Play `app-update` library; only github has `REQUEST_INSTALL_PACKAGES` and installer code
+  (its own manifest); `check<Variant>ApkUpdates` / `BundleUpdates` fail a release that holds the other's (a Play
+  one: the permission in the manifest, or `api.github.com`). `BuildConfig.UPDATE_SOURCE` / `UPDATE_REPOSITORY`
+  carry the choice; announcements send `billing` and `updates` query params. Run the unit tests in all four
+  billing x update combinations after touching either.
+- **GitHub updates** (`src/githubUpdates/…/update/`): `releases/latest` of UPDATE_REPOSITORY at start and on
+  resume, at most every 6 h, with ETag; 403/429 pause by Retry-After / reset or 1 h doubling, other failures 30 min,
+  all silent (`UpdateSchedule`). The asset `pianoweave-<billing>-<versionCode>.apk` above the installed version is
+  offered in a dialog ("Later" remembered per versionCode); accepting needs "Install unknown apps" (dialog sends to
+  that setting, resumes after), downloads to cache (HTTPS, 400 MB cap, exact listed size), then `refuseArchive`:
+  same package, the named and a higher versionCode, signing certificate SHA-256 set equal to the installed app's;
+  then a `PackageInstaller` session (user confirms Android's prompt). The file is deleted after the hand-off or a
+  failure. `scripts/release-apk.sh` builds the assets. Debug: Settings → Debug → "Simulate app update" asks GitHub
+  now (ignores the pause and Later); "Preview update offer" steps through the screens with a made-up release.
+- **In-app updates** (google_play update source: `src/googlePlayUpdates/…/update/AppUpdates.kt`, Play `app-update`): once per start, after the permission prompts, a
   newer Play version is offered as a flexible update (Restart snackbar when downloaded); priority 4–5 forces the
   immediate flow; a declined version rests 3 days. Debug builds: Settings → Debug → "Simulate app update" runs it
   against `FakeAppUpdateManager`. A real check only works on a Play install (internal app sharing).
@@ -173,7 +231,22 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   follows playback, wait mode's notes lit) and for the PDF export (ink on white); MusicXML export comes from the server.
   The sheet stays in the original key when transposed. `SheetMusicStoreTest` (kills a real writer process mid-write)
   and `SheetScoreParserTest` (cut-off and damaged answers) cover it on the JVM.
-- **Piano roll tutorial**: 4-step dialog (incl. voice commands) on first open (`HAS_SEEN_PIANO_ROLL_TUTORIAL`, account progress); closes only via its buttons.
+- **Piano roll tutorial**: the 4-step walkthrough dialog (incl. voice commands) opens only when asked for: from
+  `PianoRollInvite`, one line "New here? See how it works ›" in a quiet warm tone (portrait and full screen: on the
+  stage under the toolbar; landscape: in the toolbar in place of the song's title, `ModernToolbar(invite = …)`), or from Settings. The invite shows whenever the song is paused (in landscape the title
+  crossfades back while playing), on every song, until its words are tapped (finishing or skipping the
+  walkthrough both count) or its ✕ (Undo snackbar); other taps just play (`HAS_SEEN_PIANO_ROLL_TUTORIAL`, account progress).
+- **Piano roll hints** (`pianoroll/PianoRollHints.kt`): one-time tips (voice commands, "What can I say" hold, song map,
+  metronome, difficulty), meant to be quiet and about the button, not themselves: its edge warms to gold (two breaths,
+  then resting) and a small one-line caption sits beside it (`HintAnchor`, in the button's Box; a non-focusable popup,
+  touches pass through). It comes at once (difficulty: 0.6 s later) after the action it answers: the second tap-pause in an open (voice commands), loop on
+  (song map), a speed chosen (metronome; slower on a song with levels: difficulty), voice commands' second switch-on
+  (`VOICE_COMMANDS_ON_COUNT`: every command). Never for wait mode, never for what a voice
+  command did (`voiceActsUntil`) and goes on a tap on it, on play, on a command note (`VoiceFeedbackChip`), after 6.5 s or when the feature is used. At most one per open;
+  the invite steps aside while one shows, and so does the "What can I say?" pill (for good, that time); never over dialogs, the count-in, a wait or full screen. Shown = done; found = done too, but only by the gesture
+  or button the tip teaches (holding Loop, holding the speed button, the toolbar mic, holding the mic, the Difficulty
+  menu; `hints.found`), not the same setting reached another way.
+  Flags in account progress (`HINT_*`). Debug: Settings → Debug → "Reset tips".
 - **Verse of Light** (hidden): hold the round Piano Weave icon (top bar / rail) for 7 s the first time, 3 s the
   second, 2 s after (`VERSE_OF_LIGHT_OPEN_COUNT`); a normal tap still opens Settings. Shows a gold cross and a
   random verse from `bible_verses.json` with the matching Hebrew name of God, revealed by a shine sweep that copies
@@ -191,8 +264,9 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   shapes (the owner rejected them). Key buttons are gold leaf by day (`goldLeaf`, `AppTheme.fill`, ink on it).
   `AppThemeManager.isLight` is snapshot state read by `Moods`, `SupportRose`, `Ink` (use it instead of `Color.White`
   for text and hairlines on surfaces; text on an accent keeps the `isLightAccent` rule) and `lampGlow`. Outside the
-  app: `LauncherLight` icon, `Theme.PianoWeave.Light` (window background, and the splash via `setSplashScreenTheme` on
-  API 33+), all in the chosen "Warm across, edges": the night drawables' ribbons in warm golds shaded across, a fine
+  app: `LauncherLight` icon, `LightMainActivity` (an explicitly light-themed launcher target for Android 12 Samsung
+  devices), and `Theme.PianoWeave.Light` (window background, and the splash via `setSplashScreenTheme` on API 33+),
+  all in the chosen "Warm across, edges": the night drawables' ribbons in warm golds shaded across, a fine
   gold line, the bright edges; the launcher icon on the piano roll's sunlit stage.
 - **Account progress** (`util/AccountProgress.kt`): tutorials done, the light unlock and the verse count live in their
   own prefs file (`account_progress`), so Android Auto Backup keeps them with the Google account (the backup rules
@@ -203,5 +277,7 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   file, but **app versions before 55 list it as a song**. Debug builds: Settings → Debug → "Ignore account progress"
   uses an empty stand-in file that never syncs (a newcomer's view); off brings the real progress back.
 - **Debug section** (Settings, debug builds only, heading included: `DebugSettingsSection`): every testing switch lives
-  there, e.g. "Learn header pill" forces the Learn header to the credits or the support pill on any server. "Reset light themes" / "Reset Verse of
+  there; "Official server" swaps the official server for a dev server (address and name typed there, optional defaults
+  `DEV_API_BASE_URL` / `DEV_SERVER_NAME` in config.txt) through `AppConfig.applyDebugServer`, which every user of the
+  official server reads; release builds ignore it. Also e.g. "Learn header pill" forces the Learn header to the credits or the support pill on any server. "Reset light themes" / "Reset Verse of
   Light" make each hidden feature unfound again, on the account too.

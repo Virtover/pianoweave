@@ -30,6 +30,7 @@ import com.lumenchord.pianoweave.api.describe
 import com.lumenchord.pianoweave.api.libraryKeyClip
 import com.lumenchord.pianoweave.api.libraryKeyMode
 import com.lumenchord.pianoweave.api.sourceOfLibraryKey
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Piano
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.ui.semantics.contentDescription
@@ -75,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.SubcomposeAsyncImage
 import com.lumenchord.pianoweave.api.VideoMetadata
+import com.lumenchord.pianoweave.api.formatDuration
 import com.lumenchord.pianoweave.midi.ExportState
 import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
@@ -132,7 +134,7 @@ fun StoredSongCard(
                         modifier = Modifier.padding(top = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // A transcription and an arrangement of one link share a title; the tag tells them apart
+                        // The piano, ensemble and arrangement versions of one link share a title; the tag tells them apart
                         song.madeAs?.let { mode ->
                             SongModeTag(mode, compact = !room.isWide, clip = song.videoUrl.libraryKeyClip)
                             Spacer(Modifier.width(6.dp))
@@ -174,15 +176,18 @@ internal val StoredMidi.madeAs: TranscriptionMode?
     }
 
 /**
- * Marks a song as a transcription or an arrangement. [compact] (portrait, where the details line is
+ * Marks a song as a piano transcription, an ensemble or an (old) arrangement. [compact] (portrait, where the details line is
  * short) shows the icon only; the name is still read out by screen readers. A song of a part ([clip]) shows its
  * range beside the name, or a scissors when compact.
  */
 @Composable
 internal fun SongModeTag(mode: TranscriptionMode, compact: Boolean, clip: Clip? = null) {
     val accent = MaterialTheme.colorScheme.secondary
-    val isArrangement = mode == TranscriptionMode.Arrangement
-    val name = if (isArrangement) "Arrangement" else "Transcription"
+    val name = when (mode) {
+        TranscriptionMode.Arrangement -> "Arrangement"
+        TranscriptionMode.Ensemble -> "Ensemble"
+        TranscriptionMode.Transcription -> "Piano"
+    }
     val label = clip?.let { "$name, part ${it.describe()}" } ?: name
     Row(
         modifier = Modifier
@@ -193,7 +198,11 @@ internal fun SongModeTag(mode: TranscriptionMode, compact: Boolean, clip: Clip? 
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            if (isArrangement) Icons.AutoMirrored.Filled.QueueMusic else Icons.Default.Piano,
+            when (mode) {
+                TranscriptionMode.Arrangement -> Icons.AutoMirrored.Filled.QueueMusic
+                TranscriptionMode.Ensemble -> Icons.Default.LibraryMusic
+                TranscriptionMode.Transcription -> Icons.Default.Piano
+            },
             contentDescription = null,
             tint = accent,
             modifier = Modifier.size(11.dp)
@@ -221,14 +230,6 @@ internal fun songDetails(metadata: VideoMetadata): String? {
     val author = metadata.author.takeIf { it.isNotBlank() && it != "Unknown" }
     val duration = metadata.duration.takeIf { it > 0f }?.let { formatDuration(it) }
     return listOfNotNull(author, duration).joinToString(" · ").ifEmpty { null }
-}
-
-private fun formatDuration(seconds: Float): String {
-    val total = seconds.toInt()
-    val h = total / 3600
-    val m = (total % 3600) / 60
-    val s = total % 60
-    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
 @Composable

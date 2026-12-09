@@ -68,7 +68,7 @@ import com.lumenchord.pianoweave.util.LauncherIcon
 import com.lumenchord.pianoweave.util.LegalConsent
 import com.lumenchord.pianoweave.update.AppUpdates
 import com.lumenchord.pianoweave.ui.components.AppSnackbar
-import com.lumenchord.pianoweave.update.SimulatedUpdatePromptDialog
+import com.lumenchord.pianoweave.update.AppUpdateNotices
 import androidx.activity.result.IntentSenderRequest
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -78,7 +78,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
 
     private val viewModel: PianoWeaveViewModel by viewModels()
 
@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ -> viewModel.startupPermissionsAnswered = true }
 
-    /** Play's in-app update dialog (see [AppUpdates]). */
+    /** Play's in-app update dialog (see [AppUpdates]; unused by GitHub updates). */
     private val updateFlowLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result -> AppUpdates.onFlowResult(this, result) }
@@ -212,7 +212,7 @@ class MainActivity : ComponentActivity() {
         AppUpdates.onResume(this, updateFlowLauncher)
         // Announcements may say how to keep using the app; asked again on every return (throttled)
         viewModel.refreshAnnouncements(this)
-        // A plan changed in Google Play, or a server that restarted meanwhile (throttled)
+        // A plan changed or a purchase finished outside the app, or a server that restarted meanwhile (throttled)
         viewModel.refreshServerStateOnResume(this)
     }
 
@@ -370,39 +370,8 @@ private fun PianoWeaveApp(
 
     KeyboardNotices(snackbarHost)
 
-    val updateState = AppUpdates.state
-    LaunchedEffect(updateState) {
-        when (updateState) {
-            AppUpdates.State.Downloading ->
-                // Short and hideable: the download carries on in the background either way
-                snackbarHost.showSnackbar(
-                    "Downloading the new version of Piano Weave…",
-                    actionLabel = "Hide",
-                    duration = SnackbarDuration.Short
-                )
-            AppUpdates.State.Downloaded -> {
-                val result = snackbarHost.showSnackbar(
-                    "A new version is ready",
-                    actionLabel = "Restart",
-                    duration = SnackbarDuration.Indefinite
-                )
-                if (result == SnackbarResult.ActionPerformed) AppUpdates.completeUpdate()
-            }
-            // Cleared only after it was shown: clearing first restarts this effect and cancels the snackbar
-            AppUpdates.State.SimulatedInstall -> {
-                snackbarHost.showSnackbar(
-                    "Simulated update installed (a real one restarts the app)",
-                    duration = SnackbarDuration.Short
-                )
-                AppUpdates.acknowledgeSimulatedInstall()
-            }
-            AppUpdates.State.SimulatedPrompt, AppUpdates.State.Idle -> Unit
-        }
-    }
-
-    if (updateState == AppUpdates.State.SimulatedPrompt) {
-        SimulatedUpdatePromptDialog(onAnswer = AppUpdates::answerSimulatedPrompt)
-    }
+    // Update offers, progress and prompts of this build's update source (Google Play or GitHub releases)
+    AppUpdateNotices(snackbarHost)
 
     if (showVerseOfLight) {
         VerseOfLightScreen(onClose = { showVerseOfLight = false })
@@ -464,7 +433,8 @@ private fun PianoWeaveApp(
     // App-level, as Settings opens it from either tab
     if (viewModel.showWelcomeTutorial) {
         WelcomeTutorialDialog(
-            withArrangements = viewModel.supportsArrangement,
+            withArrangements = viewModel.offersModeChoice,
+            ensemble = viewModel.supportsEnsemble || !viewModel.supportsArrangement,
             onDismiss = { finished -> viewModel.dismissWelcomeTutorial(context, finished) }
         )
     }

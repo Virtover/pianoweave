@@ -50,6 +50,12 @@ object AppPrefs {
     const val PENDING_SUBMISSION_KEY = "pending_submission_key"
     const val PENDING_SUBMISSION_SOURCE = "pending_submission_source"
 
+    /**
+     * Server URLs whose server-info said `piano_levels: true`. Kept so the background worker, which has no view
+     * model, knows too whether a piano job may still get its levels after completing (MidiVariants.awaitLateLevels).
+     */
+    const val PIANO_LEVELS_SERVERS = "piano_levels_servers"
+
     // Cloud sync
     const val IS_CLOUD_SYNC_ENABLED = "is_cloud_sync_enabled"
     const val HAS_CLOUD_SYNC_ERROR = "has_cloud_sync_error"
@@ -128,11 +134,29 @@ object AppPrefs {
      * empty, so tutorials and hidden things can be tried as a newcomer. Turning it off brings the real progress back.
      */
     const val IGNORE_ACCOUNT_PROGRESS = "ignore_account_progress"
+    /** Debug builds: the "official server" is the dev server below (see AppConfig.applyDebugServer); ignored in release builds. */
+    /** Debug builds: whether channel-9 (drum) notes of a song are shown and played as piano notes (default false). */
+    const val DEBUG_DRUM_NOTES = "debug_drum_notes"
+    const val DEBUG_SERVER_ENABLED = "debug_server_enabled"
+    const val DEBUG_SERVER_URL = "debug_server_url"
+    const val DEBUG_SERVER_NAME = "debug_server_name"
+    /** Optional password of the debug dev server, encrypted (read via [SecretStore]); sent to that server alone. */
+    const val DEBUG_SERVER_PASSWORD = "debug_server_password"
     /** Debug builds: which pill the Learn header shows ([com.lumenchord.pianoweave.ui.viewmodel.HeaderPillOverride] name). */
     const val DEBUG_HEADER_PILL = "debug_header_pill"
     /** Play version code of the last flexible in-app update the user declined, and when (epoch ms). */
     const val DECLINED_UPDATE_VERSION_CODE = "declined_update_version_code"
     const val DECLINED_UPDATE_AT = "declined_update_at"
+    /** Release updates: when the latest release was last asked for (epoch ms), and no request before NOT_BEFORE. */
+    const val RELEASE_CHECKED_AT = "release_checked_at"
+    const val RELEASE_CHECK_NOT_BEFORE = "release_check_not_before"
+    /** Release updates: rate-limit answers in a row, for the growing pause. */
+    const val RELEASE_RATE_LIMIT_STRIKES = "release_rate_limit_strikes"
+    /** Release updates: the last good answer (JSON) and its ETag, so an unchanged release costs no rate limit. */
+    const val RELEASE_JSON = "release_json"
+    const val RELEASE_ETAG = "release_etag"
+    /** Release updates: the versionCode the user answered "Later" to; it is not offered again, a newer one is. */
+    const val RELEASE_LATER_VERSION_CODE = "release_later_version_code"
     /**
      * A developer's background choice: true (the default) the developer look, the cat background, logo and
      * launcher icon; false the regular background and icons.
@@ -156,7 +180,16 @@ object AppPrefs {
     private const val PROGRESS_NAME = "account_progress"
     /** The debug stand-in for [PROGRESS_NAME] while [IGNORE_ACCOUNT_PROGRESS] is on. */
     private const val IGNORED_PROGRESS_NAME = "account_progress_ignored"
+    /** The piano roll walkthrough was opened (or its invite on the stage hidden); the invite is retired. */
     const val HAS_SEEN_PIANO_ROLL_TUTORIAL = "has_seen_piano_roll_tutorial"
+    // The piano roll's one-time hints (PianoRollHint): set once shown, or once the thing was found without it
+    const val HINT_VOICE_COMMANDS = "hint_voice_commands"
+    const val HINT_VOICE_HELP = "hint_voice_help"
+    const val HINT_SONG_MAP = "hint_song_map"
+    const val HINT_METRONOME = "hint_metronome"
+    const val HINT_DIFFICULTY = "hint_difficulty"
+    /** How many times voice commands were turned on in the piano roll: the second time, the "every command" tip. */
+    const val VOICE_COMMANDS_ON_COUNT = "voice_commands_on_count"
     /** The walkthrough (copy a link, transcribe, open the piano roll) was finished; the Learn tab's "How it works" path is retired. */
     const val HAS_SEEN_WELCOME_TUTORIAL = "has_seen_welcome_tutorial"
     /** How many times the hidden verse screen was opened; the logo hold gets shorter as it grows. */

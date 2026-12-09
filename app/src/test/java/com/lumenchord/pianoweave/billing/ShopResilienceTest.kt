@@ -21,21 +21,6 @@ class ShopResilienceTest {
     }
 
     @Test
-    fun aSubscriptionIsToldFromAPackByThePurchaseItself() {
-        val subscription = """{"orderId": "GPA.1", "packageName": "p", "productId": "sub_pro", "purchaseTime": 1,
-            "purchaseState": 0, "purchaseToken": "t", "quantity": 1, "autoRenewing": true, "acknowledged": false}"""
-        val cancelled = subscription.replace("\"autoRenewing\": true", "\"autoRenewing\": false")
-        val pack = """{"orderId": "GPA.2", "packageName": "p", "productId": "credits_100", "purchaseTime": 1,
-            "purchaseState": 0, "purchaseToken": "t", "quantity": 1, "acknowledged": false}"""
-        assertTrue(isSubscriptionPurchaseJson(subscription))
-        assertTrue(isSubscriptionPurchaseJson(cancelled))
-        assertFalse(isSubscriptionPurchaseJson(pack))
-        assertFalse(isSubscriptionPurchaseJson(null))
-        assertFalse(isSubscriptionPurchaseJson("not json"))
-        assertFalse(isSubscriptionPurchaseJson("[]"))
-    }
-
-    @Test
     fun theUnlimitedLineHasAShortFormForPhones() {
         val (long, short) = unlimitedBalanceLines("Unlimited", "Renews on Dec 17, 2026", 1830)
         assertEquals("Unlimited plan · Renews on Dec 17, 2026 · 1830 purchased credits kept", long)

@@ -37,12 +37,15 @@ import com.lumenchord.pianoweave.ui.theme.StageOrnament
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** The falling notes over the stage; [beats] (empty when the song has no beat grid) draw its bar and beat lines. */
+/**
+ * The falling notes over the stage; [beats] (empty when the song has no beat grid) draw its bar and beat lines.
+ * [head] is read only while drawing, so the moving song redraws the stage each frame without recomposing it.
+ */
 @Composable
 internal fun FallingNotesVisualizer(
     events: List<MidiNoteEvent>,
     beats: List<Beat> = emptyList(),
-    head: Long,
+    head: () -> Long,
     start: Int,
     /** The last key shown: notes beyond [start]..[end] get a marker at the stage's edge. */
     end: Int = 108,
@@ -85,9 +88,12 @@ internal fun FallingNotesVisualizer(
     val inkArgb = Ink.toArgb()
     val labelPaint = remember { Paint().apply { isAntiAlias = true; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD } }
     val barPaint = remember { Paint().apply { isAntiAlias = true; textAlign = Paint.Align.LEFT; typeface = Typeface.DEFAULT_BOLD } }
+    // Notes sorted by start (as read): the ones on the stage are found by a binary search, not a pass over the song
+    val longestNoteMs = remember(events) { events.longestNoteMs() }
     val tagColors = if (appTheme.isLight) Color(0xF2FFFAEC) to Color(0xFF4A300A) else Color(0xE0140E0A) to Color(0xFFFFE8BE)
     Canvas(modifier = Modifier.fillMaxSize()) {
         if (size.width <= 0 || size.height <= 0) return@Canvas
+        val head = head()
         val tw = size.width
 
         // Rich vertical background gradient for falling notes section
@@ -170,8 +176,10 @@ internal fun FallingNotesVisualizer(
         }
 
         // 3. Falling Notes
-        val filtered = events.filter { (it.startMs + it.durationMs) >= head && it.startMs <= lastMs }
+        val filtered = ArrayList<MidiNoteEvent>()
+        events.forEachSounding(head, lastMs, longestNoteMs) { filtered += it }
         val (blackEvents, whiteEvents) = filtered.partition { isPitchBlack(it.pitch) }
+        val now = System.currentTimeMillis()
 
         val nameSize = (if (isLargeScreen) 12 else 10).sp.toPx()
         labelPaint.textSize = nameSize
@@ -183,7 +191,6 @@ internal fun FallingNotesVisualizer(
             val h = (e.durationMs * scale).coerceAtLeast(12f)
             val y = size.height - ((e.startMs - head) * scale) - h
 
-            val now = System.currentTimeMillis()
             val isAtBaseline = head >= e.startMs && head <= (e.startMs + e.durationMs)
             val isHitting = head >= e.startMs && head <= (e.startMs + 60L)
             val isWaiting = waitTargetPitches.contains(e.pitch) && head >= e.startMs - 50 && head <= e.startMs + 50

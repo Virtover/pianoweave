@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.midi.PianoLevels
 import android.app.Activity
 import android.content.Context
 import androidx.compose.runtime.snapshotFlow
@@ -10,18 +11,14 @@ import com.lumenchord.pianoweave.api.PianoApiFactory
 import com.lumenchord.pianoweave.api.ServerMaintenance
 import com.lumenchord.pianoweave.api.UserBalanceResponse
 import com.lumenchord.pianoweave.api.videoLimit
-import com.lumenchord.pianoweave.api.VerifyPurchaseResponse
 import com.lumenchord.pianoweave.api.config.AppConfig
+import com.lumenchord.pianoweave.api.config.DebugServerChoice
+import com.lumenchord.pianoweave.api.config.DebugServerSettings
+import com.lumenchord.pianoweave.api.config.PrefsDebugServerStore
+import com.lumenchord.pianoweave.util.isDebuggable
 import com.lumenchord.pianoweave.auth.GoogleAuthManager
-import com.lumenchord.pianoweave.billing.PendingPurchase
-import com.lumenchord.pianoweave.billing.PendingPurchaseStore
-import com.lumenchord.pianoweave.billing.isVerificationRetryable
-import com.lumenchord.pianoweave.billing.refusedPurchaseKey
-import com.lumenchord.pianoweave.billing.retryDelaySeconds
-import com.lumenchord.pianoweave.billing.shouldRecoverPack
-import android.os.SystemClock
-import com.lumenchord.pianoweave.billing.usablePlans
-import com.lumenchord.pianoweave.billing.verify
+import com.lumenchord.pianoweave.billing.buildBilling
+import com.lumenchord.pianoweave.billing.offeredProviders
 import com.lumenchord.pianoweave.ui.theme.AppThemeManager
 import com.lumenchord.pianoweave.midi.MidiInputManager
 import com.lumenchord.pianoweave.ui.components.developer.DeveloperAdStore
@@ -31,7 +28,6 @@ import com.lumenchord.pianoweave.util.LauncherIcon
 import com.lumenchord.pianoweave.util.Connectivity
 import com.lumenchord.pianoweave.util.SecretStore
 import com.lumenchord.pianoweave.util.findActivity
-import com.lumenchord.pianoweave.worker.PurchaseVerificationWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -157,6 +153,7 @@ internal fun PianoWeaveViewModel.checkServerHealthAndInfoImpl(
     // so its texts don't flicker while it reconnects
     if (url != arrangementInfoServerUrl) {
         supportsArrangement = false
+        supportsEnsemble = false
         supportsTrimming = false
     }
     ServerMaintenance.watch(url)
@@ -184,13 +181,16 @@ internal fun PianoWeaveViewModel.checkServerHealthAndInfoImpl(
                     serverInfoUrl = url
                     isServerInfoStale = false
                     serverInfoRetryJob?.cancel()
-                    billingProvider = info.billingProvider ?: "none"
-                    serverOffers = info.offers ?: emptyList()
-                    subscriptionPlans = usablePlans(info.subscriptions)
+                    billingProviders = info.offeredProviders()
+                    serverOffers = buildBilling.offers(info)
+                    subscriptionPlans = buildBilling.plans(info)
                     resultRetentionSeconds = info.resultRetentionSeconds
                     maxUploadSizeMb = info.maxUploadSizeMb
-                    supportsArrangement = info.arrangement == true
+                    supportsEnsemble = info.ensemble == true
+                    // An old server's piano arrangements; a server with ensembles never offers them
+                    supportsArrangement = info.arrangement == true && !supportsEnsemble
                     supportsTrimming = info.trimming == true
+                    PianoLevels.remember(AppPrefs.get(targetContext), url, info.pianoLevels == true)
                     arrangementInfoServerUrl = url
                     serverMaxVideoLengthMinutes = info.maxVideoLengthMinutes
                     freeMinutes = info.freeMinutes ?: 0
@@ -225,10 +225,11 @@ internal fun PianoWeaveViewModel.checkServerHealthAndInfoImpl(
                         isServerInfoStale = true
                         retryServerInfoSoon(targetContext)
                     } else {
-                        billingProvider = "none"
+                        billingProviders = emptySet()
                         subscriptionPlans = emptyList()
                         maxUploadSizeMb = null
                         supportsArrangement = false
+                        supportsEnsemble = false
                         supportsTrimming = false
                     }
                     if (passwordRequired) serverStatus = ServerStatus.PASSWORD_REQUIRED
@@ -293,8 +294,7 @@ private fun PianoWeaveViewModel.refreshOfficialServerBilling() {
     val officialUrl = defaultServerUrl.takeIf { it.isNotBlank() } ?: return
     viewModelScope.launch {
         try {
-            val billed = PianoApiFactory.getApi(officialUrl).getServerInfo()
-                .billingProvider.equals("google_play", ignoreCase = true)
+            val billed = PianoApiFactory.getApi(officialUrl).getServerInfo().offeredProviders().isNotEmpty()
             rememberOfficialServerBilled(billed)
         } catch (_: Exception) {
             // Unreachable: the last known answer stands (the Support pill doesn't vanish with the connection)
@@ -347,7 +347,7 @@ internal suspend fun PianoWeaveViewModel.loadUserBalance(context: Context): Int?
             )
         }
         applyBalance(context, balance)
-        recoverSubscriptionsOnce(context)
+        buildBilling.recover(this, context)
         balance.minutes
     } catch (e: Exception) {
         if (e is CancellationException) throw e
@@ -411,13 +411,21 @@ internal fun PianoWeaveViewModel.loadPreferencesImpl(context: Context) {
         ""
     }
     supportMeLink = AppConfig.getConfigOrNull()?.supportMeLink
+    if (context.isDebuggable) {
+        // The config's own dev defaults are for a never-saved choice, so the official config is not the dev one
+        val saved = DebugServerSettings.load(PrefsDebugServerStore(context), AppConfig.getConfigOrNull())
+        debugServerEnabled = saved.enabled
+        debugServerUrl = saved.url
+        debugServerName = saved.name
+        debugServerPassword = saved.password
+    }
     isOfficialServerBilled = if (prefs.contains(AppPrefs.OFFICIAL_SERVER_BILLED)) prefs.getBoolean(AppPrefs.OFFICIAL_SERVER_BILLED, true) else null
     isCustomServer = prefs.getBoolean(AppPrefs.USE_CUSTOM_SERVER, false)
     customServerUrl = prefs.getString(AppPrefs.CUSTOM_SERVER_URL, "") ?: ""
     customServerPassword = SecretStore.get(context, AppPrefs.CUSTOM_SERVER_PASSWORD).orEmpty()
 
     // Schedule background retries for any pending purchase verifications across app restarts
-    PurchaseVerificationWorker.scheduleAllPending(context)
+    buildBilling.onAppStart(context)
 
     if (context.findActivity() != null) {
         checkServerHealthAndInfoImpl(context, isUserAction = false)
@@ -494,7 +502,7 @@ internal fun PianoWeaveViewModel.updateServerSettingsImpl(context: Context, useC
     userCredits = null
     serverOffers = emptyList()
     subscriptionPlans = emptyList()
-    billingProvider = "none"
+    billingProviders = emptySet()
 
     AppPrefs.get(context).edit()
         .putBoolean(AppPrefs.USE_CUSTOM_SERVER, useCustom)
@@ -505,109 +513,48 @@ internal fun PianoWeaveViewModel.updateServerSettingsImpl(context: Context, useC
     checkServerHealthAndInfoImpl(context, isUserAction = true)
 }
 
-/** How a credit pack's verification ended. */
-enum class PackVerification {
-    /** The server answered: credited, or refused for good. */
-    Done,
-    /** No answer yet: kept, and retried in the background. */
-    Pending,
-    /** Not sent: refused before, verified a moment ago, in flight, or a product this server doesn't sell. */
-    Skipped
-}
-
 /**
- * Sends credit pack [purchaseToken] to the server, which credits and consumes it. [fromRecovery] marks one found
- * again in Play's purchases rather than just bought; such a pack is sent only when [shouldRecoverPack] says so.
+ * Debug builds only: makes the official server the dev server at [url] (named [name]) when [enabled], or the real
+ * one again, and connects to it. Everything about the old official server (balance, offers, its billing answer) is
+ * dropped, as for any change of server.
  */
-internal suspend fun PianoWeaveViewModel.verifyGooglePlayPurchaseImpl(
+internal fun PianoWeaveViewModel.setDebugServerImpl(
     context: Context,
-    productId: String,
-    purchaseToken: String,
-    fromRecovery: Boolean = false
-): PackVerification {
-    val serverUrl = activeServerUrl
-    val account = billingAccountId ?: getOrCreateUserIdImpl(context)
-    val refusedKey = refusedPurchaseKey(serverUrl, account, purchaseToken)
-    if (fromRecovery) {
-        // The offers are trusted only when read from this server and current
-        val offered = serverOffers.map { it.productId }.toSet()
-            .takeIf { !isServerInfoStale && serverInfoUrl == serverUrl }
-        val verifiedAgo = packVerifiedAt[purchaseToken]?.let { SystemClock.elapsedRealtime() - it }
-        val refused = refusedKey in AppPrefs.get(context).getStringSet(AppPrefs.REFUSED_PURCHASES, null).orEmpty()
-        if (!shouldRecoverPack(productId, offered, refused, verifiedAgo)) return PackVerification.Skipped
-    }
-    // The purchase listener and a recovery can hand over the same pack at once; one request is enough
-    if (!packVerificationsInFlight.add(purchaseToken)) return PackVerification.Skipped
-    try {
-        return withContext(Dispatchers.IO) { sendPack(context, productId, purchaseToken, serverUrl, fromRecovery, refusedKey) }
-    } finally {
-        packVerificationsInFlight.remove(purchaseToken)
-    }
+    enabled: Boolean,
+    url: String,
+    name: String,
+    password: String
+): DebugServerResult {
+    if (!context.isDebuggable) return DebugServerResult.NotDebugBuild
+    // Switching servers under a running job would send its polls to the other server
+    if (isLoading) return DebugServerResult.Busy
+    val saved = DebugServerSettings.save(PrefsDebugServerStore(context), DebugServerChoice(enabled, url, name, password))
+    debugServerEnabled = saved.enabled
+    debugServerUrl = saved.url
+    debugServerName = saved.name
+    debugServerPassword = saved.password
+    AppPrefs.get(context).edit().remove(AppPrefs.OFFICIAL_SERVER_BILLED).apply()
+    AppConfig.applyDebugServer(context)
+    defaultServerUrl = AppConfig.getConfigOrNull()?.baseUrl.orEmpty()
+    supportMeLink = AppConfig.getConfigOrNull()?.supportMeLink
+    isOfficialServerBilled = null
+    hasCheckedOfficialBillingThisRun = false
+
+    showShopDialog = false
+    userCredits = null
+    serverOffers = emptyList()
+    subscriptionPlans = emptyList()
+    billingProviders = emptySet()
+    checkServerHealthAndInfoImpl(context, isUserAction = true)
+    return DebugServerResult.Saved
 }
 
-private suspend fun PianoWeaveViewModel.sendPack(
-    context: Context,
-    productId: String,
-    purchaseToken: String,
-    serverUrl: String,
-    fromRecovery: Boolean,
-    refusedKey: String
-): PackVerification {
-    val purchase = PendingPurchase(
-        productId = productId,
-        purchaseToken = purchaseToken,
-        serverUrl = serverUrl,
-        userId = getOrCreateUserIdImpl(context)
-    )
-    // A new purchase is kept first, so a process killed meanwhile still sends it on the next start. The worker
-    // starts only when the server can't answer now, so it doesn't send the same token in parallel.
-    if (!fromRecovery) PendingPurchaseStore.addPendingPurchase(context, purchase)
-
-    suspend fun callVerify(): VerifyPurchaseResponse = executeServerCallImpl(context, purchase.serverUrl) { authHeader ->
-        PianoApiFactory.getApi(purchase.serverUrl).verify(purchase, authHeader)
-    }
-
-    return try {
-        var resp = callVerify()
-        PendingPurchaseStore.removePendingPurchase(context, purchaseToken)
-        withContext(Dispatchers.Main) {
-            packVerifiedAt[purchaseToken] = SystemClock.elapsedRealtime()
-            userCredits = resp.minutes
-        }
-        var retries = 0
-        while (!resp.consumed && retries < 2) {
-            retries++
-            delay(1500L * retries)
-            try {
-                resp = callVerify()
-                withContext(Dispatchers.Main) { userCredits = resp.minutes }
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-            }
-        }
-        PackVerification.Done
-    } catch (e: HttpException) {
-        if (isVerificationRetryable(e)) {
-            // No answer about the purchase yet: kept, and the worker tries again, after the wait a 429 asks for
-            PurchaseVerificationWorker.scheduleVerification(context, purchase, retryDelaySeconds(e))
-            return PackVerification.Pending
-        }
-        // A final refusal (a product this server doesn't sell) is remembered, so
-        // recovery doesn't send it again on every shop opening
-        PendingPurchaseStore.removePendingPurchase(context, purchaseToken)
-        rememberRefusedPurchase(context, refusedKey)
-        PackVerification.Done
-    } catch (e: Exception) {
-        if (e is CancellationException) throw e
-        // No answer at all (offline, server restarting): the worker keeps trying in the background
-        PurchaseVerificationWorker.scheduleVerification(context, purchase)
-        PackVerification.Pending
-    }
-}
-
-private fun rememberRefusedPurchase(context: Context, key: String) {
-    val prefs = AppPrefs.get(context)
-    // A copy: the set SharedPreferences returns must not be changed
-    val keys = prefs.getStringSet(AppPrefs.REFUSED_PURCHASES, null).orEmpty().toMutableSet().apply { add(key) }
-    prefs.edit().putStringSet(AppPrefs.REFUSED_PURCHASES, keys).apply()
+/** What saving the debug dev server option did. */
+enum class DebugServerResult {
+    /** Saved, applied, and the app reconnects to it. */
+    Saved,
+    /** Not saved: a transcription is running, and finishing or cancelling it comes first. */
+    Busy,
+    /** Not saved: only debug builds have the option. */
+    NotDebugBuild
 }

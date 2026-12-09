@@ -3,6 +3,7 @@ package com.lumenchord.pianoweave.ui.viewmodel
 import androidx.compose.runtime.mutableIntStateOf
 import com.lumenchord.pianoweave.api.Clip
 import com.lumenchord.pianoweave.api.TranscriptionMode
+import com.lumenchord.pianoweave.api.offeredModes
 import android.content.Context
 import android.media.MediaRecorder
 import android.net.Uri
@@ -14,6 +15,9 @@ import com.lumenchord.pianoweave.audio.VoiceModelError
 import com.lumenchord.pianoweave.api.ServerOffer
 import com.lumenchord.pianoweave.api.ServerSubscriptionPlan
 import com.lumenchord.pianoweave.api.ActiveSubscription
+import com.lumenchord.pianoweave.billing.BillingNotice
+import com.lumenchord.pianoweave.billing.BillingSession
+import com.lumenchord.pianoweave.billing.buildBilling
 import com.lumenchord.pianoweave.api.VideoLimit
 import com.lumenchord.pianoweave.api.effectiveMaxVideoMinutes
 import com.lumenchord.pianoweave.api.DeveloperJobDetails
@@ -102,6 +106,20 @@ class PianoWeaveViewModel : ViewModel() {
     /** Debug builds: the Learn header's pill forced to credits or support (see Settings → About). */
     var headerPillOverride by mutableStateOf(HeaderPillOverride.Auto)
         internal set
+
+    /** Debug builds: drum (channel 9) notes are off (hidden, silent, not waited for) unless switched on here; release builds never have them. */
+    var includeDrumNotes by mutableStateOf(false)
+        internal set
+
+    /** Debug builds: the "official server" is the dev server below, not config.txt's (see AppConfig.applyDebugServer). */
+    var debugServerEnabled by mutableStateOf(false)
+        internal set
+    var debugServerUrl by mutableStateOf("")
+        internal set
+    var debugServerName by mutableStateOf("")
+        internal set
+    var debugServerPassword by mutableStateOf("")
+        internal set
     var isKeyboardSoundEnabled by mutableStateOf(true)
         internal set
     var isMidiOutputEnabled by mutableStateOf(true)
@@ -117,6 +135,16 @@ class PianoWeaveViewModel : ViewModel() {
     var loopStartMs by mutableLongStateOf(0L)
     var loopEndMs by mutableLongStateOf(0L)
     var transposeOffset by mutableIntStateOf(0)
+
+    /**
+     * The open song's results by name ([com.lumenchord.pianoweave.midi.MidiVariants]): an ensemble song's
+     * difficulty levels and raw; empty for a song with one result. Set by the piano roll as it opens a song.
+     */
+    var songVariants by mutableStateOf<List<String>>(emptyList())
+        internal set
+    /** The one of [songVariants] shown, played and waited for; null for a song with one result. */
+    var selectedVariant by mutableStateOf<String?>(null)
+        internal set
 
     // --- Voice Commands (piano roll) ---
     var isVoiceCommandsEnabled by mutableStateOf(false)
@@ -151,15 +179,21 @@ class PianoWeaveViewModel : ViewModel() {
     var userId by mutableStateOf("")
         internal set
 
-    var billingProvider by mutableStateOf("none")
+    /** The providers the server sells through; empty when it charges for nothing. */
+    var billingProviders by mutableStateOf<Set<String>>(emptySet())
         internal set
 
     /**
      * Billing needs the user's Google identity, which is only ever shared with the official
-     * server, so custom servers are always used anonymously and unbilled.
+     * server, so custom servers are always used anonymously and unbilled. True whichever provider the server sells
+     * through: a build that can't buy there still signs in and shows the balance (see [isBillingOffered]).
      */
     val isBilledServer: Boolean
-        get() = isUsingDefaultServer && billingProvider.equals("google_play", ignoreCase = true)
+        get() = isUsingDefaultServer && billingProviders.isNotEmpty()
+
+    /** The server sells through this build's provider. */
+    internal val isBillingOffered: Boolean
+        get() = buildBilling.id in billingProviders
 
     private var userCreditsState by mutableStateOf<Int?>(null)
 
@@ -243,7 +277,7 @@ class PianoWeaveViewModel : ViewModel() {
     var serverOffers by mutableStateOf<List<ServerOffer>>(emptyList())
         internal set
 
-    // --- Subscriptions (see PianoWeaveViewModelSubscriptions) ---
+    // --- Subscriptions ---
     /** The server's plans, lowest level first; empty on older servers and when billing is off. */
     var subscriptionPlans by mutableStateOf<List<ServerSubscriptionPlan>>(emptyList())
         internal set
@@ -278,25 +312,12 @@ class PianoWeaveViewModel : ViewModel() {
     /** When the app last refreshed the server state on returning to the foreground (elapsedRealtime). */
     internal var lastResumeRefreshAt = 0L
 
-    /** Credit-pack tokens being verified now, and when each was last verified (elapsedRealtime). */
-    internal val packVerificationsInFlight = mutableSetOf<String>()
-    internal val packVerifiedAt = mutableMapOf<String, Long>()
+    /** What this build's billing provider remembers while the view model lives. */
+    internal val billingSession = BillingSession()
 
-    /** Purchase tokens whose "we'll confirm it later" note was shown: said once, not on every recovery. */
-    internal val purchaseNoticesShown = mutableSetOf<String>()
-
-    /** A billing problem to tell the user plainly, e.g. a subscription another account owns. */
-    var billingNotice by mutableStateOf<String?>(null)
+    /** Something about billing to tell the user plainly, e.g. a subscription another account owns. */
+    var billingNotice by mutableStateOf<BillingNotice?>(null)
         internal set
-
-    /** Subscription purchase tokens being verified now, so a token found twice at once is sent once. */
-    internal val subscriptionVerificationsInFlight = mutableSetOf<String>()
-
-    /** When each subscription token was last verified (elapsedRealtime), so reopening the shop doesn't resend it. */
-    internal val subscriptionVerifiedAt = mutableMapOf<String, Long>()
-
-    /** The account whose subscriptions were recovered this run after its first balance; the shop recovers them again. */
-    internal var subscriptionsRecoveredFor: String? = null
 
     /** The server never charges this account's jobs: a developer's, or an unlimited plan's. */
     val hasUnlimitedCredits: Boolean get() = isDeveloper || isUnlimitedPlan
@@ -361,11 +382,23 @@ class PianoWeaveViewModel : ViewModel() {
     val supportsFileUpload: Boolean
         get() = maxUploadSizeMb != null
 
-    /** From server-info: the server can make piano arrangements, so Transcribe offers the choice. */
+    /** From server-info: an old server that makes piano arrangements (`arrangement`, no `ensemble`). */
     var supportsArrangement by mutableStateOf(false)
         internal set
 
-    /** The server [supportsArrangement] was read from. */
+    /** From server-info: the server makes ensemble transcriptions (`ensemble`), so Transcribe offers the choice. */
+    var supportsEnsemble by mutableStateOf(false)
+        internal set
+
+    /** Transcribe offers a choice of modes: Piano and Ensemble, or Piano and an old server's arrangement. */
+    val offersModeChoice: Boolean
+        get() = supportsArrangement || supportsEnsemble
+
+    /** The second mode offered beside Piano; null when the server offers only Piano. */
+    val secondMode: TranscriptionMode?
+        get() = offeredModes(supportsArrangement, supportsEnsemble).getOrNull(1)
+
+    /** The server [supportsArrangement] and [supportsEnsemble] were read from. */
     internal var arrangementInfoServerUrl = ""
 
     /** From server-info: a submission may ask for only a part of its song, so the card offers Trim. */
@@ -377,6 +410,13 @@ class PianoWeaveViewModel : ViewModel() {
 
     /** Lengths of links as the server read them (for the cost or for Trim), by link. */
     internal var linkDurations by mutableStateOf<Map<String, Float>>(emptyMap())
+
+    /** What the server's cost check told of links ([LinkPreview]), by link; the last few only. */
+    internal var linkPreviews by mutableStateOf<Map<String, com.lumenchord.pianoweave.api.LinkPreview>>(emptyMap())
+
+    /** The preview of the link in the field, once the server has read it; null while it hasn't, or for no link. */
+    val linkPreview: com.lumenchord.pianoweave.api.LinkPreview?
+        get() = videoUrl.takeIf { it.isNotBlank() }?.let { linkPreviews[normalizeUrlImpl(it)] }?.takeUnless { it.isEmpty }
 
     /** The Trim dialog is open; kept here, as the mode choice is, so a rotation doesn't close it. */
     var showTrimDialog by mutableStateOf(false)
@@ -593,13 +633,11 @@ class PianoWeaveViewModel : ViewModel() {
     fun loadPreferences(context: Context) = loadPreferencesImpl(context)
     fun updateServerSettings(context: Context, useCustom: Boolean, customUrl: String, customClientId: String = customGoogleClientId) = updateServerSettingsImpl(context, useCustom, customUrl, customClientId)
     fun updateServerPassword(context: Context, password: String) = updateServerPasswordImpl(context, password)
-    suspend fun verifyGooglePlayPurchase(context: Context, productId: String, purchaseToken: String, fromRecovery: Boolean = false): PackVerification =
-        verifyGooglePlayPurchaseImpl(context, productId, purchaseToken, fromRecovery)
-    suspend fun verifyGooglePlaySubscription(
-        context: Context, productId: String, purchaseToken: String, fromRecovery: Boolean = false, recheck: Boolean = false
-    ) = verifyGooglePlaySubscriptionImpl(context, productId, purchaseToken, fromRecovery, recheck)
     fun dismissBillingNotice() { billingNotice = null }
-    fun refreshServerStateOnResume(context: Context) = refreshServerStateOnResumeImpl(context)
+    fun refreshServerStateOnResume(context: Context) {
+        refreshServerStateOnResumeImpl(context)
+        buildBilling.onResume(this, context)
+    }
 
     fun setSelectedTheme(context: Context, themeId: String) = setSelectedThemeImpl(context, themeId)
     fun unlockLightTheme(context: Context): Boolean = unlockLightThemeImpl(context)
@@ -620,6 +658,13 @@ class PianoWeaveViewModel : ViewModel() {
     fun setKeyboardRange(context: Context, range: KeyboardRange) = setKeyboardRangeImpl(context, range)
     fun setCustomRange(context: Context, low: Int, high: Int) = setCustomRangeImpl(context, low, high)
     fun cycleHeaderPill(context: Context) = cycleHeaderPillImpl(context)
+
+    /** Debug builds: shows, plays and waits for drum notes, or not. */
+    fun setIncludeDrumNotes(context: Context, include: Boolean) = setIncludeDrumNotesImpl(context, include)
+
+    /** Debug builds: switches the official server to the dev server ([url], [name]) or back; see [setDebugServerImpl]. */
+    fun setDebugServer(context: Context, enabled: Boolean, url: String, name: String, password: String): DebugServerResult =
+        setDebugServerImpl(context, enabled, url, name, password)
     fun setKeyboardSoundEnabled(context: Context, enabled: Boolean) = setKeyboardSoundEnabledImpl(context, enabled)
     fun setMidiOutputEnabled(context: Context, enabled: Boolean) = setMidiOutputEnabledImpl(context, enabled)
     fun setMetronomeEnabled(context: Context, enabled: Boolean) = setMetronomeEnabledImpl(context, enabled)
@@ -649,6 +694,8 @@ class PianoWeaveViewModel : ViewModel() {
     fun clearImportError() = clearImportErrorImpl()
     fun importMidiFile(context: Context, uri: Uri) = importMidiFileImpl(context, uri)
     fun exportLocalSong(context: Context, song: StoredMidi) = exportLocalSongImpl(context, song)
+    /** Switches the open song to [variant] at once and remembers it for that song. */
+    fun selectSongVariant(context: Context, song: StoredMidi, variant: String) = selectSongVariantImpl(context, song, variant)
     fun updateSongDetails(context: Context, song: StoredMidi, title: String, artist: String) =
         updateSongDetailsImpl(context, song, title, artist)
 
@@ -684,7 +731,23 @@ class PianoWeaveViewModel : ViewModel() {
     fun hasSeenPianoRollTutorial(context: Context): Boolean =
         AccountProgress.getFlag(context, AppPrefs.HAS_SEEN_PIANO_ROLL_TUTORIAL)
 
-    fun markPianoRollTutorialSeen(context: Context) = setProgressFlag(context, AppPrefs.HAS_SEEN_PIANO_ROLL_TUTORIAL, true)
+    /** Retires (or, on Undo, brings back) the piano roll's "How it works" invite. */
+    fun setPianoRollTutorialSeen(context: Context, seen: Boolean) = setProgressFlag(context, AppPrefs.HAS_SEEN_PIANO_ROLL_TUTORIAL, seen)
+
+    fun isPianoRollHintDone(context: Context, key: String): Boolean = AccountProgress.getFlag(context, key)
+
+    /** A one-time hint shown, or its feature found without it: either way it never shows (again). */
+    fun markPianoRollHintDone(context: Context, key: String) = setProgressFlag(context, key, true)
+
+    fun resetPianoRollTips(context: Context) = resetPianoRollTipsImpl(context)
+
+    /** Voice commands turned on once more; returns how many times now (account progress). */
+    fun countVoiceCommandsTurnedOn(context: Context): Int {
+        val count = AccountProgress.getCount(context, AppPrefs.VOICE_COMMANDS_ON_COUNT) + 1
+        AccountProgress.setCount(context, AppPrefs.VOICE_COMMANDS_ON_COUNT, count)
+        pushAccountProgressImpl(context)
+        return count
+    }
 
     /**
      * Offers the walkthrough with the "How it works" path until it has been finished once. It isn't shown on

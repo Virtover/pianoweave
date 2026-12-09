@@ -56,6 +56,14 @@ internal fun PianoWeaveViewModel.resetLightThemeUnlockImpl(context: Context) {
     setProgressFlag(context, AppPrefs.IS_LIGHT_THEME_UNLOCKED, false)
 }
 
+/** Debug builds: the piano roll's invite and one-time hints as for someone who never saw them, here and on the account. */
+internal fun PianoWeaveViewModel.resetPianoRollTipsImpl(context: Context) {
+    setProgressFlag(context, AppPrefs.HAS_SEEN_PIANO_ROLL_TUTORIAL, false)
+    for (key in AccountProgress.hintKeys) setProgressFlag(context, key, false)
+    AccountProgress.resetCount(context, AppPrefs.VOICE_COMMANDS_ON_COUNT)
+    pushAccountProgressImpl(context)
+}
+
 /** Debug builds: the Verse of Light as never opened (the longest hold again), here and on the account. */
 internal fun PianoWeaveViewModel.resetVerseOfLightImpl(context: Context) {
     AccountProgress.resetCount(context, AppPrefs.VERSE_OF_LIGHT_OPEN_COUNT)

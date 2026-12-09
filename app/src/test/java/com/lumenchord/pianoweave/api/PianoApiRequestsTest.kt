@@ -189,17 +189,26 @@ class PianoApiRequestsTest {
 
     @Test
     fun announcementsSendPlatformVersionAndLanguage() = runBlocking {
-        api(200, """{"announcements": []}""").getAnnouncements("android", 41, "pl-PL")
+        api(200, """{"announcements": []}""").getAnnouncements("android", 41, "pl-PL", "stripe", "github")
         val url = lastRequest!!.url
         assertEquals("/api/announcements", url.encodedPath)
         assertEquals("android", url.queryParameter("platform"))
         assertEquals("41", url.queryParameter("app_version"))
         assertEquals("pl-PL", url.queryParameter("lang"))
+        assertEquals("stripe", url.queryParameter("billing"))
+        assertEquals("github", url.queryParameter("updates"))
+    }
+
+    @Test
+    fun announcementsSendThisBuildsBillingAndUpdateSource() {
+        // The server accepts exactly these values
+        assertTrue(com.lumenchord.pianoweave.billing.buildBilling.id in setOf("google_play", "stripe"))
+        assertTrue(com.lumenchord.pianoweave.BuildConfig.UPDATE_SOURCE in setOf("google_play", "github"))
     }
 
     @Test
     fun anOlderServerWithoutAnnouncementsDoesntThrow() = runBlocking {
-        val response = api(404, """{"detail": "Not Found"}""").getAnnouncements("android", 41, "en")
+        val response = api(404, """{"detail": "Not Found"}""").getAnnouncements("android", 41, "en", "google_play", "google_play")
         assertEquals(404, response.code())
     }
 }

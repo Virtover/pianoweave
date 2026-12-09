@@ -6,11 +6,11 @@ import com.google.gson.annotations.SerializedName
 data class CreateTranscriptionRequest(
     @SerializedName("source_url") val source_url: String,
     /**
-     * [TranscriptionMode.apiValue] of an arrangement; null (left out) for a transcription, the server's
-     * default, so a transcription is the request servers without arrangements know.
+     * [TranscriptionMode.requestValue]: "piano" or "ensemble" for servers with ensembles; null (left out) for
+     * Piano on older ones, the request they know, or "arrangement" for their piano arrangements.
      */
     @SerializedName("mode") val mode: String? = null,
-    /** Only sent with an arrangement; the server refuses a style on a transcription. */
+    /** Only sent with an old server's arrangement; the server refuses a style on a transcription, new ones ignore it. */
     @SerializedName("style") val style: String? = null,
     /** A part of the video ([Clip]); left out (null) for the whole of it, and always for servers without `trimming`. */
     @SerializedName("start_seconds") val startSeconds: Int? = null,
@@ -18,51 +18,113 @@ data class CreateTranscriptionRequest(
 )
 
 /**
- * What the server makes of a song: a [Transcription] of the piano that is played in it, or an
- * [Arrangement], a piano cover of the whole song (vocals and band included) written by AI.
+ * What the server makes of a song: a [Transcription] (the server's "Piano" mode: Transkun, for recordings of a
+ * piano, everything written as piano notes), an [Ensemble] (every instrument in its own track, plus drums), or,
+ * only on old servers, an [Arrangement], a piano cover of the whole song written by AI.
  */
 enum class TranscriptionMode(val apiValue: String) {
     Transcription("transcription"),
-    Arrangement("arrangement");
+    Arrangement("arrangement"),
+    Ensemble("ensemble");
 
-    /** The server's arrangement style for this mode; the app offers a single one. */
+    /** The server's arrangement style for this mode (old servers only; the app offers a single one). */
     val style: String?
         get() = if (this == Arrangement) ARRANGEMENT_STYLE else null
 
-    companion object {
-        fun fromApiValue(value: String?): TranscriptionMode =
-            entries.firstOrNull { it.apiValue == value } ?: Transcription
+    /**
+     * The `mode` a request carries. Piano is left out (null) for servers without ensembles, the default they
+     * know, and is "piano" for those with them; [Arrangement] and [Ensemble] are always named.
+     */
+    fun requestValue(ensembleServer: Boolean): String? = when (this) {
+        Transcription -> if (ensembleServer) "piano" else null
+        else -> apiValue
     }
+
+    companion object {
+        /**
+         * Reads any word a server (or an earlier app version's preferences) uses: "piano" and "transcription" are
+         * Piano, "ensemble" is Ensemble, "arrangement" an old server's piano arrangement (this app sends it
+         * only to those; a new server would mean an ensemble by it).
+         */
+        fun fromApiValue(value: String?): TranscriptionMode = when (value) {
+            "ensemble" -> Ensemble
+            "arrangement" -> Arrangement
+            else -> Transcription
+        }
+    }
+}
+
+/** What a job in this mode is called in messages: "transcription", "ensemble transcription" or "arrangement". */
+val TranscriptionMode.jobNoun: String
+    get() = when (this) {
+        TranscriptionMode.Transcription -> "transcription"
+        TranscriptionMode.Ensemble -> "ensemble transcription"
+        TranscriptionMode.Arrangement -> "arrangement"
+    }
+
+/**
+ * The modes a server offers, from its server-info: Piano and Ensemble when it has `ensemble`; Piano and the
+ * old Piano arrangement when only `arrangement` is true (an old server); just Piano otherwise.
+ */
+fun offeredModes(arrangement: Boolean?, ensemble: Boolean?): List<TranscriptionMode> = when {
+    ensemble == true -> listOf(TranscriptionMode.Transcription, TranscriptionMode.Ensemble)
+    arrangement == true -> listOf(TranscriptionMode.Transcription, TranscriptionMode.Arrangement)
+    else -> listOf(TranscriptionMode.Transcription)
 }
 
 /** The middle of the server's three styles (level1 sparse .. level3 dense): full, yet still playable. */
 private const val ARRANGEMENT_STYLE = "level2"
 
 /**
- * Marks an arrangement's library key. Songs are keyed by their source (a link, or upload://<job>), and an
- * arrangement of a link is a different song from its transcription, so its key gets this fragment. As a
+ * Marks an old piano arrangement's library key. Songs are keyed by their source (a link, or upload://<job>), and an
+ * arrangement of a link is a different song from its piano version, so its key gets this fragment. As a
  * URL fragment it keeps the key a working link that opens the same video.
  */
 private const val ARRANGEMENT_KEY_SUFFIX = "#piano-arrangement"
 
-/** The library key of [sourceKey]'s song in [mode]. */
-fun libraryKey(sourceKey: String, mode: TranscriptionMode): String =
-    if (mode == TranscriptionMode.Arrangement && !sourceKey.isArrangementKey) sourceKey + ARRANGEMENT_KEY_SUFFIX else sourceKey
+/** The same for an ensemble transcription: a third song beside the piano version and the old arrangement. */
+private const val ENSEMBLE_KEY_SUFFIX = "#ensemble"
 
-/** True for a library key of an arrangement (see [libraryKey]). */
+/** The library key of [sourceKey]'s song in [mode]. */
+fun libraryKey(sourceKey: String, mode: TranscriptionMode): String = when {
+    sourceKey.hasModeSuffix -> sourceKey
+    mode == TranscriptionMode.Arrangement -> sourceKey + ARRANGEMENT_KEY_SUFFIX
+    mode == TranscriptionMode.Ensemble -> sourceKey + ENSEMBLE_KEY_SUFFIX
+    else -> sourceKey
+}
+
+private val String.hasModeSuffix: Boolean
+    get() = endsWith(ARRANGEMENT_KEY_SUFFIX) || endsWith(ENSEMBLE_KEY_SUFFIX)
+
+private val String.withoutModeSuffix: String
+    get() = when {
+        endsWith(ARRANGEMENT_KEY_SUFFIX) -> removeSuffix(ARRANGEMENT_KEY_SUFFIX)
+        endsWith(ENSEMBLE_KEY_SUFFIX) -> removeSuffix(ENSEMBLE_KEY_SUFFIX)
+        else -> this
+    }
+
+/** True for a library key of an old piano arrangement (see [libraryKey]). */
 val String.isArrangementKey: Boolean
     get() = endsWith(ARRANGEMENT_KEY_SUFFIX)
 
-/** The source a library key was made from: the link or upload key, without the arrangement and part marks. */
+/** True for a library key of an ensemble transcription (see [libraryKey]). */
+val String.isEnsembleKey: Boolean
+    get() = endsWith(ENSEMBLE_KEY_SUFFIX)
+
+/** The source a library key was made from: the link or upload key, without the mode and part marks. */
 val String.sourceOfLibraryKey: String
-    get() = removeSuffix(ARRANGEMENT_KEY_SUFFIX).withoutClip
+    get() = withoutModeSuffix.withoutClip
 
 /** The part of its source a library key's song is (see [clipSourceKey]); null for the whole song. */
 val String.libraryKeyClip: Clip?
-    get() = removeSuffix(ARRANGEMENT_KEY_SUFFIX).clipOfSourceKey
+    get() = withoutModeSuffix.clipOfSourceKey
 
 val String.libraryKeyMode: TranscriptionMode
-    get() = if (isArrangementKey) TranscriptionMode.Arrangement else TranscriptionMode.Transcription
+    get() = when {
+        isArrangementKey -> TranscriptionMode.Arrangement
+        isEnsembleKey -> TranscriptionMode.Ensemble
+        else -> TranscriptionMode.Transcription
+    }
 
 data class CreateTranscriptionResponse(
     @SerializedName("job_id") val job_id: String,
@@ -84,7 +146,7 @@ data class TranscriptionStatusResponse(
     @SerializedName("metadata") val metadata: VideoMetadata? = null,
     @SerializedName("minutes") val minutes: Int? = null,
     @SerializedName("title") val title: String? = null,
-    /** [TranscriptionMode.apiValue]; absent on servers without arrangements. */
+    /** The word the submission used: "piano", "ensemble", or the old "transcription" / "arrangement"; absent on old servers. */
     @SerializedName("mode") val mode: String? = null,
     @SerializedName("maintenance") val maintenance: MaintenanceNotice? = null,
     /** The part transcribed, for a job of a part ([Clip]); end null runs to the end. Absent on older servers. */
@@ -93,7 +155,13 @@ data class TranscriptionStatusResponse(
     /** Where the model runs: "local" or "remote" (RunPod). Absent on older servers. */
     @SerializedName("backend") val backend: String? = null,
     /** What happened to the job; only for a developer's account ([UserBalanceResponse.developer]). */
-    @SerializedName("developer") val developer: DeveloperJobDetails? = null
+    @SerializedName("developer") val developer: DeveloperJobDetails? = null,
+    /**
+     * The results a completed ensemble job has, by name, in the order full, advanced, intermediate, easy,
+     * beginner, raw ([com.lumenchord.pianoweave.midi.MidiVariants]). Absent on older servers: then the
+     * plain download is the only result.
+     */
+    @SerializedName("variants") val variants: List<String>? = null
 )
 
 /** A developer's view of one job, from the server's records. Times are epoch seconds. */
@@ -142,6 +210,8 @@ data class DeveloperServerState(
     /** Null when no local worker has a live heartbeat. */
     @SerializedName("workers") val workers: DeveloperWorkersState? = null,
     @SerializedName("arrangement") val arrangement: Boolean? = null,
+    /** Whether the server makes ensemble transcriptions; absent on older servers. */
+    @SerializedName("ensemble") val ensemble: Boolean? = null,
     @SerializedName("paused") val paused: Boolean? = null,
     @SerializedName("links_off") val linksOff: Boolean? = null,
     @SerializedName("maintenance") val maintenance: MaintenanceNotice? = null
@@ -158,15 +228,19 @@ data class DeveloperWorkersState(
     /** Jobs all local workers run at once. */
     @SerializedName("capacity") val capacity: Int = 0,
     @SerializedName("arranging") val arranging: Int = 0,
+    /** Workers that take ensemble jobs; absent on older servers. */
+    @SerializedName("ensemble") val ensemble: Int? = null,
     @SerializedName("average_job_seconds") val averageJobSeconds: Float? = null
 )
 
 /** Why a failed job failed. The server writes its "error" for users, so it is shown as it is. */
 val TranscriptionStatusResponse.failureMessage: String
     get() {
-        val fallback = if (TranscriptionMode.fromApiValue(mode) == TranscriptionMode.Arrangement) {
-            "The server could not arrange this."
-        } else "The server could not transcribe this."
+        val fallback = when (TranscriptionMode.fromApiValue(mode)) {
+            TranscriptionMode.Arrangement -> "The server could not arrange this."
+            TranscriptionMode.Ensemble -> "The server could not transcribe this ensemble."
+            TranscriptionMode.Transcription -> "The server could not transcribe this."
+        }
         val message = error?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
         // Nothing was wrong with the song: it can simply be sent again, at no loss
         return if (errorCode == ServerErrors.TRANSCRIPTION_INTERRUPTED) {
@@ -245,7 +319,13 @@ fun sanitizeVideoMetadata(meta: VideoMetadata?, fallbackUrl: String = ""): Video
 
 data class ServerOffer(
     @SerializedName("product_id") val productId: String,
-    @SerializedName("transcription_minutes") val transcriptionMinutes: Int
+    @SerializedName("transcription_minutes") val transcriptionMinutes: Int,
+    /** The price in the currency's minor unit, where the server sets it; null where a store does. */
+    @SerializedName("price_minor") val priceMinor: Long? = null,
+    /** ISO 4217, in any case. */
+    @SerializedName("currency") val currency: String? = null,
+    /** Where the server sets prices: the same price in each currency it charges, as currency to minor amount; read by the provider. */
+    @SerializedName("prices") val prices: JsonElement? = null
 )
 
 /**
@@ -262,31 +342,46 @@ data class ServerSubscriptionPlan(
     /** 1 is the lowest; a higher level is an upgrade. */
     @SerializedName("level") val level: Int? = null,
     /** The longest video this plan allows; null for the server's general limit. */
-    @SerializedName("max_video_length_minutes") val maxVideoLengthMinutes: Int? = null
+    @SerializedName("max_video_length_minutes") val maxVideoLengthMinutes: Int? = null,
+    /** The price per period, where the server sets it (as [ServerOffer.priceMinor]); null where a store does. */
+    @SerializedName("price_minor") val priceMinor: Long? = null,
+    @SerializedName("currency") val currency: String? = null,
+    /** The period: [intervalCount] times "day", "week", "month" or "year". */
+    @SerializedName("interval") val interval: String? = null,
+    @SerializedName("interval_count") val intervalCount: Int? = null,
+    /** As [ServerOffer.prices]. */
+    @SerializedName("prices") val prices: JsonElement? = null
 )
 
+/** What is sold comes with the base class, which each billing provider's source set defines (see BillingProvider). */
 data class ServerInfoResponse(
     @SerializedName("billing_provider") val billingProvider: String? = "none",
-    @SerializedName("offers") val offers: List<ServerOffer>? = emptyList(),
+    /** Every provider the server sells through; absent on older servers, which have only [billingProvider]. */
+    @SerializedName("billing_providers") val billingProviders: List<String?>? = null,
     /** How long a finished job's status and MIDI stay retrievable, counted from when it ended. Absent on older servers. */
     @SerializedName("result_retention_seconds") val resultRetentionSeconds: Long? = null,
     @SerializedName("max_video_length_minutes") val maxVideoLengthMinutes: Float? = null,
     /** Absent on servers that cannot transcribe uploaded files. */
     @SerializedName("max_upload_size_mb") val maxUploadSizeMb: Float? = null,
-    /** Whether the server makes piano arrangements; absent (false) on servers that can't. */
+    /**
+     * Old servers: they make piano arrangements (mode arrangement + style). On servers with [ensemble] it is
+     * always false. Absent (false) on servers that can't.
+     */
     @SerializedName("arrangement") val arrangement: Boolean? = null,
+    /** Whether the server makes ensemble transcriptions; absent (false) on older servers. */
+    @SerializedName("ensemble") val ensemble: Boolean? = null,
     /** Whether a submission may ask for only a part ([Clip]); absent (false) on servers that would transcribe it all. */
     @SerializedName("trimming") val trimming: Boolean? = null,
+    /** The server makes difficulty levels for piano jobs too ([com.lumenchord.pianoweave.midi.MidiVariants]); absent on older ones. */
+    @SerializedName("piano_levels") val pianoLevels: Boolean? = null,
     @SerializedName("free_minutes") val freeMinutes: Int? = null,
     @SerializedName("free_minutes_period") val freeMinutesPeriod: String? = null,
-    /** Subscription plans, lowest level first; absent on older servers and when billing is off. */
-    @SerializedName("subscriptions") val subscriptions: List<ServerSubscriptionPlan>? = null,
     /** Minutes given once to each new account. */
     @SerializedName("welcome_minutes") val welcomeMinutes: Int? = null,
     @SerializedName("google_oauth_client_ids", alternate = ["google_client_ids", "oauth_client_ids", "client_ids", "google_oauth_clients"]) val googleClientIds: List<String>? = null,
     /** A planned restart or shutdown; null when nothing is planned or on older servers. */
     @SerializedName("maintenance") val maintenance: MaintenanceNotice? = null,
-)
+) : ProviderServerInfo()
 
 data class UserBalanceResponse(
     @SerializedName("user_id") val userId: String,
@@ -325,6 +420,8 @@ data class UserBalanceResponse(
 /** A subscription as the server knows it. While its period runs, its minutes are the balance's monthly_minutes. */
 data class ActiveSubscription(
     @SerializedName("product_id") val productId: String? = null,
+    /** Where it was bought; null on older servers (see [com.lumenchord.pianoweave.billing.isBoughtElsewhere]). */
+    @SerializedName("provider") val provider: String? = null,
     @SerializedName("name") val name: String? = null,
     /** Null for an unlimited plan. */
     @SerializedName("minutes_per_period") val minutesPerPeriod: Int? = null,
@@ -346,28 +443,12 @@ data class ActiveSubscription(
 data class BillingCostResponse(
     /** The whole video's or file's length, also when the cost is of a part. */
     @SerializedName("duration_seconds") val durationSeconds: Float,
-    @SerializedName("cost_minutes") val costMinutes: Int
-)
-
-data class VerifyPurchaseRequest(
-    @SerializedName("product_id") val productId: String,
-    @SerializedName("purchase_token") val purchaseToken: String
-)
-
-data class VerifySubscriptionResponse(
-    @SerializedName("user_id") val userId: String? = null,
-    /** "started" when a paid period began with this call; "recorded" when it was known, pending or ended. */
-    @SerializedName("status") val status: String? = null,
-    @SerializedName("granted_minutes") val grantedMinutes: Int? = null,
-    @SerializedName("acknowledged") val acknowledged: Boolean? = null,
-    @SerializedName("balance") val balance: UserBalanceResponse? = null
-)
-
-data class VerifyPurchaseResponse(
-    @SerializedName("user_id") val userId: String,
-    @SerializedName("credited_minutes") val creditedMinutes: Int,
-    @SerializedName("minutes") val minutes: Int,
-    @SerializedName("consumed") val consumed: Boolean
+    @SerializedName("cost_minutes") val costMinutes: Int,
+    /** The link's details for its preview ([LinkPreview]); absent on older servers and for a file's length. */
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("channel") val channel: String? = null,
+    @SerializedName("thumbnail") val thumbnail: String? = null,
+    @SerializedName("webpage_url") val webpageUrl: String? = null
 )
 
 private const val UPLOAD_KEY_PREFIX = "upload://"

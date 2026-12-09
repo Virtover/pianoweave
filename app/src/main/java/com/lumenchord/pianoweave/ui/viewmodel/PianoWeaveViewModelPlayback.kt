@@ -2,18 +2,22 @@ package com.lumenchord.pianoweave.ui.viewmodel
 
 import com.lumenchord.pianoweave.ui.theme.AppThemeManager
 import com.lumenchord.pianoweave.api.isArrangementKey
+import com.lumenchord.pianoweave.api.isEnsembleKey
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
+import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.lumenchord.pianoweave.cloud.GoogleDriveManager
+import com.lumenchord.pianoweave.cloud.LibrarySyncRules
+import kotlinx.coroutines.CancellationException
 import com.lumenchord.pianoweave.cloud.PendingDetailEdits
 import com.lumenchord.pianoweave.midi.hasEditableDetails
-import com.lumenchord.pianoweave.midi.isSharedSourceKey
 import kotlinx.coroutines.sync.withLock
 import com.lumenchord.pianoweave.midi.ExportNotifier
 import com.lumenchord.pianoweave.midi.ExportState
 import com.lumenchord.pianoweave.midi.MidiExporter
+import com.lumenchord.pianoweave.midi.MidiVariants
 import com.lumenchord.pianoweave.midi.MidiStorage
 import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.midi.MidiInputManager
@@ -93,7 +97,8 @@ internal fun PianoWeaveViewModel.setCountInEnabledImpl(context: Context, enabled
 internal fun PianoWeaveViewModel.openPracticeSessionImpl(context: Context, song: StoredMidi) {
     if (lastPlayedSongPath != song.file.absolutePath) {
         playheadMs = 0L
-        isPlaying = true
+        // Opens paused: nothing sounds until a tap, as the phone is often still being set on the piano
+        isPlaying = false
         isLoopingEnabled = false
         loopStartMs = 0L
         loopEndMs = 0L
@@ -114,6 +119,9 @@ internal fun PianoWeaveViewModel.loadSongsImpl(context: Context) {
     resumeActiveJobIfAnyImpl(context)
 }
 
+/** The cloud sync's log tag (PianoWeaveViewModelCloud), so a deletion shows in the same log. */
+private const val CLOUD_SYNC_TAG = "CloudSync"
+
 internal fun PianoWeaveViewModel.deleteSongImpl(context: Context, song: StoredMidi) {
     MidiStorage.delete(context, song) // Soft delete locally immediately
     loadSongsImpl(context)
@@ -128,35 +136,27 @@ internal fun PianoWeaveViewModel.deleteSongImpl(context: Context, song: StoredMi
             // again after this deleted its cloud copy, and the next sync would bring it back
             if (token.isNotBlank()) GoogleDriveManager.libraryMutex.withLock {
                 try {
-                    val fileId = if (song.cloudFileId.isNotBlank()) {
-                        song.cloudFileId
-                    } else if (song.videoUrl.isSharedSourceKey) {
-                        null // The key may belong to another song's cloud copy
-                    } else {
-                        val cloudSongs = GoogleDriveManager.listCloudMidis(context, token).getOrDefault(emptyList())
-                        cloudSongs.firstOrNull { it.videoUrl == song.videoUrl }?.id
+                    // The record as it is now: a backup or sync that finished since may have linked it
+                    val tombstone = MidiStorage.listAll(context).firstOrNull { it.file == song.file && it.isDeleted }
+                        ?: return@withLock // Added again meanwhile, or already forgotten
+                    // Every copy the deletion covers, not just the linked one (see cloudCopiesDeletedBy). A
+                    // failed listing keeps the tombstone: forgotten, a copy left in Drive would come back.
+                    val cloud = GoogleDriveManager.listCloudMidis(context, token).getOrThrow()
+                    LibrarySyncRules.cloudCopiesDeletedBy(tombstone, cloud).forEach { copy ->
+                        GoogleDriveManager.deleteCloudMidi(context, copy.id, token).getOrThrow()
                     }
-
-                    if (!fileId.isNullOrBlank()) {
-                        val deleteResult = GoogleDriveManager.deleteCloudMidi(context, fileId, token)
-                        if (deleteResult.isSuccess) {
-                            MidiStorage.forgetDeleted(context, song)
-                            withContext(Dispatchers.Main) {
-                                hasCloudSyncError = false
-                                cloudSyncError = null
-                                saveCloudSyncState(context, enabled = isCloudSyncEnabled, hasError = false, errorMsg = null)
-                                loadSongsImpl(context)
-                            }
-                        } else {
-                            throw deleteResult.exceptionOrNull() ?: Exception("Failed to delete from Drive")
-                        }
-                    } else {
-                        MidiStorage.forgetDeleted(context, song)
-                        withContext(Dispatchers.Main) {
-                            loadSongsImpl(context)
-                        }
+                    Log.i(CLOUD_SYNC_TAG, "Deleted from Drive at once: ${LibrarySyncRules.cloudCopiesDeletedBy(tombstone, cloud).size} copies")
+                    MidiStorage.forgetDeleted(tombstone)
+                    withContext(Dispatchers.Main) {
+                        hasCloudSyncError = false
+                        cloudSyncError = null
+                        saveCloudSyncState(context, enabled = isCloudSyncEnabled, hasError = false, errorMsg = null)
+                        loadSongsImpl(context)
                     }
                 } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Log.w(CLOUD_SYNC_TAG, "Deleting from Drive failed; kept for the next sync", e)
+                    // The tombstone stays; the next sync (at the latest when the app next comes to the front) pushes it first
                     withContext(Dispatchers.Main) {
                         hasCloudSyncError = true
                         cloudSyncError = "Failed to delete file from cloud: ${connectionMessage(e, DRIVE) ?: e.localizedMessage ?: "Network error"}"
@@ -248,10 +248,30 @@ internal fun PianoWeaveViewModel.updateSongDetailsImpl(context: Context, song: S
 
 internal fun PianoWeaveViewModel.exportLocalSongImpl(context: Context, song: StoredMidi) {
     launchExport(context, song.file.absolutePath, song.metadata.title) {
-        // An arrangement shares its title with the transcription of the same link; the file name tells them apart
-        val fileTitle = if (song.videoUrl.isArrangementKey) "${song.metadata.title} (piano arrangement)" else song.metadata.title
-        MidiExporter.exportToDownloads(context, fileTitle) { song.file.inputStream() }
+        // An arrangement or ensemble shares its title with the piano version of the same link; the file name tells them apart
+        val fileTitle = when {
+            song.videoUrl.isArrangementKey -> "${song.metadata.title} (piano arrangement)"
+            song.videoUrl.isEnsembleKey -> "${song.metadata.title} (ensemble)"
+            else -> song.metadata.title
+        }
+        // An ensemble song's piano versions and raw multi-track: one plain MIDI file each, as other apps expect
+        val variants = MidiVariants.read(song.file)
+        if (variants.isEmpty()) {
+            MidiExporter.exportToDownloads(context, fileTitle) { song.file.inputStream() }
+        } else runCatching {
+            val names = variants.map { (variant, bytes) ->
+                MidiExporter.exportToDownloads(context, MidiVariants.exportTitle(song.metadata.title, variant, song.videoUrl.isEnsembleKey)) { bytes.inputStream() }.getOrThrow()
+            }
+            "${names.size} files, ${names.first()} to ${names.last()}"
+        }
     }
+}
+
+internal fun PianoWeaveViewModel.selectSongVariantImpl(context: Context, song: StoredMidi, variant: String) {
+    if (variant !in songVariants || variant == selectedVariant) return
+    selectedVariant = variant
+    // The song's record, not a preference: it goes with the song, and with it when it is deleted
+    viewModelScope.launch(Dispatchers.IO) { MidiStorage.updateSelectedVariant(context, song, variant) }
 }
 
 internal fun PianoWeaveViewModel.launchExport(

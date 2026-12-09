@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.lumenchord.pianoweave.api.BillingCostResponse
+import com.lumenchord.pianoweave.api.toLinkPreview
 import com.lumenchord.pianoweave.api.Clip
 import com.lumenchord.pianoweave.api.CreateTranscriptionRequest
 import com.lumenchord.pianoweave.api.clipSourceKey
@@ -15,10 +16,12 @@ import com.lumenchord.pianoweave.api.ServerMaintenance
 import com.lumenchord.pianoweave.api.PianoApiFactory
 import com.lumenchord.pianoweave.api.ServerErrors
 import com.lumenchord.pianoweave.api.TranscriptionMode
+import com.lumenchord.pianoweave.api.offeredModes
 import com.lumenchord.pianoweave.api.libraryKey
 import com.lumenchord.pianoweave.util.AppPrefs
 import com.lumenchord.pianoweave.api.retryWhenBusy
 import com.google.gson.Gson
+import com.lumenchord.pianoweave.cloud.LibrarySyncRules
 import com.lumenchord.pianoweave.cloud.CloudAccountCache
 import com.lumenchord.pianoweave.cloud.GoogleDriveManager
 import com.lumenchord.pianoweave.midi.MidiStorage
@@ -52,8 +55,10 @@ internal fun PianoWeaveViewModel.calculateCostForUrlImpl(url: String) {
             estimatedCostCredits = if (partSeconds != null) {
                 fetchBillingCost(context, durationSeconds = partSeconds)
             } else {
+                // Typing a link asks once it rests, not on every letter; a paste is one change and waits only this
+                delay(LINK_CHECK_DEBOUNCE_MS)
                 val cost = fetchBillingCostResponse(context, sourceUrl = stableUrl)
-                linkDurations = linkDurations + (stableUrl to cost.durationSeconds)
+                rememberLinkCheck(stableUrl, cost)
                 cost.costMinutes
             }
         } catch (e: Exception) {
@@ -70,6 +75,19 @@ internal fun PianoWeaveViewModel.calculateCostForUrlImpl(url: String) {
         }
     }
 }
+/** How long the link field must rest before the server is asked about it. */
+private const val LINK_CHECK_DEBOUNCE_MS = 450L
+
+/** How many links' previews are kept: enough to go back and forth, never a growing list. */
+private const val LINK_PREVIEWS_KEPT = 16
+
+/** Keeps what the server read of [url]: its length (Trim, the cost) and its preview. */
+internal fun PianoWeaveViewModel.rememberLinkCheck(url: String, cost: BillingCostResponse) {
+    linkDurations = linkDurations + (url to cost.durationSeconds)
+    linkPreviews = (linkPreviews - url + (url to cost.toLinkPreview())).entries.toList()
+        .takeLast(LINK_PREVIEWS_KEPT).associate { it.toPair() }
+}
+
 /**
  * The server's cost in minutes of a link or of a file's length. Signed in only: a billed server answers
  * 401 without the Google token. While it is busy checking other videos it is asked again after a moment.
@@ -116,8 +134,8 @@ internal fun PianoWeaveViewModel.updateUrlImpl(url: String) {
 
 /** The mode chosen last time, if this server still offers it; the choice dialog starts on it. */
 internal fun PianoWeaveViewModel.lastChosenModeImpl(context: Context): TranscriptionMode {
-    if (!supportsArrangement) return TranscriptionMode.Transcription
-    return TranscriptionMode.fromApiValue(AppPrefs.get(context).getString(AppPrefs.LAST_TRANSCRIPTION_MODE, null))
+    val last = TranscriptionMode.fromApiValue(AppPrefs.get(context).getString(AppPrefs.LAST_TRANSCRIPTION_MODE, null))
+    return if (last in offeredModes(supportsArrangement, supportsEnsemble)) last else TranscriptionMode.Transcription
 }
 
 /**
@@ -137,7 +155,7 @@ internal fun PianoWeaveViewModel.startTranscriptionImpl(
     if (file == null && (isFileSource || stableUrl.isBlank())) return
 
     // Uploads are each their own song (keyed by job), so only links can overlap what the library has
-    val chosenMode = if (supportsArrangement) mode else TranscriptionMode.Transcription
+    val chosenMode = if (mode in offeredModes(supportsArrangement, supportsEnsemble)) mode else TranscriptionMode.Transcription
     if (file == null && !overlapConfirmed) {
         val overlapping = overlappingLibraryParts(stableUrl, chosenMode, activeClip)
         if (overlapping.isNotEmpty()) {
@@ -148,10 +166,10 @@ internal fun PianoWeaveViewModel.startTranscriptionImpl(
 
     if (file == null) videoUrl = stableUrl
     transcriptionError = null
-    // A server that dropped arrangements since the dialog opened gets a transcription it can make
-    transcriptionMode = if (supportsArrangement) mode else TranscriptionMode.Transcription
-    if (supportsArrangement) {
-        AppPrefs.get(context).edit().putString(AppPrefs.LAST_TRANSCRIPTION_MODE, mode.apiValue).apply()
+    // A server that dropped a mode since the dialog opened gets Piano, which it can make
+    transcriptionMode = chosenMode
+    if (offersModeChoice) {
+        AppPrefs.get(context).edit().putString(AppPrefs.LAST_TRANSCRIPTION_MODE, chosenMode.apiValue).apply()
     }
 
     // Client-side pre-check only; the server enforces the balance. A developer's jobs are never charged, nor
@@ -226,11 +244,13 @@ internal fun PianoWeaveViewModel.failTranscriptionStart(context: Context, e: Exc
         errorCode == ServerErrors.SOURCE_TEMPORARILY_UNAVAILABLE -> linksOffMessage(e)
         errorCode == ServerErrors.ARRANGEMENT_UNAVAILABLE -> {
             // 409: off on this server, so the choice goes away; 503: only no room for one right now
+            val ensemble = transcriptionMode == TranscriptionMode.Ensemble
             if ((e as? HttpException)?.code() == 409) {
-                supportsArrangement = false
-                "This server no longer makes piano arrangements."
+                if (ensemble) supportsEnsemble = false else supportsArrangement = false
+                if (ensemble) "This server no longer makes ensemble transcriptions." else "This server no longer makes piano arrangements."
             } else {
-                "No room for a piano arrangement right now. Try again later."
+                if (ensemble) "No room for an ensemble transcription right now. Try again later."
+                else "No room for a piano arrangement right now. Try again later."
             }
         }
         e is InsufficientBalanceException || ServerErrors.isPaymentRequired(e) -> {
@@ -334,6 +354,11 @@ private suspend fun PianoWeaveViewModel.findInCloudLibrary(context: Context, son
     if (!isCloudSyncEnabled || !isGoogleSignedIn) return null
     val cloudList = cloudSongs.ifEmpty { withContext(Dispatchers.IO) { CloudAccountCache.loadCloudSongs(context) } }
     val match = cloudList.firstOrNull { it.videoUrl == songKey } ?: return null
+    // Deleted here, but its cloud copy isn't gone yet: the user wants a new result, not that one back
+    val isBeingDeleted = withContext(Dispatchers.IO) {
+        MidiStorage.listAll(context).any { LibrarySyncRules.cloudCopiesDeletedBy(it, listOf(match)).isNotEmpty() }
+    }
+    if (isBeingDeleted) return null
 
     val token = ensureGoogleAuthToken(context)
     if (token.isNullOrBlank()) return null
@@ -367,7 +392,7 @@ private suspend fun PianoWeaveViewModel.submitTranscription(
                 PianoApiFactory.getApi(serverUrl).createTranscription(
                     request = CreateTranscriptionRequest(
                         source_url = stableUrl,
-                        mode = mode.apiValue.takeIf { mode != TranscriptionMode.Transcription },
+                        mode = mode.requestValue(supportsEnsemble),
                         style = mode.style,
                         startSeconds = clip?.startSeconds,
                         endSeconds = clip?.endSeconds

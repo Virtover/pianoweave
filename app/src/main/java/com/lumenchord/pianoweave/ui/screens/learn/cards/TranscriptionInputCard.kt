@@ -1,5 +1,22 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import com.lumenchord.pianoweave.api.isPastedLink
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalFocusManager
+import com.lumenchord.pianoweave.api.formatDuration
+import com.lumenchord.pianoweave.api.LinkPreview
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.animation.Crossfade
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import coil3.compose.SubcomposeAsyncImage
+import com.lumenchord.pianoweave.ui.components.smallThumbnailUrl
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
@@ -11,6 +28,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import android.content.Context
@@ -167,13 +186,14 @@ fun TranscriptionInputCard(
     }
     val onTranscribeClick = {
         // Signing in comes first: a choice made before it would be lost to the account picker
-        if (viewModel.supportsArrangement && !needsSignIn) viewModel.modeChoice = viewModel.lastChosenMode(context)
+        if (viewModel.offersModeChoice && !needsSignIn) viewModel.modeChoice = viewModel.lastChosenMode(context)
         else startOrAskTerms(TranscriptionMode.Transcription)
     }
     viewModel.modeChoice?.let { choice ->
         TranscriptionModeDialog(
             selected = choice,
             onSelect = { viewModel.modeChoice = it },
+            second = viewModel.secondMode ?: TranscriptionMode.Ensemble,
             cost = viewModel.estimatedCostCredits.takeIf { viewModel.isBilledServer },
             onConfirm = { mode ->
                 viewModel.modeChoice = null
@@ -184,7 +204,7 @@ fun TranscriptionInputCard(
     }
     viewModel.termsPendingMode?.let { mode ->
         TranscriptionTermsDialog(
-            explainPianoOnly = !viewModel.supportsArrangement,
+            explainPianoOnly = !viewModel.offersModeChoice,
             onAgree = {
                 viewModel.termsPendingMode = null
                 LegalConsent.acceptTerms(context)
@@ -233,9 +253,22 @@ fun TranscriptionInputCard(
         label = "convertCardWash"
     )
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // By the card's own width, not the window's: beside the recent songs on a smaller tablet it is narrow
-        // again. A phone in landscape keeps the shared row however narrow, as it has no height to spare.
-        val inlineSelector = isWide && (isShort || maxWidth >= 480.dp)
+        // The selector shares the title's row when it fits there in full at the current font scale: what the row
+        // leaves beside the badge, the title and the status chip (measured, so any width and font scale works) is
+        // compared with what the selector needs. A phone in landscape keeps the shared row however narrow, as it
+        // has no height to spare (the selector then drops its icons rather than cut a label).
+        val textMeasurer = rememberTextMeasurer()
+        val localDensity = LocalDensity.current
+        val titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        val titleWidth = remember(localDensity, titleStyle) {
+            with(localDensity) { textMeasurer.measure("AI Transcription", titleStyle, maxLines = 1).size.width.toDp() }
+        }
+        val selectorMinWidth = rememberSourceSelectorMinWidth()
+        val cardPadding = if (isShort) 12.dp else if (isLarge) 20.dp else 16.dp
+        val badge = if (isShort) 26.dp else 30.dp
+        // Badge, its gap, the title, the status chip (50dp: dot, icon and padding), the selector's own side padding
+        val beside = badge + 10.dp + titleWidth + 50.dp + 32.dp + 4.dp
+        val inlineSelector = isWide && (isShort || maxWidth - cardPadding * 2 - beside >= selectorMinWidth)
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = cardShape,
@@ -249,7 +282,7 @@ fun TranscriptionInputCard(
                 modifier = Modifier
                     .cardWash(accent, washStrength)
                     // A phone in landscape has about 330dp of height: tighter, so the whole card fits without scrolling
-                    .padding(if (isShort) 12.dp else if (isLarge) 20.dp else 16.dp),
+                    .padding(cardPadding),
                 verticalArrangement = Arrangement.spacedBy(if (isShort) 8.dp else if (isLarge) 14.dp else 12.dp)
             ) {
                 val sourceSelector = @Composable { modifier: Modifier ->
@@ -364,17 +397,57 @@ fun TranscriptionInputCard(
                             onClick = pickFile
                         )
                     }
-                } else OutlinedTextField(
+                } else {
+                // A read link shows its title instead of the URL while the field isn't being edited, like
+                // an address bar showing a page's title. Same line, same style: only the text changes.
+                val linkPreview = viewModel.linkPreview
+                // A pasted link lets go of the field (and the keyboard), so its title shows without another tap;
+                // typing, and a paste of something that isn't a link, keep it
+                val focusManager = LocalFocusManager.current
+                val keyboard = LocalSoftwareKeyboardController.current
+                val pasteOrType: (String, String) -> Unit = { old, new ->
+                    viewModel.updateUrl(new)
+                    if (isPastedLink(old, new)) {
+                        focusManager.clearFocus()
+                        keyboard?.hide()
+                    }
+                }
+                var isLinkFocused by remember { mutableStateOf(false) }
+                var linkFieldWidth by remember { mutableIntStateOf(0) }
+                val measurer = rememberTextMeasurer()
+                val fieldStyle = LocalTextStyle.current
+                val density = LocalDensity.current
+                val resolvedTitle = linkPreview?.title?.takeIf { !isLinkFocused && linkFieldWidth > 0 && !viewModel.isLoading }
+                val resolved = resolvedTitle?.let { title ->
+                    // The text's room: the field less the 48 dp icon slots on both sides and their 4 dp gaps
+                    val room = linkFieldWidth - with(density) { (48.dp * 2 + 12.dp).roundToPx() }
+                    remember(title, room, fieldStyle) {
+                        AnnotatedString(resolvedLinkText(title) { candidate ->
+                            measurer.measure(candidate, fieldStyle, maxLines = 1, softWrap = false).size.width <= room
+                        })
+                    }
+                }
+                OutlinedTextField(
                     value = viewModel.videoUrl,
-                    onValueChange = { viewModel.updateUrl(it) },
+                    onValueChange = { pasteOrType(viewModel.videoUrl, it) },
+                    visualTransformation = resolved?.let { ResolvedLinkTransformation(it) } ?: VisualTransformation.None,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .onFocusChanged { linkInputAnchors.isLinkFieldFocused = it.isFocused }
+                        .onSizeChanged { linkFieldWidth = it.width }
+                        .then(
+                            if (resolvedTitle != null) Modifier.semantics {
+                                contentDescription = resolvedLinkDescription(linkPreview!!)
+                            } else Modifier
+                        )
+                        .onFocusChanged {
+                            isLinkFocused = it.isFocused
+                            linkInputAnchors.isLinkFieldFocused = it.isFocused
+                        }
                         .onGloballyPositioned { linkInputAnchors.linkFieldTopInRoot = it.positionInRoot().y },
                     // Without arrangements piano covers are what the server does best; with them, any video will do
                     placeholder = {
                         val hint = when {
-                            viewModel.supportsArrangement -> if (isWide) "Paste a video link" else "Video link"
+                            viewModel.offersModeChoice -> if (isWide) "Paste a video link" else "Video link"
                             else -> if (isWide) "Paste a piano cover link" else "Piano cover link"
                         }
                         Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
@@ -383,7 +456,13 @@ fun TranscriptionInputCard(
                     enabled = !viewModel.isLoading,
                     shape = PillShape,
                     colors = quietFieldColors(),
-                    leadingIcon = { Icon(Icons.Default.Link, null, tint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f), modifier = Modifier.size(20.dp)) },
+                    // The link's thumbnail, once the server has read it, in the link icon's place and size
+                    leadingIcon = {
+                        LinkLeadingIcon(
+                            thumbnail = viewModel.linkPreview?.thumbnail,
+                            tint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f)
+                        )
+                    },
                     trailingIcon = {
                         if (viewModel.isLoading) return@OutlinedTextField
                         if (viewModel.videoUrl.isNotEmpty()) {
@@ -396,7 +475,7 @@ fun TranscriptionInputCard(
                                     val pasted = clipboard.getClipEntry()?.clipData
                                         ?.takeIf { it.itemCount > 0 }
                                         ?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
-                                    if (!pasted.isNullOrEmpty()) viewModel.updateUrl(pasted)
+                                    if (!pasted.isNullOrEmpty()) pasteOrType(viewModel.videoUrl, pasted)
                                 }
                             }) {
                                 // A smaller icon in a soft well of the accent: clearly a button, without growing the field
@@ -412,6 +491,7 @@ fun TranscriptionInputCard(
                         }
                     }
                 )
+                }
 
                 val needsPassword = viewModel.serverStatus == ServerStatus.PASSWORD_REQUIRED
                 if (needsPassword && !viewModel.isLoading) {
@@ -428,7 +508,7 @@ fun TranscriptionInputCard(
                             when (source) {
                                 // With arrangements any song will do; without them a piano performance
                                 TranscriptionSource.Link -> {
-                                    append(if (viewModel.supportsArrangement) "Paste a song video link, e.g. from " else "Paste a piano video link, e.g. from ")
+                                    append(if (viewModel.offersModeChoice) "Paste a song video link, e.g. from " else "Paste a piano video link, e.g. from ")
                                     withStyle(siteStyle) { append("YouTube") }
                                     append(", ")
                                     withStyle(siteStyle) { append("TikTok") }
@@ -441,10 +521,10 @@ fun TranscriptionInputCard(
                                     withStyle(siteStyle) { append("audio") }
                                     append(" or ")
                                     withStyle(siteStyle) { append("video") }
-                                    append(if (viewModel.supportsArrangement) " file of a song or of piano playing." else " file of piano playing.")
+                                    append(if (viewModel.offersModeChoice) " file of a song or of piano playing." else " file of piano playing.")
                                 }
                                 TranscriptionSource.Record -> append(
-                                    if (viewModel.supportsArrangement) "Record piano playing, or a song, near your phone."
+                                    if (viewModel.offersModeChoice) "Record piano playing, or a song, near your phone."
                                     else "Play the piano near your phone and record it."
                                 )
                             }
@@ -705,5 +785,65 @@ private fun RightsFootnote() {
             autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize),
             modifier = Modifier.weight(1f, fill = false)
         )
+    }
+}
+
+/**
+ * What a read link's field shows while it isn't being edited: its title alone, cut to what [fits] (the field's
+ * width) with an ellipsis. Nothing more, so the card says no more than it did.
+ */
+internal fun resolvedLinkText(title: String, fits: (String) -> Boolean): String =
+    if (fits(title)) title
+    else title.take(longestFitting(title.length) { n -> fits(title.take(n) + ELLIPSIS) }.coerceAtLeast(1)).trimEnd() + ELLIPSIS
+
+private const val ELLIPSIS = "…"
+
+/** The largest n in 0..[max] for which [fits] holds, given that it holds for every smaller n. */
+private fun longestFitting(max: Int, fits: (Int) -> Boolean): Int {
+    var low = 0
+    var high = max
+    while (low < high) {
+        val mid = (low + high + 1) / 2
+        if (fits(mid)) low = mid else high = mid - 1
+    }
+    return low
+}
+
+/** The field announced while it shows a read link: what it is (the channel and length are heard, not shown). */
+internal fun resolvedLinkDescription(preview: LinkPreview): String =
+    listOfNotNull("Link: ${preview.title}", preview.channel?.let { "by $it" }, preview.durationSeconds?.let { "length ${formatDuration(it)}" })
+        .joinToString(", ")
+
+/**
+ * Shows [shown] in place of the URL without changing it: every position maps to the URL's end, so a tap that
+ * focuses the field puts the cursor there, and the URL comes back (the transformation is dropped on focus).
+ */
+private class ResolvedLinkTransformation(private val shown: AnnotatedString) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText =
+        TransformedText(shown, object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int = shown.length
+            override fun transformedToOriginal(offset: Int): Int = text.length
+        })
+}
+
+/**
+ * The link field's leading icon: the link symbol, or the pasted video's thumbnail at the same size, rounded, faded
+ * in once it has loaded. While it loads, and if it fails, the symbol stays, so the field never changes size.
+ */
+@Composable
+private fun LinkLeadingIcon(thumbnail: String?, tint: Color) {
+    val icon: @Composable () -> Unit = { Icon(Icons.Default.Link, null, tint = tint, modifier = Modifier.size(20.dp)) }
+    Crossfade(targetState = thumbnail, label = "linkThumbnail") { url ->
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+            if (url == null) icon()
+            else SubcomposeAsyncImage(
+                model = smallThumbnailUrl(url),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                loading = { icon() },
+                error = { icon() },
+                modifier = Modifier.size(24.dp).clip(RoundedCornerShape(6.dp))
+            )
+        }
     }
 }

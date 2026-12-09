@@ -19,6 +19,7 @@ import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -163,7 +164,9 @@ internal fun ModernToolbar(
     onBack: () -> Unit,
     onSetClick: () -> Unit,
     metronome: SpeedChipMetronome,
-    sheet: SheetToolbarControls? = null
+    sheet: SheetToolbarControls? = null,
+    /** Landscape: while set, the walkthrough's invite takes the title's place (crossfading back when it's null). */
+    invite: ToolbarInvite? = null
 ) {
     val appTheme = LocalAppTheme.current
     val ColorGold = appTheme.litColor
@@ -235,6 +238,9 @@ internal fun ModernToolbar(
         }
         // In portrait the song takes the room the controls leave (less while the metronome or wait mode adds a
         // button): its title with the artist under it, shortened to fit, and left out where even a few letters wouldn't
+        // The invite as last shown, so it can fade out after the caller has let it go
+        var lastInvite by remember { mutableStateOf(invite) }
+        if (invite != null) lastInvite = invite
         if (isPortrait) {
             val song = viewModel.activePracticeSong?.metadata
             BoxWithConstraints(
@@ -265,25 +271,34 @@ internal fun ModernToolbar(
             }
         }
         if (!isPortrait) {
-            // The song: its title, the artist under it
+            // The song: its title, the artist under it (or, while paused, the walkthrough's invite)
             val song = viewModel.activePracticeSong?.metadata
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                Text(
-                    text = song?.title ?: "",
-                    color = Ink,
-                    style = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp),
-                    fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                song?.author?.takeIf { it.isNotBlank() }?.let {
+            Crossfade(
+                targetState = invite != null,
+                modifier = Modifier.weight(1f),
+                animationSpec = tween(300),
+                label = "toolbarInvite"
+            ) { showInvite ->
+                val shown = lastInvite
+                if (showInvite && shown != null) PianoRollInvite(shown, onStage = false)
+                else Column(verticalArrangement = Arrangement.Center) {
                     Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 15.sp),
+                        text = song?.title ?: "",
+                        color = Ink,
+                        style = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp),
+                        fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    song?.author?.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 15.sp),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
@@ -397,18 +412,21 @@ internal fun ModernToolbar(
                 }
             }
             VoiceCommandButton(viewModel = viewModel, onToggle = rememberVoiceCommandsToggle(viewModel))
-            RollButton(
-                onClick = {
-                    viewModel.isPlaying = false
-                    PianoPlayer.stopAllNotes()
-                    onSetClick()
+            Box {
+                RollButton(
+                    onClick = {
+                        viewModel.isPlaying = false
+                        PianoPlayer.stopAllNotes()
+                        onSetClick()
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Tune,
+                        contentDescription = "Practice settings",
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Tune,
-                    contentDescription = "Practice settings",
-                    modifier = Modifier.size(20.dp)
-                )
+                HintAnchor(PianoRollHint.DIFFICULTY, below = true)
             }
         }
     }
@@ -439,6 +457,7 @@ private fun SpeedChip(speed: Float, onSelect: (Float) -> Unit, metronome: SpeedC
     val isNormal = speed == 1.0f
     var expanded by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    val hints = LocalPianoRollHints.current
 
     Box {
         RollButton(
@@ -447,6 +466,8 @@ private fun SpeedChip(speed: Float, onSelect: (Float) -> Unit, metronome: SpeedC
             onClickLabel = "Change playback speed",
             onLongClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                // The gesture its tip teaches: only this hold finds it
+                hints?.found(PianoRollHint.METRONOME)
                 metronome.onToggle()
             },
             onLongClickLabel = if (metronome.isOn) "Turn off metronome" else "Turn on metronome"
@@ -467,6 +488,7 @@ private fun SpeedChip(speed: Float, onSelect: (Float) -> Unit, metronome: SpeedC
                     .size(20.dp)
             )
         }
+        HintAnchor(PianoRollHint.METRONOME, below = true)
         // On the roll's own dark surface, like the toolbar buttons that open it
         AppDropdownMenu(
             expanded = expanded,
