@@ -144,6 +144,15 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   are aliases of `MainActivity` (`LauncherDefault`, `LauncherDeveloper`, `LauncherLight`), one enabled; `LauncherIcon`
   remembers the wish on a definite answer (balance, sign-out) and swaps them in `onStop`, as a swap can close the app.
   The cat wins over the light icon.
+  **Idle fun** (`ui/components/developer/DeveloperIdle.kt`, developer accounts only, either background): after 60 s without
+  a touch Maxwell spins about his upright axis and bounces like the DVD logo over Learn, the Library, Settings or the
+  piano roll; after 120 s a full-screen fake ad (`IdleAds.kt`: made-up products, each with its own drawn, moving
+  banner, "Skip ad" after 3 s) sells something silly (never NSFW, no real brands). Maxwell is a 3D model built in
+  code (`Maxwell3D.kt`: ellipsoids and cones, ~2500 flat-shaded triangles sorted by depth, `drawVertices` on API 29+,
+  paths before), no model file or 3D library. One switch
+  in Settings → Developer and in the panel turns both off (`IS_DEVELOPER_IDLE_FUN_ENABLED`). Touches come from
+  `MainActivity.onUserInteraction` and, as dialogs are their own windows, from `DialogSurface` (`reportsActivity`); a
+  playing song counts as activity.
 - **Piano roll keys & notes** (Settings → More → Keyboard & notes): which keys are drawn (`KeyboardRange`: All 88
   by default, Song, Follow, Custom; `ui/screens/pianoroll/KeyboardWindow.kt`) and note names on notes and played keys.
   Only the drawing changes: wait mode always listens to all 88 keys. Notes outside the keys shown get edge markers, and

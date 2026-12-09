@@ -32,6 +32,7 @@ data class DeveloperJobSnapshot(
  */
 internal fun PianoWeaveViewModel.loadDeveloperPreferences(context: Context) {
     isDeveloperBackgroundEnabled = AppPrefs.get(context).getBoolean(AppPrefs.IS_DEVELOPER_BACKGROUND_ENABLED, true)
+    isDeveloperIdleFunEnabled = AppPrefs.get(context).getBoolean(AppPrefs.IS_DEVELOPER_IDLE_FUN_ENABLED, true)
 }
 
 internal fun PianoWeaveViewModel.setDeveloperBackgroundEnabledImpl(context: Context, enabled: Boolean) {
@@ -39,6 +40,15 @@ internal fun PianoWeaveViewModel.setDeveloperBackgroundEnabledImpl(context: Cont
     AppPrefs.get(context).edit().putBoolean(AppPrefs.IS_DEVELOPER_BACKGROUND_ENABLED, enabled).apply()
     if (isDeveloper) LauncherIcon.requestDeveloper(context, wantsDeveloperIcons)
 }
+
+internal fun PianoWeaveViewModel.setDeveloperIdleFunEnabledImpl(context: Context, enabled: Boolean) {
+    isDeveloperIdleFunEnabled = enabled
+    AppPrefs.get(context).edit().putBoolean(AppPrefs.IS_DEVELOPER_IDLE_FUN_ENABLED, enabled).apply()
+}
+
+/** Maxwell and the idle notice: a developer's, with either background, unless switched off. */
+val PianoWeaveViewModel.wantsDeveloperIdleFun: Boolean
+    get() = isDeveloper && isDeveloperIdleFunEnabled
 
 /**
  * The developer look: the cat background, the cat logo and the cat launcher icon, together. A developer who picks

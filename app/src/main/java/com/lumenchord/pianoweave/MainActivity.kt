@@ -50,6 +50,8 @@ import com.lumenchord.pianoweave.ui.components.NoGoogleAccountDialog
 import com.lumenchord.pianoweave.ui.components.ServerConnectionDialog
 import com.lumenchord.pianoweave.ui.components.TermsChangeDialog
 import com.lumenchord.pianoweave.ui.components.CriticalAnnouncementHost
+import com.lumenchord.pianoweave.ui.components.developer.DeveloperIdle
+import com.lumenchord.pianoweave.ui.components.developer.DeveloperIdleHost
 import com.lumenchord.pianoweave.ui.screens.LearnScreen
 import com.lumenchord.pianoweave.ui.screens.PianoRollScreen
 import com.lumenchord.pianoweave.ui.viewmodel.*
@@ -186,6 +188,12 @@ class MainActivity : ComponentActivity() {
 
                     // Over everything, the piano roll included
                     CriticalAnnouncementHost()
+
+                    // A developer's Maxwell and idle notice; a playing song counts as someone being there
+                    DeveloperIdleHost(
+                        enabled = viewModel.wantsDeveloperIdleFun,
+                        busy = activeSong != null && viewModel.isPlaying
+                    )
                 }
             }
         }
@@ -198,12 +206,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Time away from the app isn't time spent idle in it
+        DeveloperIdle.poke()
         BluetoothMidi.onAppVisible(this)
         AppUpdates.onResume(this, updateFlowLauncher)
         // Announcements may say how to keep using the app; asked again on every return (throttled)
         viewModel.refreshAnnouncements(this)
         // A plan changed in Google Play, or a server that restarted meanwhile (throttled)
         viewModel.refreshServerStateOnResume(this)
+    }
+
+    // Touches and keys in the activity's own window; dialogs report theirs through DialogSurface
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        DeveloperIdle.poke()
     }
 
     override fun onPause() {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -54,6 +55,34 @@ fun DeveloperLookChoice(
     }
 }
 
+/** Maxwell after a minute without a touch, the silly notice after two (DeveloperIdleHost): all of it, on or off. */
+@Composable
+fun DeveloperIdleFunSwitch(
+    enabled: Boolean,
+    onChange: (Boolean) -> Unit,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Rounded.Pets, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Maxwell when idle", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = "Maxwell bounces about after a minute without a touch, a full-screen notice comes after two",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Switch(
+            checked = enabled,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(checkedTrackColor = accent)
+        )
+    }
+}
+
 /** Shown only to an account the server's administrator made a developer's (see PianoWeaveViewModelDeveloper). */
 @Composable
 fun DeveloperSettingsSection(
@@ -79,6 +108,12 @@ fun DeveloperSettingsSection(
                 DeveloperLookChoice(
                     developerLook = viewModel.isDeveloperBackgroundEnabled,
                     onChange = { viewModel.setDeveloperBackgroundEnabled(context, it) },
+                    accent = previewTheme.primaryColor,
+                    modifier = Modifier.padding(vertical = 6.dp)
+                )
+                DeveloperIdleFunSwitch(
+                    enabled = viewModel.isDeveloperIdleFunEnabled,
+                    onChange = { viewModel.setDeveloperIdleFunEnabled(context, it) },
                     accent = previewTheme.primaryColor,
                     modifier = Modifier.padding(vertical = 6.dp)
                 )
