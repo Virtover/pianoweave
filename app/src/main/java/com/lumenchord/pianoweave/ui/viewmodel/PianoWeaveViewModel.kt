@@ -177,6 +177,7 @@ class PianoWeaveViewModel : ViewModel() {
                 freeCredits = null
                 // The balance is unknown again (signed out, another server): so is the account's role and plan
                 isDeveloper = false
+                com.lumenchord.pianoweave.ui.components.developer.DeveloperAdStore.clear()
                 activeSubscription = null
                 isUnlimitedPlan = false
                 isUnlimitedHeavyUse = false

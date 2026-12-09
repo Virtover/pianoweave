@@ -24,6 +24,7 @@ import com.lumenchord.pianoweave.billing.usablePlans
 import com.lumenchord.pianoweave.billing.verify
 import com.lumenchord.pianoweave.ui.theme.AppThemeManager
 import com.lumenchord.pianoweave.midi.MidiInputManager
+import com.lumenchord.pianoweave.ui.components.developer.DeveloperAdStore
 import com.lumenchord.pianoweave.util.AccountProgress
 import com.lumenchord.pianoweave.util.AppPrefs
 import com.lumenchord.pianoweave.util.LauncherIcon
@@ -368,6 +369,8 @@ internal fun PianoWeaveViewModel.applyBalance(context: Context, balance: UserBal
     userVideoLimit = balance.videoLimit
     billingAccountId = balance.userId.takeIf { (it as String?)?.isNotBlank() == true }
     LauncherIcon.requestDeveloper(context, wantsDeveloperIcons)
+    // At most every 10 minutes; the first balance of a developer reads them at once
+    if (isDeveloper) refreshDeveloperAdsImpl(context) else DeveloperAdStore.clear()
     startBalanceTicker(context)
 }
 

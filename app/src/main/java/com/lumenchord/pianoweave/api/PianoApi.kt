@@ -110,6 +110,24 @@ interface PianoApi {
     ): DeveloperServerState
 
     /**
+     * The made-up ads a developer's app shows when idle, besides its own (DeveloperAdStore); 403 unless the account
+     * is a developer's, 404 on servers from before them.
+     */
+    @Streaming
+    @GET("api/developer/ads")
+    suspend fun getDeveloperAds(
+        @Header("Authorization") authHeader: String? = null
+    ): ResponseBody
+
+    /** One image of a developer ad, by the SHA-256 of its bytes. */
+    @Streaming
+    @GET("api/developer/ads/images/{imageId}")
+    suspend fun getDeveloperAdImage(
+        @Path("imageId") imageId: String,
+        @Header("Authorization") authHeader: String? = null
+    ): ResponseBody
+
+    /**
      * Sheet music of a MIDI file sent as the raw body: [format] `json`, the score to draw
      * ([com.lumenchord.pianoweave.sheet.SheetScoreParser]), or `musicxml`, a file to export. Free; 404 on servers from
      * before sheet music.

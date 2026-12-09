@@ -30,20 +30,18 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
-/** What a developer left alone gets: nothing yet, Maxwell after a minute, the notice after two. */
-enum class IdleStage { None, Maxwell, Notice }
+/** What a developer left alone gets: nothing yet, Maxwell after a minute. Ads come at random moments instead. */
+enum class IdleStage { None, Maxwell }
 
 const val MAXWELL_AFTER_MILLIS = 60_000L
-const val IDLE_NOTICE_AFTER_MILLIS = 120_000L
 
-fun idleStage(idleMillis: Long): IdleStage = when {
-    idleMillis >= IDLE_NOTICE_AFTER_MILLIS -> IdleStage.Notice
-    idleMillis >= MAXWELL_AFTER_MILLIS -> IdleStage.Maxwell
-    else -> IdleStage.None
-}
+fun idleStage(idleMillis: Long): IdleStage =
+    if (idleMillis >= MAXWELL_AFTER_MILLIS) IdleStage.Maxwell else IdleStage.None
 
 /**
  * When the user last did anything: [poke]d by the activity's window (MainActivity.onUserInteraction) and, as
@@ -59,6 +57,11 @@ object DeveloperIdle {
     }
 
     fun idleMillis(): Long = SystemClock.uptimeMillis() - lastActivity
+
+    /** Debug builds (Settings → Debug): shows one now, on any account. */
+    enum class Preview { Maxwell, Ad, Prize }
+
+    var preview by mutableStateOf<Preview?>(null)
 }
 
 /** Any touch inside counts as the user being there; sees events before the content and consumes none. */
@@ -74,19 +77,35 @@ fun Modifier.reportsActivity(): Modifier = pointerInput(Unit) {
 /**
  * Developer accounts only (either background, Developer or Regular), unless switched off in Settings → Developer:
  * after a minute without a touch Maxwell spins and bounces about the screen like the DVD logo, over Learn, the
- * Library, Settings or the piano roll; after two a full-screen fake ad (IdleAds.kt) sells something silly. A touch sends Maxwell
- * away; the notice goes with its button. A playing song counts as the user being there.
+ * Library, Settings or the piano roll; and at random moments, one to five minutes of time in the app apart, idle or
+ * not, a full-screen fake ad (IdleAds.kt) sells something silly. A touch sends Maxwell away; an ad goes with its
+ * buttons. A playing song counts as the user being there, and no ad interrupts it.
  */
 @Composable
 fun DeveloperIdleHost(enabled: Boolean, busy: Boolean) {
     var stage by remember { mutableStateOf(IdleStage.None) }
+    // An ad at a random moment
+    var randomAd by remember { mutableStateOf(false) }
+    val isBusy by rememberUpdatedState(busy)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(enabled) {
         // Turning it on (or becoming a developer) starts the count from now, not from the last touch
         DeveloperIdle.poke()
         stage = IdleStage.None
+        randomAd = false
         if (!enabled) return@LaunchedEffect
+        var untilRandomAd = randomAdGapMillis()
         while (true) {
             stage = idleStage(DeveloperIdle.idleMillis())
+            // Only time in the app counts, and never while a song plays or an ad is already up
+            val counting = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && !isBusy && !randomAd
+            if (counting) {
+                untilRandomAd -= 250
+                if (untilRandomAd <= 0) {
+                    randomAd = true
+                    untilRandomAd = randomAdGapMillis()
+                }
+            }
             delay(250)
         }
     }
@@ -96,12 +115,23 @@ fun DeveloperIdleHost(enabled: Boolean, busy: Boolean) {
             delay(1_000)
         }
     }
-    when (stage) {
-        IdleStage.None -> Unit
-        IdleStage.Maxwell -> MaxwellScreen(onTouch = { DeveloperIdle.poke(); stage = IdleStage.None })
-        IdleStage.Notice -> IdleAdScreen(onClose = { DeveloperIdle.poke(); stage = IdleStage.None })
+    val back = { DeveloperIdle.poke(); stage = IdleStage.None; randomAd = false }
+    when {
+        DeveloperIdle.preview == DeveloperIdle.Preview.Maxwell -> MaxwellScreen(onTouch = { DeveloperIdle.preview = null; back() })
+        DeveloperIdle.preview != null -> IdleAdScreen(
+            onClose = { DeveloperIdle.preview = null; back() },
+            prize = DeveloperIdle.preview == DeveloperIdle.Preview.Prize
+        )
+        randomAd -> IdleAdScreen(onClose = back)
+        stage == IdleStage.Maxwell -> MaxwellScreen(onTouch = back)
     }
 }
+
+/** Time in the app between two random ads: one to five minutes. */
+fun randomAdGapMillis(random: Random = Random): Long = random.nextLong(RANDOM_AD_MIN_MILLIS, RANDOM_AD_MAX_MILLIS + 1)
+
+const val RANDOM_AD_MIN_MILLIS = 1 * 60_000L
+const val RANDOM_AD_MAX_MILLIS = 5 * 60_000L
 
 /** A window over everything else, Settings included, with the app's system bars kept hidden. */
 @Composable

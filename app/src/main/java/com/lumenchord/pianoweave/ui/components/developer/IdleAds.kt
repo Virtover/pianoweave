@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.ui.components.developer
 
+import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -8,6 +11,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -29,17 +34,29 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lumenchord.pianoweave.api.DeveloperAd
+import com.lumenchord.pianoweave.ui.theme.DisplayFontFamily
+import com.lumenchord.pianoweave.ui.theme.LetterFontFamily
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlin.random.Random
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** What an ad's banner shows, drawn in [AdArt]. */
-enum class AdArtKind { LonelyPiano, WholeRest, ServerLog, GpuAlbum, Statue, Metronome, SpinClass, Newspaper, Coffee }
+enum class AdArtKind { LonelyPiano, WholeRest, ServerLog, GpuAlbum, Statue, Metronome, SpinClass, Newspaper, Coffee, Prize }
 
 /**
  * A made-up ad for a made-up product: silly, never rude, from the app's own world. [colors] tint its banner;
@@ -51,8 +68,45 @@ data class IdleAd(
     val body: String,
     val cta: String,
     val art: AdArtKind,
-    val colors: List<Color>
+    val colors: List<Color>,
+    /** The server's ads choose one; the app's own keep the theme's. */
+    val font: FontFamily? = null,
+    /** A server ad's images, shown in turn instead of [art]. */
+    val images: List<File> = emptyList()
 )
+
+private val artNames = mapOf(
+    "lonely_piano" to AdArtKind.LonelyPiano, "whole_rest" to AdArtKind.WholeRest, "server_log" to AdArtKind.ServerLog,
+    "gpu_album" to AdArtKind.GpuAlbum, "statue" to AdArtKind.Statue, "metronome" to AdArtKind.Metronome,
+    "spin_class" to AdArtKind.SpinClass, "newspaper" to AdArtKind.Newspaper, "coffee" to AdArtKind.Coffee,
+    "prize" to AdArtKind.Prize
+)
+
+private val fonts = mapOf(
+    "display" to DisplayFontFamily, "letter" to LetterFontFamily, "sans" to FontFamily.SansSerif,
+    "serif" to FontFamily.Serif, "mono" to FontFamily.Monospace, "cursive" to FontFamily.Cursive
+)
+
+/** A server's ad as the screen draws it: random font, drawing or colours where it leaves them to the app. */
+internal fun DeveloperAd.toIdleAd(context: Context): IdleAd {
+    val parsed = colors?.mapNotNull { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+    return IdleAd(
+        product = product,
+        headline = headline,
+        body = body,
+        cta = cta,
+        art = artNames[art] ?: AdArtKind.entries.random(),
+        colors = parsed?.takeIf { it.size == 2 } ?: idleAds.random().colors,
+        font = fonts[font] ?: fonts.values.random(),
+        images = images.orEmpty().map { DeveloperAdStore.imageFile(context, it) }
+    )
+}
+
+/** The server's ads, when it has any, three times in four; else the app's own. */
+internal fun pickIdleAd(context: Context): IdleAd {
+    val fromServer = DeveloperAdStore.ads
+    return if (fromServer.isNotEmpty() && Random.nextInt(4) != 0) fromServer.random().toIdleAd(context) else idleAds.random()
+}
 
 internal val idleAds = listOf(
     IdleAd(
@@ -99,6 +153,12 @@ internal val idleAds = listOf(
         "Developer Fuel", "Running low on you?",
         "Two minutes idle is a sure sign. One cup and you're back to fixing the bug you made yesterday.",
         "Refuel", AdArtKind.Coffee, listOf(Color(0xFF6F4E37), Color(0xFFC08552))
+    ),
+    // A prize "win" for developers to laugh at: there are no tokens, and every button only brings them back
+    IdleAd(
+        "Piano Weave", "Dzień dobry!",
+        "Wygrałeś 2137 tokenów do wykorzystania w Piano Weave! Odbierz je, zanim Maxwell je zje.",
+        "Odbierz nagrodę", AdArtKind.Prize, listOf(Color(0xFFFF3D7F), Color(0xFFFFB300))
     )
 )
 
@@ -107,8 +167,14 @@ internal val idleAds = listOf(
  * "Skip ad" after a short countdown, as real ads do. Every button brings the developer back.
  */
 @Composable
-internal fun IdleAdScreen(onClose: () -> Unit) {
-    val ad = remember { idleAds.random() }
+internal fun IdleAdScreen(onClose: () -> Unit, prize: Boolean = false) {
+    val context = LocalContext.current
+    val ad = remember { if (prize) idleAds.first { it.art == AdArtKind.Prize } else pickIdleAd(context) }
+    // The prize "win" gets the loud layout such ads have
+    if (ad.art == AdArtKind.Prize && ad.images.isEmpty()) {
+        PrizeAdScreen(ad, onClose)
+        return
+    }
     var skipIn by remember { mutableIntStateOf(3) }
     LaunchedEffect(Unit) {
         while (skipIn > 0) {
@@ -174,13 +240,11 @@ internal fun IdleAdScreen(onClose: () -> Unit) {
                     shadowElevation = 8.dp
                 ) {
                     Column {
-                        AdArt(
-                            ad = ad,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(210.dp)
-                                .background(Brush.linearGradient(ad.colors))
-                        )
+                        val banner = Modifier
+                            .fillMaxWidth()
+                            .height(210.dp)
+                            .background(Brush.linearGradient(ad.colors))
+                        if (ad.images.isNotEmpty()) AdImages(ad.images, banner) else AdArt(ad = ad, modifier = banner)
                         Column(
                             modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -189,6 +253,7 @@ internal fun IdleAdScreen(onClose: () -> Unit) {
                             Text(
                                 ad.product.uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
+                                fontFamily = ad.font,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -196,17 +261,18 @@ internal fun IdleAdScreen(onClose: () -> Unit) {
                             Text(
                                 ad.headline,
                                 style = MaterialTheme.typography.headlineSmall,
+                                fontFamily = ad.font,
                                 fontWeight = FontWeight.ExtraBold,
                                 textAlign = TextAlign.Center
                             )
-                            Text(ad.body, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                            Text(ad.body, style = MaterialTheme.typography.bodyLarge, fontFamily = ad.font, textAlign = TextAlign.Center)
                             Spacer(Modifier.height(4.dp))
                             Button(
                                 onClick = onClose,
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = Color.White)
                             ) {
-                                Text(ad.cta, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                Text(ad.cta, fontWeight = FontWeight.Bold, fontSize = 17.sp, fontFamily = ad.font)
                             }
                         }
                     }
@@ -225,15 +291,84 @@ internal fun IdleAdScreen(onClose: () -> Unit) {
     }
 }
 
+/**
+ * A server ad's images, one after another every two and a half seconds, fading. Decoded off the main thread at
+ * about the banner's size; one that can't be decoded is skipped.
+ */
+@Composable
+private fun AdImages(files: List<File>, modifier: Modifier) {
+    val bitmaps by produceState<List<ImageBitmap>>(emptyList(), files) {
+        value = withContext(Dispatchers.IO) { files.mapNotNull { decodeBanner(it) } }
+    }
+    var index by remember { mutableIntStateOf(0) }
+    LaunchedEffect(bitmaps.size) {
+        while (bitmaps.size > 1) {
+            delay(2_500)
+            index = (index + 1) % bitmaps.size
+        }
+    }
+    Box(modifier) {
+        Crossfade(targetState = bitmaps.getOrNull(index % bitmaps.size.coerceAtLeast(1)), label = "ad image") { bitmap ->
+            if (bitmap != null) {
+                Image(bitmap, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
+}
+
+/**
+ * At most about 1080 px a side whatever the image claims, so a small file declaring huge dimensions can't exhaust
+ * memory; one that is still too large after sampling, or can't be read, is skipped.
+ */
+private fun decodeBanner(file: File): ImageBitmap? = try {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+        null
+    } else {
+        var sample = 1
+        while (bounds.outWidth / sample > 1080 || bounds.outHeight / sample > 1080) sample *= 2
+        if (bounds.outWidth.toLong() / sample * (bounds.outHeight / sample) > 4_000_000L) null
+        else BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+    }
+} catch (e: Throwable) {
+    // OutOfMemoryError included: a banner is never worth the app
+    null
+}
+
 /** The banner's picture, drawn and slowly moving; [t] runs 0 → 1 every two seconds. */
 @Composable
-private fun AdArt(ad: IdleAd, modifier: Modifier) {
+internal fun AdArt(ad: IdleAd, modifier: Modifier) {
     val t by rememberInfiniteTransition(label = "ad").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2_000, easing = LinearEasing), RepeatMode.Restart),
         label = "t"
     )
+    if (ad.art == AdArtKind.Prize) {
+        // The prize: rays, confetti and a bouncing gift spilling coins, under the big number
+        Box(modifier, contentAlignment = Alignment.TopCenter) {
+            Canvas(Modifier.fillMaxSize()) { prize(t) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 14.dp)) {
+                Text(
+                    "2137",
+                    fontSize = 52.sp,
+                    fontWeight = FontWeight.Black,
+                    color = Color(0xFFFFF3B0),
+                    modifier = Modifier.graphicsLayer {
+                        val pop = 1f + 0.06f * sin(t * 4 * PI).toFloat()
+                        scaleX = pop
+                        scaleY = pop
+                    },
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        shadow = androidx.compose.ui.graphics.Shadow(Color(0xAA7A1F00), Offset(0f, 6f), 12f)
+                    )
+                )
+                Text("TOKENÓW", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 4.sp, color = Color.White)
+            }
+        }
+        return
+    }
     if (ad.art == AdArtKind.SpinClass) {
         // Maxwell himself, turning, with stars about him
         Box(modifier, contentAlignment = Alignment.Center) {
@@ -253,7 +388,7 @@ private fun AdArt(ad: IdleAd, modifier: Modifier) {
             AdArtKind.Metronome -> metronome(t)
             AdArtKind.Newspaper -> newspaper(t)
             AdArtKind.Coffee -> coffee(t)
-            AdArtKind.SpinClass -> Unit
+            AdArtKind.SpinClass, AdArtKind.Prize -> Unit
         }
     }
 }
@@ -462,6 +597,66 @@ private fun DrawScope.newspaper(t: Float) {
             val y = top + h * (0.8f + i * 0.07f)
             drawLine(Color(0xFF888888), Offset(l + w * 0.08f, y), Offset(l + w * 0.92f, y), 3.dp.toPx())
         }
+    }
+}
+
+private val confettiColors = listOf(
+    Color(0xFFFFFFFF), Color(0xFFFFE066), Color(0xFF4FD8FF), Color(0xFF6BFF7A), Color(0xFFB57BFF), Color(0xFFFF8A3D)
+)
+
+private fun DrawScope.prize(t: Float) {
+    val center = Offset(size.width / 2, size.height * 0.42f)
+    // Rays turning slowly behind everything
+    rotate(t * 30f, center) {
+        for (i in 0 until 12) {
+            val a0 = (i * 30.0) * PI / 180
+            val a1 = (i * 30.0 + 13) * PI / 180
+            val r = size.maxDimension
+            drawPath(Path().apply {
+                moveTo(center.x, center.y)
+                lineTo(center.x + (cos(a0) * r).toFloat(), center.y + (sin(a0) * r).toFloat())
+                lineTo(center.x + (cos(a1) * r).toFloat(), center.y + (sin(a1) * r).toFloat())
+                close()
+            }, Color.White.copy(alpha = 0.12f))
+        }
+    }
+    // Confetti falling and turning, each piece on its own lane and pace
+    for (i in 0 until 36) {
+        val seed = i * 7919
+        val lane = (seed % 997) / 997f
+        val pace = 0.6f + (seed % 13) / 13f * 0.8f
+        val p = (t * pace + (seed % 101) / 101f) % 1f
+        val x = size.width * lane + sin((p * 4 + lane) * 2 * PI).toFloat() * 10.dp.toPx()
+        val y = -20f + p * (size.height + 40f)
+        rotate(p * 720f + i * 40f, Offset(x, y)) {
+            drawRect(confettiColors[i % confettiColors.size], Offset(x - 4.dp.toPx(), y - 2.dp.toPx()), Size(8.dp.toPx(), 4.dp.toPx()))
+        }
+    }
+    // The gift, hopping, its lid lifting as coins jump out
+    val hop = kotlin.math.abs(sin(t * 2 * PI).toFloat())
+    val boxW = size.height * 0.34f
+    val boxH = size.height * 0.24f
+    val left = size.width / 2 - boxW / 2
+    val top = size.height * 0.98f - boxH - hop * 6.dp.toPx()
+    for (i in 0 until 5) {
+        val p = (t * 2 + i / 5f) % 1f
+        val cx = size.width / 2 + (i - 2) * boxW * 0.28f * p
+        val cy = top - p * size.height * 0.32f + p * p * size.height * 0.2f
+        val r = 7.dp.toPx()
+        drawCircle(Color(0xFFFFC107).copy(alpha = 1f - p * 0.6f), r, Offset(cx, cy))
+        drawCircle(Color(0xFFFFE57F).copy(alpha = 1f - p * 0.6f), r * 0.6f, Offset(cx, cy), style = Stroke(1.5.dp.toPx()))
+    }
+    drawRoundRect(Color(0xFFE53950), Offset(left, top), Size(boxW, boxH), CornerRadius(6f))
+    drawRect(Color(0xFFFFD54F), Offset(size.width / 2 - boxW * 0.08f, top), Size(boxW * 0.16f, boxH))
+    rotate(-8f * hop, Offset(left, top)) {
+        val lidTop = top - boxH * 0.28f - hop * 8.dp.toPx()
+        drawRoundRect(Color(0xFFF0475E), Offset(left - boxW * 0.06f, lidTop), Size(boxW * 1.12f, boxH * 0.28f), CornerRadius(6f))
+        drawRect(Color(0xFFFFD54F), Offset(size.width / 2 - boxW * 0.08f, lidTop), Size(boxW * 0.16f, boxH * 0.28f))
+        // The bow
+        val knot = Offset(size.width / 2, lidTop)
+        drawOval(Color(0xFFFFD54F), Offset(knot.x - boxW * 0.32f, knot.y - boxH * 0.3f), Size(boxW * 0.3f, boxH * 0.3f), style = Stroke(5.dp.toPx()))
+        drawOval(Color(0xFFFFD54F), Offset(knot.x + boxW * 0.02f, knot.y - boxH * 0.3f), Size(boxW * 0.3f, boxH * 0.3f), style = Stroke(5.dp.toPx()))
+        drawCircle(Color(0xFFFFB300), 5.dp.toPx(), knot)
     }
 }
 

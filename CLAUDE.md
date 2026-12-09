@@ -146,10 +146,17 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   The cat wins over the light icon.
   **Idle fun** (`ui/components/developer/DeveloperIdle.kt`, developer accounts only, either background): after 60 s without
   a touch Maxwell spins about his upright axis and bounces like the DVD logo over Learn, the Library, Settings or the
-  piano roll; after 120 s a full-screen fake ad (`IdleAds.kt`: made-up products, each with its own drawn, moving
+  piano roll; at random moments 1–5 min of time in the app apart, idle or not (never while a song plays), a full-screen fake ad (`IdleAds.kt`: made-up products, each with its own drawn, moving
   banner, "Skip ad" after 3 s) sells something silly (never NSFW, no real brands). Maxwell is a 3D model built in
-  code (`Maxwell3D.kt`: ellipsoids and cones, ~2500 flat-shaded triangles sorted by depth, `drawVertices` on API 29+,
-  paths before), no model file or 3D library. One switch
+  code (`Maxwell3D.kt`: the black loaf of the clip, from ellipsoids and cones, ~6000 smooth-shaded triangles sorted by depth, whiskers drawn on top, `drawVertices` on API 29+,
+  paths before), no model file or 3D library.
+  The server's admin web page can add ads of its own (**Developer ads**: texts, font, colours, a drawing or up to
+  six images): `GET /api/developer/ads`, kept by `DeveloperAdStore` (list in prefs per server, images in
+  `filesDir/developer_ads` by SHA-256, checked on download), read on the developer's balance at most every 10 min;
+  they show three times in four when there are any. A server without them (404) leaves only the app's own.
+  The prize ad ("Wygrałeś 2137 tokenów", `IdlePrizeAd.kt`) is deliberately as cheap as such ads get: marquees,
+  flashing frame, a countdown that restarts, a growing winners count; every button only closes it. Debug builds:
+  Settings → Debug → "Show Maxwell now" / "Show idle ad now" / "Show prize ad now" (`DeveloperIdle.preview`). One switch
   in Settings → Developer and in the panel turns both off (`IS_DEVELOPER_IDLE_FUN_ENABLED`). Touches come from
   `MainActivity.onUserInteraction` and, as dialogs are their own windows, from `DialogSurface` (`reportsActivity`); a
   playing song counts as activity.

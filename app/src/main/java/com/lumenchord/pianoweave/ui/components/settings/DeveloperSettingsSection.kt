@@ -55,7 +55,7 @@ fun DeveloperLookChoice(
     }
 }
 
-/** Maxwell after a minute without a touch, the silly notice after two (DeveloperIdleHost): all of it, on or off. */
+/** Maxwell after a minute without a touch, fake ads at random moments (DeveloperIdleHost): all of it, on or off. */
 @Composable
 fun DeveloperIdleFunSwitch(
     enabled: Boolean,
@@ -69,7 +69,7 @@ fun DeveloperIdleFunSwitch(
         Column(Modifier.weight(1f)) {
             Text("Maxwell when idle", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(
-                text = "Maxwell bounces about after a minute without a touch, a full-screen notice comes after two",
+                text = "Maxwell bounces about after a minute without a touch; fake ads pop up at random moments",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
