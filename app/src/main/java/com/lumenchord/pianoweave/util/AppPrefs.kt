@@ -162,6 +162,11 @@ object AppPrefs {
      * launcher icon; false the regular background and icons.
      */
     const val IS_DEVELOPER_BACKGROUND_ENABLED = "is_developer_background_enabled"
+    /** A developer's idle surprises (Maxwell after a minute, fake ads at random moments): true, the default, on. */
+    const val IS_DEVELOPER_IDLE_FUN_ENABLED = "is_developer_idle_fun_enabled"
+    /** The last developer ads read (JSON) and the server they came from; images are in filesDir/developer_ads. */
+    const val DEVELOPER_ADS_JSON = "developer_ads_json"
+    const val DEVELOPER_ADS_SERVER = "developer_ads_server"
     /** Whether the launcher should show the developer icon; applied when the app goes to the background. */
     const val WANTS_DEVELOPER_LAUNCHER_ICON = "wants_developer_launcher_icon"
     /** Whether the launcher should show the sunlit icon of the light themes; applied as [WANTS_DEVELOPER_LAUNCHER_ICON]. */

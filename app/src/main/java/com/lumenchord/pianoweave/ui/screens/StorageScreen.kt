@@ -65,6 +65,12 @@ import com.lumenchord.pianoweave.ui.components.PillButton
 import com.lumenchord.pianoweave.ui.components.StoredSongCard
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import com.lumenchord.pianoweave.ui.viewmodel.SheetExportFormat
+import com.lumenchord.pianoweave.ui.viewmodel.exportSongSheetMusicImpl
+import com.lumenchord.pianoweave.ui.viewmodel.sheetExportFileName
+import android.widget.Toast
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,6 +100,26 @@ fun StorageScreen(
     var searchQuery by remember { mutableStateOf("") }
     var songPendingDelete by remember { mutableStateOf<StoredMidi?>(null) }
     var songBeingEdited by remember { mutableStateOf<StoredMidi?>(null) }
+    // The song whose sheet music the file picker is open for; the export runs in the view model's scope,
+    // so leaving the Library doesn't cut it off half-written
+    var songForSheet by remember { mutableStateOf<StoredMidi?>(null) }
+    fun exportSheet(format: SheetExportFormat, uri: Uri?) {
+        val song = songForSheet ?: return
+        songForSheet = null
+        if (uri == null) return
+        val appContext = context.applicationContext
+        Toast.makeText(appContext, "Preparing the sheet music…", Toast.LENGTH_SHORT).show()
+        viewModel.viewModelScope.launch {
+            val problem = viewModel.exportSongSheetMusicImpl(appContext, song, format, uri)
+            Toast.makeText(appContext, problem ?: "Sheet music saved as ${format.title}", Toast.LENGTH_LONG).show()
+        }
+    }
+    val exportSheetPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(SheetExportFormat.PDF.mimeType)) {
+        exportSheet(SheetExportFormat.PDF, it)
+    }
+    val exportSheetXml = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(SheetExportFormat.MUSICXML.mimeType)) {
+        exportSheet(SheetExportFormat.MUSICXML, it)
+    }
 
     songBeingEdited?.let { song ->
         EditSongDetailsDialog(
@@ -681,7 +707,12 @@ fun StorageScreen(
                         modifier = Modifier.clickable { onSongSelect(song) },
                         onEditDetails = if (song.hasEditableDetails) {
                             { songBeingEdited = song }
-                        } else null
+                        } else null,
+                        onExportSheet = { format ->
+                            songForSheet = song
+                            val name = sheetExportFileName(song.metadata.title, format)
+                            if (format == SheetExportFormat.PDF) exportSheetPdf.launch(name) else exportSheetXml.launch(name)
+                        }
                     )
                 }
             }

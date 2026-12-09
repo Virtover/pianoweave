@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SubtitlesOff
@@ -151,12 +152,19 @@ internal fun SeekIndicatorOverlay(seekInfo: SeekInfo?) {
     }
 }
 
+/** The sheet music switch in the toolbar: [isOn] while the sheet replaces the falling notes. Export is in the Library. */
+internal class SheetToolbarControls(
+    val isOn: Boolean,
+    val onToggle: () -> Unit
+)
+
 @Composable
 internal fun ModernToolbar(
     viewModel: PianoWeaveViewModel,
     onBack: () -> Unit,
     onSetClick: () -> Unit,
     metronome: SpeedChipMetronome,
+    sheet: SheetToolbarControls? = null,
     /** Landscape: while set, the walkthrough's invite takes the title's place (crossfading back when it's null). */
     invite: ToolbarInvite? = null
 ) {
@@ -386,6 +394,20 @@ internal fun ModernToolbar(
                         imageVector = if (isBannerOn) Icons.Default.Subtitles else Icons.Default.SubtitlesOff,
                         contentDescription = if (isBannerOn) "Hide note banner" else "Show note banner",
                         modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+            if (sheet != null) {
+                RollButton(
+                    isOn = sheet.isOn,
+                    role = Role.Switch,
+                    onClickLabel = if (sheet.isOn) "Show falling notes" else "Show sheet music",
+                    onClick = sheet.onToggle
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LibraryMusic,
+                        contentDescription = "Sheet music",
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }

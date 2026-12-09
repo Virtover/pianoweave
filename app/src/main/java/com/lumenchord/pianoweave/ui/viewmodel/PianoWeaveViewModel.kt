@@ -211,6 +211,7 @@ class PianoWeaveViewModel : ViewModel() {
                 freeCredits = null
                 // The balance is unknown again (signed out, another server): so is the account's role and plan
                 isDeveloper = false
+                com.lumenchord.pianoweave.ui.components.developer.DeveloperAdStore.clear()
                 activeSubscription = null
                 isUnlimitedPlan = false
                 isUnlimitedHeavyUse = false
@@ -253,6 +254,8 @@ class PianoWeaveViewModel : ViewModel() {
 
     /** Whether the developer background is drawn behind the app; a developer can turn it off in Settings. */
     var isDeveloperBackgroundEnabled by mutableStateOf(true)
+    /** Maxwell and the idle notice (DeveloperIdleHost), for a developer's account; Settings → Developer. */
+    var isDeveloperIdleFunEnabled by mutableStateOf(true)
         internal set
 
     var showDeveloperPanel by mutableStateOf(false)
@@ -685,6 +688,7 @@ class PianoWeaveViewModel : ViewModel() {
     fun dismissDeveloperPanel() { showDeveloperPanel = false }
     fun refreshDeveloperServerState(context: Context) = refreshDeveloperServerStateImpl(context)
     fun setDeveloperBackgroundEnabled(context: Context, enabled: Boolean) = setDeveloperBackgroundEnabledImpl(context, enabled)
+    fun setDeveloperIdleFunEnabled(context: Context, enabled: Boolean) = setDeveloperIdleFunEnabledImpl(context, enabled)
     fun loadSongs(context: Context) = loadSongsImpl(context)
     fun deleteSong(context: Context, song: StoredMidi) = deleteSongImpl(context, song)
     fun clearImportError() = clearImportErrorImpl()

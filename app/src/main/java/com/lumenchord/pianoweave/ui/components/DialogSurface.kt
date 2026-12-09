@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
+import com.lumenchord.pianoweave.ui.components.developer.reportsActivity
 
 /**
  * A dialog's panel, lit from above by [light]: a wide, soft pool of it falling from the top edge, and a
@@ -33,7 +34,8 @@ fun DialogSurface(
     content: @Composable () -> Unit
 ) {
     Surface(
-        modifier = modifier,
+        // A dialog is a window of its own, which the activity's touch hook doesn't see (DeveloperIdle)
+        modifier = modifier.reportsActivity(),
         shape = shape,
         color = color,
         contentColor = contentColor,

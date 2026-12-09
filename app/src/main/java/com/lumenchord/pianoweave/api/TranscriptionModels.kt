@@ -178,6 +178,28 @@ data class DeveloperJobDetails(
     @SerializedName("finished_at") val finishedAt: Long? = null
 )
 
+/** A developer ad from GET api/developer/ads (server app/developer_ads.py); see DeveloperAdStore. */
+data class DeveloperAd(
+    @SerializedName("id") val id: String = "",
+    @SerializedName("product") val product: String = "",
+    @SerializedName("headline") val headline: String = "",
+    @SerializedName("body") val body: String = "",
+    @SerializedName("cta") val cta: String = "",
+    /** random, display, letter, sans, serif, mono or cursive. */
+    @SerializedName("font") val font: String? = null,
+    /** Two #rrggbb, or null for random ones. */
+    @SerializedName("colors") val colors: List<String>? = null,
+    /** The app's drawing when there are no images (AdArtKind by name), or random. */
+    @SerializedName("art") val art: String? = null,
+    /** SHA-256 IDs of its images, shown in turn. */
+    @SerializedName("images") val images: List<String>? = null
+)
+
+data class DeveloperAdsResponse(
+    @SerializedName("version") val version: Int = 1,
+    @SerializedName("ads") val ads: List<DeveloperAd>? = null
+)
+
 /** The server's live state, from GET api/developer/server; only a developer's account may ask. */
 data class DeveloperServerState(
     @SerializedName("active_jobs") val activeJobs: Int = 0,

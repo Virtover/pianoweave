@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.components.settings
 
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.CardGiftcard
+import com.lumenchord.pianoweave.ui.components.developer.DeveloperIdle
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.LightMode
@@ -83,6 +87,32 @@ fun DebugSettingsSection(
                 subtitle = AppUpdates.SIMULATION_DESCRIPTION,
                 previewTheme = previewTheme,
                 onClick = onSimulateUpdate,
+                trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+            )
+
+        // Debug builds only: a developer's Maxwell and idle ads, now, on any account (DeveloperIdle.preview)
+            LinkRow(
+                icon = Icons.Default.Pets,
+                title = "Show Maxwell now",
+                subtitle = "What a developer sees after a minute idle",
+                previewTheme = previewTheme,
+                onClick = { DeveloperIdle.preview = DeveloperIdle.Preview.Maxwell },
+                trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+            )
+            LinkRow(
+                icon = Icons.Default.Campaign,
+                title = "Show idle ad now",
+                subtitle = "A random one, the server's included",
+                previewTheme = previewTheme,
+                onClick = { DeveloperIdle.preview = DeveloperIdle.Preview.Ad },
+                trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+            )
+            LinkRow(
+                icon = Icons.Default.CardGiftcard,
+                title = "Show prize ad now",
+                subtitle = "\"Wygrałeś 2137 tokenów\"",
+                previewTheme = previewTheme,
+                onClick = { DeveloperIdle.preview = DeveloperIdle.Preview.Prize },
                 trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
             )
 
