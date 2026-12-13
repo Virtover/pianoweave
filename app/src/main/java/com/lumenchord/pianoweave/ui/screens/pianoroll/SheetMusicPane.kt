@@ -226,6 +226,11 @@ private fun SheetCanvas(
         val tap by rememberUpdatedState(onTap)
         val doubleTap by rememberUpdatedState(onDoubleTap)
         val haptics = LocalHapticFeedback.current
+        // The line stands on the notes while the music stops (paused, or wait mode waiting), eased in and out
+        val onNotes = remember { Animatable(if (isPlaying && waitOnsetMs < 0) 0f else 1f) }
+        LaunchedEffect(isPlaying, waitOnsetMs >= 0) {
+            onNotes.animateTo(if (isPlaying && waitOnsetMs < 0) 0f else 1f, tween(durationMillis = 220))
+        }
 
         Canvas(
             modifier = Modifier
@@ -292,7 +297,8 @@ private fun SheetCanvas(
                 style = style,
                 textMeasurer = textMeasurer,
                 scrollY = top,
-                cursor = cursor
+                cursor = cursor,
+                onNotes = onNotes.value
             ) { eventIndex, note ->
                 val event = score.events[eventIndex]
                 when {

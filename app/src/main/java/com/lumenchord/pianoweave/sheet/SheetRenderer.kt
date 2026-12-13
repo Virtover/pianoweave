@@ -49,13 +49,15 @@ fun DrawScope.drawSheet(
     textMeasurer: TextMeasurer,
     scrollY: Float = 0f,
     cursor: Float? = null,
+    /** 0 the line goes evenly through bars; 1 it stands on the notes at [cursor] (paused, or wait mode waiting). */
+    onNotes: Float = 0f,
     mark: (eventIndex: Int, note: SheetNote) -> NoteMark = { _, _ -> NoteMark.NONE }
 ) {
     val s = layout.space
     val score = layout.score
     translate(top = -scrollY) {
         for (system in systems) {
-            if (cursor != null) drawPlace(layout, system, cursor, style)
+            if (cursor != null) drawPlace(layout, system, cursor, style, onNotes)
             drawStaves(layout, system, style, textMeasurer)
             val first = eventsFrom(score, system.firstMeasure)
             var end = first
@@ -82,7 +84,7 @@ fun DrawScope.drawSheet(
  * are spaced closer or further apart than their lengths, and runs on through the bar lines; it finishes a line
  * before it starts the next. The notes sounding light up themselves.
  */
-private fun DrawScope.drawPlace(layout: SheetLayout, system: SheetLayout.System, cursor: Float, style: SheetStyle) {
+private fun DrawScope.drawPlace(layout: SheetLayout, system: SheetLayout.System, cursor: Float, style: SheetStyle, onNotes: Float) {
     val score = layout.score
     val measure = score.measureAt(cursor)
     if (measure !in system.firstMeasure..system.lastMeasure) return
@@ -91,7 +93,10 @@ private fun DrawScope.drawPlace(layout: SheetLayout, system: SheetLayout.System,
     val from = headsX(layout, measure)
     val to = if (measure < system.lastMeasure) headsX(layout, measure + 1)
     else layout.placed(measure).let { it.x + it.width - layout.space * 0.6f }
-    drawPlaceLine(layout, system, from + fraction * (to - from), style, 1f)
+    val even = from + fraction * (to - from)
+    // Stopped, it stands on the chord itself: where the music waits is exactly where the eye goes
+    val exact = layout.xOf(measure, cursor) + layout.space * 0.65f
+    drawPlaceLine(layout, system, even + (exact - even) * onNotes.coerceIn(0f, 1f), style, 1f)
 }
 
 /** The middle of the first heads of bar [measure]. */
