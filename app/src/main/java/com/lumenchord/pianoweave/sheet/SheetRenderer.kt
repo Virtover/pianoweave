@@ -25,15 +25,21 @@ data class SheetStyle(
     /** Of those, the ones already pressed. */
     val pressed: Color,
     /** The chord under the cursor while playing. */
-    val playing: Color
+    val playing: Color,
+    /** Clefs, brace, time signatures and the final bar line: the frame of the music. */
+    val accent: Color = ink,
+    /** Bar numbers. */
+    val muted: Color = staffLines,
+    /** Notes already played on the line being played. */
+    val past: Color = ink
 )
 
 /** How a note is drawn: by its state in practice. */
-enum class NoteMark { NONE, PLAYING, WAITING, PRESSED }
+enum class NoteMark { NONE, PAST, PLAYING, WAITING, PRESSED }
 
 /**
  * Draws [systems] of a laid-out score, shifted up by [scrollY]. Used by the screen (only the systems in view) and by
- * the PDF export (a page's). [cursor] is a grid position to mark with the moving line, or null; [mark] says how to
+ * the PDF export (a page's). [cursor] is the grid position being played, marked behind the notes, or null; [mark] says how to
  * draw each note of each event (by index into [SheetScore.events]).
  */
 fun DrawScope.drawSheet(
@@ -49,26 +55,56 @@ fun DrawScope.drawSheet(
     val score = layout.score
     translate(top = -scrollY) {
         for (system in systems) {
+            if (cursor != null) drawPlace(layout, system, cursor, style)
             drawStaves(layout, system, style, textMeasurer)
             val first = eventsFrom(score, system.firstMeasure)
-            var k = first
-            while (k < score.events.size && score.events[k].measure <= system.lastMeasure) {
-                drawEvent(layout, system, k, style, mark)
-                k++
+            var end = first
+            while (end < score.events.size && score.events[end].measure <= system.lastMeasure) end++
+            // Where the stems of beamed notes end: on their group's beam
+            val stemEnds = HashMap<Int, Float>()
+            val beamLines = ArrayList<BeamLine>()
+            for (k in first until end) {
+                val group = layout.beamOf[k]
+                if (group < 0 || layout.beams[group][0] != k) continue
+                val line = beamLine(layout, system, layout.beams[group])
+                beamLines += line
+                for ((i, member) in line.events.withIndex()) stemEnds[member] = line.yAt(line.stemX[i])
             }
-            if (cursor != null) {
-                val measure = score.measureAt(cursor)
-                if (measure in system.firstMeasure..system.lastMeasure) {
-                    val x = layout.xOf(measure, cursor)
-                    val top = layout.trebleTop(system) - s * 2f
-                    val bottom = layout.bassBottom(system) + s * 2f
-                    // A soft glow behind a fine line
-                    drawLine(style.cursor.copy(alpha = 0.18f), Offset(x, top), Offset(x, bottom), strokeWidth = s * 1.1f, cap = StrokeCap.Round)
-                    drawLine(style.cursor, Offset(x, top), Offset(x, bottom), strokeWidth = s * 0.22f, cap = StrokeCap.Round)
-                }
-            }
+            for (k in first until end) drawEvent(layout, system, k, style, mark, stemEnds[k])
+            for (line in beamLines) drawBeams(layout, line, style, mark)
         }
     }
+}
+
+/**
+ * Where the music is, behind the notes: the bar being played, softly lit across both staves, and a bright mark at
+ * the chord sounding (the last one started). It steps from chord to chord, never gliding, so it never seems to
+ * speed up or slow down where notes are spaced closer or further apart than their lengths.
+ */
+private fun DrawScope.drawPlace(layout: SheetLayout, system: SheetLayout.System, cursor: Float, style: SheetStyle) {
+    val s = layout.space
+    val measure = layout.score.measureAt(cursor)
+    if (measure !in system.firstMeasure..system.lastMeasure) return
+    val placed = layout.placed(measure)
+    val top = layout.trebleTop(system) - s * 2.5f
+    val bottom = layout.bassBottom(system) + s * 2.5f
+    drawRoundRect(
+        style.cursor.copy(alpha = 0.09f),
+        topLeft = Offset(placed.x + s * 0.3f, top),
+        size = Size(placed.width - s * 0.6f, bottom - top),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.8f)
+    )
+    val positions = placed.positions
+    var k = 0
+    while (k + 1 < positions.size && positions[k + 1] <= cursor) k++
+    // Centred on the heads of the chord
+    val x = placed.x + placed.offsets[k] + s * 0.65f
+    drawRoundRect(
+        style.cursor.copy(alpha = 0.22f),
+        topLeft = Offset(x - s * 1.3f, top + s * 0.4f),
+        size = Size(s * 2.6f, bottom - top - s * 0.8f),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 1.3f)
+    )
 }
 
 /** Index of the first event in bar [measure] or later (events are sorted by bar). */
@@ -94,23 +130,28 @@ private fun DrawScope.drawStaves(layout: SheetLayout, system: SheetLayout.System
     val trebleTop = layout.trebleTop(system)
     val bassBottom = layout.bassBottom(system)
     // The brace's line and the bar lines join both staves: one instrument
-    drawLine(style.ink, Offset(left, trebleTop), Offset(left, bassBottom), strokeWidth = s * 0.14f)
-    drawBrace(left - s * 0.35f, trebleTop, bassBottom, s, style.ink)
+    drawLine(style.staffLines, Offset(left, trebleTop), Offset(left, bassBottom), strokeWidth = s * 0.14f)
+    drawBrace(left - s * 0.35f, trebleTop, bassBottom, s, style.accent)
     for (m in system.measures) {
         val x = m.x + m.width
         val isEnd = m.index == layout.score.measures.size - 1
-        drawLine(style.ink, Offset(x, trebleTop), Offset(x, bassBottom), strokeWidth = s * (if (isEnd) 0.45f else 0.12f))
-        if (isEnd) drawLine(style.ink, Offset(x - s * 0.7f, trebleTop), Offset(x - s * 0.7f, bassBottom), strokeWidth = s * 0.12f)
+        if (isEnd) {
+            drawLine(style.accent, Offset(x - s * 0.22f, trebleTop), Offset(x - s * 0.22f, bassBottom), strokeWidth = s * 0.45f)
+            drawLine(style.accent, Offset(x - s * 0.9f, trebleTop), Offset(x - s * 0.9f, bassBottom), strokeWidth = s * 0.12f)
+        } else {
+            // Through each staff; between them, the gap stays open, as a piano score has it
+            drawLine(style.staffLines, Offset(x, trebleTop), Offset(x, bassBottom), strokeWidth = s * 0.12f)
+        }
     }
     // Clefs and key at the start of every system
-    drawTrebleClef(left + s * 0.6f, trebleTop, s, style.ink)
-    drawBassClef(left + s * 0.7f, layout.bassTop(system), s, style.ink)
+    drawTrebleClef(left + s * 0.6f, trebleTop, s, style.accent)
+    drawBassClef(left + s * 0.7f, layout.bassTop(system), s, style.accent)
     val keyX = left + s * (1f + SheetLayout.CLEF_WIDTH)
     drawKeySignature(layout, system, keyX, style.ink)
     // The first bar's number on every system but the first
     if (system.index > 0) {
         val number = layout.score.measures[system.firstMeasure].number.toString()
-        val text = textMeasurer.measure(number, TextStyle(fontSize = (s * 1.3f).toSp(), color = style.staffLines))
+        val text = textMeasurer.measure(number, TextStyle(fontSize = (s * 1.3f).toSp(), fontWeight = FontWeight.Medium, color = style.muted))
         drawText(text, topLeft = Offset(left, trebleTop - s * 2.6f))
     }
     for (m in system.measures) {
@@ -118,8 +159,8 @@ private fun DrawScope.drawStaves(layout: SheetLayout, system: SheetLayout.System
         val x = m.x + s * 0.9f
         for (staff in 1..2) {
             val top = if (staff == 1) layout.trebleTop(system) else layout.bassTop(system)
-            drawTimeDigits(time.first.toString(), x, top, s, style.ink, textMeasurer)
-            drawTimeDigits(time.second.toString(), x, top + s * 2f, s, style.ink, textMeasurer)
+            drawTimeDigits(time.first.toString(), x, top, s, style.accent, textMeasurer)
+            drawTimeDigits(time.second.toString(), x, top + s * 2f, s, style.accent, textMeasurer)
         }
     }
 }
@@ -153,7 +194,9 @@ private fun DrawScope.drawEvent(
     system: SheetLayout.System,
     index: Int,
     style: SheetStyle,
-    mark: (Int, SheetNote) -> NoteMark
+    mark: (Int, SheetNote) -> NoteMark,
+    /** Where the stem ends, on its beam; null for a note that stands alone. */
+    beamY: Float?
 ) {
     val s = layout.space
     val event = layout.score.events[index]
@@ -162,10 +205,13 @@ private fun DrawScope.drawEvent(
         drawRest(layout, system, event, x, style.ink)
         return
     }
-    val headWidth = s * 1.3f
+    val headWidth = s * HEAD_WIDTH
     val notes = event.notes.sortedBy { it.diatonic }
     val steps = notes.map { layout.stepsAboveBottom(event.staff, it.diatonic) }
-    val stemUp = steps.average() < 4.0
+    val stemUp = layout.stemUp[index]
+    val marks = notes.map { mark(index, it) }
+    // Stems, ledger lines and ties take the chord's color when it is all played already
+    val ink = if (marks.all { it == NoteMark.PAST }) style.past else style.ink
     // Seconds in a chord: every other head of a run of steps goes to the other side of the stem
     val shifted = BooleanArray(notes.size)
     for (i in 1 until notes.size) {
@@ -181,13 +227,13 @@ private fun DrawScope.drawEvent(
     var step = -2
     while (step >= minStep) {
         val y = layout.yOf(system, event.staff, step)
-        drawLine(style.ink, Offset(x - s * 0.45f, y), Offset(x + headWidth + s * 0.45f, y), strokeWidth = ledger)
+        drawLine(ink, Offset(x - s * 0.45f, y), Offset(x + headWidth + s * 0.45f, y), strokeWidth = ledger)
         step -= 2
     }
     step = 10
     while (step <= maxStep) {
         val y = layout.yOf(system, event.staff, step)
-        drawLine(style.ink, Offset(x - s * 0.45f, y), Offset(x + headWidth + s * 0.45f, y), strokeWidth = ledger)
+        drawLine(ink, Offset(x - s * 0.45f, y), Offset(x + headWidth + s * 0.45f, y), strokeWidth = ledger)
         step += 2
     }
     // Accidentals, in columns so they don't overlap
@@ -195,18 +241,19 @@ private fun DrawScope.drawEvent(
     for (i in notes.indices.reversed()) {
         val accidental = notes[i].accidental ?: continue
         val y = layout.yOf(system, event.staff, steps[i])
-        drawAccidental(accidental, x - s * (1.4f + 1.1f * (column % 3)), y, s, style.ink)
+        drawAccidental(accidental, x - s * (1.4f + 1.1f * (column % 3)), y, s, ink)
         column++
     }
     // Heads, colored by their state
     val dotX = x + headWidth * (if (stemUp && shifted.any { it }) 2f else 1f) + s * 0.55f
     for (i in notes.indices) {
         val y = layout.yOf(system, event.staff, steps[i])
-        val state = mark(index, notes[i])
+        val state = marks[i]
         val color = when (state) {
             NoteMark.WAITING -> style.waiting
             NoteMark.PRESSED -> style.pressed
             NoteMark.PLAYING -> style.playing
+            NoteMark.PAST -> style.past
             NoteMark.NONE -> style.ink
         }
         if (state == NoteMark.WAITING || state == NoteMark.PRESSED) {
@@ -220,15 +267,15 @@ private fun DrawScope.drawEvent(
             drawCircle(color, radius = s * 0.18f, center = Offset(dotX, dotY))
         }
     }
-    // Stem and flags
+    // Stem, and flags when it stands alone
     if (event.value.hasStem) {
-        val stemX = if (stemUp) x + headWidth - s * 0.06f else x + s * 0.06f
+        val stemX = stemXOf(x, stemUp, s)
         val lowY = layout.yOf(system, event.staff, minStep)
         val highY = layout.yOf(system, event.staff, maxStep)
-        val length = s * (3.4f + 0.6f * event.value.flags.coerceAtMost(1))
-        val (from, to) = if (stemUp) lowY to highY - length else highY to lowY + length
-        drawLine(style.ink, Offset(stemX, from), Offset(stemX, to), strokeWidth = s * 0.12f)
-        for (f in 0 until event.value.flags) drawFlag(stemX, to, f, stemUp, s, style.ink)
+        val to = beamY ?: naturalStemEnd(layout, system, event.staff, minStep, maxStep, stemUp, event.value.flags)
+        val from = if (stemUp) lowY else highY
+        drawLine(ink, Offset(stemX, from), Offset(stemX, to), strokeWidth = s * 0.12f)
+        if (beamY == null) for (f in 0 until event.value.flags) drawFlag(stemX, to, f, stemUp, s, ink)
     }
     // A tie to the next chord of the staff, or to the end of the system when it is on the next
     if (event.tieStart) {
@@ -238,7 +285,7 @@ private fun DrawScope.drawEvent(
         else system.measures.last().let { it.x + it.width - s * 0.3f }
         for (i in notes.indices) {
             val y = layout.yOf(system, event.staff, steps[i])
-            drawTie(x + headWidth + s * 0.15f, endX - s * 0.15f, y, below = stemUp, s = s, color = style.ink)
+            drawTie(x + headWidth + s * 0.15f, endX - s * 0.15f, y, below = stemUp, s = s, color = ink)
         }
     }
     val tiedFrom = layout.previousOnStaff[index]
@@ -249,8 +296,114 @@ private fun DrawScope.drawEvent(
         val startX = layout.xOf(event.measure, layout.score.measures[event.measure].start.toFloat()) - s * 1.5f
         for (i in notes.indices) {
             val y = layout.yOf(system, event.staff, steps[i])
-            drawTie(startX, x - s * 0.15f, y, below = stemUp, s = s, color = style.ink)
+            drawTie(startX, x - s * 0.15f, y, below = stemUp, s = s, color = ink)
         }
+    }
+}
+
+private const val HEAD_WIDTH = 1.3f
+
+private fun stemXOf(x: Float, up: Boolean, s: Float) = if (up) x + s * HEAD_WIDTH - s * 0.06f else x + s * 0.06f
+
+/** A lone stem's end: three and a half spaces from its furthest note, and at least to the middle line. */
+private fun naturalStemEnd(layout: SheetLayout, system: SheetLayout.System, staff: Int, minStep: Int, maxStep: Int, up: Boolean, flags: Int): Float {
+    val s = layout.space
+    val middle = layout.yOf(system, staff, 4)
+    val length = s * (3.5f + 0.5f * (flags - 1).coerceAtLeast(0))
+    return if (up) minOf(layout.yOf(system, staff, maxStep) - length, middle)
+    else maxOf(layout.yOf(system, staff, minStep) + length, middle)
+}
+
+/** A beam group's line: through the stem ends, gently sloped with the music. */
+private class BeamLine(val events: IntArray, val stemX: FloatArray, val up: Boolean, val x0: Float, val y0: Float, val slope: Float) {
+    fun yAt(x: Float) = y0 + slope * (x - x0)
+}
+
+private fun beamLine(layout: SheetLayout, system: SheetLayout.System, group: IntArray): BeamLine {
+    val s = layout.space
+    val score = layout.score
+    val up = layout.stemUp[group[0]]
+    val stemX = FloatArray(group.size)
+    // For each stem, its furthest note's y (where the stem must reach past) and where a lone stem would end
+    val far = FloatArray(group.size)
+    val natural = FloatArray(group.size)
+    var sixteenths = false
+    for ((i, k) in group.withIndex()) {
+        val event = score.events[k]
+        stemX[i] = stemXOf(layout.xOf(event.measure, event.start.toFloat()), up, s)
+        var minStep = Int.MAX_VALUE
+        var maxStep = Int.MIN_VALUE
+        for (note in event.notes) {
+            val step = layout.stepsAboveBottom(event.staff, note.diatonic)
+            if (step < minStep) minStep = step
+            if (step > maxStep) maxStep = step
+        }
+        far[i] = layout.yOf(system, event.staff, if (up) maxStep else minStep)
+        natural[i] = naturalStemEnd(layout, system, event.staff, minStep, maxStep, up, 1)
+        if (event.value.flags >= 2) sixteenths = true
+    }
+    val last = group.size - 1
+    val run = stemX[last] - stemX[0]
+    // Half the rise of the music, and never steep
+    val slope = if (run > 0f) ((natural[last] - natural[0]) / run * 0.5f).coerceIn(-0.12f, 0.12f) else 0f
+    var y0 = if (up) natural.min() else natural.max()
+    if (up) y0 = minOf(y0, natural[0]) else y0 = maxOf(y0, natural[0])
+    // Through the first stem's end, then moved so no stem is shorter than it must be
+    val shortest = s * (if (sixteenths) 3.2f else 2.6f)
+    var shift = 0f
+    for (i in group.indices) {
+        val y = y0 + slope * (stemX[i] - stemX[0])
+        shift = if (up) maxOf(shift, y - (far[i] - shortest)) else maxOf(shift, (far[i] + shortest) - y)
+    }
+    if (up) y0 -= shift else y0 += shift
+    // Pulled back toward the notes as far as every stem allows, so a flat beam doesn't float off
+    var slack = Float.MAX_VALUE
+    for (i in group.indices) {
+        val y = y0 + slope * (stemX[i] - stemX[0])
+        slack = minOf(slack, if (up) (natural[i] - y) else (y - natural[i]))
+    }
+    if (slack > 0f && slack != Float.MAX_VALUE) { if (up) y0 += slack else y0 -= slack }
+    return BeamLine(group, stemX, up, stemX[0], y0, slope)
+}
+
+private fun DrawScope.drawBeams(layout: SheetLayout, line: BeamLine, style: SheetStyle, mark: (Int, SheetNote) -> NoteMark) {
+    val s = layout.space
+    val score = layout.score
+    val thickness = s * 0.5f
+    val gap = s * 0.78f
+    val past = line.events.all { k -> score.events[k].notes.all { mark(k, it) == NoteMark.PAST } }
+    val color = if (past) style.past else style.ink
+    val half = s * 0.06f
+    fun beam(fromX: Float, toX: Float, level: Int) {
+        val inward = if (line.up) 1f else -1f
+        val offset = inward * gap * level
+        val y1 = line.yAt(fromX) + offset
+        val y2 = line.yAt(toX) + offset
+        val path = Path().apply {
+            moveTo(fromX - half, y1)
+            lineTo(toX + half, y2)
+            lineTo(toX + half, y2 + inward * thickness)
+            lineTo(fromX - half, y1 + inward * thickness)
+            close()
+        }
+        drawPath(path, color)
+    }
+    val last = line.events.size - 1
+    beam(line.stemX[0], line.stemX[last], 0)
+    // Second beams: across runs of sixteenths, or a short stub for one alone, pointing into its group
+    val flags = IntArray(line.events.size) { score.events[line.events[it]].value.flags }
+    var i = 0
+    while (i <= last) {
+        if (flags[i] < 2) { i++; continue }
+        var j = i
+        while (j + 1 <= last && flags[j + 1] >= 2) j++
+        if (j > i) beam(line.stemX[i], line.stemX[j], 1)
+        else {
+            val stub = s * 1.2f
+            if (i == last) beam((line.stemX[i] - stub).coerceAtLeast(line.stemX[i - 1] + s * 0.4f), line.stemX[i], 1)
+            else beam(line.stemX[i], (line.stemX[i] + stub).coerceAtMost(line.stemX[i + 1] - s * 0.4f), 1)
+        }
+        i = j + 1
     }
 }
 

@@ -718,6 +718,8 @@ internal fun ModernPianoPlayerContent(
         }
         // Playing is back to practice: a tip still showing steps aside
         launch { snapshotFlow { viewModel.isPlaying }.drop(1).collect { playing -> if (playing) hints.dismiss() } }
+        // A tip about the other view is gone once the view changes
+        launch { snapshotFlow { viewModel.isSheetMusicView }.drop(1).collect { hints.dismiss() } }
         // The falling notes rolling for a while: the same music can be read as sheet music, a swipe away
         launch {
             snapshotFlow { viewModel.isPlaying && !viewModel.isSheetMusicView }.collectLatest { rolling ->
@@ -945,7 +947,8 @@ internal fun ModernPianoPlayerContent(
                     detectSideSwipe { viewModel.setSheetMusicView(context, !viewModel.isSheetMusicView) }
                 }
                 // Two fingers: pinch to show more or fewer keys, slide to move them (kept as Custom, or All 88)
-                .then(keysPinch)
+                // Not over the sheet music, which shows no keys
+                .then(if (isSheetView) Modifier else keysPinch)
                 .onSizeChanged { containerSize = it }
                 // The sheet music takes its own taps and drags (a drag scrolls it rather than seeking)
                 .then(if (isSheetView) Modifier else Modifier.pointerInput(songDurationMs, isUiHidden) {
@@ -1004,6 +1007,14 @@ internal fun ModernPianoPlayerContent(
                     transposeOffset = viewModel.transposeOffset,
                     topPadding = if (isUiHidden) 8.dp else 64.dp,
                     onRetry = { sheetAttempt++ },
+                    // Scrolled to another bar while paused: playing starts there, as dragging the notes does
+                    onSeek = { ms ->
+                        PianoPlayer.stopAllNotes()
+                        viewModel.playheadMs = ms.coerceIn(0L, songDurationMs)
+                        lastTriggeredHeadMs = viewModel.playheadMs
+                        currentWaitOnsetMs = -1L
+                        chordHits.clear()
+                    },
                     onTap = { tapPlayPause() },
                     onDoubleTap = { isUiHidden = !isUiHidden }
                 )
@@ -1209,7 +1220,8 @@ internal fun ModernPianoPlayerContent(
         }
 
 
-        Box(
+        // Sheet music is read, not matched to keys: the notes take the keyboard's room too
+        if (!isSheetView) Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(keyboardHeight)
@@ -1258,7 +1270,7 @@ internal fun ModernPianoPlayerContent(
 
         // Only part of the keyboard shown: the whole of it in miniature, the window marked, tap to move there.
         // In full screen too: it is how the keys are moved without the bars.
-        if (!keyWindow.isWhole) {
+        if (!keyWindow.isWhole && !isSheetView) {
             KeyRangeStrip(
                 window = keyWindow,
                 songPitches = songPitches,

@@ -23,6 +23,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -47,8 +50,13 @@ import kotlin.math.abs
  * through the bars as the song plays and pages to the next system as it gets there. In wait mode the notes waited
  * for light up in the accent, and the keys already pressed of them in the theme's lit color.
  *
- * Taps work as on the falling notes (play or pause; twice to hide the bars). Dragging scrolls the sheet; playing
- * again follows the line once more.
+ * The page stays still while the line is played: once the line reaches the last one in full view, that line
+ * turns to the top, as a page turn would, so what comes next is always there to read ahead.
+ *
+ * A tap on the music moves the song to the chord tapped (or its bar's start); a tap between the lines plays or
+ * pauses, and two taps hide the bars, as on the falling notes. Dragging scrolls the sheet; while
+ * paused, scrolling the line being played out of view moves the song to the top line in view ([onSeek], song ms),
+ * so playing starts where the eyes are. Playing again follows the line once more.
  *
  * [waitOnsetMs] is the onset (song ms) of the chord wait mode waits at, or -1; [waitPitches] and [pressedPitches]
  * are keys as played, so with [transposeOffset] the sheet (in its original key) still finds its notes.
@@ -64,6 +72,7 @@ internal fun SheetMusicPane(
     transposeOffset: Int,
     topPadding: androidx.compose.ui.unit.Dp,
     onRetry: () -> Unit,
+    onSeek: (Long) -> Unit,
     onTap: () -> Unit,
     onDoubleTap: () -> Unit,
     modifier: Modifier = Modifier
@@ -72,8 +81,11 @@ internal fun SheetMusicPane(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(ColorBg)
-            .pointerInput(Unit) { detectTapGestures(onTap = { onTap() }, onDoubleTap = { onDoubleTap() }) }
+            // The falling notes' stage, so the switch between them is only the music changing
+            .background(Brush.verticalGradient(listOf(appTheme.palette.stageTop, appTheme.palette.stageMiddle, appTheme.palette.stageBottom)))
+            // The sheet takes its own taps, once drawn
+            .then(if (state is SheetMusicState.Ready) Modifier
+            else Modifier.pointerInput(Unit) { detectTapGestures(onTap = { onTap() }, onDoubleTap = { onDoubleTap() }) })
     ) {
         when (state) {
             null, SheetMusicState.Loading -> Column(
@@ -92,7 +104,7 @@ internal fun SheetMusicPane(
             ) {
                 Text(state.message, color = Ink, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "The falling notes still work: switch back with the sheet music button.",
+                    "The falling notes still work: swipe left or right to switch back.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodySmall
@@ -102,13 +114,20 @@ internal fun SheetMusicPane(
                 }
             }
             is SheetMusicState.Ready -> {
+                // The theme's text, warmed by its accent, on the theme's stage; the frame (clefs, brace) in the accent
+                val text = appTheme.palette.text
+                val ink = lerp(text, appTheme.primaryColor, 0.12f)
+                val accent = if (appTheme.isLight) appTheme.upcomingColor else appTheme.primaryColor
                 val style = SheetStyle(
-                    ink = Ink,
-                    staffLines = Ink.copy(alpha = 0.42f),
-                    cursor = appTheme.primaryColor,
-                    waiting = appTheme.primaryColor,
+                    ink = ink,
+                    staffLines = lerp(text, appTheme.primaryColor, 0.4f).copy(alpha = 0.42f),
+                    cursor = appTheme.baselineColor,
+                    waiting = appTheme.waitTargetColor,
                     pressed = appTheme.litColor,
-                    playing = appTheme.primaryColor
+                    playing = if (appTheme.isLight) appTheme.primaryColor else appTheme.lightColor,
+                    accent = accent,
+                    muted = appTheme.palette.onSurfaceVariant,
+                    past = ink.copy(alpha = 0.42f)
                 )
                 SheetCanvas(
                     state = state,
@@ -119,7 +138,10 @@ internal fun SheetMusicPane(
                     waitPitches = waitPitches,
                     pressedPitches = pressedPitches,
                     transposeOffset = transposeOffset,
-                    topPadding = topPadding
+                    topPadding = topPadding,
+                    onSeek = onSeek,
+                    onTap = onTap,
+                    onDoubleTap = onDoubleTap
                 )
                 if (transposeOffset != 0) {
                     Text(
@@ -148,7 +170,10 @@ private fun SheetCanvas(
     waitPitches: Set<Int>,
     pressedPitches: Set<Int>,
     transposeOffset: Int,
-    topPadding: androidx.compose.ui.unit.Dp
+    topPadding: androidx.compose.ui.unit.Dp,
+    onSeek: (Long) -> Unit,
+    onTap: () -> Unit,
+    onDoubleTap: () -> Unit
 ) {
     val score = state.score
     val textMeasurer = rememberTextMeasurer()
@@ -164,25 +189,67 @@ private fun SheetCanvas(
 
         val cursor = score.positionAt(headMs)
         val currentSystem = layout.systemOfMeasure(score.measureAt(cursor))
-        val scroll = remember(layout) { Animatable(0f) }
+        // Starts at the line being played, so even the first frame shows it
+        val scroll = remember(layout) { Animatable((currentSystem.top - topPx - space * 2f).coerceIn(0f, maxScroll)) }
         var following by remember { mutableStateOf(true) }
         val scope = rememberCoroutineScope()
         LaunchedEffect(isPlaying) { if (isPlaying) following = true }
+        // Whether a system is wholly in view at scroll [at], and whether one is below it in view too
+        fun inView(system: SheetLayout.System, at: Float) =
+            system.top - space * 2f >= at + topPx - 1f && system.top + layout.systemHeight <= at + heightPx + 1f
+        // Opened (a swipe from the falling notes, or a new size): the sheet is simply there at the line being
+        // played, never scrolled to it from the top
+        var placed by remember(layout, heightPx) { mutableStateOf(false) }
         LaunchedEffect(currentSystem.index, following, layout, heightPx) {
+            if (!placed) {
+                scroll.snapTo((currentSystem.top - topPx - space * 2f).coerceIn(0f, maxScroll))
+                placed = true
+                return@LaunchedEffect
+            }
             if (!following) return@LaunchedEffect
-            // The system before the one being played stays on screen above it, so a new line never hides
-            // what was just played (it hid the start of the song); the rest below, to read ahead
-            val shown = layout.systems.getOrNull(currentSystem.index - 1) ?: currentSystem
-            val target = (shown.top - topPx - space * 2f).coerceIn(0f, maxScroll)
-            scroll.animateTo(target, tween(durationMillis = 420))
+            val at = scroll.targetValue
+            val next = layout.systems.getOrNull(currentSystem.index + 1)
+            // Still and in view, with the next line in view as well (or none to come): the page stays
+            if (inView(currentSystem, at) && (next == null || inView(next, at))) return@LaunchedEffect
+            // A page turn: the line being played to the top, and what follows it below
+            val target = (currentSystem.top - topPx - space * 2f).coerceIn(0f, maxScroll)
+            if (abs(target - at) < 1f) return@LaunchedEffect
+            scroll.animateTo(target, tween(durationMillis = 320))
         }
+        val playing by rememberUpdatedState(isPlaying)
+        val currentCursorSystem by rememberUpdatedState(currentSystem)
+        val seek by rememberUpdatedState(onSeek)
+        val tap by rememberUpdatedState(onTap)
+        val doubleTap by rememberUpdatedState(onDoubleTap)
 
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .semantics { contentDescription = "Sheet music, bar ${score.measures[score.measureAt(cursor)].number}" }
                 .pointerInput(layout) {
-                    detectVerticalDragGestures { change, dy ->
+                    detectTapGestures(
+                        onTap = { point ->
+                            val ms = timeAt(layout, point.x, point.y + scroll.value)
+                            if (ms == null) tap() else {
+                                seek(ms)
+                                following = true
+                            }
+                        },
+                        onDoubleTap = { doubleTap() }
+                    )
+                }
+                .pointerInput(layout, heightPx) {
+                    detectVerticalDragGestures(
+                        onDragEnd = {
+                            // Paused, and the line being played scrolled away: the song moves to the top line in
+                            // view, and the sheet follows it from there
+                            val at = scroll.value
+                            if (playing || inView(currentCursorSystem, at)) return@detectVerticalDragGestures
+                            val top = layout.systems.firstOrNull { inView(it, at) } ?: return@detectVerticalDragGestures
+                            seek(score.measures[top.firstMeasure].timeMs)
+                            following = true
+                        }
+                    ) { change, dy ->
                         change.consume()
                         following = false
                         scope.launch { scroll.snapTo((scroll.value - dy).coerceIn(0f, maxScroll)) }
@@ -201,6 +268,9 @@ private fun SheetCanvas(
             ) { eventIndex, note ->
                 val event = score.events[eventIndex]
                 when {
+                    // Played already, on the line being played: faded, so the eye finds the place
+                    cursor >= event.start + event.duration && event.measure >= currentSystem.firstMeasure &&
+                            !(waitOnsetMs >= 0 && abs(note.onsetMs - waitOnsetMs) <= WAIT_MATCH_MS) -> NoteMark.PAST
                     // A held note tied on from before is never struck again
                     waitOnsetMs >= 0 && !event.tieStop && abs(note.onsetMs - waitOnsetMs) <= WAIT_MATCH_MS &&
                             (note.pitch + transposeOffset) in waitPitches ->
@@ -211,6 +281,30 @@ private fun SheetCanvas(
             }
         }
     }
+}
+
+/**
+ * The song time (ms) of the music at ([x], [y]) on the sheet: of the chord nearest x in the bar there, or null
+ * between the lines.
+ */
+private fun timeAt(layout: SheetLayout, x: Float, y: Float): Long? {
+    val s = layout.space
+    val system = layout.systems.firstOrNull { y >= it.top + s && y <= it.top + layout.systemHeight - s } ?: return null
+    val measures = system.measures
+    val placed = measures.firstOrNull { x < it.x + it.width } ?: measures.last()
+    var best = 0
+    for (k in placed.positions.indices) {
+        // A head is drawn from its offset to a little past it: measured from its middle
+        if (abs(placed.x + placed.offsets[k] + s * 0.65f - x) < abs(placed.x + placed.offsets[best] + s * 0.65f - x)) best = k
+    }
+    val position = placed.positions[best]
+    val score = layout.score
+    var earliest: Long? = null
+    for (event in score.events) {
+        if (event.measure != placed.index || event.start != position) continue
+        if (earliest == null || event.timeMs < earliest) earliest = event.timeMs
+    }
+    return earliest ?: score.measures[placed.index].timeMs
 }
 
 /** The server rounds times to the millisecond and the app reads the MIDI file itself: a little apart. */
