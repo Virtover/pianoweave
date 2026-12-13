@@ -211,7 +211,7 @@ internal fun SettingsDialog(
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         LinkRow(
                                             icon = Icons.Default.Piano,
-                                            title = "Keyboard & notes",
+                                            title = "Music & keyboard",
                                             subtitle = keysAndNotesSummary(viewModel),
                                             previewTheme = appTheme,
                                             onClick = { page = SettingsPage.KeysAndNotes },
@@ -290,7 +290,7 @@ internal fun SettingsDialog(
                             }
 
                             SettingsPage.KeysAndNotes -> {
-                                PageHeader("Keyboard & notes", onBack = { page = SettingsPage.Main }, onClose = onDismiss)
+                                PageHeader("Music & keyboard", onBack = { page = SettingsPage.Main }, onClose = onDismiss)
                                 KeysAndNotesSection(viewModel = viewModel, context = currentContext)
                             }
 

@@ -65,6 +65,8 @@ import com.lumenchord.pianoweave.ui.components.PillButton
 import com.lumenchord.pianoweave.ui.components.StoredSongCard
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import com.lumenchord.pianoweave.ui.viewmodel.exportSongSheetMusicToDownloadsImpl
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -681,7 +683,12 @@ fun StorageScreen(
                         modifier = Modifier.clickable { onSongSelect(song) },
                         onEditDetails = if (song.hasEditableDetails) {
                             { songBeingEdited = song }
-                        } else null
+                        } else null,
+                        onExportSheet = { format ->
+                            // To Downloads, one file per difficulty, as the MIDI export
+                            askNotificationPermissionIfNeeded()
+                            viewModel.exportSongSheetMusicToDownloadsImpl(context, song, format)
+                        }
                     )
                 }
             }

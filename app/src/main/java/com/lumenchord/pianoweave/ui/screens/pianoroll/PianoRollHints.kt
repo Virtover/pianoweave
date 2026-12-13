@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Swipe
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
@@ -70,7 +72,13 @@ import kotlinx.coroutines.delay
  * the tip, it never shows. The tip is about the button, not itself: the button lights softly, and a short caption
  * beside it says what it hides ([text]), after the same small, quiet tip sign as every tip.
  */
-internal enum class PianoRollHint(val key: String, val text: String, val waits: Boolean = false) {
+internal enum class PianoRollHint(
+    val key: String,
+    val text: String,
+    val waits: Boolean = false,
+    /** The small sign before the words: the same light for every tip, but a gesture's shows the gesture. */
+    val icon: ImageVector = Icons.Outlined.Lightbulb
+) {
     /** The second pause by tapping the notes in one open: the hands keep leaving the keys, and needn't. */
     VOICE_COMMANDS(AppPrefs.HINT_VOICE_COMMANDS, "Voice commands: say “pause” or “loop” as you play"),
     /** Voice commands turned on for the second time. */
@@ -81,6 +89,8 @@ internal enum class PianoRollHint(val key: String, val text: String, val waits: 
     METRONOME(AppPrefs.HINT_METRONOME, "Hold the speed button for the metronome"),
     /** A song with levels slowed down: an easier level may be the better help. */
     DIFFICULTY(AppPrefs.HINT_DIFFICULTY, "You can change difficulty in settings", waits = true),
+    /** The falling notes scrolled through by hand a good way: sheet music shows the place at a glance, a swipe away. */
+    SHEET_SWIPE(AppPrefs.HINT_SHEET_SWIPE, "Swipe left or right for sheet music", icon = Icons.Outlined.Swipe),
 }
 
 /**
@@ -91,7 +101,8 @@ internal enum class PianoRollHint(val key: String, val text: String, val waits: 
 internal class PianoRollHints(
     private val context: Context,
     private val viewModel: PianoWeaveViewModel,
-    private val isBlocked: () -> Boolean
+    /** Why [hint] can't show now (a dialog, the count-in, wait mode waiting, full screen), or null when it can. */
+    private val isBlocked: (hint: PianoRollHint) -> String?
 ) {
     var current by mutableStateOf<PianoRollHint?>(null)
         private set
@@ -107,8 +118,7 @@ internal class PianoRollHints(
             isDone(hint) -> "already shown or found"
             shownThisOpen -> "a tip already showed this open"
             current != null -> "another tip is showing"
-            isBlocked() -> "blocked (dialog, count-in, wait or full screen)"
-            else -> null
+            else -> isBlocked(hint)?.let { "blocked: $it" }
         }
         if (isDebug) Log.d(TAG, "Offer $hint: ${reason ?: "shown"}")
         if (reason != null) return false
@@ -145,33 +155,34 @@ private const val HINT_DELAY_MILLIS = 600L
 /**
  * Put in the box of the button [hint] is about (it fills that box): while it's the current tip, the button's edge
  * warms to gold in its [shape], breathing twice and then resting, and a small caption sits beside it, [below] it
- * (toolbar) or above it (footer). Touches pass through the caption to the screen; a tap on it closes it.
+ * (toolbar) or above it (footer). Touches pass through the caption to the screen; a tap on it closes it. Without
+ * [glow] there is no button to light (a gesture's tip, anchored to a spot on the notes): only the caption shows.
  */
 @Composable
-internal fun BoxScope.HintAnchor(hint: PianoRollHint, below: Boolean, shape: Shape = PillShape) {
+internal fun BoxScope.HintAnchor(hint: PianoRollHint, below: Boolean, shape: Shape = PillShape, glow: Boolean = true) {
     val hints = LocalPianoRollHints.current ?: return
     val visible = remember { MutableTransitionState(false) }
-    val glow = remember { Animatable(0f) }
+    val light = remember { Animatable(0f) }
     val isCurrent = hints.current == hint
     LaunchedEffect(isCurrent) {
         if (!isCurrent) {
             visible.targetState = false
-            glow.animateTo(0f, tween(300))
+            light.animateTo(0f, tween(300))
             return@LaunchedEffect
         }
         if (hint.waits) delay(HINT_DELAY_MILLIS)
         visible.targetState = true
         // Two slow breaths, then a quiet steady edge while the caption is there
         repeat(2) {
-            glow.animateTo(0.85f, tween(550))
-            glow.animateTo(0.3f, tween(650))
+            light.animateTo(0.85f, tween(550))
+            light.animateTo(0.3f, tween(650))
         }
-        glow.animateTo(0.45f, tween(400))
+        light.animateTo(0.45f, tween(400))
     }
-    if (!visible.currentState && !visible.targetState && glow.value == 0f) return
+    if (!visible.currentState && !visible.targetState && light.value == 0f) return
 
     val gold = LocalAppTheme.current.primaryColor
-    Box(Modifier.matchParentSize().border(BorderStroke(1.5.dp, gold.copy(alpha = glow.value)), shape))
+    if (glow) Box(Modifier.matchParentSize().border(BorderStroke(1.5.dp, gold.copy(alpha = light.value)), shape))
 
     if (!visible.currentState && !visible.targetState) return
     val density = LocalDensity.current
@@ -181,7 +192,7 @@ internal fun BoxScope.HintAnchor(hint: PianoRollHint, below: Boolean, shape: Sha
         properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
         AnimatedVisibility(visibleState = visible, enter = fadeIn(tween(260)), exit = fadeOut(tween(220))) {
-            HintCaption(hint.text, below = below, caretX = { position.caretX }, onClick = hints::dismiss)
+            HintCaption(hint.text, hint.icon, sways = hint == PianoRollHint.SHEET_SWIPE, below = below, caretX = { position.caretX }, onClick = hints::dismiss)
         }
     }
 }
@@ -213,7 +224,18 @@ private class HintPosition(private val below: Boolean, density: Density) : Popup
 
 /** One short line on the roll's surface, with a small pointer at the button; as quiet as the toolbar itself. */
 @Composable
-private fun HintCaption(text: String, below: Boolean, caretX: () -> Float, onClick: () -> Unit) {
+private fun HintCaption(text: String, icon: ImageVector, sways: Boolean, below: Boolean, caretX: () -> Float, onClick: () -> Unit) {
+    // A gesture's sign moves as the gesture does, twice, gently, then rests
+    val sway = remember { Animatable(0f) }
+    LaunchedEffect(sways) {
+        if (!sways) return@LaunchedEffect
+        delay(300)
+        repeat(2) {
+            sway.animateTo(-1f, tween(420))
+            sway.animateTo(1f, tween(640))
+        }
+        sway.animateTo(0f, tween(360))
+    }
     val surface = ColorSurface.copy(alpha = 0.94f)
     val iconTone = lerp(MaterialTheme.colorScheme.onSurfaceVariant, LocalAppTheme.current.primaryColor, 0.45f).copy(alpha = 0.8f)
     val caret = @Composable {
@@ -242,7 +264,14 @@ private fun HintCaption(text: String, below: Boolean, caretX: () -> Float, onCli
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // One faint sign for every tip, so the eye goes on to the words and the lit button
-                Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = iconTone, modifier = Modifier.size(14.dp))
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = iconTone,
+                    modifier = Modifier
+                        .size(if (sways) 16.dp else 14.dp)
+                        .offset { IntOffset((sway.value * 3.dp.toPx()).toInt(), 0) }
+                )
                 Spacer(Modifier.width(6.dp))
                 Text(text = text, color = Ink.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 16.sp)
             }

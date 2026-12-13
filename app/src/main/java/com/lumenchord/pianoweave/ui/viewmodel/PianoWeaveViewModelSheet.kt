@@ -1,0 +1,401 @@
+package com.lumenchord.pianoweave.ui.viewmodel
+
+import android.content.Context
+import android.net.ConnectivityManager
+import com.lumenchord.pianoweave.api.PianoApiFactory
+import com.lumenchord.pianoweave.api.isEnsembleKey
+import com.lumenchord.pianoweave.api.ServerErrors
+import com.lumenchord.pianoweave.midi.MidiExporter
+import com.lumenchord.pianoweave.midi.MidiVariants
+import com.lumenchord.pianoweave.midi.StoredMidi
+import com.lumenchord.pianoweave.sheet.SheetMusicStore
+import com.lumenchord.pianoweave.sheet.SheetParse
+import com.lumenchord.pianoweave.sheet.SheetPdf
+import com.lumenchord.pianoweave.sheet.SheetScore
+import com.lumenchord.pianoweave.sheet.SheetScoreParser
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.ResponseBody
+import retrofit2.HttpException
+import java.io.File
+import java.io.IOException
+
+/**
+ * Sheet music of the song in the piano roll. The server makes it once from the song's MIDI file
+ * (`POST /api/sheet-music`); it is then kept on the device ([SheetMusicStore], by the file's hash, so a changed file
+ * gets new sheet music) and drawn and exported offline. Nothing here throws: every failure is a [SheetMusicState.Failed]
+ * with words for the user, and the falling notes keep working.
+ */
+sealed interface SheetMusicState {
+    data object Loading : SheetMusicState
+    data class Ready(val score: SheetScore) : SheetMusicState
+    data class Failed(val message: String, val canRetry: Boolean) : SheetMusicState
+}
+
+/** The server takes one level's MIDI up to 384 KB (app/sheet_music.py MAX_MIDI_BYTES). */
+private const val MAX_MIDI_BYTES = 384 * 1024
+/** A song's file holds all its levels ([MidiVariants]); larger than this is no song the app made. */
+private const val MAX_SONG_FILE_BYTES = 16L * 1024 * 1024
+/** An answer larger than this is not sheet music the app would draw. */
+private const val MAX_ANSWER_BYTES = 48L * 1024 * 1024
+/** Tries of one request the server asked to repeat (429, 503), and the longest wait between them. */
+private const val FETCH_TRIES = 4
+private const val MAX_RETRY_WAIT_MS = 15_000L
+
+private fun sheetStore(context: Context) =
+    // Not backed up: it is only a copy the server makes again
+    SheetMusicStore(File(context.noBackupFilesDir, "sheet_music"))
+
+/**
+ * Sheet music of [variant] of [song] (the difficulty shown; null or unknown: the song's primary, as a plain file is
+ * its own only variant).
+ */
+internal suspend fun PianoWeaveViewModel.loadSheetMusicImpl(context: Context, song: StoredMidi, variant: String?): SheetMusicState =
+    withContext(Dispatchers.IO) {
+        try {
+            loadSheetMusic(context, song, variant)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SheetMusicState.Failed("Sheet music couldn't be made: ${e.javaClass.simpleName}", canRetry = true)
+        } catch (e: OutOfMemoryError) {
+            SheetMusicState.Failed("This song's sheet music is too large for this device.", canRetry = false)
+        }
+    }
+
+private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: StoredMidi, variant: String?): SheetMusicState {
+    val midi = when (val read = readMidi(song, variant)) {
+        is ReadMidi.Ok -> read.bytes
+        ReadMidi.TooLong -> return SheetMusicState.Failed("This song is too long to make sheet music of.", canRetry = false)
+        ReadMidi.Unreadable -> return SheetMusicState.Failed("This song's MIDI file can't be read.", canRetry = false)
+    }
+    val key = SheetMusicStore.keyFor(midi)
+    val store = sheetStore(context)
+    store.read(key, SheetMusicStore.Kind.SCORE)?.let { cached ->
+        val parsed = SheetScoreParser.parse(String(cached, Charsets.UTF_8))
+        if (parsed is SheetParse.Ok) return SheetMusicState.Ready(parsed.score)
+        // Kept by an older app, or damaged in a way the checksum couldn't see: made again
+        store.delete(key)
+    }
+    val answer = when (val fetched = fetch(context, midi, song.metadata.title, "json")) {
+        is Fetched.Bytes -> fetched.bytes
+        is Fetched.Refused -> return SheetMusicState.Failed(fetched.message, fetched.canRetry)
+        is Fetched.Wait -> return SheetMusicState.Failed(fetched.refused.message, fetched.refused.canRetry)
+    }
+    return when (val parsed = SheetScoreParser.parse(String(answer, Charsets.UTF_8))) {
+        is SheetParse.Ok -> {
+            // A full disk loses only the copy: the sheet music is shown anyway
+            runCatching { store.write(key, SheetMusicStore.Kind.SCORE, answer) }
+            SheetMusicState.Ready(parsed.score)
+        }
+        SheetParse.NewerVersion ->
+            SheetMusicState.Failed("This server's sheet music needs a newer Piano Weave. Update the app to see it.", canRetry = false)
+        is SheetParse.Invalid ->
+            SheetMusicState.Failed("The server's sheet music arrived incomplete. Try again.", canRetry = true)
+    }
+}
+
+private sealed interface ReadMidi {
+    class Ok(val bytes: ByteArray) : ReadMidi
+    data object TooLong : ReadMidi
+    data object Unreadable : ReadMidi
+}
+
+/**
+ * The MIDI of [variant] of [song], alone: the server reads only a file's first song, so a file holding every level
+ * would always be made into the primary's sheet music.
+ */
+private fun readMidi(song: StoredMidi, variant: String?): ReadMidi = readMidi(song.file, variant)
+
+private fun readMidi(file: File, variant: String?): ReadMidi = try {
+    // Checked before reading: never a whole huge file into memory
+    if (file.length() !in 1..MAX_SONG_FILE_BYTES) ReadMidi.Unreadable
+    else {
+        val midi = MidiVariants.extract(file.readBytes(), variant)
+        when {
+            midi.isEmpty() -> ReadMidi.Unreadable
+            midi.size > MAX_MIDI_BYTES -> ReadMidi.TooLong
+            else -> ReadMidi.Ok(midi)
+        }
+    }
+} catch (e: IOException) {
+    ReadMidi.Unreadable
+}
+
+private sealed interface Fetched {
+    class Bytes(val bytes: ByteArray) : Fetched
+    class Refused(val message: String, val canRetry: Boolean) : Fetched
+    /** Asked to wait [millis] and try again; [refused] once the tries are spent. */
+    class Wait(val millis: Long, val refused: Refused) : Fetched
+}
+
+/**
+ * The server's answer, asked again while it says to wait (busy for others, or this user's sheet music already under
+ * way: an export of every level while the roll screen asks for one).
+ */
+private suspend fun PianoWeaveViewModel.fetch(context: Context, midi: ByteArray, title: String, format: String): Fetched {
+    var tries = 0
+    while (true) {
+        tries++
+        when (val fetched = fetchOnce(context, midi, title, format)) {
+            // A long wait (this user's limit) is shown, not waited out
+            is Fetched.Wait -> if (tries >= FETCH_TRIES || fetched.millis > MAX_RETRY_WAIT_MS) return fetched.refused
+                else delay(fetched.millis)
+            else -> return fetched
+        }
+    }
+}
+
+/** One request; [background] for sheet music made ahead of need, which the server keeps on a budget of its own. */
+private suspend fun PianoWeaveViewModel.fetchOnce(
+    context: Context,
+    midi: ByteArray,
+    title: String,
+    format: String,
+    background: Boolean = false
+): Fetched {
+    val serverUrl = activeServerUrl
+    return try {
+        val body = executeServerCallImpl(context, serverUrl) { authHeader ->
+            PianoApiFactory.getApi(serverUrl).createSheetMusic(
+                midi = midi.toRequestBody("audio/midi".toMediaType()),
+                format = format,
+                title = title.take(200).ifBlank { null },
+                background = if (background) true else null,
+                authHeader = authHeader
+            )
+        }
+        body.use { Fetched.Bytes(readCapped(it)) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: HttpException) {
+        val text = ServerErrors.errorBody(e)
+        when (e.code()) {
+            404 -> Fetched.Refused("This server can't make sheet music yet. Its owner needs to update it.", canRetry = false)
+            401, 403 -> Fetched.Refused("Sign in to the server to make sheet music.", canRetry = true)
+            413, 422 -> Fetched.Refused(ServerErrors.detailMessage(text) ?: "The server couldn't make sheet music of this song.", canRetry = false)
+            429, 503 -> {
+                val refused = Fetched.Refused(ServerErrors.detailMessage(text) ?: "The server is busy. Try again in a moment.", canRetry = true)
+                val seconds = e.response()?.headers()?.get("Retry-After")?.trim()?.toLongOrNull()
+                Fetched.Wait(((seconds ?: 5L) * 1000).coerceIn(1000L, 60L * 60 * 1000), refused)
+            }
+            else -> Fetched.Refused("The server couldn't make sheet music (error ${e.code()}). Try again later.", canRetry = true)
+        }
+    } catch (e: IOException) {
+        Fetched.Refused("The server makes the sheet music the first time. Check your connection and try again.", canRetry = true)
+    }
+}
+
+private fun readCapped(body: ResponseBody): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(64 * 1024)
+    body.byteStream().use { input ->
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            out.write(buffer, 0, read)
+            if (out.size() > MAX_ANSWER_BYTES) throw IOException("Answer too large")
+        }
+    }
+    return out.toByteArray()
+}
+
+/** What a sheet music export makes. */
+enum class SheetExportFormat(val mimeType: String, val extension: String, val title: String, val hint: String) {
+    PDF("application/pdf", "pdf", "PDF", "To print or share"),
+    MUSICXML("application/vnd.recordare.musicxml+xml", "musicxml", "MusicXML", "For MuseScore, Sibelius or Finale")
+}
+
+/** A file name for an export of [title]: its letters and digits, never a path. */
+fun sheetExportFileName(title: String, format: SheetExportFormat): String {
+    val name = title.replace(Regex("[^\\p{L}\\p{N} _\\-]+"), "").trim().take(80).ifBlank { "Sheet music" }
+    return "$name.${format.extension}"
+}
+
+private sealed interface SheetFile {
+    class Ok(val bytes: ByteArray) : SheetFile
+    class Problem(val message: String) : SheetFile
+}
+
+/**
+ * The file of [variant] of [song]'s sheet music as [format]: PDF drawn on the device from the score, MusicXML from the
+ * device's copy or, the first time, from the server.
+ */
+private suspend fun PianoWeaveViewModel.sheetFile(
+    context: Context,
+    song: StoredMidi,
+    variant: String?,
+    format: SheetExportFormat,
+    pdfTitle: String
+): SheetFile = withContext(Dispatchers.IO) {
+    try {
+        val score = when (val loaded = loadSheetMusicImpl(context, song, variant)) {
+            is SheetMusicState.Ready -> loaded.score
+            is SheetMusicState.Failed -> return@withContext SheetFile.Problem(loaded.message)
+            SheetMusicState.Loading -> return@withContext SheetFile.Problem("The sheet music isn't ready yet.")
+        }
+        when (format) {
+            SheetExportFormat.PDF -> SheetFile.Ok(SheetPdf.render(context, score, pdfTitle))
+            SheetExportFormat.MUSICXML -> {
+                val midi = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes
+                    ?: return@withContext SheetFile.Problem("This song's MIDI file can't be read.")
+                val key = SheetMusicStore.keyFor(midi)
+                val store = sheetStore(context)
+                store.read(key, SheetMusicStore.Kind.MUSICXML)?.let { return@withContext SheetFile.Ok(it) }
+                when (val fetched = fetch(context, midi, song.metadata.title, "musicxml")) {
+                    is Fetched.Bytes -> SheetFile.Ok(fetched.bytes.also { runCatching { store.write(key, SheetMusicStore.Kind.MUSICXML, it) } })
+                    is Fetched.Refused -> SheetFile.Problem(fetched.message)
+                    is Fetched.Wait -> SheetFile.Problem(fetched.refused.message)
+                }
+            }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        SheetFile.Problem("The sheet music couldn't be prepared: ${e.javaClass.simpleName}")
+    } catch (e: OutOfMemoryError) {
+        SheetFile.Problem("This song's sheet music is too large to export on this device.")
+    }
+}
+
+/**
+ * The library's export of a song with difficulty levels: the sheet music of every level, one file each in Downloads
+ * ("Song - easy.pdf"), as its MIDI export writes one per level. A level that can't be made is left out and named.
+ */
+internal fun PianoWeaveViewModel.exportSongSheetMusicToDownloadsImpl(context: Context, song: StoredMidi, format: SheetExportFormat) {
+    launchExport(context, "${song.file.absolutePath}#sheet.${format.extension}", song.metadata.title) {
+        val isEnsemble = song.videoUrl.isEnsembleKey
+        val variants = withContext(Dispatchers.IO) { MidiVariants.ordered(MidiVariants.read(song.file).keys) }
+        val levels = variants.ifEmpty { listOf<String?>(null) }
+        val saved = mutableListOf<String>()
+        val failed = mutableListOf<String>()
+        for (variant in levels) {
+            val title = if (variant == null) song.metadata.title else MidiVariants.exportTitle(song.metadata.title, variant, isEnsemble)
+            when (val file = sheetFile(context, song, variant, format, title)) {
+                is SheetFile.Ok -> MidiExporter.exportToDownloads(context, title, format.extension, format.mimeType) { file.bytes.inputStream() }
+                    .onSuccess { saved += it }
+                    .onFailure { failed += variant?.let { v -> MidiVariants.label(v, isEnsemble) } ?: title }
+                is SheetFile.Problem -> {
+                    // One song: its own words; a level among several: its name, so the rest still arrive
+                    if (variant == null) return@launchExport Result.failure(IOException(file.message))
+                    failed += MidiVariants.label(variant, isEnsemble)
+                }
+            }
+        }
+        when {
+            saved.isEmpty() -> Result.failure(IOException("The sheet music couldn't be made."))
+            failed.isNotEmpty() -> Result.success("${saved.size} files; not made: ${failed.joinToString()}")
+            saved.size == 1 -> Result.success(saved.single())
+            else -> Result.success("${saved.size} files, ${saved.first()} to ${saved.last()}")
+        }
+    }
+}
+
+/**
+ * The sheet music of every level of a song just downloaded from job [jobId] ([songFile]), from the job itself
+ * ([fetch], `GET /transcriptions/{id}/sheet-music`): outside the user's sheet music limits, so a new song never waits
+ * behind a library being filled. Each level is kept by its MIDI's hash, as any other ([SheetMusicStore]); one already
+ * kept is skipped. Best effort and never throws: a server from before it, a busy one, or no connection leave the
+ * rest to the library's background making ([prefetchSheetMusicImpl]). Returns how many were kept.
+ */
+internal suspend fun fetchJobSheetMusic(
+    context: Context,
+    songFile: File,
+    fetch: suspend (variant: String?) -> ResponseBody
+): Int = withContext(Dispatchers.IO) {
+    val store = sheetStore(context)
+    val variants: List<String?> = MidiVariants.ordered(MidiVariants.read(songFile).keys).ifEmpty { listOf(null) }
+    var kept = 0
+    for (variant in variants) {
+        val midi = (readMidi(songFile, variant) as? ReadMidi.Ok)?.bytes ?: continue
+        val key = SheetMusicStore.keyFor(midi)
+        if (store.contains(key, SheetMusicStore.Kind.SCORE)) continue
+        try {
+            val bytes = fetch(variant).use { readCapped(it) }
+            // Kept only if this app can draw it
+            if (SheetScoreParser.parse(String(bytes, Charsets.UTF_8)) is SheetParse.Ok) {
+                store.write(key, SheetMusicStore.Kind.SCORE, bytes)
+                kept++
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpException) {
+            // A level the server can't make (too long) is skipped; anything else ends it here
+            if (e.code() != 422) break
+        } catch (e: Exception) {
+            break
+        }
+    }
+    kept
+}
+
+/** Pause between sheet music made ahead of need: it is never in a hurry, and the server's budget for it is small. */
+private const val PREFETCH_PAUSE_MS = 3_000L
+
+/**
+ * Makes the sheet music of every level of every song in the library that has none on this device yet, ahead of need,
+ * so opening the sheet view or exporting needs no server. One request at a time, marked background so the server keeps
+ * it on a budget of its own, waiting as long as the server asks. Only on an unmetered network (each level is about
+ * 100 KB both ways), never past three quarters of the store ([SheetMusicStore.hasRoomToPrefetch]), and it stops
+ * until the next start, a server change or a library change when the server can't (old server, not signed in,
+ * offline). Called on every library and server-info refresh; a call while it runs makes it look again at the end.
+ */
+internal fun PianoWeaveViewModel.prefetchSheetMusicImpl(context: Context) {
+    if (!supportsSheetMusic) return
+    if (sheetPrefetchJob?.isActive == true) {
+        sheetPrefetchAgain = true
+        return
+    }
+    val appContext = context.applicationContext
+    sheetPrefetchJob = viewModelScope.launch(Dispatchers.IO) {
+        do {
+            sheetPrefetchAgain = false
+            if (!prefetchPass(appContext)) break
+        } while (sheetPrefetchAgain)
+    }
+}
+
+/** One pass over the library; false when the server can't make sheet music now (then it stops until called again). */
+private suspend fun PianoWeaveViewModel.prefetchPass(context: Context): Boolean {
+    val store = sheetStore(context)
+    // Newest songs first: the likeliest to be opened
+    for (song in songs.sortedByDescending { it.file.lastModified() }) {
+        val done = "${song.file.absolutePath}:${song.file.lastModified()}"
+        if (done in sheetPrefetchDone) continue
+        val variants: List<String?> = MidiVariants.ordered(MidiVariants.read(song.file).keys).ifEmpty { listOf(null) }
+        for (variant in variants) {
+            val midi = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes ?: continue
+            val key = SheetMusicStore.keyFor(midi)
+            if (store.contains(key, SheetMusicStore.Kind.SCORE)) continue
+            if (!isUnmetered(context) || !store.hasRoomToPrefetch()) return false
+            while (true) {
+                when (val fetched = fetchOnce(context, midi, song.metadata.title, "json", background = true)) {
+                    is Fetched.Bytes -> {
+                        // Kept only if this app can draw it; a newer version's sheet music is made again by a newer app
+                        if (SheetScoreParser.parse(String(fetched.bytes, Charsets.UTF_8)) is SheetParse.Ok) {
+                            runCatching { store.write(key, SheetMusicStore.Kind.SCORE, fetched.bytes) }
+                        }
+                        break
+                    }
+                    // A file the server refuses (too long, not music) stays without, as it would when opened
+                    is Fetched.Refused -> if (fetched.canRetry) return false else break
+                    is Fetched.Wait -> delay(fetched.millis)
+                }
+            }
+            delay(PREFETCH_PAUSE_MS)
+        }
+        sheetPrefetchDone += done
+    }
+    return true
+}
+
+private fun isUnmetered(context: Context): Boolean {
+    val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+    return connectivity.activeNetwork != null && !connectivity.isActiveNetworkMetered
+}

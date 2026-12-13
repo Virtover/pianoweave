@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lumenchord.pianoweave.api.DeveloperServerState
+import com.lumenchord.pianoweave.ui.components.settings.DeveloperIdleFunSwitch
 import com.lumenchord.pianoweave.ui.components.settings.DeveloperLookChoice
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.DeveloperJobSnapshot
@@ -145,6 +146,12 @@ fun DeveloperPanelDialog(viewModel: PianoWeaveViewModel, context: Context) {
                     DeveloperLookChoice(
                         developerLook = viewModel.isDeveloperBackgroundEnabled,
                         onChange = { viewModel.setDeveloperBackgroundEnabled(context, it) },
+                        accent = accent
+                    )
+
+                    DeveloperIdleFunSwitch(
+                        enabled = viewModel.isDeveloperIdleFunEnabled,
+                        onChange = { viewModel.setDeveloperIdleFunEnabled(context, it) },
                         accent = accent
                     )
                 }

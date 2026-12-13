@@ -117,6 +117,8 @@ internal fun PianoWeaveViewModel.openPracticeSessionImpl(context: Context, song:
 internal fun PianoWeaveViewModel.loadSongsImpl(context: Context) {
     songs = MidiStorage.list(context)
     resumeActiveJobIfAnyImpl(context)
+    // New songs (a finished job, a sync) get their sheet music too
+    prefetchSheetMusicImpl(context)
 }
 
 /** The cloud sync's log tag (PianoWeaveViewModelCloud), so a deletion shows in the same log. */

@@ -202,11 +202,35 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   are aliases of `MainActivity` (`LauncherDefault`, `LauncherDeveloper`, `LauncherLight`), one enabled; `LauncherIcon`
   remembers the wish on a definite answer (balance, sign-out) and swaps them in `onStop`, as a swap can close the app.
   The cat wins over the light icon.
+  **Idle fun** (`ui/components/developer/DeveloperIdle.kt`, developer accounts only, either background): after 60 s without
+  a touch Maxwell spins about his upright axis and bounces like the DVD logo over Learn, the Library, Settings or the
+  piano roll; at random moments 1–5 min of time in the app apart, idle or not (never while a song plays), a full-screen fake ad (`IdleAds.kt`: made-up products, each with its own drawn, moving
+  banner, "Skip ad" after 3 s) sells something silly (never NSFW, no real brands). Maxwell is a 3D model built in
+  code (`Maxwell3D.kt`: the black loaf of the clip, from ellipsoids and cones, ~6000 smooth-shaded triangles sorted by depth, whiskers drawn on top, `drawVertices` on API 29+,
+  paths before), no model file or 3D library.
+  The server's admin web page can add ads of its own (**Developer ads**: texts, font, colours, a drawing or up to
+  six images): `GET /api/developer/ads`, kept by `DeveloperAdStore` (list in prefs per server, images in
+  `filesDir/developer_ads` by SHA-256, checked on download), read on the developer's balance at most every 10 min;
+  they show three times in four when there are any. A server without them (404) leaves only the app's own.
+  The prize ad ("Wygrałeś 2137 tokenów", `IdlePrizeAd.kt`) is deliberately as cheap as such ads get: marquees,
+  flashing frame, a countdown that restarts, a growing winners count; every button only closes it. Debug builds:
+  Settings → Debug → "Show Maxwell now" / "Show idle ad now" / "Show prize ad now" (`DeveloperIdle.preview`). One switch
+  in Settings → Developer and in the panel turns both off (`IS_DEVELOPER_IDLE_FUN_ENABLED`). Touches come from
+  `MainActivity.onUserInteraction` and, as dialogs are their own windows, from `DialogSurface` (`reportsActivity`); a
+  playing song counts as activity.
 - **Piano roll keys & notes** (Settings → More → Keyboard & notes): which keys are drawn (`KeyboardRange`: All 88
   by default, Song, Follow, Custom; `ui/screens/pianoroll/KeyboardWindow.kt`) and note names on notes and played keys.
   Only the drawing changes: wait mode always listens to all 88 keys. Notes outside the keys shown get edge markers, and
   a strip under the keys shows the whole keyboard. The song map (`SongMap.kt`) sits under Loop in Practice and is also
   switched by holding the loop button, as the metronome by holding the speed button (both say so in their subtitle).
+- **Sheet music** (piano roll, the toolbar's music-book button): the server makes it from the song's MIDI file
+  (`POST /api/sheet-music`, any song, free; 404 on older servers), and `sheet/SheetMusicStore` keeps it by the file's
+  SHA-256 in `noBackupFilesDir/sheet_music`, so it opens offline after the first time. The store is written to survive
+  power cuts (synced temp file, atomic rename, a checksum header checked on every read); `SheetScoreParser` checks
+  every index before anything is drawn. `SheetLayout` + `drawSheet` draw it for the screen (theme colors, a line that
+  follows playback, wait mode's notes lit) and for the PDF export (ink on white); MusicXML export comes from the server.
+  The sheet stays in the original key when transposed. `SheetMusicStoreTest` (kills a real writer process mid-write)
+  and `SheetScoreParserTest` (cut-off and damaged answers) cover it on the JVM.
 - **Piano roll tutorial**: the 4-step walkthrough dialog (incl. voice commands) opens only when asked for: from
   `PianoRollInvite`, one line "New here? See how it works ›" in a quiet warm tone (portrait and full screen: on the
   stage under the toolbar; landscape: in the toolbar in place of the song's title, `ModernToolbar(invite = …)`), or from Settings. The invite shows whenever the song is paused (in landscape the title

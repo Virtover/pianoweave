@@ -24,10 +24,15 @@ enum class ExportState { Idle, Exporting, Done, Failed }
 
 object MidiExporter {
 
-    /** Copies the stream from [openSource] into Downloads. Call from Dispatchers.IO. */
+    /**
+     * Copies the stream from [openSource] into Downloads as "[title].[extension]" (MIDI unless said otherwise).
+     * Call from Dispatchers.IO.
+     */
     fun exportToDownloads(
         context: Context,
         title: String,
+        extension: String = "mid",
+        mimeType: String = "audio/midi",
         openSource: () -> InputStream
     ): Result<String> = runCatching {
 
@@ -35,14 +40,17 @@ object MidiExporter {
             .replace(Regex("""[\\/:*?"<>|]"""), "_")
             .trim()
             .ifBlank { "song" }
-            .let { if (it.endsWith(".mid", true) || it.endsWith(".midi", true)) it else "$it.mid" }
+            .let {
+                val midi = extension == "mid" && it.endsWith(".midi", true)
+                if (it.endsWith(".$extension", true) || midi) it else "$it.$extension"
+            }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             // No permission needed; MediaStore renames on collision: "song (1).mid"
             val resolver = context.contentResolver
             val values = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                put(MediaStore.Downloads.MIME_TYPE, "audio/midi")
+                put(MediaStore.Downloads.MIME_TYPE, mimeType)
                 put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }

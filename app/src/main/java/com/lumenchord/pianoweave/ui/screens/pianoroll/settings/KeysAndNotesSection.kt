@@ -62,15 +62,35 @@ fun SongMapToggle(viewModel: PianoWeaveViewModel, context: Context) {
     )
 }
 
-/** One line for the Keyboard & notes row, so the page needn't be opened to check it. */
+/** One line for the Music & keyboard row, so the page needn't be opened to check it. */
 fun keysAndNotesSummary(viewModel: PianoWeaveViewModel): String =
-    viewModel.keyboardRange.label + if (viewModel.isNoteNamesEnabled) " · names on" else " · names off"
+    if (viewModel.isSheetMusicView) "Sheet music"
+    else viewModel.keyboardRange.label + if (viewModel.isNoteNamesEnabled) " · names on" else " · names off"
 
-/** The Keyboard & notes page: which keys are shown, and names on the notes and keys. */
+/**
+ * The Music & keyboard page: falling notes or sheet music first, as it decides the rest; with the falling notes,
+ * which keys are shown and names on the notes and keys. Sheet music shows no keyboard, so those wait until the
+ * falling notes are back.
+ */
 @Composable
 fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
     val theme = LocalAppTheme.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SettingToggleRow(
+            title = "Sheet music",
+            subtitle = if (viewModel.isSheetMusicView) "Shown instead of the falling notes and the keyboard, for every song. Or swipe the music left or right"
+            else "Instead of the falling notes and the keyboard, for every song. Or swipe the notes left or right",
+            checked = viewModel.isSheetMusicView,
+            onCheckedChange = { viewModel.setSheetMusicView(context, it) },
+            accent = theme.primaryColor
+        )
+
+        AnimatedVisibility(
+            visible = !viewModel.isSheetMusicView,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingLabel(title = "Keyboard", subtitle = rangeHelp(viewModel.keyboardRange) + ". Or pinch the notes with two fingers")
         RangeChoice(selected = viewModel.keyboardRange, onSelect = { viewModel.setKeyboardRange(context, it) })
 
@@ -114,6 +134,8 @@ fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
             onCheckedChange = { viewModel.setNoteNamesEnabled(context, it) },
             accent = theme.primaryColor
         )
+        }
+        }
     }
 }
 

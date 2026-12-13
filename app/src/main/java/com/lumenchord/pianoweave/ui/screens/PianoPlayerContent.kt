@@ -56,6 +56,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -94,7 +95,9 @@ import com.lumenchord.pianoweave.ui.components.KeyboardNotices
 import com.lumenchord.pianoweave.ui.components.MicPermissionDialog
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import com.lumenchord.pianoweave.ui.viewmodel.SheetMusicState
 import com.lumenchord.pianoweave.ui.viewmodel.VoiceModelState
+import com.lumenchord.pianoweave.ui.viewmodel.loadSheetMusicImpl
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -102,6 +105,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import android.os.SystemClock
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
@@ -425,7 +429,13 @@ internal fun ModernPianoPlayerContent(
         }
 
         if (isSongSoundOn) {
-            val resumed = noteEvents.filter { viewModel.playheadMs >= it.startMs && viewModel.playheadMs < (it.startMs + it.durationMs) }
+            val head = viewModel.playheadMs
+            // In wait mode a chord starting at the playhead is the user's to play (it sounds once they do), so only
+            // notes already held from before it sound now; played here, the first chord of the song was given away
+            val resumed = noteEvents.filter {
+                head >= it.startMs && head < (it.startMs + it.durationMs) &&
+                        !(viewModel.isWaitModeEnabled && it.startMs > head - 31L)
+            }
             resumed.forEach(::songNoteOn)
         }
 
@@ -489,7 +499,9 @@ internal fun ModernPianoPlayerContent(
                 var u = noteEvents.firstStartingAtOrAfter(viewModel.playheadMs)
                 while (u < noteEvents.size && noteEvents[u].startMs <= targetNext) {
                     val onset = noteEvents[u++].startMs
-                    if (abs(onset - lastCompletedWaitOnsetMs) > 30L) { upcoming = onset; break }
+                    // -1 is "no chord done yet", not a time: as one, it hid every note of the song's
+                    // first 30 ms, so playing from the start skipped the first chord
+                    if (lastCompletedWaitOnsetMs == -1L || abs(onset - lastCompletedWaitOnsetMs) > 30L) { upcoming = onset; break }
                 }
 
                 if (upcoming != null) {
@@ -645,10 +657,32 @@ internal fun ModernPianoPlayerContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
+    // Sheet music in place of the falling notes (a setting, which a sideways swipe on either switches), of the
+    // difficulty shown: made by the server the first time (mostly ahead, for the whole library), then kept on the
+    // device. A failure only shows its message there; the falling notes are a swipe away and keep working.
+    val isSheetView = viewModel.isSheetMusicView
+    // Song time scrolled through by hand on the falling notes this open, both ways: what offers the swipe's tip
+    val manualScrollMs = remember(songPath) { mutableLongStateOf(0L) }
+    val sheetVariant = viewModel.selectedVariant
+    var sheetState by remember(song.file.absolutePath, sheetVariant) { mutableStateOf<SheetMusicState?>(null) }
+    var sheetAttempt by remember(song.file.absolutePath, sheetVariant) { mutableIntStateOf(0) }
+    LaunchedEffect(isSheetView, song.file.absolutePath, sheetVariant, sheetAttempt) {
+        if (!isSheetView || sheetState is SheetMusicState.Ready) return@LaunchedEffect
+        sheetState = SheetMusicState.Loading
+        sheetState = viewModel.loadSheetMusicImpl(context, song, sheetVariant)
+    }
+
     // One-time hints, each answering something just done (only changes count, not how the song opened)
     val hints = remember(songPath) {
-        PianoRollHints(context, viewModel) {
-            showSettingsDialog || showTutorial || showVoiceHelp || countInBeat > 0 || isWaitingNow || isUiHidden
+        PianoRollHints(context, viewModel) { hint ->
+            when {
+                showSettingsDialog || showTutorial || showVoiceHelp -> "a dialog"
+                countInBeat > 0 -> "the count-in"
+                isWaitingNow -> "wait mode waiting"
+                // The swipe's tip points from the notes, there in full screen too; the others at the hidden bars
+                isUiHidden && hint != PianoRollHint.SHEET_SWIPE -> "full screen"
+                else -> null
+            }
         }
     }
     LaunchedEffect(hints.current) {
@@ -694,6 +728,17 @@ internal fun ModernPianoPlayerContent(
         }
         // Playing is back to practice: a tip still showing steps aside
         launch { snapshotFlow { viewModel.isPlaying }.drop(1).collect { playing -> if (playing) hints.dismiss() } }
+        // A tip about the other view is gone once the view changes
+        launch { snapshotFlow { viewModel.isSheetMusicView }.drop(1).collect { hints.dismiss() } }
+        // The falling notes scrolled through by hand, a good way: looking for a place in the music, which sheet music
+        // shows at a glance, a swipe away. Offered once the hand rests, so the tip isn't missed mid-drag
+        launch {
+            snapshotFlow { manualScrollMs.longValue }.collectLatest { scrolled ->
+                if (scrolled < SHEET_SWIPE_HINT_AFTER_SCROLL_MS || viewModel.isSheetMusicView || !viewModel.supportsSheetMusic) return@collectLatest
+                delay(SHEET_SWIPE_HINT_REST_MS)
+                hints.offer(PianoRollHint.SHEET_SWIPE)
+            }
+        }
         launch {
             snapshotFlow { viewModel.isVoiceCommandsEnabled }.drop(1).collect { on ->
                 if (!on) return@collect
@@ -908,10 +953,16 @@ internal fun ModernPianoPlayerContent(
                 .weight(1f)
                 .fillMaxWidth()
                 .clipToBounds()
+                // A sideways swipe, on the notes or the sheet: one for the other (the setting, kept for every song)
+                .pointerInput(Unit) {
+                    detectSideSwipe { viewModel.setSheetMusicView(context, !viewModel.isSheetMusicView) }
+                }
                 // Two fingers: pinch to show more or fewer keys, slide to move them (kept as Custom, or All 88)
-                .then(keysPinch)
+                // Not over the sheet music, which shows no keys
+                .then(if (isSheetView) Modifier else keysPinch)
                 .onSizeChanged { containerSize = it }
-                .pointerInput(songDurationMs, isUiHidden) {
+                // The sheet music takes its own taps and drags (a drag scrolls it rather than seeking)
+                .then(if (isSheetView) Modifier else Modifier.pointerInput(songDurationMs, isUiHidden) {
                     val scale = 0.25f
                     val maxDist = 35.dp.toPx()
                     detectPianoRollGestures(
@@ -949,25 +1000,58 @@ internal fun ModernPianoPlayerContent(
                         },
                         onVerticalDrag = { dy ->
                             val deltaMs = (dy / scale).toLong()
+                            manualScrollMs.longValue += abs(deltaMs)
                             val newHead = (viewModel.playheadMs + deltaMs).coerceIn(0L, songDurationMs)
                             viewModel.playheadMs = newHead
                             lastTriggeredHeadMs = newHead
                         }
                     )
-                }
+                })
         ) {
-            FallingNotesVisualizer(
-                events = noteEvents,
-                beats = beats,
-                head = stageHead,
-                start = keyWindow.low,
-                end = keyWindow.high,
-                numWhiteKeys = visibleWhiteKeys,
-                showNoteNames = viewModel.isNoteNamesEnabled,
-                isLargeScreen = isLargeWindow,
-                waitTargetPitches = waitTargetPitches,
-                satisfiedPitches = emptySet()
-            )
+            if (isSheetView) {
+                SheetMusicPane(
+                    state = sheetState,
+                    headMs = viewModel.playheadMs,
+                    isPlaying = viewModel.isPlaying,
+                    waitOnsetMs = if (isWaitingAtBaseline) currentWaitOnsetMs else -1L,
+                    waitPitches = waitTargetPitches,
+                    pressedPitches = chordHits,
+                    transposeOffset = viewModel.transposeOffset,
+                    topPadding = if (isUiHidden) 8.dp else 64.dp,
+                    onRetry = { sheetAttempt++ },
+                    // Scrolled to another bar while paused: playing starts there, as dragging the notes does
+                    onSeek = { ms ->
+                        PianoPlayer.stopAllNotes()
+                        viewModel.playheadMs = ms.coerceIn(0L, songDurationMs)
+                        lastTriggeredHeadMs = viewModel.playheadMs
+                        currentWaitOnsetMs = -1L
+                        chordHits.clear()
+                    },
+                    onTap = { tapPlayPause() },
+                    onDoubleTap = { isUiHidden = !isUiHidden }
+                )
+            } else {
+                FallingNotesVisualizer(
+                    events = noteEvents,
+                    beats = beats,
+                    head = stageHead,
+                    start = keyWindow.low,
+                    end = keyWindow.high,
+                    numWhiteKeys = visibleWhiteKeys,
+                    showNoteNames = viewModel.isNoteNamesEnabled,
+                    isLargeScreen = isLargeWindow,
+                    waitTargetPitches = waitTargetPitches,
+                    satisfiedPitches = emptySet()
+                )
+            }
+            // Where the swipe's tip points from: the notes themselves, under the toolbar
+            // Where the swipe's tip points from: the notes themselves, under the toolbar (in the hints' reach, like the
+            // toolbar's anchors: outside it the tip was marked shown but never drawn)
+            CompositionLocalProvider(LocalPianoRollHints provides hints) {
+                Box(Modifier.align(Alignment.TopCenter).padding(top = if (isUiHidden) 24.dp else 96.dp).size(1.dp)) {
+                    HintAnchor(PianoRollHint.SHEET_SWIPE, below = true, glow = false)
+                }
+            }
 
             // The count, with a way to turn count-in off right where it's noticed; both only while counting
             var shownCountInBeat by remember { mutableIntStateOf(1) }
@@ -1152,7 +1236,8 @@ internal fun ModernPianoPlayerContent(
         }
 
 
-        Box(
+        // Sheet music is read, not matched to keys: the notes take the keyboard's room too
+        if (!isSheetView) Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(keyboardHeight)
@@ -1201,7 +1286,7 @@ internal fun ModernPianoPlayerContent(
 
         // Only part of the keyboard shown: the whole of it in miniature, the window marked, tap to move there.
         // In full screen too: it is how the keys are moved without the bars.
-        if (!keyWindow.isWhole) {
+        if (!keyWindow.isWhole && !isSheetView) {
             KeyRangeStrip(
                 window = keyWindow,
                 songPitches = songPitches,
@@ -1406,6 +1491,12 @@ private const val MAX_STAGE_LEAD_MS = 40.0
 
 /** The count-in without the metronome: a countdown of this many seconds. */
 private const val COUNTDOWN_SECONDS = 3
+
+/** How long the falling notes roll before the tip that sheet music is a swipe away. */
+/** Song time scrolled through by hand, this open, before the sheet music swipe's tip is offered. */
+private const val SHEET_SWIPE_HINT_AFTER_SCROLL_MS = 12_000L
+/** How long the hand rests after scrolling before it shows. */
+private const val SHEET_SWIPE_HINT_REST_MS = 700L
 
 /** How far ahead of the playback clock, in real time, the click scheduler looks for beats, and how often. */
 private const val CLICK_LOOKAHEAD_MS = 40L
