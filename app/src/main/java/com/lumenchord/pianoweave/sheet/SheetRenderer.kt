@@ -70,7 +70,7 @@ fun DrawScope.drawSheet(
                 beamLines += line
                 for ((i, member) in line.events.withIndex()) stemEnds[member] = line.yAt(line.stemX[i])
             }
-            for (k in first until end) drawEvent(layout, system, k, style, mark, stemEnds[k])
+            for (k in first until end) drawEvent(layout, system, k, style, mark, stemEnds[k], cursor)
             for (line in beamLines) drawBeams(layout, line, style, mark)
         }
     }
@@ -197,13 +197,16 @@ private fun DrawScope.drawEvent(
     style: SheetStyle,
     mark: (Int, SheetNote) -> NoteMark,
     /** Where the stem ends, on its beam; null for a note that stands alone. */
-    beamY: Float?
+    beamY: Float?,
+    /** The place being played, for rests: one behind it fades as the played notes do. */
+    cursor: Float?
 ) {
     val s = layout.space
     val event = layout.score.events[index]
     val x = layout.xOf(event.measure, event.start.toFloat())
     if (event.isRest) {
-        drawRest(layout, system, event, x, style.ink)
+        val played = cursor != null && cursor >= event.start + event.duration
+        drawRest(layout, system, event, x, if (played) style.past else style.ink)
         return
     }
     val headWidth = s * HEAD_WIDTH
