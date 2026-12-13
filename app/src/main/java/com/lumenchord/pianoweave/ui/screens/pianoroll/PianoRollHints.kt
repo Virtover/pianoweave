@@ -101,7 +101,8 @@ internal enum class PianoRollHint(
 internal class PianoRollHints(
     private val context: Context,
     private val viewModel: PianoWeaveViewModel,
-    private val isBlocked: () -> Boolean
+    /** Why [hint] can't show now (a dialog, the count-in, wait mode waiting, full screen), or null when it can. */
+    private val isBlocked: (hint: PianoRollHint) -> String?
 ) {
     var current by mutableStateOf<PianoRollHint?>(null)
         private set
@@ -117,8 +118,7 @@ internal class PianoRollHints(
             isDone(hint) -> "already shown or found"
             shownThisOpen -> "a tip already showed this open"
             current != null -> "another tip is showing"
-            isBlocked() -> "blocked (dialog, count-in, wait or full screen)"
-            else -> null
+            else -> isBlocked(hint)?.let { "blocked: $it" }
         }
         if (isDebug) Log.d(TAG, "Offer $hint: ${reason ?: "shown"}")
         if (reason != null) return false

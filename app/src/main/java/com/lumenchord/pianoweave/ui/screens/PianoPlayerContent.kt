@@ -674,8 +674,15 @@ internal fun ModernPianoPlayerContent(
 
     // One-time hints, each answering something just done (only changes count, not how the song opened)
     val hints = remember(songPath) {
-        PianoRollHints(context, viewModel) {
-            showSettingsDialog || showTutorial || showVoiceHelp || countInBeat > 0 || isWaitingNow || isUiHidden
+        PianoRollHints(context, viewModel) { hint ->
+            when {
+                showSettingsDialog || showTutorial || showVoiceHelp -> "a dialog"
+                countInBeat > 0 -> "the count-in"
+                isWaitingNow -> "wait mode waiting"
+                // The swipe's tip points from the notes, there in full screen too; the others at the hidden bars
+                isUiHidden && hint != PianoRollHint.SHEET_SWIPE -> "full screen"
+                else -> null
+            }
         }
     }
     LaunchedEffect(hints.current) {
