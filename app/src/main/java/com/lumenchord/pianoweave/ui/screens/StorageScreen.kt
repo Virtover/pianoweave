@@ -684,11 +684,12 @@ fun StorageScreen(
                         onEditDetails = if (song.hasEditableDetails) {
                             { songBeingEdited = song }
                         } else null,
-                        onExportSheet = { format ->
+                        onExportSheet = { format, semitones ->
                             // To Downloads, one file per difficulty, as the MIDI export
                             askNotificationPermissionIfNeeded()
-                            viewModel.exportSongSheetMusicToDownloadsImpl(context, song, format)
-                        }
+                            viewModel.exportSongSheetMusicToDownloadsImpl(context, song, format, semitones)
+                        },
+                        sheetTranspose = viewModel.transposeOffset
                     )
                 }
             }

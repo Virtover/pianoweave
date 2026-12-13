@@ -13,6 +13,8 @@ import com.lumenchord.pianoweave.sheet.SheetParse
 import com.lumenchord.pianoweave.sheet.SheetPdf
 import com.lumenchord.pianoweave.sheet.SheetScore
 import com.lumenchord.pianoweave.sheet.SheetScoreParser
+import com.lumenchord.pianoweave.sheet.MidiTranspose
+import com.lumenchord.pianoweave.sheet.transposed
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -223,16 +225,24 @@ private sealed interface SheetFile {
     class Problem(val message: String) : SheetFile
 }
 
+/** Words for a transposition in a file's title: "up 2 semitones", "down 1 semitone"; empty for none. */
+fun transpositionWords(semitones: Int): String = when {
+    semitones == 0 -> ""
+    else -> "${if (semitones > 0) "up" else "down"} ${kotlin.math.abs(semitones)} semitone${if (kotlin.math.abs(semitones) == 1) "" else "s"}"
+}
+
 /**
- * The file of [variant] of [song]'s sheet music as [format]: PDF drawn on the device from the score, MusicXML from the
- * device's copy or, the first time, from the server.
+ * The file of [variant] of [song]'s sheet music as [format], [semitones] from the song's key: PDF drawn on the
+ * device from the score (moved on the device), MusicXML from the device's copy or, the first time, from the server
+ * (of the MIDI file moved first, so it is kept by that file's hash as any other).
  */
 private suspend fun PianoWeaveViewModel.sheetFile(
     context: Context,
     song: StoredMidi,
     variant: String?,
     format: SheetExportFormat,
-    pdfTitle: String
+    pdfTitle: String,
+    semitones: Int
 ): SheetFile = withContext(Dispatchers.IO) {
     try {
         val score = when (val loaded = loadSheetMusicImpl(context, song, variant)) {
@@ -241,14 +251,17 @@ private suspend fun PianoWeaveViewModel.sheetFile(
             SheetMusicState.Loading -> return@withContext SheetFile.Problem("The sheet music isn't ready yet.")
         }
         when (format) {
-            SheetExportFormat.PDF -> SheetFile.Ok(SheetPdf.render(context, score, pdfTitle))
+            SheetExportFormat.PDF -> SheetFile.Ok(SheetPdf.render(context, score.transposed(semitones), pdfTitle))
             SheetExportFormat.MUSICXML -> {
-                val midi = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes
+                val original = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes
                     ?: return@withContext SheetFile.Problem("This song's MIDI file can't be read.")
+                val midi = MidiTranspose.transpose(original, semitones)
+                    ?: return@withContext SheetFile.Problem("This song's MIDI file can't be transposed.")
                 val key = SheetMusicStore.keyFor(midi)
                 val store = sheetStore(context)
                 store.read(key, SheetMusicStore.Kind.MUSICXML)?.let { return@withContext SheetFile.Ok(it) }
-                when (val fetched = fetch(context, midi, song.metadata.title, "musicxml")) {
+                val title = if (semitones == 0) song.metadata.title else "${song.metadata.title} (${transpositionWords(semitones)})"
+                when (val fetched = fetch(context, midi, title, "musicxml")) {
                     is Fetched.Bytes -> SheetFile.Ok(fetched.bytes.also { runCatching { store.write(key, SheetMusicStore.Kind.MUSICXML, it) } })
                     is Fetched.Refused -> SheetFile.Problem(fetched.message)
                     is Fetched.Wait -> SheetFile.Problem(fetched.refused.message)
@@ -268,16 +281,24 @@ private suspend fun PianoWeaveViewModel.sheetFile(
  * The library's export of a song with difficulty levels: the sheet music of every level, one file each in Downloads
  * ("Song - easy.pdf"), as its MIDI export writes one per level. A level that can't be made is left out and named.
  */
-internal fun PianoWeaveViewModel.exportSongSheetMusicToDownloadsImpl(context: Context, song: StoredMidi, format: SheetExportFormat) {
-    launchExport(context, "${song.file.absolutePath}#sheet.${format.extension}", song.metadata.title) {
+internal fun PianoWeaveViewModel.exportSongSheetMusicToDownloadsImpl(
+    context: Context,
+    song: StoredMidi,
+    format: SheetExportFormat,
+    semitones: Int = 0
+) {
+    val moved = transpositionWords(semitones)
+    launchExport(context, "${song.file.absolutePath}#sheet$semitones.${format.extension}", song.metadata.title) {
         val isEnsemble = song.videoUrl.isEnsembleKey
         val variants = withContext(Dispatchers.IO) { MidiVariants.ordered(MidiVariants.read(song.file).keys) }
         val levels = variants.ifEmpty { listOf<String?>(null) }
         val saved = mutableListOf<String>()
         val failed = mutableListOf<String>()
         for (variant in levels) {
-            val title = if (variant == null) song.metadata.title else MidiVariants.exportTitle(song.metadata.title, variant, isEnsemble)
-            when (val file = sheetFile(context, song, variant, format, title)) {
+            val level = if (variant == null) song.metadata.title else MidiVariants.exportTitle(song.metadata.title, variant, isEnsemble)
+            // "Song - easy (up 2 semitones)": never mistaken for the song's own key
+            val title = if (moved.isEmpty()) level else "$level ($moved)"
+            when (val file = sheetFile(context, song, variant, format, title, semitones)) {
                 is SheetFile.Ok -> MidiExporter.exportToDownloads(context, title, format.extension, format.mimeType) { file.bytes.inputStream() }
                     .onSuccess { saved += it }
                     .onFailure { failed += variant?.let { v -> MidiVariants.label(v, isEnsemble) } ?: title }

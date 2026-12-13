@@ -42,6 +42,7 @@ import com.lumenchord.pianoweave.sheet.SheetLayout
 import com.lumenchord.pianoweave.sheet.SheetScore
 import com.lumenchord.pianoweave.sheet.SheetStyle
 import com.lumenchord.pianoweave.sheet.drawSheet
+import com.lumenchord.pianoweave.sheet.transposed
 import com.lumenchord.pianoweave.ui.components.RibbonLoader
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
@@ -60,12 +61,11 @@ import kotlin.math.abs
  *
  * A tap on the music moves the song to the chord tapped (or its bar's start); a tap between the lines plays or
  * pauses, and two taps hide the bars, as on the falling notes. Press and hold, then drag, to move the song along
- * the music (a hold first never counts as the sideways swipe to the falling notes). Dragging scrolls the sheet; while
- * paused, scrolling the line being played out of view moves the song to the top line in view ([onSeek], song ms),
- * so playing starts where the eyes are. Playing again follows the line once more.
+ * the music (a hold first never counts as the sideways swipe to the falling notes). Dragging scrolls the sheet and only
+ * that: the song stays where it is, and playing again follows the line once more.
  *
  * [waitOnsetMs] is the onset (song ms) of the chord wait mode waits at, or -1; [waitPitches] and [pressedPitches]
- * are keys as played, so with [transposeOffset] the sheet (in its original key) still finds its notes.
+ * are keys as played; the sheet is written [transposeOffset] semitones from the song's key, as it is played.
  */
 @Composable
 internal fun SheetMusicPane(
@@ -151,18 +151,6 @@ internal fun SheetMusicPane(
                     onTap = onTap,
                     onDoubleTap = onDoubleTap
                 )
-                if (transposeOffset != 0) {
-                    Text(
-                        "Sheet music in the original key",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 8.dp)
-                            .background(ColorSurface.copy(alpha = 0.85f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
             }
         }
     }
@@ -183,7 +171,8 @@ private fun SheetCanvas(
     onTap: () -> Unit,
     onDoubleTap: () -> Unit
 ) {
-    val score = state.score
+    // In the key played: the notes, the key signature and its accidentals, spelled again on the device
+    val score = remember(state.score, transposeOffset) { state.score.transposed(transposeOffset) }
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -228,8 +217,6 @@ private fun SheetCanvas(
             if (abs(target - at) < 1f) return@LaunchedEffect
             scroll.animateTo(target, tween(durationMillis = 320))
         }
-        val playing by rememberUpdatedState(isPlaying)
-        val currentCursorSystem by rememberUpdatedState(currentSystem)
         val seek by rememberUpdatedState(onSeek)
         val tap by rememberUpdatedState(onTap)
         val doubleTap by rememberUpdatedState(onDoubleTap)
@@ -257,17 +244,8 @@ private fun SheetCanvas(
                     )
                 }
                 .pointerInput(layout, heightPx) {
-                    detectVerticalDragGestures(
-                        onDragEnd = {
-                            // Paused, and the line being played scrolled away: the song moves to the top line in
-                            // view, and the sheet follows it from there
-                            val at = scroll.value
-                            if (playing || inView(currentCursorSystem, at)) return@detectVerticalDragGestures
-                            val top = layout.systems.firstOrNull { inView(it, at) } ?: return@detectVerticalDragGestures
-                            seek(score.measures[top.firstMeasure].timeMs)
-                            following = true
-                        }
-                    ) { change, dy ->
+                    // Only reading ahead or back: the song stays where it is
+                    detectVerticalDragGestures { change, dy ->
                         change.consume()
                         following = false
                         scope.launch { scroll.snapTo((scroll.value - dy).coerceIn(0f, maxScroll)) }
@@ -315,8 +293,8 @@ private fun SheetCanvas(
                             !(waitOnsetMs >= 0 && abs(note.onsetMs - waitOnsetMs) <= WAIT_MATCH_MS) -> NoteMark.PAST
                     // A held note tied on from before is never struck again
                     waitOnsetMs >= 0 && !event.tieStop && abs(note.onsetMs - waitOnsetMs) <= WAIT_MATCH_MS &&
-                            (note.pitch + transposeOffset) in waitPitches ->
-                        if ((note.pitch + transposeOffset) in pressedPitches) NoteMark.PRESSED else NoteMark.WAITING
+                            note.pitch in waitPitches ->
+                        if (note.pitch in pressedPitches) NoteMark.PRESSED else NoteMark.WAITING
                     isPlaying && cursor >= event.start && cursor < event.start + event.duration -> NoteMark.PLAYING
                     else -> NoteMark.NONE
                 }
