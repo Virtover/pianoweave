@@ -317,7 +317,8 @@ private fun SheetCanvas(
  */
 private fun timeAt(layout: SheetLayout, x: Float, y: Float, nearest: Boolean = false): Long? {
     val s = layout.space
-    val system = layout.systems.firstOrNull { y >= it.top + s && y <= it.top + layout.systemHeight - s }
+    // Only on the staves themselves (a little past their outer lines): the room between lines plays or pauses
+    val system = layout.systems.firstOrNull { y >= layout.trebleTop(it) - s * TAP_REACH && y <= layout.bassBottom(it) + s * TAP_REACH }
         ?: if (nearest) layout.systems.minByOrNull { abs(it.top + layout.systemHeight / 2f - y) } ?: return null
         else return null
     val measures = system.measures
@@ -336,6 +337,9 @@ private fun timeAt(layout: SheetLayout, x: Float, y: Float, nearest: Boolean = f
     }
     return earliest ?: score.measures[placed.index].timeMs
 }
+
+/** Staff spaces past a system's outer staff lines that a tap still moves the song in. */
+private const val TAP_REACH = 1.5f
 
 /** The server rounds times to the millisecond and the app reads the MIDI file itself: a little apart. */
 private const val WAIT_MATCH_MS = 45L
