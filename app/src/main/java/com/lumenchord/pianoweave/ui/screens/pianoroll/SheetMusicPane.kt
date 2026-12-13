@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +28,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -54,7 +57,8 @@ import kotlin.math.abs
  * turns to the top, as a page turn would, so what comes next is always there to read ahead.
  *
  * A tap on the music moves the song to the chord tapped (or its bar's start); a tap between the lines plays or
- * pauses, and two taps hide the bars, as on the falling notes. Dragging scrolls the sheet; while
+ * pauses, and two taps hide the bars, as on the falling notes. Press and hold, then drag, to move the song along
+ * the music (a hold first never counts as the sideways swipe to the falling notes). Dragging scrolls the sheet; while
  * paused, scrolling the line being played out of view moves the song to the top line in view ([onSeek], song ms),
  * so playing starts where the eyes are. Playing again follows the line once more.
  *
@@ -221,6 +225,7 @@ private fun SheetCanvas(
         val seek by rememberUpdatedState(onSeek)
         val tap by rememberUpdatedState(onTap)
         val doubleTap by rememberUpdatedState(onDoubleTap)
+        val haptics = LocalHapticFeedback.current
 
         Canvas(
             modifier = Modifier
@@ -255,6 +260,29 @@ private fun SheetCanvas(
                         scope.launch { scroll.snapTo((scroll.value - dy).coerceIn(0f, maxScroll)) }
                     }
                 }
+                // Last, so it is first to see a held drag and takes it from the scrolling
+                .pointerInput(layout) {
+                    var lastMs = -1L
+                    fun moveTo(x: Float, y: Float) {
+                        val ms = timeAt(layout, x, y + scroll.value, nearest = true) ?: return
+                        if (ms == lastMs) return
+                        lastMs = ms
+                        seek(ms)
+                    }
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { point ->
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            following = false
+                            lastMs = -1L
+                            moveTo(point.x, point.y)
+                        },
+                        onDragEnd = { following = true },
+                        onDragCancel = { following = true }
+                    ) { change, _ ->
+                        change.consume()
+                        moveTo(change.position.x, change.position.y)
+                    }
+                }
         ) {
             val top = scroll.value
             val visible = layout.systems.filter { it.top + layout.systemHeight >= top && it.top <= top + size.height }
@@ -287,9 +315,11 @@ private fun SheetCanvas(
  * The song time (ms) of the music at ([x], [y]) on the sheet: of the chord nearest x in the bar there, or null
  * between the lines.
  */
-private fun timeAt(layout: SheetLayout, x: Float, y: Float): Long? {
+private fun timeAt(layout: SheetLayout, x: Float, y: Float, nearest: Boolean = false): Long? {
     val s = layout.space
-    val system = layout.systems.firstOrNull { y >= it.top + s && y <= it.top + layout.systemHeight - s } ?: return null
+    val system = layout.systems.firstOrNull { y >= it.top + s && y <= it.top + layout.systemHeight - s }
+        ?: if (nearest) layout.systems.minByOrNull { abs(it.top + layout.systemHeight / 2f - y) } ?: return null
+        else return null
     val measures = system.measures
     val placed = measures.firstOrNull { x < it.x + it.width } ?: measures.last()
     var best = 0

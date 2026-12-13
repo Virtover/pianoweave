@@ -1033,8 +1033,11 @@ internal fun ModernPianoPlayerContent(
                 )
             }
             // Where the swipe's tip points from: the notes themselves, under the toolbar
-            Box(Modifier.align(Alignment.TopCenter).padding(top = if (isUiHidden) 24.dp else 96.dp).size(1.dp)) {
-                HintAnchor(PianoRollHint.SHEET_SWIPE, below = true, glow = false)
+            // In the hints' reach, like the toolbar's anchors (outside it the tip was marked shown, never drawn)
+            CompositionLocalProvider(LocalPianoRollHints provides hints) {
+                Box(Modifier.align(Alignment.TopCenter).padding(top = if (isUiHidden) 24.dp else 96.dp).size(1.dp)) {
+                    HintAnchor(PianoRollHint.SHEET_SWIPE, below = true, glow = false)
+                }
             }
 
             // The count, with a way to turn count-in off right where it's noticed; both only while counting

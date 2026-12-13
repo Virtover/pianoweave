@@ -77,34 +77,26 @@ fun DrawScope.drawSheet(
 }
 
 /**
- * Where the music is, behind the notes: the bar being played, softly lit across both staves, and a bright mark at
- * the chord sounding (the last one started). It steps from chord to chord, never gliding, so it never seems to
- * speed up or slow down where notes are spaced closer or further apart than their lengths.
+ * Where the music is, behind the notes: a line that moves through the bar being played at the music's own pace (evenly from the bar's first note to its end, as the beats go), so it never
+ * speeds up or slows down where notes are spaced closer or further apart than their lengths. The notes sounding
+ * light up themselves.
  */
 private fun DrawScope.drawPlace(layout: SheetLayout, system: SheetLayout.System, cursor: Float, style: SheetStyle) {
     val s = layout.space
     val measure = layout.score.measureAt(cursor)
     if (measure !in system.firstMeasure..system.lastMeasure) return
     val placed = layout.placed(measure)
-    val top = layout.trebleTop(system) - s * 2.5f
-    val bottom = layout.bassBottom(system) + s * 2.5f
-    drawRoundRect(
-        style.cursor.copy(alpha = 0.09f),
-        topLeft = Offset(placed.x + s * 0.3f, top),
-        size = Size(placed.width - s * 0.6f, bottom - top),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 0.8f)
-    )
-    val positions = placed.positions
-    var k = 0
-    while (k + 1 < positions.size && positions[k + 1] <= cursor) k++
-    // Centred on the heads of the chord
-    val x = placed.x + placed.offsets[k] + s * 0.65f
-    drawRoundRect(
-        style.cursor.copy(alpha = 0.22f),
-        topLeft = Offset(x - s * 1.3f, top + s * 0.4f),
-        size = Size(s * 2.6f, bottom - top - s * 0.8f),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(s * 1.3f)
-    )
+    val bar = layout.score.measures[measure]
+    val top = layout.trebleTop(system) - s * 2f
+    val bottom = layout.bassBottom(system) + s * 2f
+    val fraction = ((cursor - bar.start) / bar.length).coerceIn(0f, 1f)
+    // From the middle of the first heads to the bar's end
+    val from = placed.x + placed.offsets[0] + s * 0.65f
+    val to = placed.x + placed.endOffset
+    val x = from + fraction * (to - from)
+    // A soft glow behind a fine line
+    drawLine(style.cursor.copy(alpha = 0.18f), Offset(x, top), Offset(x, bottom), strokeWidth = s * 1.1f, cap = StrokeCap.Round)
+    drawLine(style.cursor, Offset(x, top), Offset(x, bottom), strokeWidth = s * 0.22f, cap = StrokeCap.Round)
 }
 
 /** Index of the first event in bar [measure] or later (events are sorted by bar). */

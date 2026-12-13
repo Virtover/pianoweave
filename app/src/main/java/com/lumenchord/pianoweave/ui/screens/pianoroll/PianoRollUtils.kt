@@ -376,11 +376,20 @@ internal suspend fun PointerInputScope.detectSideSwipe(onSwipe: (leftwards: Bool
     val minDistance = SWIPE_MIN_DISTANCE.toPx()
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val slop = viewConfiguration.touchSlop
+        val holdMillis = viewConfiguration.longPressTimeoutMillis
+        var movedEarly = false
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             if (event.changes.count { it.pressed } > 1) return@awaitEachGesture
             val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
-            if (change.pressed) continue
+            if (change.pressed) {
+                // Held still first: a press and drag (the sheet music's way to move the song), never a swipe
+                val held = change.uptimeMillis - down.uptimeMillis
+                if (held < holdMillis && (change.position - down.position).getDistance() > slop) movedEarly = true
+                if (!movedEarly && held >= holdMillis) return@awaitEachGesture
+                continue
+            }
             val moved = change.position - down.position
             if (change.uptimeMillis - down.uptimeMillis <= SWIPE_MAX_MILLIS &&
                 abs(moved.x) >= minDistance && abs(moved.x) > SWIPE_RATIO * abs(moved.y)
