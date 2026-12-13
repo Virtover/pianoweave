@@ -37,7 +37,9 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lumenchord.pianoweave.sheet.NoteMark
+import com.lumenchord.pianoweave.sheet.SheetEvent
 import com.lumenchord.pianoweave.sheet.SheetLayout
+import com.lumenchord.pianoweave.sheet.SheetScore
 import com.lumenchord.pianoweave.sheet.SheetStyle
 import com.lumenchord.pianoweave.sheet.drawSheet
 import com.lumenchord.pianoweave.ui.components.RibbonLoader
@@ -191,7 +193,11 @@ private fun SheetCanvas(
         val layout = remember(score, widthPx, space) { SheetLayout(score, widthPx, space, firstTop = topPx) }
         val maxScroll = (layout.height - heightPx + space * 4f).coerceAtLeast(0f)
 
-        val cursor = score.positionAt(headMs)
+        // Waiting, the place is the chord waited for, found by its notes' onsets: by the clock alone, a chord that
+        // starts a line could round back to the end of the line before (the sheet's times and the app's differ by
+        // a few ms)
+        val waitedAt = remember(score, waitOnsetMs) { if (waitOnsetMs < 0) null else waitedPosition(score, waitOnsetMs) }
+        val cursor = waitedAt ?: score.positionAt(headMs)
         val currentSystem = layout.systemOfMeasure(score.measureAt(cursor))
         // Starts at the line being played, so even the first frame shows it
         val scroll = remember(layout) { Animatable((currentSystem.top - topPx - space * 2f).coerceIn(0f, maxScroll)) }
@@ -342,6 +348,19 @@ private fun timeAt(layout: SheetLayout, x: Float, y: Float, nearest: Boolean = f
         if (earliest == null || event.timeMs < earliest) earliest = event.timeMs
     }
     return earliest ?: score.measures[placed.index].timeMs
+}
+
+/** The grid position of the chord whose notes start at [onsetMs] (song ms), or null if there is none near it. */
+private fun waitedPosition(score: SheetScore, onsetMs: Long): Float? {
+    val near = score.positionAt(onsetMs)
+    var best: SheetEvent? = null
+    for (event in score.events) {
+        if (event.isRest || event.tieStop) continue
+        if (abs(event.start - near) > score.divisions * 2) continue
+        if (event.notes.none { abs(it.onsetMs - onsetMs) <= WAIT_MATCH_MS }) continue
+        if (best == null || abs(event.start - near) < abs(best.start - near)) best = event
+    }
+    return best?.start?.toFloat()
 }
 
 /** Staff spaces past a system's outer staff lines that a tap still moves the song in. */
