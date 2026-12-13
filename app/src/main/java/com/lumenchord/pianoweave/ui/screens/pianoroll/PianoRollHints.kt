@@ -81,6 +81,8 @@ internal enum class PianoRollHint(val key: String, val text: String, val waits: 
     METRONOME(AppPrefs.HINT_METRONOME, "Hold the speed button for the metronome"),
     /** A song with levels slowed down: an easier level may be the better help. */
     DIFFICULTY(AppPrefs.HINT_DIFFICULTY, "You can change difficulty in settings", waits = true),
+    /** The falling notes rolling for a while: the same song can be read as sheet music, a swipe away. */
+    SHEET_SWIPE(AppPrefs.HINT_SHEET_SWIPE, "Swipe left or right for sheet music"),
 }
 
 /**
@@ -145,33 +147,34 @@ private const val HINT_DELAY_MILLIS = 600L
 /**
  * Put in the box of the button [hint] is about (it fills that box): while it's the current tip, the button's edge
  * warms to gold in its [shape], breathing twice and then resting, and a small caption sits beside it, [below] it
- * (toolbar) or above it (footer). Touches pass through the caption to the screen; a tap on it closes it.
+ * (toolbar) or above it (footer). Touches pass through the caption to the screen; a tap on it closes it. Without
+ * [glow] there is no button to light (a gesture's tip, anchored to a spot on the notes): only the caption shows.
  */
 @Composable
-internal fun BoxScope.HintAnchor(hint: PianoRollHint, below: Boolean, shape: Shape = PillShape) {
+internal fun BoxScope.HintAnchor(hint: PianoRollHint, below: Boolean, shape: Shape = PillShape, glow: Boolean = true) {
     val hints = LocalPianoRollHints.current ?: return
     val visible = remember { MutableTransitionState(false) }
-    val glow = remember { Animatable(0f) }
+    val light = remember { Animatable(0f) }
     val isCurrent = hints.current == hint
     LaunchedEffect(isCurrent) {
         if (!isCurrent) {
             visible.targetState = false
-            glow.animateTo(0f, tween(300))
+            light.animateTo(0f, tween(300))
             return@LaunchedEffect
         }
         if (hint.waits) delay(HINT_DELAY_MILLIS)
         visible.targetState = true
         // Two slow breaths, then a quiet steady edge while the caption is there
         repeat(2) {
-            glow.animateTo(0.85f, tween(550))
-            glow.animateTo(0.3f, tween(650))
+            light.animateTo(0.85f, tween(550))
+            light.animateTo(0.3f, tween(650))
         }
-        glow.animateTo(0.45f, tween(400))
+        light.animateTo(0.45f, tween(400))
     }
-    if (!visible.currentState && !visible.targetState && glow.value == 0f) return
+    if (!visible.currentState && !visible.targetState && light.value == 0f) return
 
     val gold = LocalAppTheme.current.primaryColor
-    Box(Modifier.matchParentSize().border(BorderStroke(1.5.dp, gold.copy(alpha = glow.value)), shape))
+    if (glow) Box(Modifier.matchParentSize().border(BorderStroke(1.5.dp, gold.copy(alpha = light.value)), shape))
 
     if (!visible.currentState && !visible.targetState) return
     val density = LocalDensity.current

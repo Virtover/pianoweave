@@ -191,6 +191,8 @@ internal fun PianoWeaveViewModel.checkServerHealthAndInfoImpl(
                     supportsArrangement = info.arrangement == true && !supportsEnsemble
                     supportsTrimming = info.trimming == true
                     PianoLevels.remember(AppPrefs.get(targetContext), url, info.pianoLevels == true)
+                    supportsSheetMusic = info.sheetMusic == true
+                    prefetchSheetMusicImpl(targetContext)
                     arrangementInfoServerUrl = url
                     serverMaxVideoLengthMinutes = info.maxVideoLengthMinutes
                     freeMinutes = info.freeMinutes ?: 0

@@ -93,6 +93,8 @@ object AppPrefs {
     const val IS_NOTE_NAMES_ENABLED = "is_note_names_enabled"
     /** Piano roll: the song map instead of the progress bar (off by default; holding the loop button switches it). */
     const val IS_SONG_MAP_ENABLED = "is_song_map_enabled"
+    /** Piano roll: sheet music instead of the falling notes (off by default; a sideways swipe on either switches it). */
+    const val IS_SHEET_MUSIC_VIEW = "is_sheet_music_view"
     /** Piano roll: which keys are shown ([com.lumenchord.pianoweave.ui.viewmodel.KeyboardRange] name; All by default). */
     const val KEYBOARD_RANGE = "keyboard_range"
     /** Piano roll: the custom range's lowest and highest key (MIDI pitch). */
@@ -188,6 +190,7 @@ object AppPrefs {
     const val HINT_SONG_MAP = "hint_song_map"
     const val HINT_METRONOME = "hint_metronome"
     const val HINT_DIFFICULTY = "hint_difficulty"
+    const val HINT_SHEET_SWIPE = "hint_sheet_swipe"
     /** How many times voice commands were turned on in the piano roll: the second time, the "every command" tip. */
     const val VOICE_COMMANDS_ON_COUNT = "voice_commands_on_count"
     /** The walkthrough (copy a link, transcribe, open the piano roll) was finished; the Learn tab's "How it works" path is retired. */

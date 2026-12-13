@@ -47,6 +47,7 @@ internal fun PianoWeaveViewModel.loadDisplayPreferences(context: Context) {
     val prefs = AppPrefs.get(context)
     isNoteNamesEnabled = prefs.getBoolean(AppPrefs.IS_NOTE_NAMES_ENABLED, true)
     isSongMapEnabled = prefs.getBoolean(AppPrefs.IS_SONG_MAP_ENABLED, false)
+    isSheetMusicView = prefs.getBoolean(AppPrefs.IS_SHEET_MUSIC_VIEW, false)
     keyboardRange = KeyboardRange.fromName(prefs.getString(AppPrefs.KEYBOARD_RANGE, null))
     customRangeLow = prefs.getInt(AppPrefs.CUSTOM_RANGE_LOW, 33).coerceIn(PIANO_LOWEST, PIANO_HIGHEST - 12)
     customRangeHigh = prefs.getInt(AppPrefs.CUSTOM_RANGE_HIGH, 96).coerceIn(customRangeLow + 12, PIANO_HIGHEST)
@@ -63,6 +64,13 @@ internal fun PianoWeaveViewModel.setNoteNamesEnabledImpl(context: Context, enabl
 internal fun PianoWeaveViewModel.setSongMapEnabledImpl(context: Context, enabled: Boolean) {
     isSongMapEnabled = enabled
     AppPrefs.get(context).edit().putBoolean(AppPrefs.IS_SONG_MAP_ENABLED, enabled).apply()
+}
+
+internal fun PianoWeaveViewModel.setSheetMusicViewImpl(context: Context, on: Boolean) {
+    isSheetMusicView = on
+    AppPrefs.get(context).edit().putBoolean(AppPrefs.IS_SHEET_MUSIC_VIEW, on).apply()
+    // Found: no tip for the swipe now
+    markPianoRollHintDone(context, AppPrefs.HINT_SHEET_SWIPE)
 }
 
 internal fun PianoWeaveViewModel.setKeyboardRangeImpl(context: Context, range: KeyboardRange) {

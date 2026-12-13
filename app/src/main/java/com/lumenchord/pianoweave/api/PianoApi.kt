@@ -128,6 +128,8 @@ interface PianoApi {
         @Body midi: RequestBody,
         @Query("format") format: String,
         @Query("title") title: String? = null,
+        /** true: made ahead of need (the library's), on its own budget; null for what the screen needs now. */
+        @Query("background") background: Boolean? = null,
         @Header("Authorization") authHeader: String? = null
     ): ResponseBody
 

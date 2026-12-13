@@ -127,6 +127,44 @@ class SheetMusicStoreTest {
     }
 
     @Test
+    fun entriesAreCompressedAndOlderUncompressedOnesStillRead() {
+        val store = SheetMusicStore(dir)
+        val score = """{"version":1,"events":[${(1..2000).joinToString(",") { """{"staff":1,"start":$it}""" }}]}""".toByteArray()
+        store.write(key, SheetMusicStore.Kind.SCORE, score)
+        assertTrue("stored compressed", File(dir, "$key.score").length() < score.size / 4)
+        assertArrayEquals(score, store.read(key, SheetMusicStore.Kind.SCORE))
+
+        // As an older version wrote it: the contents as they are
+        val old = SheetMusicStore.keyFor("old song".toByteArray())
+        val plain = """{"version":1}""".toByteArray()
+        File(dir, "$old.score").writeBytes(SheetMusicStore.header(SheetMusicStore.Kind.SCORE, plain, "PWSHEET1") + plain)
+        assertArrayEquals(plain, store.read(old, SheetMusicStore.Kind.SCORE))
+    }
+
+    @Test
+    fun theOldestEntriesMakeRoomForTheBytesToo() {
+        val store = SheetMusicStore(dir, maxEntries = 100, maxTotalBytes = 3_000)
+        // Random bytes don't compress: each entry takes about 1,000 bytes
+        val keys = (1..5).map { SheetMusicStore.keyFor(byteArrayOf(it.toByte())) }
+        keys.forEachIndexed { i, k ->
+            store.write(k, SheetMusicStore.Kind.SCORE, Random(i).nextBytes(900))
+            File(dir, "$k.score").setLastModified(1_000_000L * (i + 1))
+        }
+        assertTrue(dir.listFiles()!!.sumOf { it.length() } <= 3_000)
+        assertNull(store.read(keys[0], SheetMusicStore.Kind.SCORE))
+        assertTrue(store.contains(keys[4], SheetMusicStore.Kind.SCORE))
+    }
+
+    @Test
+    fun prefetchingStopsBeforeItWouldEvict() {
+        val store = SheetMusicStore(dir, maxEntries = 4)
+        assertTrue(store.hasRoomToPrefetch())
+        (1..3).forEach { store.write(SheetMusicStore.keyFor(byteArrayOf(it.toByte())), SheetMusicStore.Kind.SCORE, byteArrayOf(1)) }
+        // Three of four: what is made ahead stops at three quarters
+        assertFalse(store.hasRoomToPrefetch())
+    }
+
+    @Test
     fun aProcessKilledMidWriteNeverLeavesADamagedEntry() {
         val javaBin = File(System.getProperty("java.home"), "bin/java").path
         // Only what the writer needs (Gradle's whole classpath is too long for a Windows command line)

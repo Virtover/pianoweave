@@ -104,6 +104,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import android.os.SystemClock
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
@@ -655,20 +656,18 @@ internal fun ModernPianoPlayerContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    // Sheet music in place of the falling notes: made by the server the first time it is opened, then kept on the
-    // device. A failure only shows its message there; the falling notes are a tap away and keep working.
-    var isSheetView by rememberSaveable(song.file.absolutePath) { mutableStateOf(false) }
-    var sheetState by remember(song.file.absolutePath) { mutableStateOf<SheetMusicState?>(null) }
-    var sheetAttempt by remember(song.file.absolutePath) { mutableIntStateOf(0) }
-    LaunchedEffect(isSheetView, song.file.absolutePath, sheetAttempt) {
+    // Sheet music in place of the falling notes (a setting, which a sideways swipe on either switches), of the
+    // difficulty shown: made by the server the first time (mostly ahead, for the whole library), then kept on the
+    // device. A failure only shows its message there; the falling notes are a swipe away and keep working.
+    val isSheetView = viewModel.isSheetMusicView
+    val sheetVariant = viewModel.selectedVariant
+    var sheetState by remember(song.file.absolutePath, sheetVariant) { mutableStateOf<SheetMusicState?>(null) }
+    var sheetAttempt by remember(song.file.absolutePath, sheetVariant) { mutableIntStateOf(0) }
+    LaunchedEffect(isSheetView, song.file.absolutePath, sheetVariant, sheetAttempt) {
         if (!isSheetView || sheetState is SheetMusicState.Ready) return@LaunchedEffect
         sheetState = SheetMusicState.Loading
-        sheetState = viewModel.loadSheetMusicImpl(context, song)
+        sheetState = viewModel.loadSheetMusicImpl(context, song, sheetVariant)
     }
-    val sheetControls = SheetToolbarControls(
-        isOn = isSheetView,
-        onToggle = { isSheetView = !isSheetView }
-    )
 
     // One-time hints, each answering something just done (only changes count, not how the song opened)
     val hints = remember(songPath) {
@@ -719,6 +718,14 @@ internal fun ModernPianoPlayerContent(
         }
         // Playing is back to practice: a tip still showing steps aside
         launch { snapshotFlow { viewModel.isPlaying }.drop(1).collect { playing -> if (playing) hints.dismiss() } }
+        // The falling notes rolling for a while: the same music can be read as sheet music, a swipe away
+        launch {
+            snapshotFlow { viewModel.isPlaying && !viewModel.isSheetMusicView }.collectLatest { rolling ->
+                if (!rolling || !viewModel.supportsSheetMusic) return@collectLatest
+                delay(SHEET_SWIPE_HINT_AFTER_MS)
+                hints.offer(PianoRollHint.SHEET_SWIPE)
+            }
+        }
         launch {
             snapshotFlow { viewModel.isVoiceCommandsEnabled }.drop(1).collect { on ->
                 if (!on) return@collect
@@ -933,6 +940,10 @@ internal fun ModernPianoPlayerContent(
                 .weight(1f)
                 .fillMaxWidth()
                 .clipToBounds()
+                // A sideways swipe, on the notes or the sheet: one for the other (the setting, kept for every song)
+                .pointerInput(Unit) {
+                    detectSideSwipe { viewModel.setSheetMusicView(context, !viewModel.isSheetMusicView) }
+                }
                 // Two fingers: pinch to show more or fewer keys, slide to move them (kept as Custom, or All 88)
                 .then(keysPinch)
                 .onSizeChanged { containerSize = it }
@@ -1009,6 +1020,10 @@ internal fun ModernPianoPlayerContent(
                     waitTargetPitches = waitTargetPitches,
                     satisfiedPitches = emptySet()
                 )
+            }
+            // Where the swipe's tip points from: the notes themselves, under the toolbar
+            Box(Modifier.align(Alignment.TopCenter).padding(top = if (isUiHidden) 24.dp else 96.dp).size(1.dp)) {
+                HintAnchor(PianoRollHint.SHEET_SWIPE, below = true, glow = false)
             }
 
             // The count, with a way to turn count-in off right where it's noticed; both only while counting
@@ -1110,8 +1125,7 @@ internal fun ModernPianoPlayerContent(
                             if (beat == null || !viewModel.isPlaying) 0f
                             else (1f - (viewModel.playheadMs - beat.timeMs) / viewModel.speedMultiplier / 200f).coerceIn(0f, 1f)
                         }
-                    ),
-                    sheet = sheetControls
+                    )
                 )
             }
 
@@ -1449,6 +1463,9 @@ private const val MAX_STAGE_LEAD_MS = 40.0
 
 /** The count-in without the metronome: a countdown of this many seconds. */
 private const val COUNTDOWN_SECONDS = 3
+
+/** How long the falling notes roll before the tip that sheet music is a swipe away. */
+private const val SHEET_SWIPE_HINT_AFTER_MS = 8_000L
 
 /** How far ahead of the playback clock, in real time, the click scheduler looks for beats, and how often. */
 private const val CLICK_LOOKAHEAD_MS = 40L

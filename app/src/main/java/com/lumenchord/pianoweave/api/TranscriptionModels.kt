@@ -374,6 +374,8 @@ data class ServerInfoResponse(
     @SerializedName("trimming") val trimming: Boolean? = null,
     /** The server makes difficulty levels for piano jobs too ([com.lumenchord.pianoweave.midi.MidiVariants]); absent on older ones. */
     @SerializedName("piano_levels") val pianoLevels: Boolean? = null,
+    /** The server makes sheet music of MIDI files (`POST /api/sheet-music`); absent on older ones. */
+    @SerializedName("sheet_music") val sheetMusic: Boolean? = null,
     @SerializedName("free_minutes") val freeMinutes: Int? = null,
     @SerializedName("free_minutes_period") val freeMinutesPeriod: String? = null,
     /** Minutes given once to each new account. */

@@ -30,6 +30,7 @@ object AccountProgress {
         AppPrefs.HINT_SONG_MAP,
         AppPrefs.HINT_METRONOME,
         AppPrefs.HINT_DIFFICULTY,
+        AppPrefs.HINT_SHEET_SWIPE,
     )
 
     /** Yes/no progress; merged by the later change, as the walkthrough's path can be brought back (Undo). */

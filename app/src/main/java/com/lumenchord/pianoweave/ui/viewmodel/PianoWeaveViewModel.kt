@@ -97,6 +97,9 @@ class PianoWeaveViewModel : ViewModel() {
         internal set
     var isSongMapEnabled by mutableStateOf(false)
         internal set
+    /** Sheet music instead of the falling notes; a sideways swipe on either switches it. */
+    var isSheetMusicView by mutableStateOf(false)
+        internal set
     var keyboardRange by mutableStateOf(KeyboardRange.All)
         internal set
     var customRangeLow by mutableIntStateOf(33)
@@ -308,6 +311,14 @@ class PianoWeaveViewModel : ViewModel() {
     /** The server whose server-info was last read successfully: its billing state is kept through failures. */
     internal var serverInfoUrl = ""
     internal var serverInfoRetryJob: Job? = null
+
+    /** The server makes sheet music (server-info `sheet_music`); the library's is then made ahead of need. */
+    internal var supportsSheetMusic = false
+    /** Making the library's sheet music ahead of need ([prefetchSheetMusicImpl]); [sheetPrefetchAgain]: songs changed meanwhile. */
+    internal var sheetPrefetchJob: Job? = null
+    @Volatile internal var sheetPrefetchAgain = false
+    /** Songs (path and modification time) whose every level has sheet music on this device, or can't have any. */
+    internal val sheetPrefetchDone: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
 
     /** When the app last refreshed the server state on returning to the foreground (elapsedRealtime). */
     internal var lastResumeRefreshAt = 0L
@@ -655,6 +666,7 @@ class PianoWeaveViewModel : ViewModel() {
     fun setStrikeOverlayEnabled(context: Context, enabled: Boolean) = setStrikeOverlayEnabledImpl(context, enabled)
     fun setNoteNamesEnabled(context: Context, enabled: Boolean) = setNoteNamesEnabledImpl(context, enabled)
     fun setSongMapEnabled(context: Context, enabled: Boolean) = setSongMapEnabledImpl(context, enabled)
+    fun setSheetMusicView(context: Context, on: Boolean) = setSheetMusicViewImpl(context, on)
     fun setKeyboardRange(context: Context, range: KeyboardRange) = setKeyboardRangeImpl(context, range)
     fun setCustomRange(context: Context, low: Int, high: Int) = setCustomRangeImpl(context, low, high)
     fun cycleHeaderPill(context: Context) = cycleHeaderPillImpl(context)

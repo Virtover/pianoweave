@@ -114,6 +114,14 @@ fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
             onCheckedChange = { viewModel.setNoteNamesEnabled(context, it) },
             accent = theme.primaryColor
         )
+
+        SettingToggleRow(
+            title = "Sheet music",
+            subtitle = "Instead of the falling notes, for every song. Or swipe the notes left or right",
+            checked = viewModel.isSheetMusicView,
+            onCheckedChange = { viewModel.setSheetMusicView(context, it) },
+            accent = theme.primaryColor
+        )
     }
 }
 
