@@ -133,6 +133,20 @@ interface PianoApi {
         @Header("Authorization") authHeader: String? = null
     ): ResponseBody
 
+    /**
+     * Sheet music of a finished job's own level ([variant], null for the default), made from the file the server
+     * keeps: fetched with a new song, outside the user's sheet music limits (the job has its own). 404 on servers
+     * from before it.
+     */
+    @Streaming
+    @GET("api/transcriptions/{jobId}/sheet-music")
+    suspend fun jobSheetMusic(
+        @Path("jobId") jobId: String,
+        @Query("variant") variant: String?,
+        @Query("format") format: String = "json",
+        @Header("Authorization") authHeader: String? = null
+    ): ResponseBody
+
     @Streaming
     @GET("api/transcriptions/{jobId}/midi")
     suspend fun downloadMidi(

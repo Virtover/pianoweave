@@ -123,7 +123,8 @@ internal fun SheetMusicPane(
                 // The theme's text, warmed by its accent, on the theme's stage; the frame (clefs, brace) in the accent
                 val text = appTheme.palette.text
                 val ink = lerp(text, appTheme.primaryColor, 0.12f)
-                val accent = if (appTheme.isLight) appTheme.upcomingColor else appTheme.primaryColor
+                // By day, the gold is too pale on paper: the ink, warmed by the accent
+                val accent = if (appTheme.isLight) lerp(text, appTheme.primaryColor, 0.3f) else appTheme.primaryColor
                 val style = SheetStyle(
                     ink = ink,
                     staffLines = lerp(text, appTheme.primaryColor, 0.4f).copy(alpha = 0.42f),

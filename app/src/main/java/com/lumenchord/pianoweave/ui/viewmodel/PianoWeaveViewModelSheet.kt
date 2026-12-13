@@ -111,11 +111,13 @@ private sealed interface ReadMidi {
  * The MIDI of [variant] of [song], alone: the server reads only a file's first song, so a file holding every level
  * would always be made into the primary's sheet music.
  */
-private fun readMidi(song: StoredMidi, variant: String?): ReadMidi = try {
+private fun readMidi(song: StoredMidi, variant: String?): ReadMidi = readMidi(song.file, variant)
+
+private fun readMidi(file: File, variant: String?): ReadMidi = try {
     // Checked before reading: never a whole huge file into memory
-    if (song.file.length() !in 1..MAX_SONG_FILE_BYTES) ReadMidi.Unreadable
+    if (file.length() !in 1..MAX_SONG_FILE_BYTES) ReadMidi.Unreadable
     else {
-        val midi = MidiVariants.extract(song.file.readBytes(), variant)
+        val midi = MidiVariants.extract(file.readBytes(), variant)
         when {
             midi.isEmpty() -> ReadMidi.Unreadable
             midi.size > MAX_MIDI_BYTES -> ReadMidi.TooLong
@@ -293,6 +295,44 @@ internal fun PianoWeaveViewModel.exportSongSheetMusicToDownloadsImpl(context: Co
             else -> Result.success("${saved.size} files, ${saved.first()} to ${saved.last()}")
         }
     }
+}
+
+/**
+ * The sheet music of every level of a song just downloaded from job [jobId] ([songFile]), from the job itself
+ * ([fetch], `GET /transcriptions/{id}/sheet-music`): outside the user's sheet music limits, so a new song never waits
+ * behind a library being filled. Each level is kept by its MIDI's hash, as any other ([SheetMusicStore]); one already
+ * kept is skipped. Best effort and never throws: a server from before it, a busy one, or no connection leave the
+ * rest to the library's background making ([prefetchSheetMusicImpl]). Returns how many were kept.
+ */
+internal suspend fun fetchJobSheetMusic(
+    context: Context,
+    songFile: File,
+    fetch: suspend (variant: String?) -> ResponseBody
+): Int = withContext(Dispatchers.IO) {
+    val store = sheetStore(context)
+    val variants: List<String?> = MidiVariants.ordered(MidiVariants.read(songFile).keys).ifEmpty { listOf(null) }
+    var kept = 0
+    for (variant in variants) {
+        val midi = (readMidi(songFile, variant) as? ReadMidi.Ok)?.bytes ?: continue
+        val key = SheetMusicStore.keyFor(midi)
+        if (store.contains(key, SheetMusicStore.Kind.SCORE)) continue
+        try {
+            val bytes = fetch(variant).use { readCapped(it) }
+            // Kept only if this app can draw it
+            if (SheetScoreParser.parse(String(bytes, Charsets.UTF_8)) is SheetParse.Ok) {
+                store.write(key, SheetMusicStore.Kind.SCORE, bytes)
+                kept++
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpException) {
+            // A level the server can't make (too long) is skipped; anything else ends it here
+            if (e.code() != 422) break
+        } catch (e: Exception) {
+            break
+        }
+    }
+    kept
 }
 
 /** Pause between sheet music made ahead of need: it is never in a hurry, and the server's budget for it is small. */

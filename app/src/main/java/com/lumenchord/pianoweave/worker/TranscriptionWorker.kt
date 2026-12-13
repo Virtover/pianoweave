@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.worker
 
+import com.lumenchord.pianoweave.ui.viewmodel.fetchJobSheetMusic
 import com.lumenchord.pianoweave.midi.PianoLevels
 import android.content.Context
 import androidx.work.CoroutineWorker
@@ -77,6 +78,13 @@ class TranscriptionWorker(
             }
         } catch (e: Exception) {
             return retryUnlessGone(e, jobId)
+        }
+
+        // The new song's sheet music, every level, from its job (outside the user's limits); never fails the work
+        if (savedMidi != null) {
+            fetchJobSheetMusic(applicationContext, savedMidi.file) { variant ->
+                withAuth(serverUrl) { header -> api.jobSheetMusic(jobId, variant, authHeader = header) }
+            }
         }
 
         val isCloudSyncEnabled = AppPrefs.get(applicationContext).getBoolean(AppPrefs.IS_CLOUD_SYNC_ENABLED, false)

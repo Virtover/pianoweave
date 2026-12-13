@@ -231,6 +231,7 @@ private suspend fun PianoWeaveViewModel.downloadMidiWithRetry(
                 }
                 if (savedMidi != null) {
                     backUpToCloudIfEnabled(context, savedMidi)
+                    fetchNewSongSheetMusic(context, jobId, savedMidi)
                     savedMidi
                 } else {
                     val existingFile = MidiStorage.find(context, stableUrl)
@@ -249,6 +250,23 @@ private suspend fun PianoWeaveViewModel.downloadMidiWithRetry(
     }
     return null
 }
+/**
+ * The new song's sheet music, every level, from its job: outside the user's sheet music limits, and on its own so
+ * the song is ready at once. Best effort: what doesn't come now, the library's background making brings later.
+ */
+private fun PianoWeaveViewModel.fetchNewSongSheetMusic(context: Context, jobId: String, midi: StoredMidi) {
+    if (!supportsSheetMusic) return
+    val serverUrl = activeServerUrl
+    val appContext = context.applicationContext
+    viewModelScope.launch(Dispatchers.IO) {
+        fetchJobSheetMusic(appContext, midi.file) { variant ->
+            executeServerCallImpl(appContext, serverUrl) { authHeader ->
+                PianoApiFactory.getApi(serverUrl).jobSheetMusic(jobId, variant, authHeader = authHeader)
+            }
+        }
+    }
+}
+
 /** Best-effort Drive backup of a freshly transcribed song; runs on its own so a running sync never delays the UI. */
 private fun PianoWeaveViewModel.backUpToCloudIfEnabled(context: Context, midi: StoredMidi) {
     if (!isCloudSyncEnabled || !isGoogleSignedIn) return
