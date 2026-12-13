@@ -661,8 +661,6 @@ internal fun ModernPianoPlayerContent(
     // difficulty shown: made by the server the first time (mostly ahead, for the whole library), then kept on the
     // device. A failure only shows its message there; the falling notes are a swipe away and keep working.
     val isSheetView = viewModel.isSheetMusicView
-    // How far the swipe's tip pulls the falling notes aside, in px (0 but while it plays)
-    var swipeNudgePx by remember { mutableFloatStateOf(0f) }
     val sheetVariant = viewModel.selectedVariant
     var sheetState by remember(song.file.absolutePath, sheetVariant) { mutableStateOf<SheetMusicState?>(null) }
     var sheetAttempt by remember(song.file.absolutePath, sheetVariant) { mutableIntStateOf(0) }
@@ -1022,28 +1020,27 @@ internal fun ModernPianoPlayerContent(
                     onDoubleTap = { isUiHidden = !isUiHidden }
                 )
             } else {
-                Box(Modifier.fillMaxSize().graphicsLayer { translationX = swipeNudgePx }) {
-                    FallingNotesVisualizer(
-                        events = noteEvents,
-                        beats = beats,
-                        head = stageHead,
-                        start = keyWindow.low,
-                        end = keyWindow.high,
-                        numWhiteKeys = visibleWhiteKeys,
-                        showNoteNames = viewModel.isNoteNamesEnabled,
-                        isLargeScreen = isLargeWindow,
-                        waitTargetPitches = waitTargetPitches,
-                        satisfiedPitches = emptySet()
-                    )
-                }
+                FallingNotesVisualizer(
+                    events = noteEvents,
+                    beats = beats,
+                    head = stageHead,
+                    start = keyWindow.low,
+                    end = keyWindow.high,
+                    numWhiteKeys = visibleWhiteKeys,
+                    showNoteNames = viewModel.isNoteNamesEnabled,
+                    isLargeScreen = isLargeWindow,
+                    waitTargetPitches = waitTargetPitches,
+                    satisfiedPitches = emptySet()
+                )
             }
             // Where the swipe's tip points from: the notes themselves, under the toolbar
-            // The swipe's tip: the gesture itself, played over the notes, which give a little with it
-            SheetSwipeHint(
-                visible = hints.current == PianoRollHint.SHEET_SWIPE && !isSheetView,
-                onDismiss = hints::dismiss,
-                onNudge = { swipeNudgePx = it }
-            )
+            // Where the swipe's tip points from: the notes themselves, under the toolbar (in the hints' reach, like the
+            // toolbar's anchors: outside it the tip was marked shown but never drawn)
+            CompositionLocalProvider(LocalPianoRollHints provides hints) {
+                Box(Modifier.align(Alignment.TopCenter).padding(top = if (isUiHidden) 24.dp else 96.dp).size(1.dp)) {
+                    HintAnchor(PianoRollHint.SHEET_SWIPE, below = true, glow = false)
+                }
+            }
 
             // The count, with a way to turn count-in off right where it's noticed; both only while counting
             var shownCountInBeat by remember { mutableIntStateOf(1) }

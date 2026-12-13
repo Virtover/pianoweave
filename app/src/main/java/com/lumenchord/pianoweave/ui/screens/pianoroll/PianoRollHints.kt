@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Swipe
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
@@ -70,7 +72,13 @@ import kotlinx.coroutines.delay
  * the tip, it never shows. The tip is about the button, not itself: the button lights softly, and a short caption
  * beside it says what it hides ([text]), after the same small, quiet tip sign as every tip.
  */
-internal enum class PianoRollHint(val key: String, val text: String, val waits: Boolean = false) {
+internal enum class PianoRollHint(
+    val key: String,
+    val text: String,
+    val waits: Boolean = false,
+    /** The small sign before the words: the same light for every tip, but a gesture's shows the gesture. */
+    val icon: ImageVector = Icons.Outlined.Lightbulb
+) {
     /** The second pause by tapping the notes in one open: the hands keep leaving the keys, and needn't. */
     VOICE_COMMANDS(AppPrefs.HINT_VOICE_COMMANDS, "Voice commands: say “pause” or “loop” as you play"),
     /** Voice commands turned on for the second time. */
@@ -82,7 +90,7 @@ internal enum class PianoRollHint(val key: String, val text: String, val waits: 
     /** A song with levels slowed down: an easier level may be the better help. */
     DIFFICULTY(AppPrefs.HINT_DIFFICULTY, "You can change difficulty in settings", waits = true),
     /** The falling notes rolling for a while: the same song can be read as sheet music, a swipe away. */
-    SHEET_SWIPE(AppPrefs.HINT_SHEET_SWIPE, "Swipe left or right for sheet music"),
+    SHEET_SWIPE(AppPrefs.HINT_SHEET_SWIPE, "Swipe left or right for sheet music", icon = Icons.Outlined.Swipe),
 }
 
 /**
@@ -184,7 +192,7 @@ internal fun BoxScope.HintAnchor(hint: PianoRollHint, below: Boolean, shape: Sha
         properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
         AnimatedVisibility(visibleState = visible, enter = fadeIn(tween(260)), exit = fadeOut(tween(220))) {
-            HintCaption(hint.text, below = below, caretX = { position.caretX }, onClick = hints::dismiss)
+            HintCaption(hint.text, hint.icon, sways = hint == PianoRollHint.SHEET_SWIPE, below = below, caretX = { position.caretX }, onClick = hints::dismiss)
         }
     }
 }
@@ -216,7 +224,18 @@ private class HintPosition(private val below: Boolean, density: Density) : Popup
 
 /** One short line on the roll's surface, with a small pointer at the button; as quiet as the toolbar itself. */
 @Composable
-private fun HintCaption(text: String, below: Boolean, caretX: () -> Float, onClick: () -> Unit) {
+private fun HintCaption(text: String, icon: ImageVector, sways: Boolean, below: Boolean, caretX: () -> Float, onClick: () -> Unit) {
+    // A gesture's sign moves as the gesture does, twice, gently, then rests
+    val sway = remember { Animatable(0f) }
+    LaunchedEffect(sways) {
+        if (!sways) return@LaunchedEffect
+        delay(300)
+        repeat(2) {
+            sway.animateTo(-1f, tween(420))
+            sway.animateTo(1f, tween(640))
+        }
+        sway.animateTo(0f, tween(360))
+    }
     val surface = ColorSurface.copy(alpha = 0.94f)
     val iconTone = lerp(MaterialTheme.colorScheme.onSurfaceVariant, LocalAppTheme.current.primaryColor, 0.45f).copy(alpha = 0.8f)
     val caret = @Composable {
@@ -245,7 +264,14 @@ private fun HintCaption(text: String, below: Boolean, caretX: () -> Float, onCli
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // One faint sign for every tip, so the eye goes on to the words and the lit button
-                Icon(Icons.Outlined.Lightbulb, contentDescription = null, tint = iconTone, modifier = Modifier.size(14.dp))
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = iconTone,
+                    modifier = Modifier
+                        .size(if (sways) 16.dp else 14.dp)
+                        .offset { IntOffset((sway.value * 3.dp.toPx()).toInt(), 0) }
+                )
                 Spacer(Modifier.width(6.dp))
                 Text(text = text, color = Ink.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 16.sp)
             }
