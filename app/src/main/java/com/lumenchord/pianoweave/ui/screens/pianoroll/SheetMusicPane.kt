@@ -296,8 +296,8 @@ private fun SheetCanvas(
             ) { eventIndex, note ->
                 val event = score.events[eventIndex]
                 when {
-                    // Played already, on the line being played: faded, so the eye finds the place
-                    cursor >= event.start + event.duration && event.measure >= currentSystem.firstMeasure &&
+                    // Played already: faded, so the eye finds the place
+                    cursor >= event.start + event.duration &&
                             !(waitOnsetMs >= 0 && abs(note.onsetMs - waitOnsetMs) <= WAIT_MATCH_MS) -> NoteMark.PAST
                     // A held note tied on from before is never struck again
                     waitOnsetMs >= 0 && !event.tieStop && abs(note.onsetMs - waitOnsetMs) <= WAIT_MATCH_MS &&
