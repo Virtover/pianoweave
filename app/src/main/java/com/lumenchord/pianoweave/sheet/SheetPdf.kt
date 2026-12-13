@@ -13,6 +13,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -25,7 +26,8 @@ object SheetPdf {
     private const val PAGE_HEIGHT = 842
     private const val MARGIN = 40f
     private const val SPACE = 5.5f
-    private const val TITLE_ROOM = 56f
+    /** Below the heading (title, and the key it is written in), before the first staff's top. */
+    private const val TITLE_GAP = 22f
     /** About 200 bars a page at most: a song longer than this many pages is cut off with a note. */
     const val MAX_PAGES = 120
     /** At the foot of every page, as the server credits its MusicXML files. */
@@ -40,11 +42,33 @@ object SheetPdf {
         playing = Color.Black
     )
 
-    /** The PDF's bytes. Runs off the main thread; a page is drawn and finished before the next is started. */
-    fun render(context: Context, score: SheetScore, title: String): ByteArray {
+    /**
+     * The PDF's bytes, headed [title] and, under it in smaller type, [subtitle] (such as the key it was moved to).
+     * Runs off the main thread; a page is drawn and finished before the next is started.
+     */
+    fun render(context: Context, score: SheetScore, title: String, subtitle: String = ""): ByteArray {
         val density = Density(1f)
         val textMeasurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
-        val layout = SheetLayout(score, PAGE_WIDTH.toFloat(), SPACE, marginX = MARGIN + SPACE * 2f, firstTop = MARGIN + TITLE_ROOM)
+        val width = Constraints.fixedWidth((PAGE_WIDTH - 2 * MARGIN).toInt())
+        // A long title takes two lines and ends in an ellipsis past them; the music starts below whatever it took
+        val heading = textMeasurer.measure(
+            title.ifBlank { "Piano" },
+            TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black, textAlign = TextAlign.Center),
+            overflow = TextOverflow.Ellipsis,
+            constraints = width,
+            maxLines = 2
+        )
+        val subheading = subtitle.takeIf { it.isNotBlank() }?.let {
+            textMeasurer.measure(
+                it,
+                TextStyle(fontSize = 11.sp, color = Color.DarkGray, textAlign = TextAlign.Center),
+                overflow = TextOverflow.Ellipsis,
+                constraints = width,
+                maxLines = 1
+            )
+        }
+        val headingHeight = heading.size.height + (subheading?.let { 4 + it.size.height } ?: 0)
+        val layout = SheetLayout(score, PAGE_WIDTH.toFloat(), SPACE, marginX = MARGIN + SPACE * 2f, firstTop = MARGIN + headingHeight + TITLE_GAP)
         val pages = paginate(layout)
         val document = PdfDocument()
         try {
@@ -54,13 +78,8 @@ object SheetPdf {
                 CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(page.canvas), Size(PAGE_WIDTH.toFloat(), PAGE_HEIGHT.toFloat())) {
                     drawRect(Color.White, size = size)
                     if (number == 0) {
-                        val heading = textMeasurer.measure(
-                            title.ifBlank { "Piano" },
-                            TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black, textAlign = TextAlign.Center),
-                            constraints = Constraints.fixedWidth((PAGE_WIDTH - 2 * MARGIN).toInt()),
-                            maxLines = 2
-                        )
                         drawText(heading, topLeft = Offset(MARGIN, MARGIN))
+                        subheading?.let { drawText(it, topLeft = Offset(MARGIN, MARGIN + heading.size.height + 4f)) }
                     }
                     drawSheet(layout, systems, PRINT, textMeasurer, scrollY = offset)
                     val footer = textMeasurer.measure(

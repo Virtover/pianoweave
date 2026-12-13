@@ -251,7 +251,9 @@ private suspend fun PianoWeaveViewModel.sheetFile(
             SheetMusicState.Loading -> return@withContext SheetFile.Problem("The sheet music isn't ready yet.")
         }
         when (format) {
-            SheetExportFormat.PDF -> SheetFile.Ok(SheetPdf.render(context, score.transposed(semitones), pdfTitle))
+            // The key under the title, where a player looks for it, so a long title never pushes it off
+            SheetExportFormat.PDF -> SheetFile.Ok(SheetPdf.render(context, score.transposed(semitones), pdfTitle,
+                transpositionWords(semitones).replaceFirstChar { it.uppercase() }))
             SheetExportFormat.MUSICXML -> {
                 val original = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes
                     ?: return@withContext SheetFile.Problem("This song's MIDI file can't be read.")
@@ -298,7 +300,7 @@ internal fun PianoWeaveViewModel.exportSongSheetMusicToDownloadsImpl(
             val level = if (variant == null) song.metadata.title else MidiVariants.exportTitle(song.metadata.title, variant, isEnsemble)
             // "Song - easy (up 2 semitones)": never mistaken for the song's own key
             val title = if (moved.isEmpty()) level else "$level ($moved)"
-            when (val file = sheetFile(context, song, variant, format, title, semitones)) {
+            when (val file = sheetFile(context, song, variant, format, level, semitones)) {
                 is SheetFile.Ok -> MidiExporter.exportToDownloads(context, title, format.extension, format.mimeType) { file.bytes.inputStream() }
                     .onSuccess { saved += it }
                     .onFailure { failed += variant?.let { v -> MidiVariants.label(v, isEnsemble) } ?: title }
