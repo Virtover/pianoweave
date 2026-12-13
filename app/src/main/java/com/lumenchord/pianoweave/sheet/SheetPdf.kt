@@ -28,6 +28,8 @@ object SheetPdf {
     private const val TITLE_ROOM = 56f
     /** About 200 bars a page at most: a song longer than this many pages is cut off with a note. */
     const val MAX_PAGES = 120
+    /** At the foot of every page, as the server credits its MusicXML files. */
+    const val CREDIT = "Generated with Piano Weave"
 
     val PRINT = SheetStyle(
         ink = Color.Black,
@@ -67,6 +69,9 @@ object SheetPdf {
                         TextStyle(fontSize = 9.sp, color = Color.DarkGray)
                     )
                     drawText(footer, topLeft = Offset(PAGE_WIDTH / 2f - footer.size.width / 2f, PAGE_HEIGHT - MARGIN / 2f - footer.size.height))
+                    // What made it, quietly, at the foot of every page
+                    val credit = textMeasurer.measure(CREDIT, TextStyle(fontSize = 7.sp, color = Color.Gray))
+                    drawText(credit, topLeft = Offset(PAGE_WIDTH - MARGIN - credit.size.width, PAGE_HEIGHT - MARGIN / 2f - credit.size.height))
                 }
                 document.finishPage(page)
             }

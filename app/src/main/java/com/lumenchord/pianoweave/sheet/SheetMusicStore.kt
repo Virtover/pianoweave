@@ -147,13 +147,13 @@ class SheetMusicStore(
 
         /**
          * The key of a song's MIDI bytes: their SHA-256, in hex, with the server's engraving [REVISION] in front, so
-         * sheet music written by an older server (choppier rhythms, no beams in MusicXML) is fetched anew; the old
-         * entries are never read again and leave as the budget needs room.
+         * sheet music written by an older server (choppier rhythms, MusicXML without beams or its credit) is fetched
+         * anew; the old entries are never read again and leave as the budget needs room.
          */
         fun keyFor(midi: ByteArray): String = sha256(REVISION.toByteArray(Charsets.US_ASCII) + midi)
 
         /** Raised when the server writes the same MIDI file's sheet music differently. */
-        private const val REVISION = "engraving 2\n"
+        private const val REVISION = "engraving 3\n"
 
         private fun isKey(key: String) = key.length == 64 && key.all { it in '0'..'9' || it in 'a'..'f' }
 
