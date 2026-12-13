@@ -123,11 +123,12 @@ internal fun SheetMusicPane(
                 // The theme's text, warmed by its accent, on the theme's stage; the frame (clefs, brace) in the accent
                 val text = appTheme.palette.text
                 val ink = lerp(text, appTheme.primaryColor, 0.12f)
-                // By day, the gold is too pale on paper: the ink, warmed by the accent
-                val accent = if (appTheme.isLight) lerp(text, appTheme.primaryColor, 0.55f) else appTheme.primaryColor
+                // The ink with the theme's color mixed in, day and night: the raw accent (a glowing cyan or violet) made the
+                // clefs look like a machine's, not a page's
+                val accent = lerp(text, appTheme.primaryColor, 0.5f)
                 val style = SheetStyle(
                     ink = ink,
-                    staffLines = lerp(text, appTheme.primaryColor, 0.4f).copy(alpha = 0.42f),
+                    staffLines = lerp(text, appTheme.primaryColor, 0.3f).copy(alpha = 0.42f),
                     cursor = appTheme.baselineColor,
                     waiting = appTheme.waitTargetColor,
                     pressed = appTheme.litColor,
