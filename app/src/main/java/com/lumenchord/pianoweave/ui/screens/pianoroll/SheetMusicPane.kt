@@ -124,7 +124,7 @@ internal fun SheetMusicPane(
                 val text = appTheme.palette.text
                 val ink = lerp(text, appTheme.primaryColor, 0.12f)
                 // By day, the gold is too pale on paper: the ink, warmed by the accent
-                val accent = if (appTheme.isLight) lerp(text, appTheme.primaryColor, 0.3f) else appTheme.primaryColor
+                val accent = if (appTheme.isLight) lerp(text, appTheme.primaryColor, 0.55f) else appTheme.primaryColor
                 val style = SheetStyle(
                     ink = ink,
                     staffLines = lerp(text, appTheme.primaryColor, 0.4f).copy(alpha = 0.42f),

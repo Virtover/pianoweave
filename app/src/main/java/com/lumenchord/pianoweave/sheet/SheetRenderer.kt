@@ -135,9 +135,14 @@ private fun DrawScope.drawStaves(layout: SheetLayout, system: SheetLayout.System
     }
     val trebleTop = layout.trebleTop(system)
     val bassBottom = layout.bassBottom(system)
+    // A line played to its end: its frame (brace, clefs, key, meter) fades with its notes
+    val lineEnd = layout.score.measures[system.lastMeasure].let { it.start + it.length }
+    val played = cursor != null && cursor >= lineEnd
+    val frame = if (played) style.accent.copy(alpha = style.accent.alpha * PLAYED_FRAME_ALPHA) else style.accent
+    val keyInk = if (played) style.past else style.ink
     // The brace's line and the bar lines join both staves: one instrument
     drawLine(style.staffLines, Offset(left, trebleTop), Offset(left, bassBottom), strokeWidth = s * 0.14f)
-    drawBrace(left - s * 0.35f, trebleTop, bassBottom, s, style.accent)
+    drawBrace(left - s * 0.35f, trebleTop, bassBottom, s, frame)
     for (m in system.measures) {
         val x = m.x + m.width
         val isEnd = m.index == layout.score.measures.size - 1
@@ -150,12 +155,10 @@ private fun DrawScope.drawStaves(layout: SheetLayout, system: SheetLayout.System
         }
     }
     // Clefs and key at the start of every system
-    drawTrebleClef(left + s * 0.6f, trebleTop, s, style.accent)
-    drawBassClef(left + s * 0.7f, layout.bassTop(system), s, style.accent)
+    drawTrebleClef(left + s * 0.6f, trebleTop, s, frame)
+    drawBassClef(left + s * 0.7f, layout.bassTop(system), s, frame)
     val keyX = left + s * (1f + SheetLayout.CLEF_WIDTH)
-    // A line played to its end: its key's sharps or flats fade with its notes
-    val lineEnd = layout.score.measures[system.lastMeasure].let { it.start + it.length }
-    drawKeySignature(layout, system, keyX, if (cursor != null && cursor >= lineEnd) style.past else style.ink)
+    drawKeySignature(layout, system, keyX, keyInk)
     // The first bar's number on every system but the first
     if (system.index > 0) {
         val number = layout.score.measures[system.firstMeasure].number.toString()
@@ -167,8 +170,8 @@ private fun DrawScope.drawStaves(layout: SheetLayout, system: SheetLayout.System
         val x = m.x + s * 0.9f
         for (staff in 1..2) {
             val top = if (staff == 1) layout.trebleTop(system) else layout.bassTop(system)
-            drawTimeDigits(time.first.toString(), x, top, s, style.accent, textMeasurer)
-            drawTimeDigits(time.second.toString(), x, top + s * 2f, s, style.accent, textMeasurer)
+            drawTimeDigits(time.first.toString(), x, top, s, frame, textMeasurer)
+            drawTimeDigits(time.second.toString(), x, top + s * 2f, s, frame, textMeasurer)
         }
     }
 }
@@ -180,6 +183,9 @@ private fun DrawScope.drawTimeDigits(digits: String, x: Float, top: Float, s: Fl
     )
     drawText(text, topLeft = Offset(x, top + s - text.size.height / 2f))
 }
+
+/** How much of the frame's color a played line keeps. */
+private const val PLAYED_FRAME_ALPHA = 0.42f
 
 private val SHARP_STEPS = intArrayOf(8, 5, 9, 6, 3, 7, 4)
 private val FLAT_STEPS = intArrayOf(4, 7, 3, 6, 2, 5, 1)
