@@ -77,37 +77,22 @@ fun DrawScope.drawSheet(
 }
 
 /**
- * Where the music is, behind the notes: a line that moves at the music's own pace, never jumping. Through each bar
- * it goes evenly (as the beats go) from the bar's first notes to the next bar's, so it never speeds up or slows
- * down where notes are spaced closer or further apart than their lengths, and runs on through the bar lines. It
- * stays whole to the end of a line; in that line's last stretch its next place already shows faintly at the start
- * of the next line, growing to full as the music gets there, so the eye is led down rather than the line leaping
- * there. The notes sounding light up themselves.
+ * Where the music is, behind the notes: a line that moves at the music's own pace. Through each bar it goes evenly
+ * (as the beats go) from the bar's first notes to the next bar's, so it never speeds up or slows down where notes
+ * are spaced closer or further apart than their lengths, and runs on through the bar lines; it finishes a line
+ * before it starts the next. The notes sounding light up themselves.
  */
 private fun DrawScope.drawPlace(layout: SheetLayout, system: SheetLayout.System, cursor: Float, style: SheetStyle) {
     val score = layout.score
     val measure = score.measureAt(cursor)
+    if (measure !in system.firstMeasure..system.lastMeasure) return
     val bar = score.measures[measure]
     val fraction = ((cursor - bar.start) / bar.length).coerceIn(0f, 1f)
-    val current = layout.systemOfMeasure(measure)
-    val endsLine = measure == current.lastMeasure && measure + 1 < score.measures.size
-    // How far into the hand-over to the next line, 0 until its last stretch
-    val handOver = if (endsLine) ((fraction - HAND_OVER_FROM) / (1f - HAND_OVER_FROM)).coerceIn(0f, 1f) else 0f
-    if (system.index == current.index) {
-        val from = headsX(layout, measure)
-        val to = if (measure + 1 < score.measures.size && layout.systemOfMeasure(measure + 1).index == current.index)
-            headsX(layout, measure + 1)
-        else layout.placed(measure).let { it.x + it.width - layout.space * 0.6f }
-        drawPlaceLine(layout, system, from + fraction * (to - from), style, 1f)
-    } else if (endsLine && handOver > 0f && system.index == current.index + 1) {
-        // Comes in from a little before the next line's first notes, faint at first
-        val start = headsX(layout, measure + 1)
-        drawPlaceLine(layout, system, start - layout.space * 2f * (1f - handOver), style, handOver)
-    }
+    val from = headsX(layout, measure)
+    val to = if (measure < system.lastMeasure) headsX(layout, measure + 1)
+    else layout.placed(measure).let { it.x + it.width - layout.space * 0.6f }
+    drawPlaceLine(layout, system, from + fraction * (to - from), style, 1f)
 }
-
-/** The part of a line's last bar after which the line hands over to the next line. */
-private const val HAND_OVER_FROM = 0.7f
 
 /** The middle of the first heads of bar [measure]. */
 private fun headsX(layout: SheetLayout, measure: Int): Float =
