@@ -58,7 +58,7 @@ fun DrawScope.drawSheet(
     translate(top = -scrollY) {
         for (system in systems) {
             if (cursor != null) drawPlace(layout, system, cursor, style, onNotes)
-            drawStaves(layout, system, style, textMeasurer)
+            drawStaves(layout, system, style, textMeasurer, cursor)
             val first = eventsFrom(score, system.firstMeasure)
             var end = first
             while (end < score.events.size && score.events[end].measure <= system.lastMeasure) end++
@@ -124,7 +124,7 @@ private fun eventsFrom(score: SheetScore, measure: Int): Int {
     return low
 }
 
-private fun DrawScope.drawStaves(layout: SheetLayout, system: SheetLayout.System, style: SheetStyle, textMeasurer: TextMeasurer) {
+private fun DrawScope.drawStaves(layout: SheetLayout, system: SheetLayout.System, style: SheetStyle, textMeasurer: TextMeasurer, cursor: Float?) {
     val s = layout.space
     val left = layout.marginX
     val right = system.measures.last().let { it.x + it.width }
@@ -153,7 +153,9 @@ private fun DrawScope.drawStaves(layout: SheetLayout, system: SheetLayout.System
     drawTrebleClef(left + s * 0.6f, trebleTop, s, style.accent)
     drawBassClef(left + s * 0.7f, layout.bassTop(system), s, style.accent)
     val keyX = left + s * (1f + SheetLayout.CLEF_WIDTH)
-    drawKeySignature(layout, system, keyX, style.ink)
+    // A line played to its end: its key's sharps or flats fade with its notes
+    val lineEnd = layout.score.measures[system.lastMeasure].let { it.start + it.length }
+    drawKeySignature(layout, system, keyX, if (cursor != null && cursor >= lineEnd) style.past else style.ink)
     // The first bar's number on every system but the first
     if (system.index > 0) {
         val number = layout.score.measures[system.firstMeasure].number.toString()
