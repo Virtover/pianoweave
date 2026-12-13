@@ -89,7 +89,7 @@ internal enum class PianoRollHint(
     METRONOME(AppPrefs.HINT_METRONOME, "Hold the speed button for the metronome"),
     /** A song with levels slowed down: an easier level may be the better help. */
     DIFFICULTY(AppPrefs.HINT_DIFFICULTY, "You can change difficulty in settings", waits = true),
-    /** The falling notes rolling for a while: the same song can be read as sheet music, a swipe away. */
+    /** The falling notes scrolled through by hand a good way: sheet music shows the place at a glance, a swipe away. */
     SHEET_SWIPE(AppPrefs.HINT_SHEET_SWIPE, "Swipe left or right for sheet music", icon = Icons.Outlined.Swipe),
 }
 

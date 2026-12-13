@@ -661,6 +661,8 @@ internal fun ModernPianoPlayerContent(
     // difficulty shown: made by the server the first time (mostly ahead, for the whole library), then kept on the
     // device. A failure only shows its message there; the falling notes are a swipe away and keep working.
     val isSheetView = viewModel.isSheetMusicView
+    // Song time scrolled through by hand on the falling notes this open, both ways: what offers the swipe's tip
+    val manualScrollMs = remember(songPath) { mutableLongStateOf(0L) }
     val sheetVariant = viewModel.selectedVariant
     var sheetState by remember(song.file.absolutePath, sheetVariant) { mutableStateOf<SheetMusicState?>(null) }
     var sheetAttempt by remember(song.file.absolutePath, sheetVariant) { mutableIntStateOf(0) }
@@ -721,11 +723,12 @@ internal fun ModernPianoPlayerContent(
         launch { snapshotFlow { viewModel.isPlaying }.drop(1).collect { playing -> if (playing) hints.dismiss() } }
         // A tip about the other view is gone once the view changes
         launch { snapshotFlow { viewModel.isSheetMusicView }.drop(1).collect { hints.dismiss() } }
-        // The falling notes rolling for a while: the same music can be read as sheet music, a swipe away
+        // The falling notes scrolled through by hand, a good way: looking for a place in the music, which sheet music
+        // shows at a glance, a swipe away. Offered once the hand rests, so the tip isn't missed mid-drag
         launch {
-            snapshotFlow { viewModel.isPlaying && !viewModel.isSheetMusicView }.collectLatest { rolling ->
-                if (!rolling || !viewModel.supportsSheetMusic) return@collectLatest
-                delay(SHEET_SWIPE_HINT_AFTER_MS)
+            snapshotFlow { manualScrollMs.longValue }.collectLatest { scrolled ->
+                if (scrolled < SHEET_SWIPE_HINT_AFTER_SCROLL_MS || viewModel.isSheetMusicView || !viewModel.supportsSheetMusic) return@collectLatest
+                delay(SHEET_SWIPE_HINT_REST_MS)
                 hints.offer(PianoRollHint.SHEET_SWIPE)
             }
         }
@@ -990,6 +993,7 @@ internal fun ModernPianoPlayerContent(
                         },
                         onVerticalDrag = { dy ->
                             val deltaMs = (dy / scale).toLong()
+                            manualScrollMs.longValue += abs(deltaMs)
                             val newHead = (viewModel.playheadMs + deltaMs).coerceIn(0L, songDurationMs)
                             viewModel.playheadMs = newHead
                             lastTriggeredHeadMs = newHead
@@ -1482,7 +1486,10 @@ private const val MAX_STAGE_LEAD_MS = 40.0
 private const val COUNTDOWN_SECONDS = 3
 
 /** How long the falling notes roll before the tip that sheet music is a swipe away. */
-private const val SHEET_SWIPE_HINT_AFTER_MS = 8_000L
+/** Song time scrolled through by hand, this open, before the sheet music swipe's tip is offered. */
+private const val SHEET_SWIPE_HINT_AFTER_SCROLL_MS = 12_000L
+/** How long the hand rests after scrolling before it shows. */
+private const val SHEET_SWIPE_HINT_REST_MS = 700L
 
 /** How far ahead of the playback clock, in real time, the click scheduler looks for beats, and how often. */
 private const val CLICK_LOOKAHEAD_MS = 40L
