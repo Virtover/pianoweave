@@ -77,26 +77,49 @@ fun DrawScope.drawSheet(
 }
 
 /**
- * Where the music is, behind the notes: a line that moves through the bar being played at the music's own pace (evenly from the bar's first note to its end, as the beats go), so it never
- * speeds up or slows down where notes are spaced closer or further apart than their lengths. The notes sounding
- * light up themselves.
+ * Where the music is, behind the notes: a line that moves at the music's own pace, never jumping. Through each bar
+ * it goes evenly (as the beats go) from the bar's first notes to the next bar's, so it never speeds up or slows
+ * down where notes are spaced closer or further apart than their lengths, and runs on through the bar lines. In
+ * the last stretch of a line it fades out toward the end while it fades in at the start of the next line, so the
+ * eye is led down rather than the line leaping there. The notes sounding light up themselves.
  */
 private fun DrawScope.drawPlace(layout: SheetLayout, system: SheetLayout.System, cursor: Float, style: SheetStyle) {
+    val score = layout.score
+    val measure = score.measureAt(cursor)
+    val bar = score.measures[measure]
+    val fraction = ((cursor - bar.start) / bar.length).coerceIn(0f, 1f)
+    val current = layout.systemOfMeasure(measure)
+    val endsLine = measure == current.lastMeasure && measure + 1 < score.measures.size
+    // How far into the hand-over to the next line, 0 until its last stretch
+    val handOver = if (endsLine) ((fraction - HAND_OVER_FROM) / (1f - HAND_OVER_FROM)).coerceIn(0f, 1f) else 0f
+    if (system.index == current.index) {
+        val from = headsX(layout, measure)
+        val to = if (measure + 1 < score.measures.size && layout.systemOfMeasure(measure + 1).index == current.index)
+            headsX(layout, measure + 1)
+        else layout.placed(measure).let { it.x + it.width - layout.space * 0.6f }
+        drawPlaceLine(layout, system, from + fraction * (to - from), style, 1f - handOver)
+    } else if (endsLine && handOver > 0f && system.index == current.index + 1) {
+        // Comes in from a little before the next line's first notes, as the old one fades
+        val start = headsX(layout, measure + 1)
+        drawPlaceLine(layout, system, start - layout.space * 2f * (1f - handOver), style, handOver)
+    }
+}
+
+/** The part of a line's last bar after which the line hands over to the next line. */
+private const val HAND_OVER_FROM = 0.7f
+
+/** The middle of the first heads of bar [measure]. */
+private fun headsX(layout: SheetLayout, measure: Int): Float =
+    layout.placed(measure).let { it.x + it.offsets[0] } + layout.space * 0.65f
+
+private fun DrawScope.drawPlaceLine(layout: SheetLayout, system: SheetLayout.System, x: Float, style: SheetStyle, alpha: Float) {
+    if (alpha <= 0f) return
     val s = layout.space
-    val measure = layout.score.measureAt(cursor)
-    if (measure !in system.firstMeasure..system.lastMeasure) return
-    val placed = layout.placed(measure)
-    val bar = layout.score.measures[measure]
     val top = layout.trebleTop(system) - s * 2f
     val bottom = layout.bassBottom(system) + s * 2f
-    val fraction = ((cursor - bar.start) / bar.length).coerceIn(0f, 1f)
-    // From the middle of the first heads to the bar's end
-    val from = placed.x + placed.offsets[0] + s * 0.65f
-    val to = placed.x + placed.endOffset
-    val x = from + fraction * (to - from)
     // A soft glow behind a fine line
-    drawLine(style.cursor.copy(alpha = 0.18f), Offset(x, top), Offset(x, bottom), strokeWidth = s * 1.1f, cap = StrokeCap.Round)
-    drawLine(style.cursor, Offset(x, top), Offset(x, bottom), strokeWidth = s * 0.22f, cap = StrokeCap.Round)
+    drawLine(style.cursor.copy(alpha = 0.18f * alpha), Offset(x, top), Offset(x, bottom), strokeWidth = s * 1.1f, cap = StrokeCap.Round)
+    drawLine(style.cursor.copy(alpha = style.cursor.alpha * alpha), Offset(x, top), Offset(x, bottom), strokeWidth = s * 0.22f, cap = StrokeCap.Round)
 }
 
 /** Index of the first event in bar [measure] or later (events are sorted by bar). */
