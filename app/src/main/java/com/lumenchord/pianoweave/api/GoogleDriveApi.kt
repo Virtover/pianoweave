@@ -19,7 +19,9 @@ data class DriveFileItem(
     val size: String?,
     val modifiedTime: String?,
     val createdTime: String? = null,
-    val description: String?
+    val description: String?,
+    /** Our own properties, hidden from other apps; the digest of the song's sidecars (cloud/SongSidecars). */
+    val appProperties: Map<String, String>? = null
 )
 
 data class DriveFileListResponse(
@@ -35,7 +37,7 @@ interface GoogleDriveApi {
         @Header("Authorization") authHeader: String?,
         @Query("spaces") spaces: String = "appDataFolder",
         @Query("q") q: String = "'appDataFolder' in parents and trashed = false",
-        @Query("fields") fields: String = "nextPageToken,files(id,name,size,modifiedTime,createdTime,description)",
+        @Query("fields") fields: String = "nextPageToken,files(id,name,size,modifiedTime,createdTime,description,appProperties)",
         @Query("pageSize") pageSize: Int = 1000,
         @Query("pageToken") pageToken: String? = null
     ): DriveFileListResponse
@@ -62,6 +64,15 @@ interface GoogleDriveApi {
         @Header("Authorization") authHeader: String?,
         @Body body: RequestBody,
         @Query("uploadType") uploadType: String = "media"
+    ): DriveFileItem
+
+    /** Replaces a file's content and the metadata in the body's first part (multipart), in one request: never one without the other. */
+    @PATCH("upload/drive/v3/files/{fileId}")
+    suspend fun updateFile(
+        @Path("fileId") fileId: String,
+        @Header("Authorization") authHeader: String?,
+        @Body body: RequestBody,
+        @Query("uploadType") uploadType: String = "multipart"
     ): DriveFileItem
 
     @Streaming

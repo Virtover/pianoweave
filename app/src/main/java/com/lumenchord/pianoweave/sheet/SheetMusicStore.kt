@@ -152,8 +152,9 @@ class SheetMusicStore(
          */
         fun keyFor(midi: ByteArray): String = sha256(REVISION.toByteArray(Charsets.US_ASCII) + midi)
 
-        /** Raised when the server writes the same MIDI file's sheet music differently. */
-        private const val REVISION = "engraving 3\n"
+        /** Raised when the server writes the same MIDI file's sheet music differently; also the version of sheets in Drive. */
+        const val ENGRAVING = 3
+        private const val REVISION = "engraving $ENGRAVING\n"
 
         private fun isKey(key: String) = key.length == 64 && key.all { it in '0'..'9' || it in 'a'..'f' }
 

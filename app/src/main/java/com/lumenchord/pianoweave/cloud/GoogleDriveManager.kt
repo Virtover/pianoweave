@@ -19,7 +19,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.HttpException
 import retrofit2.Response
@@ -37,7 +36,9 @@ data class CloudMidi(
     /** When this Drive file was created. Stands in for [addedAt] on older copies. */
     val createdTime: Long = 0L,
     /** The description was written by an older release build, with its keys renamed by R8; rewritten on sync. */
-    val hasLegacyDescription: Boolean = false
+    val hasLegacyDescription: Boolean = false,
+    /** Names the song sidecars in the file ([SongSidecars.digest]); null when it holds none. */
+    val sidecarDigest: String? = null
 )
 
 /** The date to order and save a cloud song by. */
@@ -242,7 +243,8 @@ object GoogleDriveManager {
                         metadata = metadata,
                         addedAt = addedAt,
                         createdTime = createdTime,
-                        hasLegacyDescription = hasLegacyDescription
+                        hasLegacyDescription = hasLegacyDescription,
+                        sidecarDigest = item.appProperties?.get(SongSidecars.DRIVE_PROPERTY)?.takeIf { it.length in 1..64 }
                     )
                 }
             }
@@ -259,11 +261,13 @@ object GoogleDriveManager {
         authHeader: String? = null
     ): Result<CloudMidi> = withContext(Dispatchers.IO) {
         try {
+            // With the sheet music it already has, so another device needn't ask the server for it
+            val upload = SongSidecarSync.upload(context, storedMidi)
             val metadataMap = mapOf(
                 "name" to storedMidi.file.name,
                 "parents" to listOf("appDataFolder"),
                 "description" to descriptionFor(storedMidi)
-            )
+            ) + (if (upload.appProperties.isEmpty()) emptyMap() else mapOf("appProperties" to upload.appProperties))
             val metadataJson = gson.toJson(metadataMap)
 
             val multipartBody = MultipartBody.Builder()
@@ -272,7 +276,7 @@ object GoogleDriveManager {
                     metadataJson.toRequestBody("application/json; charset=UTF-8".toMediaType())
                 )
                 .addPart(
-                    storedMidi.file.asRequestBody("audio/midi".toMediaType())
+                    upload.bytes.toRequestBody("audio/midi".toMediaType())
                 )
                 .build()
 
@@ -281,17 +285,19 @@ object GoogleDriveManager {
             }
 
             val fileId = item.id ?: throw Exception("No file ID returned from Drive upload")
+            SongSidecarSync.uploaded(context, fileId, upload)
 
             Result.success(
                 CloudMidi(
                     id = fileId,
                     name = storedMidi.file.name,
-                    sizeBytes = storedMidi.file.length(),
+                    sizeBytes = upload.bytes.size.toLong(),
                     modifiedTime = System.currentTimeMillis(),
                     videoUrl = storedMidi.videoUrl,
                     metadata = storedMidi.metadata,
                     addedAt = storedMidi.addedAt,
-                    createdTime = System.currentTimeMillis()
+                    createdTime = System.currentTimeMillis(),
+                    sidecarDigest = upload.digest
                 )
             )
         } catch (e: Exception) {
@@ -305,24 +311,19 @@ object GoogleDriveManager {
         authHeader: String? = null
     ): Result<StoredMidi> = withContext(Dispatchers.IO) {
         try {
-            val bytes = GoogleAuthManager.executeWithAuthRetry(context, authHeader) { header ->
-                val responseBody = GoogleDriveApiFactory.api.downloadFile(fileId = cloudMidi.id, authHeader = header)
-                responseBody.bytes()
-            }
-
-            if (bytes.isEmpty()) {
-                return@withContext Result.failure(IllegalStateException("Downloaded file from cloud is empty"))
-            }
+            // The MIDI is saved without its sidecars, which go to their own stores
+            val split = SongSidecars.split(SongSidecarSync.download(context, cloudMidi.id, authHeader))
 
             val storedMidi = MidiStorage.saveBytes(
                 context = context,
                 videoUrl = cloudMidi.videoUrl,
                 metadata = cloudMidi.metadata,
-                bytes = bytes,
+                bytes = split.midi,
                 addedAt = cloudMidi.effectiveAddedAt,
                 // Songs sharing a key would overwrite each other's local file.
                 storageKey = if (cloudMidi.videoUrl.isSharedSourceKey) "cloud://${cloudMidi.id}" else cloudMidi.videoUrl
             )
+            SongSidecarSync.taken(context, storedMidi.file, cloudMidi, split)
 
             Result.success(storedMidi)
         } catch (e: Exception) {
@@ -342,17 +343,16 @@ object GoogleDriveManager {
         authHeader: String? = null
     ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
-            val bytes = GoogleAuthManager.executeWithAuthRetry(context, authHeader) { header ->
-                GoogleDriveApiFactory.api.downloadFile(fileId = cloudMidi.id, authHeader = header).bytes()
-            }
-            check(bytes.isNotEmpty()) { "Downloaded file from cloud is empty" }
-            MidiStorage.replaceContent(
+            val split = SongSidecars.split(SongSidecarSync.download(context, cloudMidi.id, authHeader))
+            val replaced = MidiStorage.replaceContent(
                 song = song,
-                bytes = bytes,
+                bytes = split.midi,
                 cloudFileId = cloudMidi.id,
                 metadata = cloudMidi.metadata.takeUnless { keepDetails },
                 addedAt = cloudMidi.effectiveAddedAt
             )
+            // The new song's sheet music; the old one's is for other notes and never matches again
+            if (replaced) SongSidecarSync.taken(context, song.file, cloudMidi, split)
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

@@ -65,6 +65,8 @@ object AppPrefs {
     const val CLOUD_LIBRARY_ACCOUNT = "cloud_library_account"
     /** Google client ID the library was last synced with; the Drive app folder belongs to its project. */
     const val CLOUD_LIBRARY_CLIENT_ID = "cloud_library_client_id"
+    /** A song's sidecar (sheet music) was stored since the last sync: the next return to the app syncs (SongSidecarSync). */
+    const val SONG_SIDECARS_CHANGED = "song_sidecars_changed"
     /** MIDI file names of songs whose edited details have not reached their cloud copy yet. */
     const val PENDING_DETAIL_EDITS = "pending_detail_edits"
 

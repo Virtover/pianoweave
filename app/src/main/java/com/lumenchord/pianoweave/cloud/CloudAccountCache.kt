@@ -62,7 +62,8 @@ object CloudAccountCache {
                     videoUrl = safeVideoUrl,
                     metadata = safeMetadata,
                     addedAt = item.addedAt,
-                    createdTime = item.createdTime
+                    createdTime = item.createdTime,
+                    sidecarDigest = (item.sidecarDigest as String?)?.takeIf { it.length in 1..64 }
                 )
             }
         } catch (e: Exception) {

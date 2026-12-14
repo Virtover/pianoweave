@@ -231,6 +231,14 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   follows playback, wait mode's notes lit) and for the PDF export (ink on white); MusicXML export comes from the server.
   The sheet stays in the original key when transposed. `SheetMusicStoreTest` (kills a real writer process mid-write)
   and `SheetScoreParserTest` (cut-off and damaged answers) cover it on the JVM.
+  With cloud sync on, it goes to Drive as **song sidecars** (`cloud/SongSidecars.kt`, `SongSidecarSync`, `sheet/SheetSidecars`):
+  inside the song's own Drive file, after the MIDI, as `PWsc` chunks every MIDI reader skips (older versions list every
+  app-folder file as a song and delete empty ones, so no file or folder of its own), stripped before the MIDI is saved
+  locally. The file's appProperties `pwSidecars` (a digest of the ids) lets a sync skip unchanged songs without a request;
+  a song's file is downloaded only when one side changed, uploaded again only for what Drive lacks. Deleting or replacing
+  the song takes its sidecars along. Opening sheet music asks Drive before the server when its copy has untaken ones.
+  A future kind (chord chart, user-written section names) is a `SidecarSource`; what the user writes must be its own kind.
+  `SongSidecarsTest` and `SheetSidecarsTest` cover it.
 - **Piano roll tutorial**: the 4-step walkthrough dialog (incl. voice commands) opens only when asked for: from
   `PianoRollInvite`, one line "New here? See how it works ›" in a quiet warm tone (portrait and full screen: on the
   stage under the toolbar; landscape: in the toolbar in place of the song's title, `ModernToolbar(invite = …)`), or from Settings. The invite shows whenever the song is paused (in landscape the title

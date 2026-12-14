@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.midi
 
+import com.lumenchord.pianoweave.cloud.SongSidecars
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
@@ -113,10 +114,13 @@ object MidiVariants {
 
     fun read(file: File): Map<String, ByteArray> = runCatching { read(file.readBytes()) }.getOrDefault(emptyMap())
 
-    /** The MIDI of [variant] in [bytes]; a plain file is its own only variant, whatever it is called. */
+    /**
+     * The MIDI of [variant] in [bytes]; a plain file is its own only variant, whatever it is called, without the song
+     * sidecars an older version kept in it from Drive ([SongSidecars]), so a level's hash is the same on every device.
+     */
     fun extract(bytes: ByteArray, variant: String?): ByteArray {
         val variants = read(bytes)
-        if (variants.isEmpty()) return bytes
+        if (variants.isEmpty()) return SongSidecars.strip(bytes)
         return variants[variant] ?: variants.getValue(primaryOf(variants.keys)!!)
     }
 

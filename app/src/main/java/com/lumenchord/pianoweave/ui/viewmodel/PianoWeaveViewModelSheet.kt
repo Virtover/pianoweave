@@ -2,9 +2,13 @@ package com.lumenchord.pianoweave.ui.viewmodel
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.util.Log
 import com.lumenchord.pianoweave.api.PianoApiFactory
 import com.lumenchord.pianoweave.api.isEnsembleKey
 import com.lumenchord.pianoweave.api.ServerErrors
+import com.lumenchord.pianoweave.cloud.CloudAccountCache
+import com.lumenchord.pianoweave.cloud.SongSidecarSync
+import com.lumenchord.pianoweave.cloud.sheetMusicStore
 import com.lumenchord.pianoweave.midi.MidiExporter
 import com.lumenchord.pianoweave.midi.MidiVariants
 import com.lumenchord.pianoweave.midi.StoredMidi
@@ -13,6 +17,7 @@ import com.lumenchord.pianoweave.sheet.SheetParse
 import com.lumenchord.pianoweave.sheet.SheetPdf
 import com.lumenchord.pianoweave.sheet.SheetScore
 import com.lumenchord.pianoweave.sheet.SheetScoreParser
+import com.lumenchord.pianoweave.sheet.SheetSidecars
 import com.lumenchord.pianoweave.sheet.MidiTranspose
 import com.lumenchord.pianoweave.sheet.transposed
 import androidx.lifecycle.viewModelScope
@@ -41,7 +46,7 @@ sealed interface SheetMusicState {
 }
 
 /** The server takes one level's MIDI up to 384 KB (app/sheet_music.py MAX_MIDI_BYTES). */
-private const val MAX_MIDI_BYTES = 384 * 1024
+private const val MAX_MIDI_BYTES = SheetSidecars.MAX_MIDI_BYTES
 /** A song's file holds all its levels ([MidiVariants]); larger than this is no song the app made. */
 private const val MAX_SONG_FILE_BYTES = 16L * 1024 * 1024
 /** An answer larger than this is not sheet music the app would draw. */
@@ -50,9 +55,15 @@ private const val MAX_ANSWER_BYTES = 48L * 1024 * 1024
 private const val FETCH_TRIES = 4
 private const val MAX_RETRY_WAIT_MS = 15_000L
 
-private fun sheetStore(context: Context) =
-    // Not backed up: it is only a copy the server makes again
-    SheetMusicStore(File(context.noBackupFilesDir, "sheet_music"))
+private fun sheetStore(context: Context) = sheetMusicStore(context)
+
+private const val TAG = "SheetMusic"
+
+/** Sheet music was kept on the device: Drive gets it with the song at the next sync (SongSidecarSync). */
+private suspend fun PianoWeaveViewModel.keptSheetMusic(context: Context) {
+    SongSidecarSync.markChanged(context)
+    withContext(Dispatchers.Main) { catchUpCloudBackupImpl(context) }
+}
 
 /**
  * Sheet music of [variant] of [song] (the difficulty shown; null or unknown: the song's primary, as a plain file is
@@ -85,6 +96,14 @@ private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: S
         // Kept by an older app, or damaged in a way the checksum couldn't see: made again
         store.delete(key)
     }
+    // Made on another device: it comes with the song from Drive, and the server isn't asked
+    if (takeSidecarsFromDriveImpl(context, song)) {
+        store.read(key, SheetMusicStore.Kind.SCORE)?.let { fromDrive ->
+            val parsed = SheetScoreParser.parse(String(fromDrive, Charsets.UTF_8))
+            if (parsed is SheetParse.Ok) return SheetMusicState.Ready(parsed.score)
+        }
+    }
+    Log.i(TAG, "Asking the server for the sheet music of '${song.metadata.title}'")
     val answer = when (val fetched = fetch(context, midi, song.metadata.title, "json")) {
         is Fetched.Bytes -> fetched.bytes
         is Fetched.Refused -> return SheetMusicState.Failed(fetched.message, fetched.canRetry)
@@ -93,7 +112,7 @@ private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: S
     return when (val parsed = SheetScoreParser.parse(String(answer, Charsets.UTF_8))) {
         is SheetParse.Ok -> {
             // A full disk loses only the copy: the sheet music is shown anyway
-            runCatching { store.write(key, SheetMusicStore.Kind.SCORE, answer) }
+            if (runCatching { store.write(key, SheetMusicStore.Kind.SCORE, answer) }.isSuccess) keptSheetMusic(context)
             SheetMusicState.Ready(parsed.score)
         }
         SheetParse.NewerVersion ->
@@ -262,9 +281,17 @@ private suspend fun PianoWeaveViewModel.sheetFile(
                 val key = SheetMusicStore.keyFor(midi)
                 val store = sheetStore(context)
                 store.read(key, SheetMusicStore.Kind.MUSICXML)?.let { return@withContext SheetFile.Ok(it) }
+                if (semitones == 0 && takeSidecarsFromDriveImpl(context, song)) {
+                    store.read(key, SheetMusicStore.Kind.MUSICXML)?.let { return@withContext SheetFile.Ok(it) }
+                }
                 val title = if (semitones == 0) song.metadata.title else "${song.metadata.title} (${transpositionWords(semitones)})"
                 when (val fetched = fetch(context, midi, title, "musicxml")) {
-                    is Fetched.Bytes -> SheetFile.Ok(fetched.bytes.also { runCatching { store.write(key, SheetMusicStore.Kind.MUSICXML, it) } })
+                    is Fetched.Bytes -> {
+                        // In the song's key it goes to Drive with the song; a transposed one stays here
+                        val kept = runCatching { store.write(key, SheetMusicStore.Kind.MUSICXML, fetched.bytes) }.isSuccess
+                        if (kept && semitones == 0) keptSheetMusic(context)
+                        SheetFile.Ok(fetched.bytes)
+                    }
                     is Fetched.Refused -> SheetFile.Problem(fetched.message)
                     is Fetched.Wait -> SheetFile.Problem(fetched.refused.message)
                 }
@@ -345,6 +372,7 @@ internal suspend fun fetchJobSheetMusic(
             if (SheetScoreParser.parse(String(bytes, Charsets.UTF_8)) is SheetParse.Ok) {
                 store.write(key, SheetMusicStore.Kind.SCORE, bytes)
                 kept++
+                SongSidecarSync.markChanged(context)
             }
         } catch (e: CancellationException) {
             throw e
@@ -387,27 +415,40 @@ internal fun PianoWeaveViewModel.prefetchSheetMusicImpl(context: Context) {
 /** One pass over the library; false when the server can't make sheet music now (then it stops until called again). */
 private suspend fun PianoWeaveViewModel.prefetchPass(context: Context): Boolean {
     val store = sheetStore(context)
+    // Songs whose Drive copy brings sheet music this device hasn't taken yet wait for the sync, not the server
+    val cloudById = if (isCloudSyncEnabled) cloudSongs.ifEmpty { CloudAccountCache.loadCloudSongs(context) }.associateBy { it.id } else emptyMap()
+    var kept = false
     // Newest songs first: the likeliest to be opened
     for (song in songs.sortedByDescending { it.file.lastModified() }) {
         val done = "${song.file.absolutePath}:${song.file.lastModified()}"
         if (done in sheetPrefetchDone) continue
+        if (cloudById[song.cloudFileId]?.let { SongSidecarSync.hasUntaken(context, it) } == true) continue
         val variants: List<String?> = MidiVariants.ordered(MidiVariants.read(song.file).keys).ifEmpty { listOf(null) }
         for (variant in variants) {
             val midi = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes ?: continue
             val key = SheetMusicStore.keyFor(midi)
             if (store.contains(key, SheetMusicStore.Kind.SCORE)) continue
-            if (!isUnmetered(context) || !store.hasRoomToPrefetch()) return false
+            if (!isUnmetered(context) || !store.hasRoomToPrefetch()) {
+                if (kept) keptSheetMusic(context)
+                return false
+            }
             while (true) {
                 when (val fetched = fetchOnce(context, midi, song.metadata.title, "json", background = true)) {
                     is Fetched.Bytes -> {
                         // Kept only if this app can draw it; a newer version's sheet music is made again by a newer app
                         if (SheetScoreParser.parse(String(fetched.bytes, Charsets.UTF_8)) is SheetParse.Ok) {
-                            runCatching { store.write(key, SheetMusicStore.Kind.SCORE, fetched.bytes) }
+                            if (runCatching { store.write(key, SheetMusicStore.Kind.SCORE, fetched.bytes) }.isSuccess) {
+                                kept = true
+                                SongSidecarSync.markChanged(context)
+                            }
                         }
                         break
                     }
                     // A file the server refuses (too long, not music) stays without, as it would when opened
-                    is Fetched.Refused -> if (fetched.canRetry) return false else break
+                    is Fetched.Refused -> if (fetched.canRetry) {
+                        if (kept) keptSheetMusic(context)
+                        return false
+                    } else break
                     is Fetched.Wait -> delay(fetched.millis)
                 }
             }
@@ -415,6 +456,7 @@ private suspend fun PianoWeaveViewModel.prefetchPass(context: Context): Boolean 
         }
         sheetPrefetchDone += done
     }
+    if (kept) keptSheetMusic(context)
     return true
 }
 

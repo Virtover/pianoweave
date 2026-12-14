@@ -11,6 +11,7 @@ import com.lumenchord.pianoweave.cloud.CloudMidi
 import com.lumenchord.pianoweave.cloud.GoogleDriveManager
 import com.lumenchord.pianoweave.cloud.LibrarySyncRules
 import com.lumenchord.pianoweave.cloud.PendingDetailEdits
+import com.lumenchord.pianoweave.cloud.SongSidecarSync
 import com.lumenchord.pianoweave.cloud.isCloudFallback
 import com.lumenchord.pianoweave.midi.hasEditableDetails
 import com.lumenchord.pianoweave.midi.isSharedSourceKey
@@ -21,6 +22,7 @@ import com.lumenchord.pianoweave.util.AppPrefs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -71,7 +73,7 @@ internal fun PianoWeaveViewModel.catchUpCloudBackupImpl(context: Context) {
         val isBehind = withContext(Dispatchers.IO) {
             MidiStorage.listAll(context).any { song ->
                 song.deletionsToPush.isNotEmpty() || song.cloudFileId.isBlank() || PendingDetailEdits.contains(context, song)
-            }
+            } || SongSidecarSync.isChanged(context)
         }
         if (!isBehind) return@launch
         lastCloudCatchUpAt = now
@@ -275,8 +277,13 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                     replacements.await()
                 }
 
+                // 5. Song sidecars (sheet music) of the songs both sides have: requests only for songs where one side changed
+                val sidecarDigests = syncSongSidecars(context, initialCloudSongs + uploaded, token)
+
                 // What Drive holds now, so a transcription can take a song from it instead of the server
-                val cloudLibrary = initialCloudSongs + uploaded
+                val cloudLibrary = (initialCloudSongs + uploaded).map { cloud ->
+                    sidecarDigests[cloud.id]?.let { cloud.copy(sidecarDigest = it.ifEmpty { null }) } ?: cloud
+                }
                 CloudAccountCache.saveCloudSongs(context, cloudLibrary)
                 withContext(Dispatchers.Main) { cloudSongs = cloudLibrary }
             }
@@ -318,6 +325,47 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
             }
         }
     }
+}
+
+/**
+ * Brings every linked song's sidecars and its Drive copy together ([SongSidecarSync.sync]). Never a sync error: a song's
+ * sidecars that fail come at the next sync, and the sheet music from the server meanwhile. Returns the digests that
+ * changed, by Drive file id ("" for none).
+ */
+private suspend fun syncSongSidecars(context: Context, cloud: List<CloudMidi>, token: String): Map<String, String> {
+    SongSidecarSync.clearChanged(context)
+    val cloudById = cloud.associateBy { it.id }
+    SongSidecarSync.states(context).retainOnly(cloudById.keys)
+    val linked = MidiStorage.list(context).mapNotNull { song -> cloudById[song.cloudFileId]?.let { song to it } }
+    val changed = java.util.concurrent.ConcurrentHashMap<String, String>()
+    val failed = AtomicInteger(0)
+    linked.parallelMap { (song, copy) ->
+        SongSidecarSync.sync(context, song, copy, token).fold(
+            onSuccess = { digest -> if (digest != copy.sidecarDigest) changed[copy.id] = digest.orEmpty() },
+            onFailure = { failed.incrementAndGet() }
+        )
+    }
+    // Kept for the next return to the app
+    if (failed.get() > 0) SongSidecarSync.markChanged(context)
+    Log.i(TAG, "Sidecars: ${linked.size} songs, ${changed.size} changed in Drive, ${failed.get()} failed")
+    return changed
+}
+
+/**
+ * Before the server is asked for [song]'s sheet music: takes what its Drive copy brings that this device hasn't taken
+ * yet (made on another device). One download, only when the last listing says there is something; waits for a running
+ * sync, at most 20 s. True if Drive was read (the store is worth reading again).
+ */
+internal suspend fun PianoWeaveViewModel.takeSidecarsFromDriveImpl(context: Context, song: StoredMidi): Boolean {
+    if (!isCloudSyncEnabled || !isGoogleSignedIn || song.cloudFileId.isBlank()) return false
+    val cloud = cloudSongs.ifEmpty { withContext(Dispatchers.IO) { CloudAccountCache.loadCloudSongs(context) } }
+        .firstOrNull { it.id == song.cloudFileId } ?: return false
+    if (!SongSidecarSync.hasUntaken(context, cloud)) return false
+    val token = googleToken.takeIf { it.isNotBlank() } ?: return false
+    val result = withTimeoutOrNull(20_000L) {
+        GoogleDriveManager.libraryMutex.withLock { SongSidecarSync.sync(context, song, cloud, token, mayUpload = false) }
+    }
+    return result?.isSuccess == true
 }
 
 internal fun PianoWeaveViewModel.disableCloudSyncImpl(context: Context) {
