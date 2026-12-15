@@ -270,7 +270,13 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   earlier/later (never over a neighbouring change), remove, give back to the chart, new section here; a tap on a
   section's name puts a field in its place, with names, "all with these chords", and its bars' start/end, ×n passes,
   merge, remove (`SectionEdits`, bar charts only). Everything typed is what is shown: a moved chart's chord is kept
-  moved back. No dialogs or sheets. Lyrics come next (settings exist: `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`).
+  moved back. No dialogs or sheets. What is typed is never lost: written down as a draft while typing and on the way
+  out (`ChartDraft`, pref `CHART_DRAFT`), kept if valid when the screen or app is left, and brought back in its field
+  when the chart shows again; an invalid chord keeps its field (Back, taps elsewhere and Done say why; Discard lets go).
+  Edits run in the view model's scope, so leaving never cancels one. Charts without bars edit the same way: chords
+  move by the score's beat grid between their neighbours and "Add chord" adds one a beat later (`UnmeteredEditing`);
+  their sections count the chart's own changes, found by time; lines are cut where a section starts. On a short
+  screen with the keyboard up the edit bar is one row and the piano roll's bars hide while typing. Lyrics come next (settings exist: `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`).
   Exports (sheet PDF, MusicXML, chord chart PDF) are only in the song card's menu, never the piano roll.
   Deleting a song removes its files. PDFs (`SheetPdf`, `ChordChartPdf`)
   share `PdfHeader`: title, key/BPM (a range "≈ 72 BPM (64–80)" when not steady)/meter/level/length/transposition, the

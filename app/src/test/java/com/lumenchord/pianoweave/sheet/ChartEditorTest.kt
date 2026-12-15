@@ -115,6 +115,53 @@ class ChartEditorTest {
         assertEquals("| A F#m . E |", shown.barText(shown.bars[1], true, 2, "N.C."))
     }
 
+    private val unmetered = ChordChartParser.parse(ChordChartTest.CHART.replace("\"metered\": true", "\"metered\": false"), 4)!!
+
+    @Test
+    fun withoutBarsAChordMovesByTheBeatGridBetweenItsNeighbours() {
+        val changes = unmetered.changes
+        // G at 2 s: a beat is half a second
+        assertEquals(2_500L, UnmeteredEditing.moveTarget(score(), changes, 2, 1))
+        assertEquals(1_500L, UnmeteredEditing.moveTarget(score(), changes, 2, -1))
+        // Never onto or past D (1 s) or D/F# (3.5 s)
+        assertNull(UnmeteredEditing.moveTarget(score(), changes, 2, -2))
+        assertNull(UnmeteredEditing.moveTarget(score(), changes, 2, 3))
+        // Off the grid: to the next beat either way
+        assertEquals(2_500L, UnmeteredEditing.nextBeat(score(), 2_100, later = true))
+        assertEquals(2_000L, UnmeteredEditing.nextBeat(score(), 2_100, later = false))
+        val g = ChordEditing.of(unmetered.chords[1])
+        val moved = ChordEditing.move(null, false, 2_000, 2_500, g, 1, chartHasFrom = true)
+        val shown = ChordChartLayout.shown(score(), unmetered, null, moved).first.chart
+        assertEquals(listOf(0L, 1_000L, 2_500L, 3_500L, 6_000L), shown.changes.map { it.ms })
+        assertEquals("Gmaj7", ChordSymbols.symbol(shown.chords[shown.changes[2].chord!!], false, 0, 2))
+    }
+
+    @Test
+    fun withoutBarsSectionsAreFoundByTime() {
+        assertEquals(2, UnmeteredEditing.unitAt(unmetered, 2_000))
+        assertEquals(2, UnmeteredEditing.unitAt(unmetered, 1_998))
+        assertEquals(3, UnmeteredEditing.unitAt(unmetered, 2_010))
+        assertEquals(5, UnmeteredEditing.unitAt(unmetered, 9_000))
+        // Sections over changes: made, split, edges moved as with bars
+        var l = SectionLayout(false, 5, 0, emptyList())
+        l = SectionEdits.add(l, 0, 5, 1)
+        l = SectionEdits.split(l, 0, 2, 2)
+        l = SectionEdits.moveEdge(l, 1, start = true, delta = 1, at = 3)
+        assertEquals(listOf(0 until 3, 3 until 5), l.sections.map { it.start until it.end })
+        assertEquals(l, SectionLayout.parse(l.toJson()))
+    }
+
+    @Test
+    fun withoutBarsALineIsCutWhereASectionStarts() {
+        // Sections over changes: 1–2 and 3–4; the chords four to a line would cross the start of the second
+        val sections = listOf(ChartSection("verse", 1, 0, 0, 3, null, null), ChartSection("chorus", 0, 1, 3, 5, null, null))
+        val chart = ChordChart(false, unmetered.key, null, null, null, unmetered.chords, unmetered.changes, sections, unitIsBars = false)
+        val blocks = ChordChartLayout(score(), chart, sections).lineBlocks
+        assertEquals(listOf(0, 1), blocks.map { it.section })
+        assertEquals(listOf(listOf(1, 2)), blocks[0].lines)
+        assertEquals(listOf(listOf(3, 4)), blocks[1].lines)
+    }
+
     @Test
     fun theKeysChordsAreOffered() {
         assertEquals(listOf("D", "Em", "F#m", "G", "A", "Bm"), ChordEditing.diatonic(chart.key))

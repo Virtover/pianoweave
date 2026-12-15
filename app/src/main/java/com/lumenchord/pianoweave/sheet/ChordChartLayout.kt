@@ -203,9 +203,22 @@ class ChordChartLayout(val score: SheetScore, val chart: ChordChart, val section
         val lines = if (chart.lines.isNotEmpty()) chart.lines.map { range -> range.filter { changes[it].chord != null } }.filter { it.isNotEmpty() }
             else changes.indices.filter { changes[it].chord != null }.chunked(LINE_CHORDS)
         if (sections.isEmpty() || chart.unitIsBars) return listOf(LineBlock(null, lines))
+        val sectionOf = IntArray(changes.size) { -1 }
+        sections.forEachIndexed { i, s -> for (c in s.start until minOf(s.end, changes.size)) sectionOf[c] = i }
+        // A line that a section starts within is cut there: each section's chords under its own name
+        val cut = lines.flatMap { line ->
+            val pieces = ArrayList<List<Int>>()
+            var piece = ArrayList<Int>()
+            for (c in line) {
+                if (piece.isNotEmpty() && sectionOf[c] != sectionOf[piece.last()]) { pieces += piece; piece = ArrayList() }
+                piece += c
+            }
+            pieces += piece
+            pieces
+        }
         val blocks = ArrayList<LineBlock>()
-        for (line in lines) {
-            val section = sections.indexOfFirst { line.first() in it.start until it.end }.takeIf { it >= 0 }
+        for (line in cut) {
+            val section = sectionOf[line.first()].takeIf { it >= 0 }
             if (blocks.lastOrNull()?.section == section && blocks.isNotEmpty()) {
                 blocks[blocks.size - 1] = LineBlock(section, blocks.last().lines + listOf(line))
             } else blocks += LineBlock(section, listOf(line))

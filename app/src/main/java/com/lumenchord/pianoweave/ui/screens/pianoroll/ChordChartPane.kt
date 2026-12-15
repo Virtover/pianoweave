@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -76,6 +77,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -161,6 +163,7 @@ import com.lumenchord.pianoweave.sheet.EditedChord
 import com.lumenchord.pianoweave.sheet.SectionEdits
 import com.lumenchord.pianoweave.sheet.SectionLayout
 import com.lumenchord.pianoweave.sheet.SheetScore
+import com.lumenchord.pianoweave.sheet.UnmeteredEditing
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.RibbonLoader
 import com.lumenchord.pianoweave.ui.theme.DisplayFontFamily
@@ -172,6 +175,9 @@ import com.lumenchord.pianoweave.ui.viewmodel.ChartStatus
 import com.lumenchord.pianoweave.ui.viewmodel.SheetMusicState
 import com.lumenchord.pianoweave.ui.viewmodel.SongChartEdits
 import kotlinx.coroutines.delay
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /** What the chord view can do, from its screen: kept together so the pane's parameters stay readable. */
 internal class ChartActions(
@@ -183,8 +189,29 @@ internal class ChartActions(
     /** Back to the generated chart: its sections, its chords, or both. */
     val onReset: (sections: Boolean, chords: Boolean) -> Unit,
     val onUndo: () -> Unit,
-    val onRedo: () -> Unit
+    val onRedo: () -> Unit,
+    /** Keeps (or, null, forgets) what is typed and not yet kept, so leaving the screen never loses it ([ChartDraft]). */
+    val onDraft: (String?) -> Unit = {},
+    /** Typing in a strip of a screen (a phone on its side, keyboard up): the screen's own bars make room while it lasts. */
+    val onCompactTyping: (Boolean) -> Unit = {}
 )
+
+/**
+ * What the user typed and hadn't kept when the chart left the screen (back, another app, the app closed): the thing in
+ * hand and the text, written as one line. A valid one is kept on the way out as well; an invalid one only lives here,
+ * and comes back, the field open, when the chart is shown again.
+ */
+internal object ChartDraft {
+    fun write(kind: Char, a: Long, b: Int, wholeGroup: Boolean, text: String) = "$kind|$a|$b|${if (wholeGroup) 1 else 0}|$text"
+
+    class Read(val kind: Char, val a: Long, val b: Int, val wholeGroup: Boolean, val text: String)
+
+    fun read(line: String?): Read? {
+        val parts = line?.split('|', limit = 5)?.takeIf { it.size == 5 } ?: return null
+        val kind = parts[0].singleOrNull()?.takeIf { it in "nbc" } ?: return null
+        return Read(kind, parts[1].toLongOrNull() ?: return null, parts[2].toIntOrNull() ?: return null, parts[3] == "1", parts[4].take(80))
+    }
+}
 
 /** What the editor has in hand: a section's name, a beat of a bar, or a chord of a chart without bars (by its time). */
 private sealed interface Selection {
@@ -193,6 +220,9 @@ private sealed interface Selection {
     data class Beat(val cell: ChordChartLayout.Cell, val chord: EditedChord? = null) : Selection
     data class Change(val ms: Long) : Selection
 }
+
+/** A field's turn to take the cursor (and the keyboard): once per [serial], whichever field is there to take it. */
+private class FocusTurn(val serial: Int, val take: () -> Boolean)
 
 /** Said after an action, in the edit bar (and by TalkBack); [offerUndo] for the ones that undo much at once. */
 private data class EditStatus(val text: String, val offerUndo: Boolean = false, val serial: Long = System.nanoTime())
@@ -214,6 +244,7 @@ internal fun ChordChartPane(
     editState: ChartEditState,
     editing: Boolean,
     onEditingChange: (Boolean) -> Unit,
+    savedDraft: String?,
     headMs: () -> Long,
     transposeOffset: Int,
     simple: Boolean,
@@ -242,6 +273,7 @@ internal fun ChordChartPane(
                 editState = editState,
                 editing = editing,
                 onEditingChange = onEditingChange,
+                savedDraft = savedDraft,
                 headMs = headMs,
                 semitones = transposeOffset,
                 simple = simple,
@@ -283,6 +315,7 @@ private fun ChartContent(
     editState: ChartEditState,
     editing: Boolean,
     onEditingChange: (Boolean) -> Unit,
+    savedDraft: String?,
     headMs: () -> Long,
     semitones: Int,
     simple: Boolean,
@@ -374,10 +407,21 @@ private fun ChartContent(
         actions.onEdit(what, change)
         say(message, offerUndo)
     }
+    /**
+     * The user's unit at shown unit [shown]: the bar itself, or, without bars (where the user's sections count the
+     * chart's own changes and the chords shown may be the user's), the chart's change found by time.
+     */
+    fun unitOf(shown: Int): Int = if (chart.unitIsBars) shown
+        else base.chart.changes.getOrNull(shown)?.let { UnmeteredEditing.unitAt(chart, it.ms) } ?: serverUnits
+    /** The shown unit where the user's unit [unit] starts. */
+    fun shownUnitOf(unit: Int): Int = if (chart.unitIsBars) unit
+        else chart.changes.getOrNull(unit)?.let { c -> base.chart.changes.indexOfFirst { it.ms >= c.ms - 5 }.takeIf { it >= 0 } } ?: base.chart.changes.size
+    /** The index in the user's [l] of the section holding shown unit [start], or -1. */
+    fun layoutIndex(l: SectionLayout, start: Int): Int = unitOf(start).let { u -> l.sections.indexOfFirst { u in it.start until it.end } }
     fun sectionEdit(what: String, message: String, start: Int, offerUndo: Boolean = false, op: (SectionLayout, Int, Long) -> SectionLayout) =
         edit(what, message, offerUndo) { e, now ->
             val l = SectionLayout.editable(chart, serverUnits, e.layout, now)
-            val i = l.indexAt(start)
+            val i = layoutIndex(l, start)
             if (i < 0) e else e.copy(layout = op(l, i, now))
         }
 
@@ -426,10 +470,23 @@ private fun ChartContent(
         }
     }
 
+    // Whether a draft of this song is written down (see flush)
+    var draftStored by remember { mutableStateOf(savedDraft != null) }
+
     // Bumped when a field should take the cursor (and the keyboard); not when a tool changes the thing in hand
     var focusSerial by remember { mutableIntStateOf(0) }
+    // The turn each field takes once: a field that appears again (the chart redrawn under it) doesn't call the keyboard
+    val focusTaken = remember { intArrayOf(0) }
+    val focusTurn = FocusTurn(focusSerial) {
+        if (focusTaken[0] == focusSerial) false else { focusTaken[0] = focusSerial; true }
+    }
 
     fun open(next: Selection?, text: String? = null, focus: Boolean = true) {
+        // A draft written down on the way out is spent once the field it came from closes or moves on
+        if (draftStored) {
+            actions.onDraft(null)
+            draftStored = false
+        }
         if (focus) focusSerial++
         selection = next
         wholeGroup = false
@@ -445,8 +502,22 @@ private fun ChartContent(
         field = TextFieldValue(start, TextRange(0, start.length))
     }
 
+    /** Typed in and not yet kept. */
+    fun dirty() = selection != null && (field.text.trim() != initial || (selection is Selection.Name && wholeGroup))
+
+    /**
+     * What is typed is never dropped by moving on: a chord the chart can't write keeps the field (and says why) until it
+     * is fixed or cleared. Returns whether the field may close.
+     */
+    fun mayClose(): Boolean {
+        if (!invalid) return true
+        say(context.getString(R.string.chord_invalid_kept))
+        return false
+    }
+
     fun select(next: Selection?, text: String? = null) {
         if (next == selection) return
+        if (!mayClose()) return
         commit()
         open(next, text)
     }
@@ -460,9 +531,84 @@ private fun ChartContent(
     }
 
     fun finishEditing() {
+        if (!mayClose()) return
         commit()
         open(null)
         onEditingChange(false)
+    }
+
+    // -- Never losing what is typed ----------------------------------------------------------------------------------
+
+    /** What is typed and not kept, as a [ChartDraft] line; null when there is none. */
+    fun draftLine(): String? {
+        val s = selection ?: return null
+        if (!dirty()) return null
+        return when (s) {
+            is Selection.Name -> ChartDraft.write('n', s.start.toLong(), 0, wholeGroup, field.text)
+            is Selection.Beat -> ChartDraft.write('b', s.cell.bar.toLong(), s.cell.beat, false, field.text)
+            is Selection.Change -> ChartDraft.write('c', s.ms, 0, false, field.text)
+        }
+    }
+
+    /** Leaving (another screen, another app, closed): what is typed is written down first, then kept if it can be. */
+    fun flush() {
+        val line = draftLine()
+        actions.onDraft(line)
+        draftStored = line != null
+        if (line != null && !invalid) commit()
+    }
+
+    /** [line], left when the chart was last shown, back in its field; unless the chart already shows it (kept on the way out). */
+    fun restore(line: String) {
+        val d = ChartDraft.read(line) ?: return actions.onDraft(null)
+        val next = when (d.kind) {
+            'n' -> Selection.Name(d.a.toInt()).takeIf { n -> base.sections.any { it.start == n.start } }
+            'b' -> ChordChartLayout.Cell(d.a.toInt(), d.b).takeIf { c -> base.bars.getOrNull(c.bar)?.cells?.indices?.contains(c.beat) == true }
+                ?.let { Selection.Beat(it) }
+            else -> Selection.Change(d.a).takeIf { changeIndex(d.a) >= 0 }
+        } ?: return actions.onDraft(null)
+        open(next, focus = true)
+        val kept = when (next) {
+            is Selection.Name -> SectionLayout.clean(d.text) == SectionLayout.clean(initial) && !d.wholeGroup
+            else -> d.text.trim() == initial || ChordInput.parse(d.text, semitones)?.let { it == ChordInput.parse(initial, semitones) } == true
+        }
+        if (kept) {
+            open(null)
+            actions.onDraft(null)
+            return
+        }
+        if (!editing) onEditingChange(true)
+        // Still written down until its field closes: a crash now loses nothing either
+        actions.onDraft(line)
+        draftStored = true
+        field = TextFieldValue(d.text, TextRange(d.text.length))
+        wholeGroup = d.wholeGroup
+        say(context.getString(R.string.edit_draft_back))
+    }
+
+    var restored by remember { mutableStateOf(false) }
+    LaunchedEffect(base) {
+        if (restored) return@LaunchedEffect
+        restored = true
+        savedDraft?.let { restore(it) }
+    }
+    // Written down while typing too (a moment after the last key), so even a crash or a killed app loses nothing
+    LaunchedEffect(field.text, wholeGroup, selection) {
+        delay(400)
+        draftLine()?.let {
+            actions.onDraft(it)
+            draftStored = true
+        }
+    }
+    val flushNow by rememberUpdatedState { flush() }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) flushNow() }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            flushNow()
+        }
     }
 
     // After an undo, a reset, a sync: a field not typed in shows the chart as it now is
@@ -484,8 +630,14 @@ private fun ChartContent(
             } else if (!wholeGroup) open(s, focus = false)
         }
     }
+    // Only when editing ends (not as the chart first shows: a draft may be coming back then)
+    var wasEditing by remember { mutableStateOf(editing) }
     LaunchedEffect(editing) {
-        if (!editing) {
+        val ended = wasEditing && !editing
+        wasEditing = editing
+        if (ended) {
+            // Left by the screen (another view chosen in Settings): what is typed is kept first
+            if (dirty()) flush()
             open(null)
             resetOpen = false
         }
@@ -508,7 +660,47 @@ private fun ChartContent(
         return target.takeIf { !base.bars[it.bar].changed[it.beat] }
     }
 
+    /** Whether the chord in hand can move [beats] beats (between its neighbours; without bars, on the score's beat grid). */
+    fun canMoveBy(beats: Int): Boolean = when (val s = selection) {
+        is Selection.Beat -> moveTarget(beats) != null
+        is Selection.Change -> changeIndex(s.ms).let { i -> i >= 0 && UnmeteredEditing.moveTarget(score, base.chart.changes, i, beats) != null }
+        else -> false
+    }
+
+    /** Without bars: the chord in hand moved [beats] beats along the score's grid, by its time. */
+    fun moveChange(s: Selection.Change, beats: Int) {
+        val i = changeIndex(s.ms)
+        val change = base.chart.changes.getOrNull(i) ?: return
+        val chord = typed ?: change.chord?.let { ChordEditing.of(base.chart.chords[it]) } ?: return
+        val to = UnmeteredEditing.moveTarget(score, base.chart.changes, i, beats) ?: return
+        val from = change.ms
+        edit("move chord", context.getString(R.string.status_chord_moved_to, ChordChartLayout.clock(to))) { e, now ->
+            e.copy(chords = ChordEditing.move(e.chords, false, from.toInt(), to.toInt(), chord, now,
+                chartHasFrom = chart.changes.any { kotlin.math.abs(it.ms - from) <= 5 }))
+        }
+        val text = chordName(chord, chart.key.fifths)
+        selection = Selection.Change(to)
+        initial = text
+        field = TextFieldValue(text, TextRange(0, text.length))
+    }
+
+    /** Without bars: a chord added a beat after the one in hand (the same chord, its name ready to be typed over). */
+    fun addChordAfter() {
+        val s = selection as? Selection.Change ?: return
+        if (!mayClose()) return
+        commit()
+        val i = changeIndex(s.ms)
+        val change = base.chart.changes.getOrNull(i) ?: return
+        val chord = change.chord?.let { ChordEditing.of(base.chart.chords[it]) } ?: return
+        val to = UnmeteredEditing.moveTarget(score, base.chart.changes, i, 1) ?: return
+        edit("add chord", context.getString(R.string.status_chord_added)) { e, now -> e.copy(chords = ChordEditing.write(e.chords, false, to.toInt(), chord, now)) }
+        open(Selection.Change(to), chordName(chord, chart.key.fifths))
+    }
+
     fun moveChord(beats: Int) {
+        // What is typed goes along, so it must be a chord first
+        if (!mayClose()) return
+        (selection as? Selection.Change)?.let { return moveChange(it, beats) }
         val s = selection as? Selection.Beat ?: return
         val bar = base.bars.getOrNull(s.cell.bar) ?: return
         val current = bar.cells[s.cell.beat].takeIf { it >= 0 && bar.changed[s.cell.beat] }?.let { ChordEditing.of(base.chart.chords[it]) }
@@ -562,8 +754,9 @@ private fun ChartContent(
     val currentChange by remember(layout) { derivedStateOf { if (metered) -1 else layout.changeAt(headMs()) } }
     val rootFocus = remember { FocusRequester() }
     LaunchedEffect(editing) { runCatching { rootFocus.requestFocus() } }
+    // Back puts down what is in hand, keeping what was typed (a chord the chart can't write stays, and says why)
     BackHandler(enabled = editing) {
-        if (selection != null) open(null) else finishEditing()
+        if (selection != null) select(null) else finishEditing()
     }
 
     var barHeight by remember { mutableIntStateOf(0) }
@@ -589,7 +782,8 @@ private fun ChartContent(
                 when {
                     event.isCtrlPressed && (event.key == Key.Z && event.isShiftPressed || event.key == Key.Y) -> { redo(); true }
                     event.isCtrlPressed && event.key == Key.Z -> { undo(); true }
-                    event.key == Key.Escape -> { if (selection != null) open(null) else finishEditing(); true }
+                    // Escape as Back: puts down what is in hand, keeping what was typed
+                    event.key == Key.Escape -> { if (selection != null) select(null) else finishEditing(); true }
                     event.isAltPressed && event.key == Key.DirectionLeft -> { moveChord(-1); true }
                     event.isAltPressed && event.key == Key.DirectionRight -> { moveChord(1); true }
                     else -> false
@@ -610,11 +804,21 @@ private fun ChartContent(
             }
         }
         FollowPlayback(listState, target, enabled = !editing)
-        val editBarSpace = if (editing) with(density) { barHeight.toDp() } else 0.dp
+        // Room for the edit bar at rest (its top row and the tip under it), and the same whatever it shows below that: the rows of tools that come
+        // and go float over the chart instead of moving it under a finger about to tap (the thing in hand is kept in
+        // sight below them all the same)
+        val editBarSpace = if (!editing) 0.dp else if (wide) EDIT_BAR_ROOM_WIDE else EDIT_BAR_ROOM
 
         // The thing in hand kept in view, under the edit bar and above the keyboard as it opens
         val imeBottom = WindowInsets.ime.getBottom(density)
         val windowHeight = LocalWindowInfo.current.containerSize.height
+        // A phone on its side with the keyboard up leaves a strip: the edit bar keeps to one row there, so the field
+        // being typed in stays in sight (its tools come back with the room)
+        val coveredPx = (paneBottom - (windowHeight - imeBottom)).coerceAtLeast(0f)
+        // Measured with the screen's toolbar's room in, so it holds whether that toolbar shows or not
+        val compact = maxHeight + topPadding - with(density) { coveredPx.toDp() } < COMPACT_HEIGHT
+        val compactTyping = editing && compact && imeBottom > 0 && selection != null
+        LaunchedEffect(compactTyping) { actions.onCompactTyping(compactTyping) }
         val selectedItem = when (val s = selection) {
             is Selection.Name -> items.indexOfFirst { it is ChartItem.Heading && layout.sections[it.section].start == s.start }
             is Selection.Beat -> items.indexOfFirst { it is ChartItem.Bars && s.cell.bar in it.bars }
@@ -641,7 +845,7 @@ private fun ChartContent(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = if (editing) editBarSpace + 8.dp else 0.dp,
+                start = 16.dp, end = 16.dp, top = editBarSpace,
                 bottom = 96.dp + with(density) { imeBottom.toDp() }
             )
         ) {
@@ -670,7 +874,7 @@ private fun ChartContent(
                             semitones = semitones,
                             editing = editing,
                             isSelected = isSelected,
-                            focusSerial = focusSerial,
+                            focusTurn = focusTurn,
                             field = if (isSelected) field else null,
                             onFieldChange = { field = it.copy(text = it.text.replace("\n", "").take(SectionLayout.MAX_LABEL)) },
                             onFieldDone = { commit(); open(null) },
@@ -691,6 +895,7 @@ private fun ChartContent(
                             editing = editing,
                             selected = s?.cell?.takeIf { it.bar in item.bars },
                             field = field,
+                            focusTurn = focusTurn,
                             invalid = invalid,
                             onFieldChange = { field = it.copy(text = it.text.replace("\n", "").take(16)) },
                             onFieldDone = { commit(); if (!invalid) open(null) },
@@ -707,6 +912,7 @@ private fun ChartContent(
                         editing = editing,
                         selected = (selection as? Selection.Change)?.let { changeIndex(it.ms) }?.takeIf { it in item.changes },
                         field = field,
+                        focusTurn = focusTurn,
                         invalid = invalid,
                         onFieldChange = { field = it.copy(text = it.text.replace("\n", "").take(16)) },
                         onFieldDone = { commit(); if (!invalid) open(null) },
@@ -726,6 +932,7 @@ private fun ChartContent(
         ) {
             EditBar(
                 wide = wide,
+                compact = compact,
                 canUndo = editState.canUndo,
                 canRedo = editState.canRedo,
                 title = when (val s = selection) {
@@ -763,7 +970,7 @@ private fun ChartContent(
                         index = base.sections.indexOfFirst { it.start == (selection as Selection.Name).start },
                         layout = base,
                         editable = editable,
-                        structure = chart.unitIsBars && metered,
+                        layoutIndex = layoutIndex(editable, (selection as Selection.Name).start),
                         wholeGroup = wholeGroup,
                         onWholeGroup = { wholeGroup = it },
                         onName = { name ->
@@ -777,14 +984,20 @@ private fun ChartContent(
                         },
                         onMoveEdge = { section, start, delta ->
                             val name = ChartText.sectionName(context, section)
-                            val newStart = if (start) section.start + delta else section.start
-                            val newEnd = if (start) section.end else section.end + delta
-                            commit()
-                            sectionEdit("move section edge", context.getString(R.string.status_section_bars, name,
-                                base.bars.getOrNull(newStart)?.number ?: (newStart + 1), base.bars.getOrNull(newEnd - 1)?.number ?: newEnd), section.start) { l, i, now ->
-                                SectionEdits.moveEdge(l, i, start, delta, now)
+                            // In the user's units (bars, or the chart's own changes), as the move is made
+                            val unit = editable.sections.getOrNull(layoutIndex(editable, section.start))
+                            if (unit != null) {
+                                val newStart = if (start) unit.start + delta else unit.start
+                                val newEnd = if (start) unit.end else unit.end + delta
+                                val message = if (chart.unitIsBars) context.getString(R.string.status_section_bars, name,
+                                    base.bars.getOrNull(newStart)?.number ?: (newStart + 1), base.bars.getOrNull(newEnd - 1)?.number ?: newEnd)
+                                    else context.getString(R.string.status_section_span, name,
+                                        ChordChartLayout.clock(chart.changes.getOrNull(newStart)?.ms ?: 0),
+                                        ChordChartLayout.clock(chart.changes.getOrNull(newEnd)?.ms ?: score.endMs))
+                                commit()
+                                sectionEdit("move section edge", message, section.start) { l, i, now -> SectionEdits.moveEdge(l, i, start, delta, now) }
+                                if (start) open(Selection.Name(shownUnitOf(newStart)), field.text, focus = false)
                             }
-                            if (start) open(Selection.Name(newStart), field.text, focus = false)
                         },
                         onMerge = { section ->
                             commit()
@@ -815,9 +1028,22 @@ private fun ChartContent(
                             is Selection.Change -> changeIndex(s.ms) >= 0
                             else -> false
                         }
-                        val canMove = s is Selection.Beat && (typed != null || s.chord != null ||
-                            (bar != null && bar.changed[s.cell.beat] && bar.cells[s.cell.beat] >= 0))
-                        val sectionIndex = if (bar != null && chart.unitIsBars) base.sectionOf(bar.index) else -1
+                        val canMove = when (s) {
+                            is Selection.Beat -> typed != null || s.chord != null || (bar != null && bar.changed[s.cell.beat] && bar.cells[s.cell.beat] >= 0)
+                            is Selection.Change -> hasChange
+                            else -> false
+                        }
+                        // The shown unit in hand (bar, or change) and the section holding it
+                        val unit = when (s) {
+                            is Selection.Beat -> s.cell.bar
+                            is Selection.Change -> changeIndex(s.ms)
+                            else -> -1
+                        }
+                        val sectionIndex = when {
+                            unit < 0 -> -1
+                            chart.unitIsBars -> base.sectionOf(unit)
+                            else -> base.sections.indexOfFirst { unit in it.start until it.end }
+                        }
                         val key = ChordSymbols.key(if (bar != null) base.sections.getOrNull(sectionIndex)?.key ?: chart.key else chart.key, semitones)
                         ChordTools(
                             key = key,
@@ -834,40 +1060,54 @@ private fun ChartContent(
                             onChord = { text ->
                                 field = TextFieldValue(text, TextRange(text.length))
                                 keepChord(text)
+                            },
+                            onDiscard = {
+                                field = TextFieldValue(initial, TextRange(0, initial.length))
+                                status = null
                             }
                         )
                         ToolRow {
-                            if (s is Selection.Beat) {
-                                Tool(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.chord_earlier),
-                                    description = stringResource(R.string.chord_earlier_description),
-                                    enabled = canMove && moveTarget(-1) != null) { moveChord(-1) }
-                                Tool(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.chord_later),
-                                    description = stringResource(R.string.chord_later_description),
-                                    enabled = canMove && moveTarget(1) != null, iconAfter = true) { moveChord(1) }
-                            }
+                            Tool(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.chord_earlier),
+                                description = stringResource(R.string.chord_earlier_description),
+                                enabled = canMove && canMoveBy(-1)) { moveChord(-1) }
+                            Tool(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.chord_later),
+                                description = stringResource(R.string.chord_later_description),
+                                enabled = canMove && canMoveBy(1), iconAfter = true) { moveChord(1) }
+                            // Without bars there are no empty beats to tap: a chord is added a beat after this one
+                            if (s is Selection.Change) Tool(Icons.Default.Add, stringResource(R.string.chord_add_after),
+                                description = stringResource(R.string.chord_add_after_description), enabled = hasChange && canMoveBy(1)) { addChordAfter() }
                             Tool(Icons.Outlined.DeleteOutline, stringResource(R.string.chord_remove),
                                 description = stringResource(R.string.chord_remove_description), enabled = hasChange) { removeChord() }
                             Tool(Icons.Outlined.Restore, stringResource(R.string.chord_revert),
                                 description = stringResource(R.string.chord_revert_description),
                                 enabled = place != null && ChordEditing.isEdited(edits.chords, place)) { revertChord() }
-                            if (bar != null && chart.unitIsBars) {
+                            if (unit >= 0) {
+                                val units = if (chart.unitIsBars) base.bars.size else base.chart.changes.size
+                                fun free(u: Int) = if (chart.unitIsBars) base.sectionOf(u) < 0 else base.sections.none { u in it.start until it.end }
                                 if (sectionIndex < 0) Tool(Icons.Outlined.AddBox, stringResource(R.string.section_add_here)) {
-                                    commit()
-                                    var from = bar.index
-                                    while (from > 0 && base.sectionOf(from - 1) < 0) from--
-                                    var until = bar.index + 1
-                                    while (until < base.bars.size && base.sectionOf(until) < 0) until++
-                                    edit("add section", context.getString(R.string.status_section_added)) { e, now ->
-                                        e.copy(layout = SectionEdits.add(SectionLayout.editable(chart, serverUnits, e.layout, now), from, until, now))
+                                    if (mayClose()) {
+                                        commit()
+                                        var from = unit
+                                        while (from > 0 && free(from - 1)) from--
+                                        var until = unit + 1
+                                        while (until < units && free(until)) until++
+                                        val first = unitOf(from)
+                                        val last = if (until >= units) serverUnits else unitOf(until)
+                                        edit("add section", context.getString(R.string.status_section_added)) { e, now ->
+                                            e.copy(layout = SectionEdits.add(SectionLayout.editable(chart, serverUnits, e.layout, now), first, last, now))
+                                        }
+                                        open(Selection.Name(from), context.getString(R.string.section_section))
                                     }
-                                    open(Selection.Name(from), context.getString(R.string.section_section))
-                                } else if (bar.index > base.sections[sectionIndex].start) Tool(Icons.Default.ContentCut, stringResource(R.string.section_split_here),
-                                    description = stringResource(R.string.section_split_description, bar.number)) {
-                                    commit()
-                                    sectionEdit("split section", context.getString(R.string.status_section_split, bar.number), base.sections[sectionIndex].start) { l, i, now ->
-                                        SectionEdits.split(l, i, bar.index, now)
+                                } else if (unit > base.sections[sectionIndex].start) Tool(Icons.Default.ContentCut, stringResource(R.string.section_split_here),
+                                    description = if (bar != null) stringResource(R.string.section_split_description, bar.number) else null) {
+                                    if (mayClose()) {
+                                        commit()
+                                        val at = unitOf(unit)
+                                        val message = if (bar != null) context.getString(R.string.status_section_split, bar.number)
+                                            else context.getString(R.string.status_section_added)
+                                        sectionEdit("split section", message, base.sections[sectionIndex].start) { l, i, now -> SectionEdits.split(l, i, at, now) }
+                                        open(Selection.Name(unit), context.getString(R.string.section_section))
                                     }
-                                    open(Selection.Name(bar.index), context.getString(R.string.section_section))
                                 }
                             }
                         }
@@ -886,7 +1126,12 @@ private fun ChartContent(
 
 /** "Bars 3–6" of [section] (its numbers as printed). */
 private fun sectionRange(context: android.content.Context, layout: ChordChartLayout, section: ChartSection): String? {
-    if (!layout.chart.unitIsBars) return ChartText.sectionName(context, section)
+    if (!layout.chart.unitIsBars) {
+        val changes = layout.chart.changes
+        val from = changes.getOrNull(section.start)?.ms ?: return null
+        val to = changes.getOrNull(section.end)?.ms ?: layout.score.endMs
+        return ChordChartLayout.clock(from) + "–" + ChordChartLayout.clock(to)
+    }
     val first = layout.bars.getOrNull(section.start)?.number ?: return null
     val last = layout.bars.getOrNull(section.end - 1)?.number ?: first
     return context.getString(R.string.section_bars_range, first, last)
@@ -914,8 +1159,12 @@ private fun chartItems(layout: ChordChartLayout, perRow: Int, isOpen: (Int) -> B
     val items = mutableListOf<ChartItem>(ChartItem.Top)
     if (!layout.chart.metered) {
         for (block in layout.lineBlocks) {
+            val section = block.section?.let { layout.sections[it] }
             block.section?.let { items += ChartItem.Heading(it) }
-            block.lines.forEach { items += ChartItem.Line(it) }
+            // A section played several times in a row, folded: the lines of its first pass
+            val folded = section != null && !isOpen(block.section) && section.times > 1 && section.passLength != section.end - section.start
+            val lines = if (!folded) block.lines else block.lines.filter { it.first() < section!!.start + section.passLength }
+            lines.forEach { items += ChartItem.Line(it) }
         }
         return items
     }
@@ -1025,13 +1274,12 @@ private fun ChartTop(
                 Text(stringResource(R.string.edit_chart), color = theme.primaryColor, fontWeight = FontWeight.SemiBold)
             }
         }
-        val note = when {
-            !chart.metered -> R.string.chords_by_time
-            fitted -> R.string.sections_from_earlier_chart
-            !editing -> R.string.edit_long_press_tip
-            else -> null
-        }
-        note?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        val notes = listOfNotNull(
+            R.string.chords_by_time.takeIf { !chart.metered },
+            R.string.sections_from_earlier_chart.takeIf { fitted },
+            R.string.edit_long_press_tip.takeIf { !editing }
+        )
+        notes.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -1043,6 +1291,7 @@ private fun ChartTop(
 @Composable
 private fun EditBar(
     wide: Boolean,
+    compact: Boolean,
     canUndo: Boolean,
     canRedo: Boolean,
     title: String?,
@@ -1086,7 +1335,7 @@ private fun EditBar(
                 BarIcon(Icons.Default.RestartAlt, stringResource(R.string.edit_reset), stringResource(R.string.edit_reset_what), wide, true, selected = resetOpen, onClick = onResetToggle)
                 Spacer(Modifier.weight(1f))
                 // Wide: what the last action did stands in the top row, in place of what is in hand
-                if (wide && status != null) StatusLine(status, onStatusUndo, Modifier.weight(3f, fill = false))
+                if ((wide || compact) && status != null) StatusLine(status, onStatusUndo, Modifier.weight(3f, fill = false))
                 else if (title != null) Text(
                     title,
                     modifier = Modifier.padding(horizontal = 8.dp),
@@ -1096,8 +1345,8 @@ private fun EditBar(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            content()
-            AnimatedVisibility(visible = !wide && status != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            if (!compact) content()
+            AnimatedVisibility(visible = !wide && !compact && status != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
                 StatusLine(status ?: return@AnimatedVisibility, onStatusUndo, Modifier.fillMaxWidth().padding(top = 4.dp))
             }
         }
@@ -1156,8 +1405,21 @@ private fun BarIcon(
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
             Text(label, color = if (enabled) Ink else MaterialTheme.colorScheme.outline)
-        } else IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.background(background, PillShape)) {
-            Icon(icon, contentDescription = label, tint = tint)
+        } else Column(
+            // Narrow: the name small under the icon, so none of them is a guess
+            modifier = Modifier
+                .widthIn(min = 56.dp)
+                .heightIn(min = 48.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(background)
+                .clickable(enabled = enabled, onClick = onClick)
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelSmall, color = if (enabled) Ink else MaterialTheme.colorScheme.outline, maxLines = 1)
         }
     }
 }
@@ -1165,12 +1427,31 @@ private fun BarIcon(
 /** A row of tools that scrolls sideways when the screen is narrow. */
 @Composable
 private fun ToolRow(content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content
-    )
+    val scroll = rememberScrollState()
+    val surface = ColorSurface
+    Box(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(scroll).padding(top = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content
+        )
+        // More tools past the edge: the row fades out there, so it reads as one to slide
+        if (scroll.canScrollForward) Box(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .width(32.dp)
+                .height(48.dp)
+                .background(Brush.horizontalGradient(listOf(surface.copy(alpha = 0f), surface)))
+        )
+        if (scroll.canScrollBackward) Box(
+            Modifier
+                .align(Alignment.CenterStart)
+                .width(24.dp)
+                .height(48.dp)
+                .background(Brush.horizontalGradient(listOf(surface, surface.copy(alpha = 0f))))
+        )
+    }
 }
 
 /** A tool: an icon and its name, at least 48 dp tall to touch. */
@@ -1231,13 +1512,26 @@ private fun ChordChip(text: String, onClick: () -> Unit) {
 
 /** The chords of [key] and the kinds of chord on [root]: one tap each, kept at once; and why the typed one can't be. */
 @Composable
-private fun ChordTools(key: com.lumenchord.pianoweave.sheet.ChartKey, root: String, invalid: Boolean, onChord: (String) -> Unit) {
-    if (invalid) Text(
-        stringResource(R.string.chord_invalid),
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp).semantics { liveRegion = LiveRegionMode.Polite }
-    )
+private fun ChordTools(
+    key: com.lumenchord.pianoweave.sheet.ChartKey,
+    root: String,
+    invalid: Boolean,
+    onChord: (String) -> Unit,
+    onDiscard: () -> Unit
+) {
+    // What is wrong, and the one way to let go of it (it is never dropped otherwise)
+    if (invalid) Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.chord_invalid),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f, fill = false).padding(horizontal = 4.dp, vertical = 2.dp).semantics { liveRegion = LiveRegionMode.Polite }
+        )
+        val description = stringResource(R.string.chord_discard_description)
+        TextButton(onClick = onDiscard, modifier = Modifier.semantics { contentDescription = description }) {
+            Text(stringResource(R.string.chord_discard), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+        }
+    }
     ToolRow {
         Text(stringResource(R.string.chord_in_key), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ChordEditing.diatonic(key).forEach { ChordChip(it) { onChord(it) } }
@@ -1254,7 +1548,7 @@ private fun NameTools(
     index: Int,
     layout: ChordChartLayout,
     editable: SectionLayout,
-    structure: Boolean,
+    layoutIndex: Int,
     wholeGroup: Boolean,
     onWholeGroup: (Boolean) -> Unit,
     onName: (String) -> Unit,
@@ -1278,8 +1572,7 @@ private fun NameTools(
         )
         if (section.label != null) Tool(Icons.Outlined.Restore, stringResource(R.string.rename_use_suggested, ChartText.suggestedName(context, section))) { onSuggested(section) }
     }
-    if (!structure) return
-    val i = editable.indexAt(section.start)
+    val i = layoutIndex
     fun can(op: (SectionLayout) -> SectionLayout) = i >= 0 && op(editable).sections != editable.sections
     ToolRow {
         Text(stringResource(R.string.section_start_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1319,7 +1612,7 @@ private fun SectionHeading(
     semitones: Int,
     editing: Boolean,
     isSelected: Boolean,
-    focusSerial: Int,
+    focusTurn: FocusTurn,
     field: TextFieldValue?,
     onFieldChange: (TextFieldValue) -> Unit,
     onFieldDone: () -> Unit,
@@ -1359,7 +1652,7 @@ private fun SectionHeading(
             if (isSelected && field != null) {
                 // The name typed where it stands, in its own type
                 val focus = remember { FocusRequester() }
-                LaunchedEffect(focusSerial) { runCatching { focus.requestFocus() } }
+                LaunchedEffect(focusTurn.serial) { if (focusTurn.take()) runCatching { focus.requestFocus() } }
                 BasicTextField(
                     value = field,
                     onValueChange = onFieldChange,
@@ -1429,7 +1722,12 @@ private fun SectionHeading(
             }
         } else if (section.times > 1 && section.passLength != section.end - section.start) {
             TextButton(onClick = onToggle, modifier = Modifier.padding(start = 3.dp)) {
-                Text(stringResource(if (isExpanded) R.string.section_hide_bars else R.string.section_show_bars), color = theme.primaryColor)
+                val words = when {
+                    !layout.chart.unitIsBars -> if (isExpanded) R.string.section_show_one else R.string.section_show_all
+                    isExpanded -> R.string.section_hide_bars
+                    else -> R.string.section_show_bars
+                }
+                Text(stringResource(words), color = theme.primaryColor)
             }
         }
     }
@@ -1443,7 +1741,7 @@ private fun SectionHeading(
 private fun ChordField(
     value: TextFieldValue,
     invalid: Boolean,
-    focusKey: Any,
+    focusTurn: FocusTurn,
     onValueChange: (TextFieldValue) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier
@@ -1451,16 +1749,27 @@ private fun ChordField(
     val context = LocalContext.current
     val theme = LocalAppTheme.current
     val focus = remember { FocusRequester() }
-    LaunchedEffect(focusKey) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(focusTurn.serial) { if (focusTurn.take()) runCatching { focus.requestFocus() } }
     val edge = if (invalid) MaterialTheme.colorScheme.error else theme.primaryColor
     val hint = stringResource(R.string.chord_field_hint)
+    // A long chord in a narrow field is set smaller as it is typed, as the chart shrinks one to fit its beats
+    val measurer = rememberTextMeasurer(cacheSize = 8)
+    val density = LocalDensity.current
+    var room by remember { mutableIntStateOf(0) }
+    val size = remember(value.text, room) {
+        val fits = room - with(density) { 16.dp.roundToPx() }
+        var points = FIELD_CHORD_SIZE.value
+        while (room > 0 && points > 12f &&
+            measurer.measure(ChordTypeset.typed(value.text, points.sp), TextStyle(fontWeight = FontWeight.SemiBold)).size.width > fits) points -= 1f
+        points.sp
+    }
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = CHORD_SIZE, color = Ink),
+        textStyle = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = size, color = Ink),
         cursorBrush = SolidColor(theme.primaryColor),
-        visualTransformation = { text -> TransformedText(ChordTypeset.typed(text.text, CHORD_SIZE), OffsetMapping.Identity) },
+        visualTransformation = { text -> TransformedText(ChordTypeset.typed(text.text, size), OffsetMapping.Identity) },
         keyboardOptions = KeyboardOptions(
             imeAction = ImeAction.Done,
             keyboardType = KeyboardType.Ascii,
@@ -1470,6 +1779,7 @@ private fun ChordField(
         ),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = modifier
+            .onSizeChanged { room = it.width }
             .focusRequester(focus)
             .semantics {
                 contentDescription = context.getString(R.string.chord_field)
@@ -1507,6 +1817,7 @@ private fun BarRow(
     editing: Boolean,
     selected: ChordChartLayout.Cell?,
     field: TextFieldValue,
+    focusTurn: FocusTurn,
     invalid: Boolean,
     onFieldChange: (TextFieldValue) -> Unit,
     onFieldDone: () -> Unit,
@@ -1545,7 +1856,7 @@ private fun BarRow(
                 onSelect = { k -> onSelect(ChordChartLayout.Cell(b, k)) },
                 modifier = Modifier.weight(1f).zIndex(if (beat != null) 1f else 0f)
             ) {
-                ChordField(field, invalid, focusKey = ChordChartLayout.Cell(b, beat ?: 0), onValueChange = onFieldChange, onDone = onFieldDone, modifier = it)
+                ChordField(field, invalid, focusTurn, onValueChange = onFieldChange, onDone = onFieldDone, modifier = it)
             }
         }
         // A short last row keeps the grid
@@ -1568,6 +1879,7 @@ private fun LineRow(
     editing: Boolean,
     selected: Int?,
     field: TextFieldValue,
+    focusTurn: FocusTurn,
     invalid: Boolean,
     onFieldChange: (TextFieldValue) -> Unit,
     onFieldDone: () -> Unit,
@@ -1605,7 +1917,7 @@ private fun LineRow(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(time, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (isSelected) ChordField(field, invalid, focusKey = index, onValueChange = onFieldChange, onDone = onFieldDone,
+                if (isSelected) ChordField(field, invalid, focusTurn, onValueChange = onFieldChange, onDone = onFieldDone,
                     modifier = Modifier.fillMaxWidth().height(34.dp))
                 else Text(ChordTypeset.annotated(parts, CHORD_SIZE), fontWeight = FontWeight.SemiBold, color = Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -1743,18 +2055,38 @@ private fun Bar(
         if (selectedBeat != null) BoxWithConstraints(Modifier.fillMaxWidth().height(BAR_HEIGHT)) {
             val beatWidth = (maxWidth - BAR_PAD * 1.5f) / cells.size
             val x = BAR_PAD + beatWidth * selectedBeat - 3.dp
-            val width = max(maxWidth - x, min(FIELD_MIN_WIDTH, maxWidth))
-            val left = min(x, maxWidth - width).coerceAtLeast(0.dp)
-            field(Modifier.offset(x = left).width(width).height(BAR_HEIGHT - 8.dp).align(Alignment.CenterStart))
+            // From its beat to the bar's end; too narrow, it takes the dots before it (never a chord), and only then,
+            // unless the row ends here, reaches over the next bar
+            var free = 0
+            while (selectedBeat - free - 1 > 0 && cells[selectedBeat - free - 1] == ChordChartLayout.HOLD) free++
+            val leftmost = x - beatWidth * free
+            val need = FIELD_MIN_WIDTH
+            val left = if (maxWidth - x >= need) x else max(leftmost, maxWidth - need).coerceAtLeast(0.dp)
+            val width = if (closes) maxWidth - left else max(maxWidth - left, need)
+            field(
+                Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = left)
+                    .wrapContentWidth(Alignment.Start, unbounded = true)
+                    .width(width)
+                    .height(BAR_HEIGHT - 8.dp)
+            )
         }
     }
 }
 
 private val CHORD_SIZE = 20.sp
+/** A little smaller while typed, so a long chord fits its field in a narrow bar. */
+private val FIELD_CHORD_SIZE = 18.sp
+/** Below this much room for the chart (the keyboard's part taken off), the edit bar is one row. */
+private val COMPACT_HEIGHT = 360.dp
+/** What the chart leaves free above it for the edit bar at rest (top row, the tip in two lines on a phone, in one wide). */
+private val EDIT_BAR_ROOM = 124.dp
+private val EDIT_BAR_ROOM_WIDE = 108.dp
 private const val MIN_SCALE = 0.6f
 private val BAR_HEIGHT = 52.dp
 private val BAR_PAD = 6.dp
-/** A chord field is at least this wide, over the bar's end if it must, so "F#m7/C#" fits while typed. */
-private val FIELD_MIN_WIDTH = 84.dp
+/** A chord field is at least this wide where it can be, so "F#m7/C#" fits while typed. */
+private val FIELD_MIN_WIDTH = 72.dp
 /** Left under each row of bars: where lyrics go when shown; a little air otherwise. */
 private val LYRICS_ROOM = 8.dp

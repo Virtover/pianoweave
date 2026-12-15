@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.sheet
 
+import kotlin.math.roundToInt
+
 /**
  * A chord symbol as the user types it in the chord view (`F#m7/C#`, `Bbmaj7`, `D-7`, `Esus`): a root, one of the
  * chart's qualities ([ChordChart.QUALITIES]) under any of its usual spellings, and an optional slash bass. What they
@@ -194,5 +196,56 @@ object ChordEditing {
         val steps = if (key.isMinor) listOf(0 to "m", 3 to "", 5 to "m", 7 to "", 8 to "", 10 to "")
             else listOf(0 to "", 2 to "m", 4 to "m", 5 to "", 7 to "", 9 to "m")
         return steps.map { (step, quality) -> ChordSymbols.pitchName(key.pc + step, key.fifths) + quality }
+    }
+}
+
+/**
+ * Editing a chart without bars (chords by time): its sections count the chart's own chord changes, while the user's
+ * chords are kept by time, so the editor finds a section's units by time ([unitAt]); and a chord moves by the score's
+ * beat grid, a beat at a time, between its neighbours ([moveTarget]).
+ */
+object UnmeteredEditing {
+    /** The unit of [chart] (one of its own changes) at [ms]: the first change from there on (5 ms either way), or the count. */
+    fun unitAt(chart: ChordChart, ms: Long): Int {
+        val i = chart.changes.indexOfFirst { it.ms >= ms - 5 }
+        return if (i < 0) chart.changes.size else i
+    }
+
+    /** Grid steps of the beat at grid step [step] of [score] (by the meter in force there). */
+    fun beatSteps(score: SheetScore, step: Int): Int {
+        val bar = score.measures[score.measureAt(step.toFloat())]
+        var meter = 4 to 4
+        for (m in score.measures) {
+            m.time?.let { meter = it }
+            if (m === bar) break
+        }
+        return (score.divisions * 4 / meter.second).coerceAtLeast(1)
+    }
+
+    /** The beat of [score]'s grid after (or, [later] false, before) [ms]: strictly, snapped to a beat; null past either end. */
+    fun nextBeat(score: SheetScore, ms: Long, later: Boolean): Long? {
+        val position = score.positionAt(ms)
+        val near = ChordEdits.snapToBeat(score, position.roundToInt().coerceIn(0, score.totalSteps - 1))
+        var step = near
+        // From the nearest beat, on until the time is past [ms] that way
+        repeat(3) {
+            val at = score.msAt(step.toFloat())
+            if (if (later) at > ms + 5 else at < ms - 5) return at.takeIf { step in 0 until score.totalSteps }
+            step += if (later) beatSteps(score, step) else -beatSteps(score, (step - 1).coerceAtLeast(0))
+            if (step < 0 || step >= score.totalSteps) return null
+        }
+        return null
+    }
+
+    /**
+     * Where change [index] of [changes] (the chart as shown, in order of time) moves [beats] beats along [score]'s
+     * grid: a time strictly between the changes before and after it, or null where there is no beat between.
+     */
+    fun moveTarget(score: SheetScore, changes: List<ChartChange>, index: Int, beats: Int): Long? {
+        var ms = changes.getOrNull(index)?.ms ?: return null
+        repeat(kotlin.math.abs(beats)) { ms = nextBeat(score, ms, beats > 0) ?: return null }
+        val before = changes.getOrNull(index - 1)?.ms ?: Long.MIN_VALUE
+        val after = changes.getOrNull(index + 1)?.ms ?: Long.MAX_VALUE
+        return ms.takeIf { it > before + 5 && it < after - 5 && it <= score.endMs }
     }
 }

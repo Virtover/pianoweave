@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens
 
+import com.lumenchord.pianoweave.util.AppPrefs
+import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.mutableStateOf
 import com.lumenchord.pianoweave.ui.screens.pianoroll.twoFingerKeys
 import com.lumenchord.pianoweave.ui.screens.pianoroll.centredOn
@@ -694,7 +696,14 @@ internal fun ModernPianoPlayerContent(
     var chartEdits by remember(songPath) { mutableStateOf(ChartEditState.NONE) }
     // The chord chart's editor: playback paused while it is open, and no swipe to another view from under it
     var isEditingChart by remember(songPath) { mutableStateOf(false) }
+    // The bars hidden by the chord editor while typing in a strip of a screen, to show again after
+    var barsHiddenForTyping by remember { mutableStateOf(false) }
     LaunchedEffect(rollView) { if (rollView != RollView.CHORDS) isEditingChart = false }
+    // What was typed in the editor and not kept when the chart last left the screen, for this song (one at a time)
+    val chartDraft = remember(songPath) {
+        AppPrefs.get(context).getString(AppPrefs.CHART_DRAFT, null)?.split('\n', limit = 2)
+            ?.takeIf { it.size == 2 && it[0] == songPath }?.get(1)
+    }
     LaunchedEffect(songPath, viewModel.songs, rollView == RollView.CHORDS) {
         if (rollView == RollView.CHORDS) chartEdits = viewModel.loadChartEditsImpl(context, song)
     }
@@ -1043,6 +1052,7 @@ internal fun ModernPianoPlayerContent(
                     state = sheetState,
                     editState = chartEdits,
                     editing = isEditingChart,
+                    savedDraft = chartDraft,
                     onEditingChange = { on ->
                         if (on) {
                             viewModel.isPlaying = false
@@ -1059,16 +1069,32 @@ internal fun ModernPianoPlayerContent(
                         ChartActions(
                             onSimpleChange = { viewModel.setChordChartSimple(context, it) },
                             onRename = { chart, units, section, label, wholeGroup ->
-                                coroutineScope.launch { chartEdits = viewModel.renameSectionImpl(context, song, chart, units, section, label, wholeGroup) }
+                                viewModel.viewModelScope.launch { chartEdits = viewModel.renameSectionImpl(context, song, chart, units, section, label, wholeGroup) }
                             },
                             onEdit = { what, change ->
-                                coroutineScope.launch { chartEdits = viewModel.editChartImpl(context, song, what, change) }
+                                viewModel.viewModelScope.launch { chartEdits = viewModel.editChartImpl(context, song, what, change) }
                             },
                             onReset = { sections, chords ->
-                                coroutineScope.launch { chartEdits = viewModel.resetChartImpl(context, song, sections, chords) }
+                                viewModel.viewModelScope.launch { chartEdits = viewModel.resetChartImpl(context, song, sections, chords) }
                             },
-                            onUndo = { coroutineScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = false) } },
-                            onRedo = { coroutineScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = true) } }
+                            onUndo = { viewModel.viewModelScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = false) } },
+                            onRedo = { viewModel.viewModelScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = true) } },
+                            onCompactTyping = { on ->
+                                if (on && !isUiHidden) {
+                                    isUiHidden = true
+                                    barsHiddenForTyping = true
+                                } else if (!on && barsHiddenForTyping) {
+                                    isUiHidden = false
+                                    barsHiddenForTyping = false
+                                }
+                            },
+                            // Written at once (commit), as the app may be closed next
+                            onDraft = { line ->
+                                val prefs = AppPrefs.get(context)
+                                val ours = prefs.getString(AppPrefs.CHART_DRAFT, null)?.startsWith(songPath + "\n") == true
+                                if (line != null) prefs.edit().putString(AppPrefs.CHART_DRAFT, songPath + "\n" + line).commit()
+                                else if (ours) prefs.edit().remove(AppPrefs.CHART_DRAFT).commit()
+                            }
                         )
                     },
                     onRetry = { sheetAttempt++ },

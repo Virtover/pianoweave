@@ -134,6 +134,17 @@
     <string name="status_section_times">%1$s: played %2$d times in a row</string>
     <string name="status_undone">Undone</string>
     <string name="status_redone">Redone</string>
+    <string name="chord_invalid_kept">Not a chord the chart can write yet: fix it, or discard what was typed.</string>
+    <string name="chord_discard">Discard</string>
+    <string name="chord_discard_description">Discard what was typed, keeping the chord as it was</string>
+    <string name="edit_draft_back">Your unfinished edit is back</string>
+    <string name="chord_add_after">Add chord</string>
+    <string name="chord_add_after_description">Add a chord a beat after this one</string>
+    <string name="status_chord_added">Chord added: type it</string>
+    <string name="status_chord_moved_to">Moved to %1$s</string>
+    <string name="status_section_span">%1$s: %2$s to %3$s</string>
+    <string name="section_show_all">Show every pass</string>
+    <string name="section_show_one">Show one pass</string>
 
     <!-- Keys and the header of a sheet music or chord chart PDF -->
     <string name="key_major">%1$s major</string>
