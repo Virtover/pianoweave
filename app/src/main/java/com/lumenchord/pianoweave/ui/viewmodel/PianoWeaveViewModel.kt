@@ -317,6 +317,11 @@ class PianoWeaveViewModel : ViewModel() {
     /** Making the library's sheet music ahead of need ([prefetchSheetMusicImpl]); [sheetPrefetchAgain]: songs changed meanwhile. */
     internal var sheetPrefetchJob: Job? = null
     @Volatile internal var sheetPrefetchAgain = false
+    /**
+     * A library sync ended in this run (well or not). Until then, with cloud sync on, sheet music isn't made ahead of
+     * need: Drive may bring it with the songs, and the server would be asked for what another device made.
+     */
+    @Volatile internal var hasSyncedLibraryThisRun = false
     /** Songs (path and modification time) whose every level has sheet music on this device, or can't have any. */
     internal val sheetPrefetchDone: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
 

@@ -400,6 +400,11 @@ private const val PREFETCH_PAUSE_MS = 3_000L
  */
 internal fun PianoWeaveViewModel.prefetchSheetMusicImpl(context: Context) {
     if (!supportsSheetMusic) return
+    // Drive first: one listing per run, whose end calls this again ([hasSyncedLibraryThisRun])
+    if (isCloudSyncEnabled && isGoogleSignedIn && !hasSyncedLibraryThisRun) {
+        refreshCloudSyncImpl(context, showModalProgress = false)
+        return
+    }
     if (sheetPrefetchJob?.isActive == true) {
         sheetPrefetchAgain = true
         return

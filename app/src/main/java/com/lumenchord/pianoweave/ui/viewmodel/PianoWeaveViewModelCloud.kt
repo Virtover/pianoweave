@@ -108,6 +108,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 isRefreshingCloud = false
                 hasCloudSyncError = true
                 cloudSyncError = "Google account sign-in required for sync."
+                hasSyncedLibraryThisRun = true
                 showCloudSyncErrorDialog = true
                 saveCloudSyncState(context, enabled = isCloudSyncEnabled, hasError = true, errorMsg = cloudSyncError)
             }
@@ -137,6 +138,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                             showCloudSyncErrorDialog = true
                         }
                         saveCloudSyncState(context, enabled = isCloudSyncEnabled, hasError = true, errorMsg = cloudSyncError)
+                        hasSyncedLibraryThisRun = true
                         loadSongsImpl(context)
                     }
                     return@launch
@@ -308,6 +310,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 }
                 // Enabled as the user left it: signing out during a sync turned it off, and it stays off
                 saveCloudSyncState(context, enabled = isCloudSyncEnabled, hasError = hasCloudSyncError, errorMsg = cloudSyncError)
+                hasSyncedLibraryThisRun = true
                 loadSongsImpl(context)
             }
         } catch (e: Exception) {
@@ -321,6 +324,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                     showCloudSyncErrorDialog = true
                 }
                 saveCloudSyncState(context, enabled = isCloudSyncEnabled, hasError = true, errorMsg = cloudSyncError)
+                hasSyncedLibraryThisRun = true
                 loadSongsImpl(context)
             }
         }
