@@ -33,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -77,7 +80,9 @@ internal enum class PianoRollHint(
     val text: String,
     val waits: Boolean = false,
     /** The small sign before the words: the same light for every tip, but a gesture's shows the gesture. */
-    val icon: ImageVector = Icons.Outlined.Lightbulb
+    val icon: ImageVector = Icons.Outlined.Lightbulb,
+    /** The words from string resources, where they are there (newer tips); [text] otherwise. */
+    @StringRes val textRes: Int? = null
 ) {
     /** The second pause by tapping the notes in one open: the hands keep leaving the keys, and needn't. */
     VOICE_COMMANDS(AppPrefs.HINT_VOICE_COMMANDS, "Voice commands: say “pause” or “loop” as you play"),
@@ -89,8 +94,8 @@ internal enum class PianoRollHint(
     METRONOME(AppPrefs.HINT_METRONOME, "Hold the speed button for the metronome"),
     /** A song with levels slowed down: an easier level may be the better help. */
     DIFFICULTY(AppPrefs.HINT_DIFFICULTY, "You can change difficulty in settings", waits = true),
-    /** The falling notes scrolled through by hand a good way: sheet music shows the place at a glance, a swipe away. */
-    SHEET_SWIPE(AppPrefs.HINT_SHEET_SWIPE, "Swipe left or right for sheet music", icon = Icons.Outlined.Swipe),
+    /** The falling notes scrolled through by hand a good way: sheet music and chords show the place at a glance, a swipe away. */
+    SHEET_SWIPE(AppPrefs.HINT_SHEET_SWIPE, "Swipe left or right for sheet music and chords", icon = Icons.Outlined.Swipe, textRes = R.string.hint_views_swipe),
 }
 
 /**
@@ -192,7 +197,7 @@ internal fun BoxScope.HintAnchor(hint: PianoRollHint, below: Boolean, shape: Sha
         properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
         AnimatedVisibility(visibleState = visible, enter = fadeIn(tween(260)), exit = fadeOut(tween(220))) {
-            HintCaption(hint.text, hint.icon, sways = hint == PianoRollHint.SHEET_SWIPE, below = below, caretX = { position.caretX }, onClick = hints::dismiss)
+            HintCaption(hint.textRes?.let { stringResource(it) } ?: hint.text, hint.icon, sways = hint == PianoRollHint.SHEET_SWIPE, below = below, caretX = { position.caretX }, onClick = hints::dismiss)
         }
     }
 }

@@ -43,6 +43,9 @@ import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.viewmodel.KeyboardRange
+import com.lumenchord.pianoweave.ui.viewmodel.RollView
+import com.lumenchord.pianoweave.R
+import androidx.compose.ui.res.stringResource
 import com.lumenchord.pianoweave.ui.viewmodel.PIANO_HIGHEST
 import com.lumenchord.pianoweave.ui.viewmodel.PIANO_LOWEST
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
@@ -63,36 +66,53 @@ fun SongMapToggle(viewModel: PianoWeaveViewModel, context: Context) {
 }
 
 /** One line for the Music & keyboard row, so the page needn't be opened to check it. */
-fun keysAndNotesSummary(viewModel: PianoWeaveViewModel): String =
-    if (viewModel.isSheetMusicView) "Sheet music"
-    else viewModel.keyboardRange.label + if (viewModel.isNoteNamesEnabled) " · names on" else " · names off"
+@Composable
+fun keysAndNotesSummary(viewModel: PianoWeaveViewModel): String = when (viewModel.rollView) {
+    RollView.SHEET_MUSIC -> stringResource(R.string.view_sheet_music)
+    RollView.CHORDS -> stringResource(R.string.view_chord_chart)
+    RollView.FALLING_NOTES -> viewModel.keyboardRange.label + if (viewModel.isNoteNamesEnabled) " · names on" else " · names off"
+}
+
+/** The words for [view] in the settings' choice. */
+@Composable
+private fun viewLabel(view: RollView): String = stringResource(
+    when (view) {
+        RollView.FALLING_NOTES -> R.string.view_falling_notes
+        RollView.SHEET_MUSIC -> R.string.view_sheet_music
+        RollView.CHORDS -> R.string.view_chord_chart
+    }
+)
 
 /**
- * The Music & keyboard page: falling notes or sheet music first, as it decides the rest; with the falling notes,
- * which keys are shown and names on the notes and keys. Sheet music shows no keyboard, so those wait until the
- * falling notes are back.
+ * The Music & keyboard page: the view first (falling notes, sheet music or chords), as it decides the rest; with the
+ * falling notes, which keys are shown and names on the notes and keys. Sheet music and chords show no keyboard, so
+ * those wait until the falling notes are back.
  */
 @Composable
 fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
     val theme = LocalAppTheme.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingToggleRow(
-            title = "Sheet music",
-            subtitle = if (viewModel.isSheetMusicView) "Shown instead of the falling notes and the keyboard, for every song. Or swipe the music left or right"
-            else "Instead of the falling notes and the keyboard, for every song. Or swipe the notes left or right",
-            checked = viewModel.isSheetMusicView,
-            onCheckedChange = { viewModel.setSheetMusicView(context, it) },
-            accent = theme.primaryColor
+        SettingLabel(title = stringResource(R.string.view_setting_title), subtitle = stringResource(R.string.view_setting_help))
+        PillChoice(
+            options = RollView.entries,
+            selected = viewModel.rollView,
+            label = { viewLabel(it) },
+            onSelect = { viewModel.setRollView(context, it) }
         )
 
         AnimatedVisibility(
-            visible = !viewModel.isSheetMusicView,
+            visible = viewModel.rollView == RollView.FALLING_NOTES,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingLabel(title = "Keyboard", subtitle = rangeHelp(viewModel.keyboardRange) + ". Or pinch the notes with two fingers")
-        RangeChoice(selected = viewModel.keyboardRange, onSelect = { viewModel.setKeyboardRange(context, it) })
+        PillChoice(
+            options = KeyboardRange.entries,
+            selected = viewModel.keyboardRange,
+            label = { it.label },
+            onSelect = { viewModel.setKeyboardRange(context, it) }
+        )
 
         AnimatedVisibility(
             visible = viewModel.keyboardRange == KeyboardRange.Custom,
@@ -146,9 +166,9 @@ private fun rangeHelp(range: KeyboardRange): String = when (range) {
     KeyboardRange.Custom -> "Your own range; notes outside show at the edge"
 }
 
-/** The four choices as a recessed well with the chosen one lifted, like Link / File / Mic. */
+/** A few choices as a recessed well with the chosen one lifted, like Link / File / Mic. */
 @Composable
-private fun RangeChoice(selected: KeyboardRange, onSelect: (KeyboardRange) -> Unit) {
+private fun <T> PillChoice(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
     val theme = LocalAppTheme.current
     val well = if (theme.isLight) MaterialTheme.colorScheme.tertiaryContainer else Color.Black.copy(alpha = 0.28f)
     Row(
@@ -162,19 +182,19 @@ private fun RangeChoice(selected: KeyboardRange, onSelect: (KeyboardRange) -> Un
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        KeyboardRange.entries.forEach { range ->
-            val isSelected = range == selected
+        options.forEach { option ->
+            val isSelected = option == selected
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .then(if (isSelected) Modifier.goldLeaf(theme) else Modifier)
                     .clip(PillShape)
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(range) }),
+                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) }),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = range.label,
+                    text = label(option),
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = if (isSelected) theme.onKeyButton else MaterialTheme.colorScheme.onSurfaceVariant,

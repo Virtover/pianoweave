@@ -96,6 +96,13 @@ import com.lumenchord.pianoweave.ui.components.MicPermissionDialog
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import com.lumenchord.pianoweave.ui.viewmodel.SheetMusicState
+import com.lumenchord.pianoweave.ui.viewmodel.ChartStatus
+import com.lumenchord.pianoweave.ui.viewmodel.RollView
+import com.lumenchord.pianoweave.ui.viewmodel.exportChordChartToDownloadsImpl
+import com.lumenchord.pianoweave.ui.viewmodel.loadSectionNamesImpl
+import com.lumenchord.pianoweave.ui.viewmodel.renameSectionImpl
+import com.lumenchord.pianoweave.sheet.SectionNames
+import com.lumenchord.pianoweave.ui.screens.pianoroll.ChordChartPane
 import com.lumenchord.pianoweave.ui.viewmodel.VoiceModelState
 import com.lumenchord.pianoweave.ui.viewmodel.loadSheetMusicImpl
 import java.util.concurrent.atomic.AtomicReference
@@ -657,19 +664,33 @@ internal fun ModernPianoPlayerContent(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    // Sheet music in place of the falling notes (a setting, which a sideways swipe on either switches), of the
-    // difficulty shown: made by the server the first time (mostly ahead, for the whole library), then kept on the
-    // device. A failure only shows its message there; the falling notes are a swipe away and keep working.
-    val isSheetView = viewModel.isSheetMusicView
+    // Sheet music or the chord chart in place of the falling notes (a setting, which a sideways swipe on any of them
+    // moves along), of the difficulty shown: made by the server the first time (mostly ahead, for the whole library),
+    // then kept on the device. A failure only shows its message there; the falling notes are a swipe away and keep working.
+    val rollView = viewModel.rollView
+    // Either is read, not played on keys: neither shows the keyboard
+    val isSheetView = rollView != RollView.FALLING_NOTES
     // Song time scrolled through by hand on the falling notes this open, both ways: what offers the swipe's tip
     val manualScrollMs = remember(songPath) { mutableLongStateOf(0L) }
     val sheetVariant = viewModel.selectedVariant
     var sheetState by remember(song.file.absolutePath, sheetVariant) { mutableStateOf<SheetMusicState?>(null) }
     var sheetAttempt by remember(song.file.absolutePath, sheetVariant) { mutableIntStateOf(0) }
-    LaunchedEffect(isSheetView, song.file.absolutePath, sheetVariant, sheetAttempt) {
-        if (!isSheetView || sheetState is SheetMusicState.Ready) return@LaunchedEffect
-        sheetState = SheetMusicState.Loading
-        sheetState = viewModel.loadSheetMusicImpl(context, song, sheetVariant)
+    LaunchedEffect(rollView, song.file.absolutePath, sheetVariant, sheetAttempt) {
+        if (!isSheetView) return@LaunchedEffect
+        // The chord view asks again for a chart that sheet music kept from before charts lacks; the sheet view never
+        val needChart = rollView == RollView.CHORDS
+        val shown = sheetState
+        if (shown is SheetMusicState.Ready && (!needChart || shown.chart is ChartStatus.Found || shown.chart == ChartStatus.None)) return@LaunchedEffect
+        // Sheet music already shown stays while its chart is asked for
+        if (shown !is SheetMusicState.Ready) sheetState = SheetMusicState.Loading
+        else if (shown.chart is ChartStatus.Failed) sheetState = shown.copy(chart = ChartStatus.Unchecked)
+        sheetState = viewModel.loadSheetMusicImpl(context, song, sheetVariant, needChart)
+    }
+    // The user's section names for the chart: read again after every library refresh, which a sync that brought
+    // another device's names ends with
+    var sectionNames by remember(songPath) { mutableStateOf(SectionNames.EMPTY) }
+    LaunchedEffect(songPath, viewModel.songs, rollView == RollView.CHORDS) {
+        if (rollView == RollView.CHORDS) sectionNames = loadSectionNamesImpl(context, song)
     }
 
     // One-time hints, each answering something just done (only changes count, not how the song opened)
@@ -729,12 +750,12 @@ internal fun ModernPianoPlayerContent(
         // Playing is back to practice: a tip still showing steps aside
         launch { snapshotFlow { viewModel.isPlaying }.drop(1).collect { playing -> if (playing) hints.dismiss() } }
         // A tip about the other view is gone once the view changes
-        launch { snapshotFlow { viewModel.isSheetMusicView }.drop(1).collect { hints.dismiss() } }
+        launch { snapshotFlow { viewModel.rollView }.drop(1).collect { hints.dismiss() } }
         // The falling notes scrolled through by hand, a good way: looking for a place in the music, which sheet music
         // shows at a glance, a swipe away. Offered once the hand rests, so the tip isn't missed mid-drag
         launch {
             snapshotFlow { manualScrollMs.longValue }.collectLatest { scrolled ->
-                if (scrolled < SHEET_SWIPE_HINT_AFTER_SCROLL_MS || viewModel.isSheetMusicView || !viewModel.supportsSheetMusic) return@collectLatest
+                if (scrolled < SHEET_SWIPE_HINT_AFTER_SCROLL_MS || viewModel.rollView != RollView.FALLING_NOTES || !viewModel.supportsSheetMusic) return@collectLatest
                 delay(SHEET_SWIPE_HINT_REST_MS)
                 hints.offer(PianoRollHint.SHEET_SWIPE)
             }
@@ -953,9 +974,12 @@ internal fun ModernPianoPlayerContent(
                 .weight(1f)
                 .fillMaxWidth()
                 .clipToBounds()
-                // A sideways swipe, on the notes or the sheet: one for the other (the setting, kept for every song)
+                // A sideways swipe, on the notes, the sheet or the chords: leftwards the next view, rightwards the one
+                // before, round (the setting, kept for every song)
                 .pointerInput(Unit) {
-                    detectSideSwipe { viewModel.setSheetMusicView(context, !viewModel.isSheetMusicView) }
+                    detectSideSwipe { leftwards ->
+                        viewModel.setRollView(context, if (leftwards) viewModel.rollView.next else viewModel.rollView.previous)
+                    }
                 }
                 // Two fingers: pinch to show more or fewer keys, slide to move them (kept as Custom, or All 88)
                 // Not over the sheet music, which shows no keys
@@ -1008,7 +1032,32 @@ internal fun ModernPianoPlayerContent(
                     )
                 })
         ) {
-            if (isSheetView) {
+            if (rollView == RollView.CHORDS) {
+                ChordChartPane(
+                    state = sheetState,
+                    names = sectionNames,
+                    headMs = viewModel.playheadMs,
+                    isPlaying = viewModel.isPlaying,
+                    transposeOffset = viewModel.transposeOffset,
+                    simple = viewModel.isChordChartSimple,
+                    topPadding = if (isUiHidden) 8.dp else 64.dp,
+                    onSimpleChange = { viewModel.setChordChartSimple(context, it) },
+                    onRename = { chart, index, name, wholeGroup ->
+                        coroutineScope.launch { sectionNames = viewModel.renameSectionImpl(context, song, chart, index, name, wholeGroup) }
+                    },
+                    onExport = { viewModel.exportChordChartToDownloadsImpl(context, song, sheetVariant, viewModel.transposeOffset) },
+                    onRetry = { sheetAttempt++ },
+                    onSeek = { ms ->
+                        PianoPlayer.stopAllNotes()
+                        viewModel.playheadMs = ms.coerceIn(0L, songDurationMs)
+                        lastTriggeredHeadMs = viewModel.playheadMs
+                        currentWaitOnsetMs = -1L
+                        chordHits.clear()
+                    },
+                    onTap = { tapPlayPause() },
+                    onDoubleTap = { isUiHidden = !isUiHidden }
+                )
+            } else if (isSheetView) {
                 SheetMusicPane(
                     state = sheetState,
                     headMs = viewModel.playheadMs,

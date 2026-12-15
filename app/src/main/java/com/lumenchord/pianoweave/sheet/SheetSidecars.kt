@@ -8,8 +8,10 @@ import com.lumenchord.pianoweave.midi.MidiVariants
 
 /**
  * A song's sheet music as song sidecars ([SongSidecars]), so another device gets it with the song from Drive instead
- * of asking the server: the score and the MusicXML of every level, each named by its [SheetMusicStore] key (the level's
- * hash) and versioned by [SheetMusicStore.ENGRAVING]. One from Drive is kept only for a level of this very song and
+ * of asking the server: the score, the chord chart and the MusicXML of every level, each named by its [SheetMusicStore]
+ * key (the level's hash) and versioned by [SheetMusicStore.ENGRAVING]. The chart is a kind of its own (`sheet-chart`),
+ * though the score holds it too: a score kept before charts existed and asked again for its chart is the same score,
+ * so the chart travels as what is new, and versions before it leave the kind they don't know in Drive. One from Drive is kept only for a level of this very song and
  * after the checks a server's answer gets (a score that parses, a whole MusicXML document); an older engraving is
  * dropped, a newer one left in Drive for the app that can read it. Transposed MusicXML exports stay on the device.
  */
@@ -19,12 +21,12 @@ class SheetSidecars(private val store: SheetMusicStore) : SidecarSource {
 
     override fun ids(song: SongContent): List<String> =
         levelKeys(song).flatMap { key ->
-            SheetMusicStore.Kind.entries.filter { store.contains(key, it) }.map { "${kindName(it)}/$key/$VERSION" }
+            SYNCED.filter { store.contains(key, it) }.map { "${kindName(it)}/$key/$VERSION" }
         }
 
     override fun read(song: SongContent): List<SongSidecar> =
         levelKeys(song).flatMap { key ->
-            SheetMusicStore.Kind.entries.mapNotNull { kind ->
+            SYNCED.mapNotNull { kind ->
                 store.read(key, kind)?.let { SongSidecar.of(kindName(kind), key, VERSION, System.currentTimeMillis(), it) }
             }
         }
@@ -44,6 +46,9 @@ class SheetSidecars(private val store: SheetMusicStore) : SidecarSource {
                 is SheetParse.Invalid -> return SongSidecars.Taken.STALE
             }
             SheetMusicStore.Kind.MUSICXML -> if (!isWholeMusicXml(data)) return SongSidecars.Taken.STALE
+            SheetMusicStore.Kind.CHART -> if (ChordChartParser.parse(String(data, Charsets.UTF_8)) == null) return SongSidecars.Taken.STALE
+            // Never synced: whether this device's server made a chart is its own to ask again
+            SheetMusicStore.Kind.NO_CHART -> return SongSidecars.Taken.FOREIGN
         }
         return try {
             store.write(sidecar.name, kind, data)
@@ -81,7 +86,10 @@ class SheetSidecars(private val store: SheetMusicStore) : SidecarSource {
 
         private fun kindName(kind: SheetMusicStore.Kind) = "sheet-${kind.extension}"
 
-        private fun kindOf(name: String) = SheetMusicStore.Kind.entries.firstOrNull { kindName(it) == name }
+        private fun kindOf(name: String) = SYNCED.firstOrNull { kindName(it) == name }
+
+        /** What goes to Drive: all but the memory of a chart the server didn't make. */
+        private val SYNCED = SheetMusicStore.Kind.entries - SheetMusicStore.Kind.NO_CHART
 
         /** A MusicXML document from its declaration to its closing tag: never one cut off. */
         internal fun isWholeMusicXml(data: ByteArray): Boolean {

@@ -7,12 +7,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.createFontFamilyResolver
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -26,7 +27,7 @@ object SheetPdf {
     private const val PAGE_HEIGHT = 842
     private const val MARGIN = 40f
     private const val SPACE = 5.5f
-    /** Below the heading (title, and the key it is written in), before the first staff's top. */
+    /** Below the heading (title, facts, link), before the first staff's top. */
     private const val TITLE_GAP = 22f
     /** About 200 bars a page at most: a song longer than this many pages is cut off with a note. */
     const val MAX_PAGES = 120
@@ -43,31 +44,14 @@ object SheetPdf {
     )
 
     /**
-     * The PDF's bytes, headed [title] and, under it in smaller type, [subtitle] (such as the key it was moved to).
-     * Runs off the main thread; a page is drawn and finished before the next is started.
+     * The PDF's bytes, under [header] (title, key and the other facts, the song's link). Runs off the main thread; a
+     * page is drawn and finished before the next is started.
      */
-    fun render(context: Context, score: SheetScore, title: String, subtitle: String = ""): ByteArray {
+    fun render(context: Context, score: SheetScore, header: PdfHeader): ByteArray {
         val density = Density(1f)
         val textMeasurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
-        val width = Constraints.fixedWidth((PAGE_WIDTH - 2 * MARGIN).toInt())
-        // A long title takes two lines and ends in an ellipsis past them; the music starts below whatever it took
-        val heading = textMeasurer.measure(
-            title.ifBlank { "Piano" },
-            TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black, textAlign = TextAlign.Center),
-            overflow = TextOverflow.Ellipsis,
-            constraints = width,
-            maxLines = 2
-        )
-        val subheading = subtitle.takeIf { it.isNotBlank() }?.let {
-            textMeasurer.measure(
-                it,
-                TextStyle(fontSize = 11.sp, color = Color.DarkGray, textAlign = TextAlign.Center),
-                overflow = TextOverflow.Ellipsis,
-                constraints = width,
-                maxLines = 1
-            )
-        }
-        val headingHeight = heading.size.height + (subheading?.let { 4 + it.size.height } ?: 0)
+        val heading = header.measure(textMeasurer, PAGE_WIDTH - 2 * MARGIN)
+        val headingHeight = heading.height
         val layout = SheetLayout(score, PAGE_WIDTH.toFloat(), SPACE, marginX = MARGIN + SPACE * 2f, firstTop = MARGIN + headingHeight + TITLE_GAP)
         val pages = paginate(layout)
         val document = PdfDocument()
@@ -77,10 +61,7 @@ object SheetPdf {
                 val offset = if (number == 0) 0f else systems.first().top - MARGIN
                 CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(page.canvas), Size(PAGE_WIDTH.toFloat(), PAGE_HEIGHT.toFloat())) {
                     drawRect(Color.White, size = size)
-                    if (number == 0) {
-                        drawText(heading, topLeft = Offset(MARGIN, MARGIN))
-                        subheading?.let { drawText(it, topLeft = Offset(MARGIN, MARGIN + heading.size.height + 4f)) }
-                    }
+                    if (number == 0) heading.draw(this, MARGIN, MARGIN, PAGE_WIDTH - MARGIN)
                     drawSheet(layout, systems, PRINT, textMeasurer, scrollY = offset)
                     val footer = textMeasurer.measure(
                         if (number == pages.size - 1 && pages.size == MAX_PAGES && systems.last().lastMeasure < score.measures.size - 1)
@@ -119,5 +100,55 @@ object SheetPdf {
         }
         if (current.isNotEmpty()) pages += current
         return pages
+    }
+}
+
+/**
+ * The head of a sheet music or chord chart PDF, as a printed chord sheet has it: the [title] large (two lines at
+ * most), under it the [facts] (key, tempo, meter, level, length, a transposition), then the song's [link] when it came
+ * from one; the app and the date ([madeBy]) quietly at the top right, in the margin.
+ */
+class PdfHeader(val title: String, val facts: String, val link: String?, val madeBy: String) {
+
+    class Measured internal constructor(
+        private val title: TextLayoutResult,
+        private val facts: TextLayoutResult,
+        private val link: TextLayoutResult?,
+        private val madeBy: TextLayoutResult
+    ) {
+        /** From the title's top to below the rule under the header. */
+        val height: Float = title.size.height + GAP + facts.size.height + (link?.let { GAP + it.size.height } ?: 0f) + RULE_GAP
+
+        fun draw(scope: DrawScope, left: Float, top: Float, right: Float) = with(scope) {
+            drawText(madeBy, topLeft = Offset(right - madeBy.size.width, top - madeBy.size.height - 10f))
+            var y = top
+            drawText(title, topLeft = Offset(left, y))
+            y += title.size.height + GAP
+            drawText(facts, topLeft = Offset(left, y))
+            y += facts.size.height
+            link?.let {
+                y += GAP
+                drawText(it, topLeft = Offset(left, y))
+                y += it.size.height
+            }
+            drawLine(Color.Gray, Offset(left, y + RULE_GAP / 2f), Offset(right, y + RULE_GAP / 2f), strokeWidth = 0.6f)
+        }
+    }
+
+    fun measure(textMeasurer: TextMeasurer, width: Float): Measured {
+        val constraints = Constraints.fixedWidth(width.toInt())
+        fun line(text: String, style: TextStyle, lines: Int = 1) =
+            textMeasurer.measure(text, style, overflow = TextOverflow.Ellipsis, constraints = constraints, maxLines = lines)
+        return Measured(
+            title = line(title.ifBlank { "Piano" }, TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black), lines = 2),
+            facts = line(facts, TextStyle(fontSize = 10.5.sp, color = Color(0xFF333333)), lines = 2),
+            link = link?.let { line(it, TextStyle(fontSize = 8.sp, color = Color.Gray)) },
+            madeBy = textMeasurer.measure(madeBy, TextStyle(fontSize = 8.sp, color = Color.Gray))
+        )
+    }
+
+    private companion object {
+        const val GAP = 3f
+        const val RULE_GAP = 8f
     }
 }

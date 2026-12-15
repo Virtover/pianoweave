@@ -237,8 +237,27 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   locally. The file's appProperties `pwSidecars` (a digest of the ids) lets a sync skip unchanged songs without a request;
   a song's file is downloaded only when one side changed, uploaded again only for what Drive lacks. Deleting or replacing
   the song takes its sidecars along. Opening sheet music asks Drive before the server when its copy has untaken ones.
-  A future kind (chord chart, user-written section names) is a `SidecarSource`; what the user writes must be its own kind.
+  A new kind is a `SidecarSource`; what the user writes must be its own kind.
   `SongSidecarsTest` and `SheetSidecarsTest` cover it.
+- **Piano roll views** (`RollView`, pref `ROLL_VIEW`; before 1.4.0 only `IS_SHEET_MUSIC_VIEW`, still written for a
+  downgrade): falling notes → sheet music → chords; a leftward swipe goes to the next, a rightward one back, round.
+  Settings → Music & keyboard → View chooses one. The swipe's tip (`SHEET_SWIPE`) only where the server makes sheet music.
+- **Chord chart** (`sheet/ChordChart*.kt`, `ChordChartPane`): the server sends `chart` in the sheet music JSON (key and
+  relative, tempo, meter, chords, changes by beat, guessed sections; server docs/api.md "Sheet music"); absent on old
+  servers and too-long files. `ChordCharts` keeps it beside the score as its own store entry (`Kind.CHART`), so whether a
+  level has one is a file check. A score kept before charts existed is asked again when the chord view opens and by the
+  prefetch (background budget), the answer replacing the score; an answer without a chart is remembered
+  (`Kind.NO_CHART`, 14 days, never synced). It syncs as the sidecar kind `sheet-chart` (older versions leave it in Drive).
+  Bars are a cell per beat (`| D . . F#m7 |`, beat 1 always names the chord), 4 a row (8 from 720 dp); a repeated
+  section (`repeat_of`) shows its name only, its bars a tap away; not metered (`metered: false`, no tempo map) shows
+  chords by time. Full/simple chords (`IS_CHORD_CHART_SIMPLE`); transposition respells roots and bass by pitch class in
+  the moved key (`ChordSymbols`). Section names are guessed codes shown from string resources; the user's names
+  (`SectionNames`, by a section's first bar + group, or its whole group) live apart from the chart in
+  `filesDir/section_names/<song MIDI SHA-256>.json` and sync as the user-written sidecar kind `section-names`, merged
+  entry by entry (later edit wins; a blank name is an edit back to the guess). Deleting a song removes them. PDFs
+  (`SheetPdf`, `ChordChartPdf`) share `PdfHeader`: title, key/BPM (a range "≈ 72 BPM (64–80)" when not steady)/meter/
+  level/length/transposition, the source link, app and date. New UI words are in `res/values/strings.xml`.
+  `ChordChartTest`, `ChordChartsTest`, `SectionNamesTest` cover it.
 - **Piano roll tutorial**: the 4-step walkthrough dialog (incl. voice commands) opens only when asked for: from
   `PianoRollInvite`, one line "New here? See how it works ›" in a quiet warm tone (portrait and full screen: on the
   stage under the toolbar; landscape: in the toolbar in place of the song's title, `ModernToolbar(invite = …)`), or from Settings. The invite shows whenever the song is paused (in landscape the title

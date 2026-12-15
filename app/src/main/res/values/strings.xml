@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Piano Weave</string>
+
+    <!-- Piano roll views: the swipe cycles through them, the settings choose one -->
+    <string name="view_falling_notes">Falling notes</string>
+    <string name="view_sheet_music">Sheet music</string>
+    <string name="view_chord_chart">Chords</string>
+    <string name="view_setting_title">View</string>
+    <string name="view_setting_help">For every song. Or swipe the music left or right</string>
+    <string name="hint_views_swipe">Swipe left or right for sheet music and chords</string>
+    <string name="sheet_failed_other_views">The falling notes still work: swipe left or right to switch.</string>
+    <string name="chords_failed_other_views">The falling notes and sheet music still work: swipe left or right to switch.</string>
+
+    <!-- Chord chart view -->
+    <string name="chords_loading">Finding the chords…</string>
+    <string name="chords_none">No chord chart could be made of this song.</string>
+    <string name="chords_fetch_failed">The chord chart couldn\'t be fetched. Check your connection and try again.</string>
+    <string name="chords_try_again">Try again</string>
+    <string name="chords_by_time">No steady beat was found in this recording: chords by time</string>
+    <string name="chords_simple">Simple chords</string>
+    <string name="chords_export">Export chord chart</string>
+    <string name="chords_rename_tip">Tap a section\'s name to rename it</string>
+    <string name="chords_no_chord">N.C.</string>
+    <string name="chords_bar_description">Bar %1$d: %2$s</string>
+    <string name="chords_change_description">%1$s at %2$s</string>
+
+    <!-- Section names the server guesses, and a section's number among those of its name -->
+    <string name="section_intro">Intro</string>
+    <string name="section_verse">Verse</string>
+    <string name="section_pre_chorus">Pre-chorus</string>
+    <string name="section_chorus">Chorus</string>
+    <string name="section_bridge">Bridge</string>
+    <string name="section_interlude">Interlude</string>
+    <string name="section_outro">Outro</string>
+    <string name="section_section">Section</string>
+    <string name="section_numbered">%1$s %2$d</string>
+    <string name="section_repeat_of">Same as %1$s</string>
+    <string name="section_show_bars">Show bars</string>
+    <string name="section_hide_bars">Hide bars</string>
+    <string name="section_key">Key: %1$s</string>
+
+    <!-- Renaming a section -->
+    <string name="rename_title">Name this section</string>
+    <string name="rename_label">Section name</string>
+    <string name="rename_suggested">Suggested: %1$s</string>
+    <string name="rename_whole_group">Also every section with the same chords (%1$d)</string>
+    <string name="rename_use_suggested">Use the suggested name</string>
+    <string name="rename_save">Save</string>
+    <string name="rename_cancel">Cancel</string>
+
+    <!-- Keys and the header of a sheet music or chord chart PDF -->
+    <string name="key_major">%1$s major</string>
+    <string name="key_minor">%1$s minor</string>
+    <string name="key_with_relative">%1$s / %2$s</string>
+    <string name="header_key">Key: %1$s</string>
+    <string name="header_bpm">%1$d BPM</string>
+    <string name="header_bpm_range">≈ %1$d BPM (%2$d–%3$d)</string>
+    <string name="header_meter">%1$d/%2$d time</string>
+    <string name="header_level">Level: %1$s</string>
+    <string name="header_length">Length: %1$s</string>
+    <string name="header_transposed">Transposed %1$s</string>
+    <string name="header_separator" translatable="false">" · "</string>
+    <string name="header_made_by">%1$s · %2$s</string>
+
+    <!-- Exports -->
+    <string name="export_chord_chart">Export chord chart (PDF)</string>
+    <string name="export_chord_chart_title">Export chord chart</string>
+    <string name="export_chord_chart_body">“%1$s”, the full chart, to your device\'s Downloads folder. To print or play from.</string>
+    <string name="export_chord_chart_file">%1$s - chords</string>
+</resources>

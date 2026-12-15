@@ -12,6 +12,15 @@ import com.lumenchord.pianoweave.cloud.sheetMusicStore
 import com.lumenchord.pianoweave.midi.MidiExporter
 import com.lumenchord.pianoweave.midi.MidiVariants
 import com.lumenchord.pianoweave.midi.StoredMidi
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.sheet.ChartLookup
+import com.lumenchord.pianoweave.sheet.ChartText
+import com.lumenchord.pianoweave.sheet.ChordChartLayout
+import com.lumenchord.pianoweave.sheet.ChordChartPdf
+import com.lumenchord.pianoweave.sheet.PdfHeader
+import com.lumenchord.pianoweave.sheet.ChordChart
+import com.lumenchord.pianoweave.sheet.ChordChartParser
+import com.lumenchord.pianoweave.sheet.ChordCharts
 import com.lumenchord.pianoweave.sheet.SheetMusicStore
 import com.lumenchord.pianoweave.sheet.SheetParse
 import com.lumenchord.pianoweave.sheet.SheetPdf
@@ -41,8 +50,19 @@ import java.io.IOException
  */
 sealed interface SheetMusicState {
     data object Loading : SheetMusicState
-    data class Ready(val score: SheetScore) : SheetMusicState
+    data class Ready(val score: SheetScore, val chart: ChartStatus = ChartStatus.Unchecked) : SheetMusicState
     data class Failed(val message: String, val canRetry: Boolean) : SheetMusicState
+}
+
+/** The chord chart of sheet music shown ([SheetMusicState.Ready]): asked of the server only for the chord view. */
+sealed interface ChartStatus {
+    data class Found(val chart: ChordChart) : ChartStatus
+    /** The server made this score without a chart (lately: [ChordCharts.NO_CHART_RETRY_MS]). */
+    data object None : ChartStatus
+    /** Kept from before charts existed, and not asked again yet (only the sheet view wanted it). */
+    data object Unchecked : ChartStatus
+    /** Asked again, and the server couldn't answer now. */
+    data class Failed(val message: String, val canRetry: Boolean) : ChartStatus
 }
 
 /** The server takes one level's MIDI up to 384 KB (app/sheet_music.py MAX_MIDI_BYTES). */
@@ -67,12 +87,18 @@ private suspend fun PianoWeaveViewModel.keptSheetMusic(context: Context) {
 
 /**
  * Sheet music of [variant] of [song] (the difficulty shown; null or unknown: the song's primary, as a plain file is
- * its own only variant).
+ * its own only variant). With [needChart] (the chord view, a chart's export), sheet music kept before charts existed
+ * is asked of the server again for its chart, which replaces the kept score; without, its chart is [ChartStatus.Unchecked].
  */
-internal suspend fun PianoWeaveViewModel.loadSheetMusicImpl(context: Context, song: StoredMidi, variant: String?): SheetMusicState =
+internal suspend fun PianoWeaveViewModel.loadSheetMusicImpl(
+    context: Context,
+    song: StoredMidi,
+    variant: String?,
+    needChart: Boolean = false
+): SheetMusicState =
     withContext(Dispatchers.IO) {
         try {
-            loadSheetMusic(context, song, variant)
+            loadSheetMusic(context, song, variant, needChart)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -82,7 +108,7 @@ internal suspend fun PianoWeaveViewModel.loadSheetMusicImpl(context: Context, so
         }
     }
 
-private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: StoredMidi, variant: String?): SheetMusicState {
+private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: StoredMidi, variant: String?, needChart: Boolean): SheetMusicState {
     val midi = when (val read = readMidi(song, variant)) {
         is ReadMidi.Ok -> read.bytes
         ReadMidi.TooLong -> return SheetMusicState.Failed("This song is too long to make sheet music of.", canRetry = false)
@@ -90,29 +116,26 @@ private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: S
     }
     val key = SheetMusicStore.keyFor(midi)
     val store = sheetStore(context)
-    store.read(key, SheetMusicStore.Kind.SCORE)?.let { cached ->
-        val parsed = SheetScoreParser.parse(String(cached, Charsets.UTF_8))
-        if (parsed is SheetParse.Ok) return SheetMusicState.Ready(parsed.score)
-        // Kept by an older app, or damaged in a way the checksum couldn't see: made again
-        store.delete(key)
+    var kept = keptScore(store, key)
+    // Made on another device: it comes with the song from Drive, and the server isn't asked (nor for a chart Drive has)
+    if ((kept == null || needChart && kept.second == ChartLookup.Missing) && takeSidecarsFromDriveImpl(context, song)) {
+        kept = keptScore(store, key) ?: kept
     }
-    // Made on another device: it comes with the song from Drive, and the server isn't asked
-    if (takeSidecarsFromDriveImpl(context, song)) {
-        store.read(key, SheetMusicStore.Kind.SCORE)?.let { fromDrive ->
-            val parsed = SheetScoreParser.parse(String(fromDrive, Charsets.UTF_8))
-            if (parsed is SheetParse.Ok) return SheetMusicState.Ready(parsed.score)
-        }
-    }
+    if (kept != null && (!needChart || kept.second != ChartLookup.Missing)) return ready(kept.first, kept.second)
     val answer = when (val fetched = fetch(context, midi, song.metadata.title, "json")) {
         is Fetched.Bytes -> fetched.bytes
-        is Fetched.Refused -> return SheetMusicState.Failed(fetched.message, fetched.canRetry)
-        is Fetched.Wait -> return SheetMusicState.Failed(fetched.refused.message, fetched.refused.canRetry)
+        // Sheet music kept, its chart not: the sheet music still shows, the chart's view says why it has none
+        is Fetched.Refused -> return kept?.let { SheetMusicState.Ready(it.first, ChartStatus.Failed(fetched.message, fetched.canRetry)) }
+            ?: SheetMusicState.Failed(fetched.message, fetched.canRetry)
+        is Fetched.Wait -> return kept?.let { SheetMusicState.Ready(it.first, ChartStatus.Failed(fetched.refused.message, fetched.refused.canRetry)) }
+            ?: SheetMusicState.Failed(fetched.refused.message, fetched.refused.canRetry)
     }
     return when (val parsed = SheetScoreParser.parse(String(answer, Charsets.UTF_8))) {
         is SheetParse.Ok -> {
-            // A full disk loses only the copy: the sheet music is shown anyway
-            if (runCatching { store.write(key, SheetMusicStore.Kind.SCORE, answer) }.isSuccess) keptSheetMusic(context)
-            SheetMusicState.Ready(parsed.score)
+            // A full disk loses only the copy: the sheet music is shown anyway. A score kept without its chart is replaced
+            if (runCatching { ChordCharts.keep(store, key, answer) }.isSuccess) keptSheetMusic(context)
+            val chart = ChordChartParser.extract(String(answer, Charsets.UTF_8))
+            ready(parsed.score, if (chart != null) ChartLookup.Found(chart) else ChartLookup.None)
         }
         SheetParse.NewerVersion ->
             SheetMusicState.Failed("This server's sheet music needs a newer Piano Weave. Update the app to see it.", canRetry = false)
@@ -120,6 +143,29 @@ private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: S
             SheetMusicState.Failed("The server's sheet music arrived incomplete. Try again.", canRetry = true)
     }
 }
+
+/** The score kept for level [key] and what is known of its chart; null when none is kept that this app can draw. */
+private fun keptScore(store: SheetMusicStore, key: String): Pair<SheetScore, ChartLookup>? {
+    val cached = store.read(key, SheetMusicStore.Kind.SCORE) ?: return null
+    val json = String(cached, Charsets.UTF_8)
+    val parsed = SheetScoreParser.parse(json)
+    if (parsed !is SheetParse.Ok) {
+        // Kept by an older app, or damaged in a way the checksum couldn't see: made again
+        store.delete(key)
+        return null
+    }
+    return parsed.score to ChordCharts.lookup(store, key, json)
+}
+
+private fun ready(score: SheetScore, chart: ChartLookup) = SheetMusicState.Ready(
+    score,
+    when (chart) {
+        // A chart that doesn't fit its score is as good as none: never drawn
+        is ChartLookup.Found -> ChordChartParser.parse(chart.json, score.measures.size)?.let { ChartStatus.Found(it) } ?: ChartStatus.None
+        ChartLookup.None -> ChartStatus.None
+        ChartLookup.Missing -> ChartStatus.Unchecked
+    }
+)
 
 private sealed interface ReadMidi {
     class Ok(val bytes: ByteArray) : ReadMidi
@@ -231,7 +277,9 @@ private fun readCapped(body: ResponseBody): ByteArray {
 /** What a sheet music export makes. */
 enum class SheetExportFormat(val mimeType: String, val extension: String, val title: String, val hint: String) {
     PDF("application/pdf", "pdf", "PDF", "To print or share"),
-    MUSICXML("application/vnd.recordare.musicxml+xml", "musicxml", "MusicXML", "For MuseScore, Sibelius or Finale")
+    MUSICXML("application/vnd.recordare.musicxml+xml", "musicxml", "MusicXML", "For MuseScore, Sibelius or Finale"),
+    /** The chord chart, as a printed chord sheet: its words are in string resources (R.string.export_chord_chart*). */
+    CHORDS("application/pdf", "pdf", "PDF", "")
 }
 
 /** A file name for an export of [title]: its letters and digits, never a path. */
@@ -261,19 +309,27 @@ private suspend fun PianoWeaveViewModel.sheetFile(
     song: StoredMidi,
     variant: String?,
     format: SheetExportFormat,
-    pdfTitle: String,
+    level: String?,
     semitones: Int
 ): SheetFile = withContext(Dispatchers.IO) {
     try {
-        val score = when (val loaded = loadSheetMusicImpl(context, song, variant)) {
-            is SheetMusicState.Ready -> loaded.score
+        val loaded = when (val loaded = loadSheetMusicImpl(context, song, variant, needChart = format != SheetExportFormat.MUSICXML)) {
+            is SheetMusicState.Ready -> loaded
             is SheetMusicState.Failed -> return@withContext SheetFile.Problem(loaded.message)
             SheetMusicState.Loading -> return@withContext SheetFile.Problem("The sheet music isn't ready yet.")
         }
+        val score = loaded.score
+        val chart = (loaded.chart as? ChartStatus.Found)?.chart
         when (format) {
-            // The key under the title, where a player looks for it, so a long title never pushes it off
-            SheetExportFormat.PDF -> SheetFile.Ok(SheetPdf.render(context, score.transposed(semitones), pdfTitle,
-                transpositionWords(semitones).replaceFirstChar { it.uppercase() }))
+            // Key, tempo and the rest under the title, where a player looks for them; a chart's facts when it has one
+            SheetExportFormat.PDF -> SheetFile.Ok(SheetPdf.render(context, score.transposed(semitones),
+                pdfHeader(context, song, score, chart, semitones, level)))
+            SheetExportFormat.CHORDS -> {
+                chart ?: return@withContext SheetFile.Problem(
+                    (loaded.chart as? ChartStatus.Failed)?.message ?: context.getString(R.string.chords_none))
+                SheetFile.Ok(ChordChartPdf.render(context, ChordChartLayout(score, chart), sectionNamesOf(context, song),
+                    isChordChartSimple, semitones, pdfHeader(context, song, score, chart, semitones, level)))
+            }
             SheetExportFormat.MUSICXML -> {
                 val original = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes
                     ?: return@withContext SheetFile.Problem("This song's MIDI file can't be read.")
@@ -307,6 +363,31 @@ private suspend fun PianoWeaveViewModel.sheetFile(
     }
 }
 
+/** The head of a PDF of [song]: its title, the facts of [score] and [chart] moved [semitones], [level], its link. */
+private fun pdfHeader(context: Context, song: StoredMidi, score: SheetScore, chart: ChordChart?, semitones: Int, level: String?) =
+    PdfHeader(
+        title = song.metadata.title,
+        facts = ChartText.facts(context, score, chart, semitones, level),
+        link = ChartText.sourceLink(song.videoUrl),
+        madeBy = ChartText.madeBy(context)
+    )
+
+/**
+ * The chord chart of [variant] of [song] (the level shown; null: its primary), [semitones] from its key, as a PDF in
+ * Downloads ("Song - chords.pdf"): from the chord view and the library's menu.
+ */
+internal fun PianoWeaveViewModel.exportChordChartToDownloadsImpl(context: Context, song: StoredMidi, variant: String?, semitones: Int) {
+    val moved = transpositionWords(semitones)
+    val name = context.getString(R.string.export_chord_chart_file, song.metadata.title)
+    launchExport(context, "${song.file.absolutePath}#chords$semitones", song.metadata.title) {
+        when (val file = sheetFile(context, song, variant, SheetExportFormat.CHORDS, null, semitones)) {
+            is SheetFile.Ok -> MidiExporter.exportToDownloads(context, if (moved.isEmpty()) name else "$name ($moved)", "pdf",
+                SheetExportFormat.CHORDS.mimeType) { file.bytes.inputStream() }
+            is SheetFile.Problem -> Result.failure(IOException(file.message))
+        }
+    }
+}
+
 /**
  * The library's export of a song with difficulty levels: the sheet music of every level, one file each in Downloads
  * ("Song - easy.pdf"), as its MIDI export writes one per level. A level that can't be made is left out and named.
@@ -317,6 +398,7 @@ internal fun PianoWeaveViewModel.exportSongSheetMusicToDownloadsImpl(
     format: SheetExportFormat,
     semitones: Int = 0
 ) {
+    if (format == SheetExportFormat.CHORDS) return exportChordChartToDownloadsImpl(context, song, null, semitones)
     val moved = transpositionWords(semitones)
     launchExport(context, "${song.file.absolutePath}#sheet$semitones.${format.extension}", song.metadata.title) {
         val isEnsemble = song.videoUrl.isEnsembleKey
@@ -328,7 +410,8 @@ internal fun PianoWeaveViewModel.exportSongSheetMusicToDownloadsImpl(
             val level = if (variant == null) song.metadata.title else MidiVariants.exportTitle(song.metadata.title, variant, isEnsemble)
             // "Song - easy (up 2 semitones)": never mistaken for the song's own key
             val title = if (moved.isEmpty()) level else "$level ($moved)"
-            when (val file = sheetFile(context, song, variant, format, level, semitones)) {
+            val levelName = variant?.takeIf { variants.size > 1 }?.let { MidiVariants.label(it, isEnsemble) }
+            when (val file = sheetFile(context, song, variant, format, levelName, semitones)) {
                 is SheetFile.Ok -> MidiExporter.exportToDownloads(context, title, format.extension, format.mimeType) { file.bytes.inputStream() }
                     .onSuccess { saved += it }
                     .onFailure { failed += variant?.let { v -> MidiVariants.label(v, isEnsemble) } ?: title }
@@ -371,7 +454,7 @@ internal suspend fun fetchJobSheetMusic(
             val bytes = fetch(variant).use { readCapped(it) }
             // Kept only if this app can draw it
             if (SheetScoreParser.parse(String(bytes, Charsets.UTF_8)) is SheetParse.Ok) {
-                store.write(key, SheetMusicStore.Kind.SCORE, bytes)
+                ChordCharts.keep(store, key, bytes)
                 kept++
                 SongSidecarSync.markChanged(context)
             }
@@ -391,8 +474,9 @@ internal suspend fun fetchJobSheetMusic(
 private const val PREFETCH_PAUSE_MS = 3_000L
 
 /**
- * Makes the sheet music of every level of every song in the library that has none on this device yet, ahead of need,
- * so opening the sheet view or exporting needs no server. One request at a time, marked background so the server keeps
+ * Makes the sheet music of every level of every song in the library that has none on this device yet, or none with
+ * a chord chart (kept before charts existed: asked again, once), ahead of need, so opening the sheet or chord view or
+ * exporting needs no server. One request at a time, marked background so the server keeps
  * it on a budget of its own, waiting as long as the server asks. Only on an unmetered network (each level is about
  * 100 KB both ways), never past three quarters of the store ([SheetMusicStore.hasRoomToPrefetch]), and it stops
  * until the next start, a server change or a library change when the server can't (old server, not signed in,
@@ -433,7 +517,10 @@ private suspend fun PianoWeaveViewModel.prefetchPass(context: Context): Boolean 
         for (variant in variants) {
             val midi = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes ?: continue
             val key = SheetMusicStore.keyFor(midi)
-            if (store.contains(key, SheetMusicStore.Kind.SCORE)) continue
+            // Kept already, with its chart (or the server's word that it has none): nothing to ask
+            if (store.contains(key, SheetMusicStore.Kind.SCORE) &&
+                (!ChordCharts.mayBeMissing(store, key) || ChordCharts.lookup(store, key) != ChartLookup.Missing)
+            ) continue
             if (!isUnmetered(context) || !store.hasRoomToPrefetch()) {
                 if (kept) keptSheetMusic(context)
                 return false
@@ -443,7 +530,7 @@ private suspend fun PianoWeaveViewModel.prefetchPass(context: Context): Boolean 
                     is Fetched.Bytes -> {
                         // Kept only if this app can draw it; a newer version's sheet music is made again by a newer app
                         if (SheetScoreParser.parse(String(fetched.bytes, Charsets.UTF_8)) is SheetParse.Ok) {
-                            if (runCatching { store.write(key, SheetMusicStore.Kind.SCORE, fetched.bytes) }.isSuccess) {
+                            if (runCatching { ChordCharts.keep(store, key, fetched.bytes) }.isSuccess) {
                                 kept = true
                                 SongSidecarSync.markChanged(context)
                             }

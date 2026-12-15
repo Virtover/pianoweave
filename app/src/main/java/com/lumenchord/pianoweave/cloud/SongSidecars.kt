@@ -10,8 +10,8 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
 /**
- * One file that belongs to a song and travels with it through Drive: a level's sheet music now; later perhaps a chord
- * chart, or section names the user wrote. [kind] says what it is and which [SidecarSource] reads it, [name] which one
+ * One file that belongs to a song and travels with it through Drive: a level's sheet music and chord chart, or the
+ * section names the user wrote ([com.lumenchord.pianoweave.sheet.SectionNameSidecars]). [kind] says what it is and which [SidecarSource] reads it, [name] which one
  * of the song's (a sheet's store key), [version] which revision of it ([id] changes with it). Kept gzip-compressed
  * ([packed]), as it travels.
  */

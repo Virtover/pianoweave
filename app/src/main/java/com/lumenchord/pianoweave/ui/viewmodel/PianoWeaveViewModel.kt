@@ -100,8 +100,11 @@ class PianoWeaveViewModel : ViewModel() {
         internal set
     var isSongMapEnabled by mutableStateOf(false)
         internal set
-    /** Sheet music instead of the falling notes; a sideways swipe on either switches it. */
-    var isSheetMusicView by mutableStateOf(false)
+    /** What the piano roll shows: falling notes, sheet music or chords; a sideways swipe goes to the next or the one before. */
+    var rollView by mutableStateOf(RollView.FALLING_NOTES)
+        internal set
+    /** The chord chart in simple chords (the simple quality, no slash bass). */
+    var isChordChartSimple by mutableStateOf(false)
         internal set
     var keyboardRange by mutableStateOf(KeyboardRange.All)
         internal set
@@ -674,7 +677,8 @@ class PianoWeaveViewModel : ViewModel() {
     fun setStrikeOverlayEnabled(context: Context, enabled: Boolean) = setStrikeOverlayEnabledImpl(context, enabled)
     fun setNoteNamesEnabled(context: Context, enabled: Boolean) = setNoteNamesEnabledImpl(context, enabled)
     fun setSongMapEnabled(context: Context, enabled: Boolean) = setSongMapEnabledImpl(context, enabled)
-    fun setSheetMusicView(context: Context, on: Boolean) = setSheetMusicViewImpl(context, on)
+    fun setRollView(context: Context, view: RollView) = setRollViewImpl(context, view)
+    fun setChordChartSimple(context: Context, simple: Boolean) = setChordChartSimpleImpl(context, simple)
     fun setKeyboardRange(context: Context, range: KeyboardRange) = setKeyboardRangeImpl(context, range)
     fun setCustomRange(context: Context, low: Int, high: Int) = setCustomRangeImpl(context, low, high)
     fun cycleHeaderPill(context: Context) = cycleHeaderPillImpl(context)

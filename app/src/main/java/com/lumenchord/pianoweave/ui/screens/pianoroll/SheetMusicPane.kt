@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.sheet.NoteMark
 import com.lumenchord.pianoweave.sheet.SheetEvent
 import com.lumenchord.pianoweave.sheet.SheetLayout
@@ -110,7 +112,7 @@ internal fun SheetMusicPane(
             ) {
                 Text(state.message, color = Ink, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    "The falling notes still work: swipe left or right to switch back.",
+                    stringResource(R.string.sheet_failed_other_views),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodySmall

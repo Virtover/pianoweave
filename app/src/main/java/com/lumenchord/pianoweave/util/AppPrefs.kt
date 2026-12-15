@@ -97,6 +97,10 @@ object AppPrefs {
     const val IS_SONG_MAP_ENABLED = "is_song_map_enabled"
     /** Piano roll: sheet music instead of the falling notes (off by default; a sideways swipe on either switches it). */
     const val IS_SHEET_MUSIC_VIEW = "is_sheet_music_view"
+    /** Piano roll: what is shown ([com.lumenchord.pianoweave.ui.viewmodel.RollView] name); before it, [IS_SHEET_MUSIC_VIEW] alone. */
+    const val ROLL_VIEW = "roll_view"
+    /** Chord chart: simple chords (the simple quality, no slash bass) instead of the full ones. */
+    const val IS_CHORD_CHART_SIMPLE = "is_chord_chart_simple"
     /** Piano roll: which keys are shown ([com.lumenchord.pianoweave.ui.viewmodel.KeyboardRange] name; All by default). */
     const val KEYBOARD_RANGE = "keyboard_range"
     /** Piano roll: the custom range's lowest and highest key (MIDI pitch). */

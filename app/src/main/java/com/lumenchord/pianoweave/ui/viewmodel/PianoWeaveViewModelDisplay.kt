@@ -47,7 +47,10 @@ internal fun PianoWeaveViewModel.loadDisplayPreferences(context: Context) {
     val prefs = AppPrefs.get(context)
     isNoteNamesEnabled = prefs.getBoolean(AppPrefs.IS_NOTE_NAMES_ENABLED, true)
     isSongMapEnabled = prefs.getBoolean(AppPrefs.IS_SONG_MAP_ENABLED, false)
-    isSheetMusicView = prefs.getBoolean(AppPrefs.IS_SHEET_MUSIC_VIEW, false)
+    // Versions before the chord view kept only whether sheet music was shown
+    rollView = RollView.fromName(prefs.getString(AppPrefs.ROLL_VIEW, null))
+        ?: if (prefs.getBoolean(AppPrefs.IS_SHEET_MUSIC_VIEW, false)) RollView.SHEET_MUSIC else RollView.FALLING_NOTES
+    isChordChartSimple = prefs.getBoolean(AppPrefs.IS_CHORD_CHART_SIMPLE, false)
     keyboardRange = KeyboardRange.fromName(prefs.getString(AppPrefs.KEYBOARD_RANGE, null))
     customRangeLow = prefs.getInt(AppPrefs.CUSTOM_RANGE_LOW, 33).coerceIn(PIANO_LOWEST, PIANO_HIGHEST - 12)
     customRangeHigh = prefs.getInt(AppPrefs.CUSTOM_RANGE_HIGH, 96).coerceIn(customRangeLow + 12, PIANO_HIGHEST)
@@ -66,11 +69,32 @@ internal fun PianoWeaveViewModel.setSongMapEnabledImpl(context: Context, enabled
     AppPrefs.get(context).edit().putBoolean(AppPrefs.IS_SONG_MAP_ENABLED, enabled).apply()
 }
 
-internal fun PianoWeaveViewModel.setSheetMusicViewImpl(context: Context, on: Boolean) {
-    isSheetMusicView = on
-    AppPrefs.get(context).edit().putBoolean(AppPrefs.IS_SHEET_MUSIC_VIEW, on).apply()
+/** What the piano roll shows, in the order a leftward swipe goes through them (a rightward one goes back). */
+enum class RollView {
+    FALLING_NOTES, SHEET_MUSIC, CHORDS;
+
+    val next: RollView get() = entries[(ordinal + 1) % entries.size]
+    val previous: RollView get() = entries[(ordinal + entries.size - 1) % entries.size]
+
+    companion object {
+        fun fromName(name: String?): RollView? = entries.firstOrNull { it.name == name }
+    }
+}
+
+internal fun PianoWeaveViewModel.setRollViewImpl(context: Context, view: RollView) {
+    rollView = view
+    AppPrefs.get(context).edit()
+        .putString(AppPrefs.ROLL_VIEW, view.name)
+        // What an older version reads, if the app is ever put back
+        .putBoolean(AppPrefs.IS_SHEET_MUSIC_VIEW, view == RollView.SHEET_MUSIC)
+        .apply()
     // Found: no tip for the swipe now
     markPianoRollHintDone(context, AppPrefs.HINT_SHEET_SWIPE)
+}
+
+internal fun PianoWeaveViewModel.setChordChartSimpleImpl(context: Context, simple: Boolean) {
+    isChordChartSimple = simple
+    AppPrefs.get(context).edit().putBoolean(AppPrefs.IS_CHORD_CHART_SIMPLE, simple).apply()
 }
 
 internal fun PianoWeaveViewModel.setKeyboardRangeImpl(context: Context, range: KeyboardRange) {

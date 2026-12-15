@@ -35,7 +35,12 @@ class SheetMusicStore(
     private val maxTotalBytes: Long = MAX_TOTAL_BYTES
 ) {
 
-    enum class Kind(val extension: String) { SCORE("score"), MUSICXML("musicxml") }
+    /**
+     * What is kept of a level: its score (the server's JSON, chart included), the MusicXML export, the chord chart
+     * on its own ([ChordCharts]: so a device can tell, without reading the score, that it has one), and the memory
+     * that the server made the score without a chart ([ChordCharts.NO_CHART]'s time).
+     */
+    enum class Kind(val extension: String) { SCORE("score"), MUSICXML("musicxml"), CHART("chart"), NO_CHART("nochart") }
 
     /** The bytes stored for [key], or null when there are none or they fail the checks (then they're deleted). */
     fun read(key: String, kind: Kind): ByteArray? {
@@ -135,7 +140,8 @@ class SheetMusicStore(
     }
 
     companion object {
-        const val MAX_ENTRIES = 2000
+        /** A level keeps up to three entries (score, chart, MusicXML), and the chart is small. */
+        const val MAX_ENTRIES = 4000
         const val MAX_TOTAL_BYTES = 256L * 1024 * 1024
         const val MAX_ENTRY_BYTES = 64 * 1024 * 1024
         /** Compressed contents; [PLAIN_MAGIC]: as they are, as older versions wrote them. */

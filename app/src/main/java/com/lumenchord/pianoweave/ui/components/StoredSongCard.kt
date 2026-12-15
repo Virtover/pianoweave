@@ -44,6 +44,8 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PictureAsPdf
 import com.lumenchord.pianoweave.ui.viewmodel.SheetExportFormat
+import com.lumenchord.pianoweave.R
+import androidx.compose.ui.res.stringResource
 import com.lumenchord.pianoweave.ui.viewmodel.transpositionWords
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.StepSlider
 import androidx.compose.material.icons.filled.MusicNote
@@ -355,8 +357,9 @@ private fun SongMenu(
                 // White A4 pages whatever the app's theme; MusicXML for notation programs
                 SheetExportFormat.entries.forEach { format ->
                     AppMenuItem(
-                        text = "Export sheet music (${format.title})",
-                        icon = if (format == SheetExportFormat.PDF) Icons.Default.PictureAsPdf else Icons.Default.LibraryMusic,
+                        text = if (format == SheetExportFormat.CHORDS) stringResource(R.string.export_chord_chart)
+                            else "Export sheet music (${format.title})",
+                        icon = if (format == SheetExportFormat.MUSICXML) Icons.Default.LibraryMusic else Icons.Default.PictureAsPdf,
                         tint = accent,
                         onClick = {
                             expanded = false
@@ -562,13 +565,15 @@ private fun SheetExportDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     DialogHeader(
-                        title = "Export sheet music (${format.title})",
-                        icon = if (format == SheetExportFormat.PDF) Icons.Default.PictureAsPdf else Icons.Default.LibraryMusic,
+                        title = if (format == SheetExportFormat.CHORDS) stringResource(R.string.export_chord_chart_title)
+                            else "Export sheet music (${format.title})",
+                        icon = if (format == SheetExportFormat.MUSICXML) Icons.Default.LibraryMusic else Icons.Default.PictureAsPdf,
                         onClose = onDismiss,
                         titleColor = colorPrimary
                     )
                     Text(
-                        text = "\"$songTitle\", every difficulty, to your device's Downloads folder. ${format.hint}.",
+                        text = if (format == SheetExportFormat.CHORDS) stringResource(R.string.export_chord_chart_body, songTitle)
+                            else "\"$songTitle\", every difficulty, to your device's Downloads folder. ${format.hint}.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 20.sp
