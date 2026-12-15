@@ -23,4 +23,24 @@ object ChordTypeset {
         }
         parts.bass?.let { withStyle(SpanStyle(fontSize = size * 0.8f)) { append("/$it") } }
     }
+
+    private val TYPED = Regex("^([A-Ga-g][#♯b♭]?)([^/]*)(/.*)?$")
+
+    /**
+     * A chord as it is being typed, set as [annotated] sets one, character for character (so the cursor stays where it
+     * is): the root, then the quality smaller and raised (a minor's "m" on the line), a slash bass a little smaller.
+     * Text that doesn't start like a chord is left plain.
+     */
+    fun typed(text: String, size: TextUnit): AnnotatedString {
+        val m = TYPED.find(text) ?: return AnnotatedString(text)
+        val (root, quality, bass) = m.destructured
+        return buildAnnotatedString {
+            withStyle(SpanStyle(fontSize = size)) { append(root) }
+            val lowered = if (quality.startsWith("m") && !quality.startsWith("maj")) "m" else ""
+            if (lowered.isNotEmpty()) withStyle(SpanStyle(fontSize = size * 0.82f)) { append(lowered) }
+            val raised = quality.removePrefix(lowered)
+            if (raised.isNotEmpty()) withStyle(SpanStyle(fontSize = size * 0.62f, baselineShift = BaselineShift(0.55f))) { append(raised) }
+            if (bass.isNotEmpty()) withStyle(SpanStyle(fontSize = size * 0.8f)) { append(bass) }
+        }
+    }
 }

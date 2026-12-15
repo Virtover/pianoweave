@@ -330,6 +330,8 @@ class PianoWeaveViewModel : ViewModel() {
     internal var supportsSheetMusic = false
     /** Undo and redo of each song's chord chart edits (by the song's hash), for this run. */
     internal val chartHistories = HashMap<String, com.lumenchord.pianoweave.sheet.EditHistory<SongChartEdits>>()
+    /** One chart edit at a time: each reads the files, changes them and writes them whole, so two quick ones never lose either. */
+    internal val chartEditLock = kotlinx.coroutines.sync.Mutex()
     /** Making the library's sheet music ahead of need ([prefetchSheetMusicImpl]); [sheetPrefetchAgain]: songs changed meanwhile. */
     internal var sheetPrefetchJob: Job? = null
     @Volatile internal var sheetPrefetchAgain = false

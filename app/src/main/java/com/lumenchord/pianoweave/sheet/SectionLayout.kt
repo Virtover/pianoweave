@@ -30,8 +30,8 @@ data class UserSection(
  * again with another count still gets this layout, cut to fit, and says so ([fitted]).
  *
  * [structureAt] is when its ranges were last changed. Two devices' layouts of the same ranges merge section by section
- * (the later label of each); of different ranges, the later layout wins whole ([merge]). Renaming is all there is to
- * edit today; the editor to come changes ranges through [withSections].
+ * (the later label of each); of different ranges, the later layout wins whole ([merge]). The editor changes ranges
+ * through [withSections] ([SectionEdits]).
  */
 class SectionLayout(
     val unitIsBars: Boolean,

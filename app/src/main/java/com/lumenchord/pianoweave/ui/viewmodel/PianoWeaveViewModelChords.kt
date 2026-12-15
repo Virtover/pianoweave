@@ -15,6 +15,7 @@ import com.lumenchord.pianoweave.sheet.EditHistory
 import com.lumenchord.pianoweave.sheet.SectionLayout
 import com.lumenchord.pianoweave.sheet.SongFileStore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -67,7 +68,7 @@ private suspend fun PianoWeaveViewModel.keep(
 ): ChartEditState {
     val key = withContext(Dispatchers.IO) { songKeyOf(song) } ?: return ChartEditState.NONE
     val history = chartHistories.getOrPut(key) { EditHistory() }
-    val kept = withContext(Dispatchers.IO) {
+    val kept = chartEditLock.withLock { withContext(Dispatchers.IO) {
         // Read again here: a sync may have brought another device's since the chart was opened
         val before = read(context, key)
         val after = change(before, System.currentTimeMillis())
@@ -81,7 +82,7 @@ private suspend fun PianoWeaveViewModel.keep(
             Log.w(TAG, "Keeping a chart edit failed", e)
             false
         }
-    }
+    } }
     if (kept) {
         SongSidecarSync.markChanged(context)
         catchUpCloudBackupImpl(context)
@@ -111,6 +112,20 @@ internal suspend fun PianoWeaveViewModel.renameSectionImpl(
     }
 }
 
+/**
+ * Any edit of [song]'s chart from the editor ([what] names it in the log): [change] gets the edits as they are now
+ * (read again, after any sync) and the time, and gives the edits to keep; one step to undo.
+ */
+internal suspend fun PianoWeaveViewModel.editChartImpl(
+    context: Context,
+    song: StoredMidi,
+    what: String,
+    change: (SongChartEdits, Long) -> SongChartEdits
+): ChartEditState {
+    Log.i(TAG, "Chart edit ($what) of '${song.metadata.title}'")
+    return keep(context, song, change = change)
+}
+
 /** Back to the generated chart: its sections, its chords, or both. A reset syncs as an edit, and can be undone. */
 internal suspend fun PianoWeaveViewModel.resetChartImpl(context: Context, song: StoredMidi, sections: Boolean, chords: Boolean): ChartEditState {
     Log.i(TAG, "Resetting the chart of '${song.metadata.title}' (sections $sections, chords $chords)")
@@ -124,12 +139,14 @@ internal suspend fun PianoWeaveViewModel.resetChartImpl(context: Context, song: 
 
 /** Undoes ([redo] false) or redoes the last edit of [song]: the state it gives back is kept as a new edit. */
 internal suspend fun PianoWeaveViewModel.undoChartEditImpl(context: Context, song: StoredMidi, redo: Boolean): ChartEditState {
+    Log.i(TAG, "${if (redo) "Redo" else "Undo"} of a chart edit of '${song.metadata.title}'")
+    // The step is taken under the edit lock, so an edit still being kept is undone, not the one before it
     val key = withContext(Dispatchers.IO) { songKeyOf(song) } ?: return ChartEditState.NONE
-    val history = chartHistories[key]
-    val target = (if (redo) history?.redo() else history?.undo())
-    Log.i(TAG, "${if (redo) "Redo" else "Undo"} of a chart edit of '${song.metadata.title}'${if (target == null) ": nothing to" else ""}")
-    target ?: return loadChartEditsImpl(context, song)
-    return keep(context, song, record = false) { edits, now -> restore(edits, target, now) }
+    val history = chartHistories[key] ?: return loadChartEditsImpl(context, song)
+    return keep(context, song, record = false) { edits, now ->
+        val target = if (redo) history.redo() else history.undo()
+        if (target == null) edits else restore(edits, target, now)
+    }
 }
 
 /** [current] made into [target] again, made now: what was there and isn't in [target] is reset, so it stays gone. */

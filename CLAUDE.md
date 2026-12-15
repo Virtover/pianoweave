@@ -261,14 +261,22 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   (`ChordEdits`: an overlay anchored by grid step snapped to a beat, or ms without bars, never by change index; applied
   by `ChordChartLayout.shown`). Resets are kept as tombstones (`SectionLayout.reset`, `ChordEdits.resetAt`, per-place
   `revert`) so no device brings old edits back; undo/redo (`EditHistory`, 200 steps a song, this run only) writes the
-  state given back as a new edit (`restore` in `PianoWeaveViewModelChords`). Editing is in place (Edit in the chart's
-  top bar: names become fields with suggestion chips; undo/redo/reset there, Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y); no dialogs.
-  Today only renames and resets have UI; the chord and range editor and lyrics come next (lyrics settings exist:
-  `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`). Deleting a song removes its files. PDFs (`SheetPdf`, `ChordChartPdf`)
+  state given back as a new edit (`restore` in `PianoWeaveViewModelChords`; edits kept one at a time, `chartEditLock`).
+  **The editor** (Edit, or a long press on a chord or section): playback pauses, taps only edit (no seek, no play, no
+  swipe to another view, no following playback), and an edit bar stays pinned above the chart (Done, undo, redo, reset
+  and what can be done to the thing in hand; status line with Undo after resets and big changes; Ctrl+Z,
+  Ctrl+Shift+Z/Ctrl+Y, Escape, Alt+arrows). A tap on a beat puts a field in place of its chord (typed as people write
+  them, `ChordInput`; shown at once in the chart), with the key's chords and kinds of chord one tap away, move a beat
+  earlier/later (never over a neighbouring change), remove, give back to the chart, new section here; a tap on a
+  section's name puts a field in its place, with names, "all with these chords", and its bars' start/end, ×n passes,
+  merge, remove (`SectionEdits`, bar charts only). Everything typed is what is shown: a moved chart's chord is kept
+  moved back. No dialogs or sheets. Lyrics come next (settings exist: `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`).
+  Exports (sheet PDF, MusicXML, chord chart PDF) are only in the song card's menu, never the piano roll.
+  Deleting a song removes its files. PDFs (`SheetPdf`, `ChordChartPdf`)
   share `PdfHeader`: title, key/BPM (a range "≈ 72 BPM (64–80)" when not steady)/meter/level/length/transposition, the
   source link, app and date; the chord PDF is the chart as shown (user sections and edits). New UI words are in
   `res/values/strings.xml`.
-  `ChordChartTest`, `ChordChartsTest`, `SectionLayoutTest`, `ChordEditsTest`, `EditHistoryTest`, `ChartEditsRestoreTest` cover it.
+  `ChordChartTest`, `ChordChartsTest`, `SectionLayoutTest`, `ChordEditsTest`, `ChartEditorTest`, `EditHistoryTest`, `ChartEditsRestoreTest` cover it.
 - **Piano roll tutorial**: the 4-step walkthrough dialog (incl. voice commands) opens only when asked for: from
   `PianoRollInvite`, one line "New here? See how it works ›" in a quiet warm tone (portrait and full screen: on the
   stage under the toolbar; landscape: in the toolbar in place of the song's title, `ModernToolbar(invite = …)`), or from Settings. The invite shows whenever the song is paused (in landscape the title

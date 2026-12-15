@@ -98,7 +98,7 @@ import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import com.lumenchord.pianoweave.ui.viewmodel.SheetMusicState
 import com.lumenchord.pianoweave.ui.viewmodel.ChartStatus
 import com.lumenchord.pianoweave.ui.viewmodel.RollView
-import com.lumenchord.pianoweave.ui.viewmodel.exportChordChartToDownloadsImpl
+import com.lumenchord.pianoweave.ui.viewmodel.editChartImpl
 import com.lumenchord.pianoweave.ui.viewmodel.ChartEditState
 import com.lumenchord.pianoweave.ui.viewmodel.loadChartEditsImpl
 import com.lumenchord.pianoweave.ui.viewmodel.renameSectionImpl
@@ -692,6 +692,9 @@ internal fun ModernPianoPlayerContent(
     // What the user made of the chart (sections, chord edits): read again after every library refresh, which a sync
     // that brought another device's ends with
     var chartEdits by remember(songPath) { mutableStateOf(ChartEditState.NONE) }
+    // The chord chart's editor: playback paused while it is open, and no swipe to another view from under it
+    var isEditingChart by remember(songPath) { mutableStateOf(false) }
+    LaunchedEffect(rollView) { if (rollView != RollView.CHORDS) isEditingChart = false }
     LaunchedEffect(songPath, viewModel.songs, rollView == RollView.CHORDS) {
         if (rollView == RollView.CHORDS) chartEdits = viewModel.loadChartEditsImpl(context, song)
     }
@@ -979,8 +982,8 @@ internal fun ModernPianoPlayerContent(
                 .clipToBounds()
                 // A sideways swipe, on the notes, the sheet or the chords: leftwards the next view, rightwards the one
                 // before, round (the setting, kept for every song)
-                .pointerInput(Unit) {
-                    detectSideSwipe { leftwards ->
+                .pointerInput(isEditingChart) {
+                    if (!isEditingChart) detectSideSwipe { leftwards ->
                         viewModel.setRollView(context, if (leftwards) viewModel.rollView.next else viewModel.rollView.previous)
                     }
                 }
@@ -1039,6 +1042,14 @@ internal fun ModernPianoPlayerContent(
                 ChordChartPane(
                     state = sheetState,
                     editState = chartEdits,
+                    editing = isEditingChart,
+                    onEditingChange = { on ->
+                        if (on) {
+                            viewModel.isPlaying = false
+                            PianoPlayer.stopAllNotes()
+                        }
+                        isEditingChart = on
+                    },
                     headMs = { viewModel.playheadMs },
                     transposeOffset = viewModel.transposeOffset,
                     simple = viewModel.isChordChartSimple,
@@ -1050,12 +1061,14 @@ internal fun ModernPianoPlayerContent(
                             onRename = { chart, units, section, label, wholeGroup ->
                                 coroutineScope.launch { chartEdits = viewModel.renameSectionImpl(context, song, chart, units, section, label, wholeGroup) }
                             },
+                            onEdit = { what, change ->
+                                coroutineScope.launch { chartEdits = viewModel.editChartImpl(context, song, what, change) }
+                            },
                             onReset = { sections, chords ->
                                 coroutineScope.launch { chartEdits = viewModel.resetChartImpl(context, song, sections, chords) }
                             },
                             onUndo = { coroutineScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = false) } },
-                            onRedo = { coroutineScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = true) } },
-                            onExport = { viewModel.exportChordChartToDownloadsImpl(context, song, sheetVariant, viewModel.transposeOffset) }
+                            onRedo = { coroutineScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = true) } }
                         )
                     },
                     onRetry = { sheetAttempt++ },
@@ -1286,7 +1299,8 @@ internal fun ModernPianoPlayerContent(
                 )
             }
 
-            DraggableVisibilityButton(
+            // Not over the chord chart's edit bar while it is open (full screen has nothing to offer while editing)
+            if (!isEditingChart) DraggableVisibilityButton(
                 isUiHidden = isUiHidden,
                 onToggleVisibility = { isUiHidden = !isUiHidden },
                 containerSize = containerSize,

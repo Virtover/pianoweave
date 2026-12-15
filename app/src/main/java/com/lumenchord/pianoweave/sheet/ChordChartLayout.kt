@@ -49,8 +49,46 @@ object ChordSymbols {
  */
 class ChordChartLayout(val score: SheetScore, val chart: ChordChart, val sections: List<ChartSection> = chart.sections) {
 
-    /** A bar: [cells] one per beat, each a chord index, [NO_CHORD], or [HOLD] (a dot: no change). */
-    class Bar(val index: Int, val number: Int, val cells: IntArray, val startMs: Long, val endMs: Long)
+    /**
+     * A bar: [cells] one per beat, each a chord index, [NO_CHORD], or [HOLD] (a dot: no change); [changed] where a
+     * change of the chart stands (beat 1 names what sounds even without one). It starts at grid step [start], a beat
+     * being [beat] steps: beat k is the song's place `start + k * beat`, where an edit of that cell is anchored.
+     */
+    class Bar(
+        val index: Int,
+        val number: Int,
+        val cells: IntArray,
+        val startMs: Long,
+        val endMs: Long,
+        val start: Int = 0,
+        val beat: Int = 1,
+        val changed: BooleanArray = BooleanArray(cells.size)
+    ) {
+        /** The grid step of beat [k]. */
+        fun stepOf(k: Int): Int = start + k * beat
+    }
+
+    /** A beat of a bar, as the editor selects it. */
+    data class Cell(val bar: Int, val beat: Int)
+
+    /** The beat [beats] after (or before, negative) [cell], across bars; null past either end. */
+    fun cellAfter(cell: Cell, beats: Int): Cell? {
+        var bar = cell.bar
+        var beat = cell.beat + beats
+        while (bar in bars.indices && beat >= bars[bar].cells.size) { beat -= bars[bar].cells.size; bar++ }
+        while (bar in bars.indices && beat < 0) { bar--; if (bar >= 0) beat += bars[bar].cells.size }
+        return if (bar in bars.indices && beat in bars[bar].cells.indices) Cell(bar, beat) else null
+    }
+
+    /** The chord sounding at [cell] (an index of the chart's chords), or [NO_CHORD]. */
+    fun chordAt(cell: Cell): Int {
+        val cells = bars.getOrNull(cell.bar)?.cells ?: return NO_CHORD
+        for (k in cell.beat.coerceIn(0, cells.size - 1) downTo 0) if (cells[k] != HOLD) return cells[k]
+        return NO_CHORD
+    }
+
+    /** The section bar [bar] is in (an index of [sections]), or -1. */
+    fun sectionOf(bar: Int): Int = sectionOfBar.getOrElse(bar) { -1 }
 
     /**
      * Bars [bars] under section [section] (an index of [sections]), or none for bars outside every section. A section
@@ -130,16 +168,18 @@ class ChordChartLayout(val score: SheetScore, val chart: ChordChart, val section
             val beat = (score.divisions * 4 / meter.second).coerceAtLeast(1)
             val count = ((m.length + beat - 1) / beat).coerceIn(1, MAX_BEATS)
             val cells = IntArray(count) { HOLD }
+            val changed = BooleanArray(count)
             val atStart = sounding
             while (next < changes.size && changes[next].start < m.start + m.length) {
                 val change = changes[next++]
                 val at = ((change.start - m.start).coerceAtLeast(0) / beat).coerceIn(0, count - 1)
                 cells[at] = change.chord ?: NO_CHORD
+                changed[at] = true
                 sounding = cells[at]
             }
             // Every bar names what sounds at its start, so a bar is read on its own
             if (cells[0] == HOLD) cells[0] = atStart
-            Bar(index, m.number, cells, m.timeMs, measures.getOrNull(index + 1)?.timeMs ?: score.endMs)
+            Bar(index, m.number, cells, m.timeMs, measures.getOrNull(index + 1)?.timeMs ?: score.endMs, m.start, beat, changed)
         }
     }
 

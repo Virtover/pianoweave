@@ -377,7 +377,7 @@ private fun pdfHeader(context: Context, song: StoredMidi, score: SheetScore, cha
 
 /**
  * The chord chart of [variant] of [song] (the level shown; null: its primary), [semitones] from its key, as a PDF in
- * Downloads ("Song - chords.pdf"): from the chord view and the library's menu.
+ * Downloads ("Song - chords.pdf"): from the library's menu (the song card), never the piano roll.
  */
 internal fun PianoWeaveViewModel.exportChordChartToDownloadsImpl(context: Context, song: StoredMidi, variant: String?, semitones: Int) {
     val moved = transpositionWords(semitones)

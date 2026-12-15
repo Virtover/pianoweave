@@ -23,7 +23,7 @@ data class ChordEdit(val position: Int, val chord: EditedChord?, val at: Long, v
  * ([apply]), so a chart made again keeps them (each finds its place again by position; one past the song's end is
  * moved to its last beat, and that is said). They change nothing but the chart: the MIDI, the falling notes and their
  * timing stay as they were, and a bar or chord is still found by the song's time. Moving a chord is two edits (removed
- * at one place, written at another); the editor to come makes them.
+ * at one place, written at another: [ChordEditing.move]).
  */
 class ChordEdits(
     val unitIsBars: Boolean,
