@@ -23,7 +23,9 @@ import java.io.ByteArrayOutputStream
 /**
  * A chord chart as a PDF, in the style of a printed chord sheet: the header ([PdfHeader]), then each section's name
  * and its bars, four to a row (`| D . . F#m7 |`), a repeated section by its name alone; not metered, the chords by
- * time in columns. A4, ink on white whatever the app's theme.
+ * time in columns. With lyrics ([ChordChartLayout.lyrics]), each line's words before its bars, as a chord sheet with
+ * words writes them ("Stojąc w Twej obecności | D . . F#m7 |"), every pass written out. A4, ink on white whatever the
+ * app's theme.
  */
 object ChordChartPdf {
     private const val PAGE_WIDTH = 595
@@ -35,11 +37,15 @@ object ChordChartPdf {
     const val MAX_PAGES = 60
 
     private val CHORD = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Black)
-    private val SMALL_CHORD = CHORD.copy(fontSize = 9.sp)
+    /** The smallest a chord is set to fit before the next one. */
+    private const val MIN_CHORD_SIZE = 7f
     private val DOT = TextStyle(fontSize = 12.sp, color = Color.Gray)
     private val HEADING = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Black)
     private val NOTE = TextStyle(fontSize = 9.sp, fontStyle = FontStyle.Italic, color = Color.DarkGray)
     private val TIME = TextStyle(fontSize = 8.sp, color = Color.Gray)
+    private val WORDS = TextStyle(fontSize = 10.5.sp, color = Color.Black)
+    /** The share of the width the words take, beside the bars. */
+    private const val WORDS_SHARE = 0.38f
 
     fun render(
         context: Context,
@@ -93,7 +99,29 @@ object ChordChartPdf {
                 y += HEADING_HEIGHT
                 return true
             }
-            if (!chart.metered) {
+            val words = layout.lyrics
+            if (words.isNotEmpty() && chart.metered) {
+                val wordsWidth = width * WORDS_SHARE
+                val barsLeft = MARGIN + wordsWidth + 8f
+                var section: Int? = null
+                rows@ for (row in layout.lyricRows) {
+                    if (row.section != null && row.section != section && !heading(row.section)) break
+                    section = row.section
+                    val text = row.lyrics.joinToString(" ") { words[it].text }
+                    val measured = if (text.isEmpty()) null else textMeasurer.measure(text, WORDS, maxLines = 4,
+                        constraints = androidx.compose.ui.unit.Constraints(maxWidth = wordsWidth.toInt()))
+                    val barRows = row.bars.toList().chunked(BARS_PER_ROW)
+                    val height = maxOf(barRows.size * ROW_HEIGHT, (measured?.size?.height ?: 0) + 8f)
+                    if (!room(height)) break@rows
+                    draw(page!!) {
+                        measured?.let { drawText(it, topLeft = Offset(MARGIN, y + 4f)) }
+                        barRows.forEachIndexed { i, chunk ->
+                            drawRow(layout, chunk.map { layout.bars[it] }, y + i * ROW_HEIGHT, width - wordsWidth - 8f, simple, semitones, noChord, textMeasurer, barsLeft)
+                        }
+                    }
+                    y += height + 2f
+                }
+            } else if (!chart.metered) {
                 // Not metered: no bars to trust, the chords in lines, each with its time
                 room(HEADING_HEIGHT)
                 draw(page!!) { drawText(textMeasurer.measure(context.getString(R.string.chords_by_time), NOTE), topLeft = Offset(MARGIN, y)) }
@@ -102,6 +130,14 @@ object ChordChartPdf {
                 lines@ for (block in layout.lineBlocks) {
                     if (block.section != null && !heading(block.section)) break
                     for (line in block.lines) {
+                        // With lyrics: the line's words above its chords
+                        val text = layout.lineLyrics[line.first()]?.joinToString(" ") { words[it].text }.orEmpty()
+                        if (words.isNotEmpty() && text.isNotEmpty()) {
+                            val measured = textMeasurer.measure(text, WORDS, maxLines = 3, constraints = androidx.compose.ui.unit.Constraints(maxWidth = width.toInt()))
+                            if (!room(measured.size.height + 2f + ROW_HEIGHT)) break@lines
+                            draw(page!!) { drawText(measured, topLeft = Offset(MARGIN, y)) }
+                            y += measured.size.height + 2f
+                        }
                         if (!room(ROW_HEIGHT)) break@lines
                         draw(page!!) {
                             line.forEachIndexed { i, index ->
@@ -156,24 +192,38 @@ object ChordChartPdf {
         simple: Boolean,
         semitones: Int,
         noChord: String,
-        textMeasurer: TextMeasurer
+        textMeasurer: TextMeasurer,
+        start: Float = MARGIN
     ) {
         val barWidth = width / BARS_PER_ROW
         for ((i, bar) in bars.withIndex()) {
-            val left = MARGIN + i * barWidth
+            val left = start + i * barWidth
             drawLine(Color.Black, Offset(left, top + 2f), Offset(left, top + ROW_HEIGHT - 4f), strokeWidth = 0.8f)
             val cell = (barWidth - 8f) / bar.cells.size
+            var textEnd = Float.NEGATIVE_INFINITY
             for ((beat, value) in bar.cells.withIndex()) {
                 val parts = layout.cellParts(value, bar.index, simple, semitones)
                 fun set(style: TextStyle) = if (parts != null) textMeasurer.measure(ChordTypeset.annotated(parts, style.fontSize), style)
                     else textMeasurer.measure(layout.cellText(value, bar.index, simple, semitones, noChord), if (value == ChordChartLayout.HOLD) DOT else style)
                 var measured = set(CHORD)
-                // A long chord in a busy bar: smaller, so it never runs into the next
-                if (measured.size.width > cell * 1.6f && value != ChordChartLayout.HOLD) measured = set(SMALL_CHORD)
+                // A long chord in a busy bar: smaller, a little at a time, so it never runs into the next chord
+                if (value != ChordChartLayout.HOLD) {
+                    var span = 1
+                    while (beat + span < bar.cells.size && bar.cells[beat + span] == ChordChartLayout.HOLD) span++
+                    val room = span * cell - 2f
+                    var size = CHORD.fontSize.value
+                    while (measured.size.width > room && size > MIN_CHORD_SIZE) {
+                        size -= 0.75f
+                        measured = set(CHORD.copy(fontSize = size.sp))
+                    }
+                }
+                // A chord after a wide one starts where that ends
+                if (value == ChordChartLayout.HOLD && left + 6f + beat * cell < textEnd) continue
+                textEnd = left + 6f + beat * cell + measured.size.width
                 drawText(measured, topLeft = Offset(left + 6f + beat * cell, top + (ROW_HEIGHT - 4f - measured.size.height) / 2f))
             }
         }
-        val end = MARGIN + bars.size * barWidth
+        val end = start + bars.size * barWidth
         drawLine(Color.Black, Offset(end, top + 2f), Offset(end, top + ROW_HEIGHT - 4f), strokeWidth = 0.8f)
     }
 

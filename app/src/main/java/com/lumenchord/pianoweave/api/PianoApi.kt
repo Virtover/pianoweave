@@ -147,6 +147,17 @@ interface PianoApi {
         @Header("Authorization") authHeader: String? = null
     ): ResponseBody
 
+    /**
+     * The lyrics a finished link job found in its video's captions (`lines` of `start`, `end` seconds and `text`);
+     * 404 `lyrics_unavailable` for a job without them, and on servers from before lyrics.
+     */
+    @Streaming
+    @GET("api/transcriptions/{jobId}/lyrics")
+    suspend fun jobLyrics(
+        @Path("jobId") jobId: String,
+        @Header("Authorization") authHeader: String? = null
+    ): ResponseBody
+
     @Streaming
     @GET("api/transcriptions/{jobId}/midi")
     suspend fun downloadMidi(

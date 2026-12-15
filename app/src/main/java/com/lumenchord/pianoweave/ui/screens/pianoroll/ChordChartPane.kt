@@ -12,6 +12,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -57,6 +61,9 @@ import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.outlined.AddBox
+import androidx.compose.material.icons.outlined.ContentPaste
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowLeft
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowRight
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Restore
@@ -163,6 +170,9 @@ import com.lumenchord.pianoweave.sheet.EditedChord
 import com.lumenchord.pianoweave.sheet.SectionEdits
 import com.lumenchord.pianoweave.sheet.SectionLayout
 import com.lumenchord.pianoweave.sheet.SheetScore
+import com.lumenchord.pianoweave.sheet.LyricEdits
+import com.lumenchord.pianoweave.sheet.LyricLine
+import com.lumenchord.pianoweave.sheet.Lyrics
 import com.lumenchord.pianoweave.sheet.UnmeteredEditing
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.RibbonLoader
@@ -187,7 +197,7 @@ internal class ChartActions(
     /** Any other edit: [change] gets the edits as kept and the time, and gives what to keep ([what] for the log). */
     val onEdit: (what: String, change: (SongChartEdits, Long) -> SongChartEdits) -> Unit,
     /** Back to the generated chart: its sections, its chords, or both. */
-    val onReset: (sections: Boolean, chords: Boolean) -> Unit,
+    val onReset: (sections: Boolean, chords: Boolean, lyrics: Boolean) -> Unit,
     val onUndo: () -> Unit,
     val onRedo: () -> Unit,
     /** Keeps (or, null, forgets) what is typed and not yet kept, so leaving the screen never loses it ([ChartDraft]). */
@@ -208,7 +218,7 @@ internal object ChartDraft {
 
     fun read(line: String?): Read? {
         val parts = line?.split('|', limit = 5)?.takeIf { it.size == 5 } ?: return null
-        val kind = parts[0].singleOrNull()?.takeIf { it in "nbc" } ?: return null
+        val kind = parts[0].singleOrNull()?.takeIf { it in "nbcl" } ?: return null
         return Read(kind, parts[1].toLongOrNull() ?: return null, parts[2].toIntOrNull() ?: return null, parts[3] == "1", parts[4].take(80))
     }
 }
@@ -219,6 +229,8 @@ private sealed interface Selection {
     /** [chord]: a change the editor itself just put there (moved), before the chart shows it. */
     data class Beat(val cell: ChordChartLayout.Cell, val chord: EditedChord? = null) : Selection
     data class Change(val ms: Long) : Selection
+    /** A lyric line, by its start (ms); [isNew]: words to be typed where a line has none, kept once there are some. */
+    data class Lyric(val startMs: Long, val isNew: Boolean = false) : Selection
 }
 
 /** A field's turn to take the cursor (and the keyboard): once per [serial], whichever field is there to take it. */
@@ -249,6 +261,7 @@ internal fun ChordChartPane(
     transposeOffset: Int,
     simple: Boolean,
     foldRepeats: Boolean,
+    showLyrics: Boolean,
     topPadding: Dp,
     actions: ChartActions,
     onRetry: () -> Unit,
@@ -278,6 +291,7 @@ internal fun ChordChartPane(
                 semitones = transposeOffset,
                 simple = simple,
                 foldRepeats = foldRepeats,
+                showLyrics = showLyrics,
                 topPadding = topPadding,
                 actions = actions,
                 onSeek = onSeek,
@@ -320,6 +334,7 @@ private fun ChartContent(
     semitones: Int,
     simple: Boolean,
     foldRepeats: Boolean,
+    showLyrics: Boolean,
     topPadding: Dp,
     actions: ChartActions,
     onSeek: (Long) -> Unit,
@@ -330,8 +345,13 @@ private fun ChartContent(
     val density = LocalDensity.current
     val edits = editState.edits
     val metered = chart.metered
-    // The chart as kept (the user's sections and chords on the server's)
-    val (base, fitted) = remember(score, chart, edits) { ChordChartLayout.shown(score, chart, edits.layout, edits.chords) }
+    // The lyrics shown (the user's, else the captions'), and the chart as kept (the user's sections and chords on the server's)
+    val captions = editState.captions
+    val lyricLines = remember(captions, edits.lyrics) { Lyrics.shown(captions, edits.lyrics) }
+    val chartLyrics = if (showLyrics) lyricLines else emptyList()
+    val (base, fitted) = remember(score, chart, edits, chartLyrics) { ChordChartLayout.shown(score, chart, edits.layout, edits.chords, chartLyrics) }
+    // Lines written as a chord sheet with words: where there are words, or while editing (to add some)
+    val lyricsMode = showLyrics && (lyricLines.isNotEmpty() || editing)
     val serverUnits = if (chart.unitIsBars) score.measures.size else chart.changes.size
     // The user's layout as the editor changes it (made from the chart's at the first edit): what each tool can do
     val editable = remember(chart, edits) { SectionLayout.editable(chart, serverUnits, edits.layout, 0) }
@@ -363,7 +383,7 @@ private fun ChartContent(
     val previewPlace = placeOf(selection)
     val layout = remember(base, typed, previewPlace) {
         if (typed == null || previewPlace == null) base
-        else ChordChartLayout.shown(score, chart, edits.layout, ChordEditing.write(edits.chords, metered, previewPlace, typed, Long.MAX_VALUE / 2)).first
+        else ChordChartLayout.shown(score, chart, edits.layout, ChordEditing.write(edits.chords, metered, previewPlace, typed, Long.MAX_VALUE / 2), chartLyrics).first
     }
 
     /** The chord at a beat, written out in full as the field starts with it (moved as shown); empty on a dot. */
@@ -453,6 +473,32 @@ private fun ChartContent(
         if (s is Selection.Beat) selection = s.copy(chord = chord)
     }
 
+    /**
+     * The lyrics made anew by [change] (it gets the lines shown now: read again under the edit lock, after any sync),
+     * kept as the user's own.
+     */
+    fun lyricEdit(what: String, message: String, offerUndo: Boolean = false, change: (List<LyricLine>) -> List<LyricLine>) =
+        edit(what, message, offerUndo) { e, now ->
+            val lines = Lyrics.shown(captions, e.lyrics)
+            val next = change(lines)
+            if (next == lines) e else e.copy(lyrics = LyricEdits(now, next))
+        }
+
+    /** The words typed for the lyric line in hand (blank: the line removed; a new line kept only with words). */
+    fun keepLyric(text: String) {
+        val s = selection as? Selection.Lyric ?: return
+        val clean = Lyrics.cleanText(text)
+        if (clean == Lyrics.cleanText(initial)) return
+        if (s.isNew) {
+            if (clean.isEmpty()) return
+            lyricEdit("add lyric", context.getString(R.string.status_lyric_added)) { Lyrics.add(it, s.startMs, clean) }
+            selection = s.copy(isNew = false)
+        } else lyricEdit("lyric text", context.getString(if (clean.isEmpty()) R.string.status_lyric_removed else R.string.status_lyric_set)) {
+            Lyrics.withText(it, Lyrics.indexAt(it, s.startMs), clean)
+        }
+        initial = clean
+    }
+
     /** Keeps what the field holds (a valid name or chord); an invalid chord is left, as the field said. */
     fun commit() {
         when (val s = selection) {
@@ -466,6 +512,7 @@ private fun ChartContent(
                 initial = text
             }
             is Selection.Beat, is Selection.Change -> keepChord(field.text)
+            is Selection.Lyric -> keepLyric(field.text)
             null -> {}
         }
     }
@@ -495,6 +542,7 @@ private fun ChartContent(
             is Selection.Name -> base.sections.firstOrNull { it.start == next.start }?.let { ChartText.sectionName(context, it) }.orEmpty()
             is Selection.Beat -> beatText(next.cell)
             is Selection.Change -> changeText(next.ms)
+            is Selection.Lyric -> lyricLines.getOrNull(Lyrics.indexAt(lyricLines, next.startMs))?.text.orEmpty()
             null -> ""
         }
         initial = start
@@ -547,6 +595,7 @@ private fun ChartContent(
             is Selection.Name -> ChartDraft.write('n', s.start.toLong(), 0, wholeGroup, field.text)
             is Selection.Beat -> ChartDraft.write('b', s.cell.bar.toLong(), s.cell.beat, false, field.text)
             is Selection.Change -> ChartDraft.write('c', s.ms, 0, false, field.text)
+            is Selection.Lyric -> ChartDraft.write('l', s.startMs, if (s.isNew) 1 else 0, false, field.text)
         }
     }
 
@@ -565,11 +614,13 @@ private fun ChartContent(
             'n' -> Selection.Name(d.a.toInt()).takeIf { n -> base.sections.any { it.start == n.start } }
             'b' -> ChordChartLayout.Cell(d.a.toInt(), d.b).takeIf { c -> base.bars.getOrNull(c.bar)?.cells?.indices?.contains(c.beat) == true }
                 ?.let { Selection.Beat(it) }
+            'l' -> Selection.Lyric(d.a, isNew = d.b == 1).takeIf { it.isNew || Lyrics.indexAt(lyricLines, d.a) >= 0 }
             else -> Selection.Change(d.a).takeIf { changeIndex(d.a) >= 0 }
         } ?: return actions.onDraft(null)
         open(next, focus = true)
         val kept = when (next) {
             is Selection.Name -> SectionLayout.clean(d.text) == SectionLayout.clean(initial) && !d.wholeGroup
+            is Selection.Lyric -> Lyrics.cleanText(d.text) == Lyrics.cleanText(initial)
             else -> d.text.trim() == initial || ChordInput.parse(d.text, semitones)?.let { it == ChordInput.parse(initial, semitones) } == true
         }
         if (kept) {
@@ -587,8 +638,10 @@ private fun ChartContent(
     }
 
     var restored by remember { mutableStateOf(false) }
-    LaunchedEffect(base) {
-        if (restored) return@LaunchedEffect
+    // Once the song's edits and lyrics are read (not the empty state shown before them): a draft is matched against them
+    val loaded = editState !== ChartEditState.NONE
+    LaunchedEffect(base, loaded) {
+        if (restored || !loaded) return@LaunchedEffect
         restored = true
         savedDraft?.let { restore(it) }
     }
@@ -624,6 +677,7 @@ private fun ChartContent(
                 if (s.chord == null || bar.changed[s.cell.beat]) open(next, focus = false)
             }
             is Selection.Change -> if (changeIndex(s.ms) < 0) open(null) else open(s, focus = false)
+            is Selection.Lyric -> if (s.isNew) Unit else if (Lyrics.indexAt(lyricLines, s.startMs) < 0) open(null) else open(s, focus = false)
             is Selection.Name -> if (base.sections.none { it.start == s.start }) {
                 // Its first bar moved, or it is gone: kept only while it is there
                 if (layout.sections.none { it.start == s.start }) open(null)
@@ -695,6 +749,108 @@ private fun ChartContent(
         val to = UnmeteredEditing.moveTarget(score, base.chart.changes, i, 1) ?: return
         edit("add chord", context.getString(R.string.status_chord_added)) { e, now -> e.copy(chords = ChordEditing.write(e.chords, false, to.toInt(), chord, now)) }
         open(Selection.Change(to), chordName(chord, chart.key.fifths))
+    }
+
+    // -- Lyric tools ---------------------------------------------------------------------------------------------------
+
+    /** Where the lyric line starting at [startMs] can start [beats] beats on (on the score's beat grid), or [bars] bars on (at a bar line). */
+    fun lyricTarget(startMs: Long, beats: Int = 0, bars: Int = 0): Long? {
+        if (beats != 0) {
+            var ms = startMs
+            repeat(kotlin.math.abs(beats)) { ms = UnmeteredEditing.nextBeat(score, ms, beats > 0) ?: return null }
+            return ms
+        }
+        if (!metered || base.bars.isEmpty()) return null
+        val b = base.barAt(startMs).coerceIn(0, base.bars.size - 1)
+        val target = when {
+            bars > 0 -> b + 1
+            startMs > base.bars[b].startMs + 5 -> b
+            else -> b - 1
+        }
+        return base.bars.getOrNull(target)?.startMs
+    }
+
+    fun canMoveLyric(beats: Int = 0, bars: Int = 0): Boolean {
+        val s = selection as? Selection.Lyric ?: return false
+        val index = Lyrics.indexAt(lyricLines, s.startMs).takeIf { it >= 0 } ?: return false
+        val to = lyricTarget(s.startMs, beats, bars) ?: return false
+        return Lyrics.moveStart(lyricLines, index, to) != lyricLines
+    }
+
+    /** The line in hand moved (its words as typed kept first): it starts at the beat or bar line chosen. */
+    fun moveLyric(beats: Int = 0, bars: Int = 0) {
+        val s = selection as? Selection.Lyric ?: return
+        if (s.isNew || !canMoveLyric(beats, bars)) return
+        val to = lyricTarget(s.startMs, beats, bars) ?: return
+        val text = field.text
+        lyricEdit("move lyric", context.getString(R.string.status_lyric_moved, ChordChartLayout.clock(to))) { lines ->
+            val i = Lyrics.indexAt(lines, s.startMs)
+            Lyrics.moveStart(Lyrics.withText(lines, i, text).takeIf { Lyrics.cleanText(text).isNotEmpty() } ?: lines, i, to)
+        }
+        selection = Selection.Lyric(to)
+        initial = Lyrics.cleanText(text)
+    }
+
+    /** The line in hand split where the cursor is: the rest a line from a beat between, as far in as the words. */
+    fun splitLyric() {
+        val s = selection as? Selection.Lyric ?: return
+        val index = Lyrics.indexAt(lyricLines, s.startMs).takeIf { it >= 0 && !s.isNew } ?: return
+        val text = field.text
+        val at = field.selection.start.coerceIn(0, text.length)
+        val line = lyricLines[index]
+        val until = lyricLines.getOrNull(index + 1)?.startMs ?: line.endMs ?: (line.startMs + 4_000)
+        val near = line.startMs + (until - line.startMs) * at / text.length.coerceAtLeast(1)
+        val beat = UnmeteredEditing.nextBeat(score, near + 1, later = false)?.takeIf { it > line.startMs }
+            ?: UnmeteredEditing.nextBeat(score, near, later = true)?.takeIf { it < until }
+            ?: near.coerceIn(line.startMs + 1, until - 1)
+        lyricEdit("split lyric", context.getString(R.string.status_lyric_split)) { lines ->
+            val i = Lyrics.indexAt(lines, s.startMs)
+            Lyrics.split(Lyrics.withText(lines, i, text), i, at, beat)
+        }
+        val tail = Lyrics.cleanText(text.drop(at))
+        open(Selection.Lyric(beat), tail)
+    }
+
+    fun joinLyric() {
+        val s = selection as? Selection.Lyric ?: return
+        val index = Lyrics.indexAt(lyricLines, s.startMs).takeIf { it >= 0 && !s.isNew } ?: return
+        val next = lyricLines.getOrNull(index + 1) ?: return
+        val text = field.text
+        lyricEdit("join lyrics", context.getString(R.string.status_lyric_joined)) { lines ->
+            val i = Lyrics.indexAt(lines, s.startMs)
+            Lyrics.joinNext(Lyrics.withText(lines, i, text), i)
+        }
+        val joined = Lyrics.cleanText(text + " " + next.text)
+        initial = joined
+        field = TextFieldValue(joined, TextRange(text.length))
+    }
+
+    fun removeLyric() {
+        val s = selection as? Selection.Lyric ?: return
+        if (s.isNew) return open(null)
+        lyricEdit("remove lyric", context.getString(R.string.status_lyric_removed), offerUndo = true) { lines ->
+            Lyrics.remove(lines, Lyrics.indexAt(lines, s.startMs))
+        }
+        open(null)
+    }
+
+    /**
+     * Lyrics pasted from the clipboard (copied from anywhere: no dialog): one line to each line's timing as the lyrics
+     * have them now, or, without any, to the chart's own lines; then moved and split as needed.
+     */
+    fun pasteLyrics() {
+        if (!mayClose()) return
+        commit()
+        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+        val text = runCatching { clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull().orEmpty()
+        if (text.isBlank()) return say(context.getString(R.string.lyrics_paste_empty))
+        val extra = if (metered) base.bars.indices.step(ChordChartLayout.WORDLESS_LINE).map { base.bars[it].startMs }
+            else base.lineBlocks.flatMap { b -> b.lines.map { base.chart.changes[it.first()].ms } }
+        val count = text.lines().count { Lyrics.cleanText(it).isNotEmpty() }
+        lyricEdit("paste lyrics", context.resources.getQuantityString(R.plurals.status_lyrics_pasted, count, count), offerUndo = true) { lines ->
+            Lyrics.paste(text, lines.map { it.startMs }, extra).ifEmpty { lines }
+        }
+        open(null)
     }
 
     fun moveChord(beats: Int) {
@@ -794,11 +950,11 @@ private fun ChartContent(
     ) {
         val wide = maxWidth >= 600.dp
         val perRow = if (maxWidth >= 720.dp) 8 else 4
-        val items = remember(layout, perRow, foldRepeats, toggled.toMap()) { chartItems(layout, perRow) { isOpen(it) } }
+        val items = remember(layout, perRow, lyricsMode, foldRepeats, toggled.toMap()) { chartItems(layout, perRow, lyricsMode) { isOpen(it) } }
         val listState = rememberLazyListState()
         val target = remember(items, currentBar, currentChange) {
             when {
-                currentBar >= 0 -> items.indexOfFirst { it is ChartItem.Bars && it.shows(layout, currentBar) }
+                currentBar >= 0 -> items.indexOfFirst { it is ChartItem.Bars && it.shows(layout, currentBar) || it is ChartItem.Words && currentBar in it.bars }
                 currentChange >= 0 -> items.indexOfFirst { it is ChartItem.Line && currentChange in it.changes }
                 else -> -1
             }
@@ -821,8 +977,18 @@ private fun ChartContent(
         LaunchedEffect(compactTyping) { actions.onCompactTyping(compactTyping) }
         val selectedItem = when (val s = selection) {
             is Selection.Name -> items.indexOfFirst { it is ChartItem.Heading && layout.sections[it.section].start == s.start }
-            is Selection.Beat -> items.indexOfFirst { it is ChartItem.Bars && s.cell.bar in it.bars }
+            is Selection.Beat -> items.indexOfFirst { it is ChartItem.Bars && s.cell.bar in it.bars || it is ChartItem.Words && s.cell.bar in it.bars }
             is Selection.Change -> items.indexOfFirst { it is ChartItem.Line && changeIndex(s.ms) in it.changes }
+            is Selection.Lyric -> {
+                val index = Lyrics.indexAt(lyricLines, s.startMs)
+                items.indexOfFirst { item ->
+                    when (item) {
+                        is ChartItem.Words -> if (index >= 0) index in layout.lyricRows[item.row].lyrics else layout.bars[item.bars.first].startMs == s.startMs
+                        is ChartItem.Line -> if (index >= 0) item.lyrics?.contains(index) == true else layout.chart.changes[item.changes.first()].ms == s.startMs
+                        else -> false
+                    }
+                }
+            }
             null -> -1
         }
         // Again at each step of the keyboard opening: the last, once it is open, places the row
@@ -857,6 +1023,7 @@ private fun ChartContent(
                         simple = simple,
                         editing = editing,
                         fitted = fitted,
+                        automaticCaptions = showLyrics && lyricLines.isNotEmpty() && Lyrics.isCaptions(edits.lyrics) && captions?.automatic == true,
                         onSimpleChange = actions.onSimpleChange,
                         onEdit = { startEditing(null) }
                     )
@@ -903,7 +1070,87 @@ private fun ChartContent(
                             onSelect = { cell -> startEditing(Selection.Beat(cell)) }
                         )
                     }
-                    is ChartItem.Line -> LineRow(
+                    is ChartItem.Words -> {
+                        val row = layout.lyricRows[item.row]
+                        val s = selection as? Selection.Beat
+                        WordsRow(
+                            wide = maxWidth >= WORDS_BESIDE_WIDTH,
+                            words = {
+                                LyricWords(
+                                    lines = lyricLines,
+                                    indices = row.lyrics,
+                                    rowStartMs = layout.bars[row.first].startMs,
+                                    isCurrent = !editing && currentBar in row.bars,
+                                    editing = editing,
+                                    selected = selection as? Selection.Lyric,
+                                    field = field,
+                                    focusTurn = focusTurn,
+                                    onFieldChange = { field = it },
+                                    onFieldDone = { commit(); open(null) },
+                                    onSeek = onSeek,
+                                    onSelect = { startEditing(it) },
+                                    modifier = it
+                                )
+                            }
+                        ) { barsPerRow ->
+                            row.bars.toList().chunked(barsPerRow).forEach { chunk ->
+                                BarRow(
+                                    layout = layout,
+                                    bars = chunk,
+                                    perRow = barsPerRow,
+                                    litBar = if (editing) -1 else currentBar,
+                                    simple = simple && !editing,
+                                    semitones = semitones,
+                                    editing = editing,
+                                    selected = s?.cell?.takeIf { it.bar in chunk },
+                                    field = field,
+                                    focusTurn = focusTurn,
+                                    invalid = invalid,
+                                    onFieldChange = { field = it.copy(text = it.text.replace("\n", "").take(16)) },
+                                    onFieldDone = { commit(); if (!invalid) open(null) },
+                                    onSeek = onSeek,
+                                    onSelect = { cell -> startEditing(Selection.Beat(cell)) }
+                                )
+                            }
+                        }
+                    }
+                    is ChartItem.Line -> if (item.lyrics != null) WordsRow(
+                        wide = maxWidth >= WORDS_BESIDE_WIDTH,
+                        words = {
+                            LyricWords(
+                                lines = lyricLines,
+                                indices = item.lyrics,
+                                rowStartMs = layout.chart.changes[item.changes.first()].ms,
+                                isCurrent = !editing && currentChange in item.changes,
+                                editing = editing,
+                                selected = selection as? Selection.Lyric,
+                                field = field,
+                                focusTurn = focusTurn,
+                                onFieldChange = { field = it },
+                                onFieldDone = { commit(); open(null) },
+                                onSeek = onSeek,
+                                onSelect = { startEditing(it) },
+                                modifier = it
+                            )
+                        }
+                    ) { _ ->
+                        LineRow(
+                            layout = layout,
+                            changes = item.changes,
+                            current = if (editing) -1 else currentChange,
+                            simple = simple && !editing,
+                            semitones = semitones,
+                            editing = editing,
+                            selected = (selection as? Selection.Change)?.let { changeIndex(it.ms) }?.takeIf { it in item.changes },
+                            field = field,
+                            focusTurn = focusTurn,
+                            invalid = invalid,
+                            onFieldChange = { field = it.copy(text = it.text.replace("\n", "").take(16)) },
+                            onFieldDone = { commit(); if (!invalid) open(null) },
+                            onSeek = onSeek,
+                            onSelect = { index -> startEditing(Selection.Change(layout.chart.changes[index].ms)) }
+                        )
+                    } else LineRow(
                         layout = layout,
                         changes = item.changes,
                         current = if (editing) -1 else currentChange,
@@ -938,6 +1185,7 @@ private fun ChartContent(
                 title = when (val s = selection) {
                     is Selection.Beat -> base.bars.getOrNull(s.cell.bar)?.let { context.getString(R.string.edit_selected_beat, it.number, s.cell.beat + 1) }
                     is Selection.Change -> context.getString(R.string.edit_selected_change, ChordChartLayout.clock(s.ms))
+                    is Selection.Lyric -> context.getString(R.string.edit_selected_lyric, ChordChartLayout.clock(s.startMs))
                     is Selection.Name -> base.sections.firstOrNull { it.start == s.start }?.let { sectionRange(context, base, it) }
                     null -> null
                 },
@@ -952,14 +1200,18 @@ private fun ChartContent(
             ) {
                 when {
                     resetOpen -> ToolRow {
-                        listOf(
-                            Triple(R.string.reset_sections, true, false),
-                            Triple(R.string.reset_chords, false, true),
-                            Triple(R.string.reset_everything, true, true)
-                        ).forEach { (label, sections, chords) ->
+                        // Lyrics: back to the captions (only where the user made their own)
+                        val ownLyrics = !Lyrics.isCaptions(edits.lyrics)
+                        listOfNotNull(
+                            Triple(R.string.reset_sections, true, false) to false,
+                            Triple(R.string.reset_chords, false, true) to false,
+                            (Triple(R.string.reset_lyrics, false, false) to true).takeIf { ownLyrics },
+                            Triple(R.string.reset_everything, true, true) to ownLyrics
+                        ).forEach { (what, lyrics) ->
+                            val (label, sections, chords) = what
                             Tool(Icons.Default.RestartAlt, stringResource(label)) {
                                 open(null)
-                                actions.onReset(sections, chords)
+                                actions.onReset(sections, chords, lyrics)
                                 resetOpen = false
                                 say(context.getString(R.string.reset_done), offerUndo = true)
                             }
@@ -1019,6 +1271,34 @@ private fun ChartContent(
                             }
                         }
                     )
+                    selection is Selection.Lyric -> {
+                        val s = selection as Selection.Lyric
+                        val index = Lyrics.indexAt(lyricLines, s.startMs)
+                        val cursor = field.selection.start
+                        ToolRow {
+                            Tool(Icons.Default.ContentCut, stringResource(R.string.lyric_split),
+                                description = stringResource(R.string.lyric_split_description),
+                                enabled = index >= 0 && cursor in 1 until field.text.length) { splitLyric() }
+                            Tool(Icons.Default.CallMerge, stringResource(R.string.lyric_join),
+                                enabled = index >= 0 && index + 1 < lyricLines.size) { joinLyric() }
+                            Tool(Icons.Outlined.DeleteOutline, stringResource(R.string.lyric_remove), enabled = index >= 0) { removeLyric() }
+                            Tool(Icons.Outlined.ContentPaste, stringResource(R.string.lyrics_paste),
+                                description = stringResource(R.string.lyrics_paste_description)) { pasteLyrics() }
+                        }
+                        ToolRow {
+                            Text(stringResource(R.string.lyric_start), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (metered) Tool(Icons.Default.KeyboardDoubleArrowLeft, "", stringResource(R.string.lyric_bar_earlier),
+                                enabled = canMoveLyric(bars = -1)) { moveLyric(bars = -1) }
+                            Tool(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "", stringResource(R.string.lyric_beat_earlier),
+                                enabled = canMoveLyric(beats = -1)) { moveLyric(beats = -1) }
+                            Tool(Icons.AutoMirrored.Filled.KeyboardArrowRight, "", stringResource(R.string.lyric_beat_later),
+                                enabled = canMoveLyric(beats = 1)) { moveLyric(beats = 1) }
+                            if (metered) Tool(Icons.Default.KeyboardDoubleArrowRight, "", stringResource(R.string.lyric_bar_later),
+                                enabled = canMoveLyric(bars = 1)) { moveLyric(bars = 1) }
+                            if (index >= 0) Text(ChordChartLayout.clock(s.startMs), style = MaterialTheme.typography.labelLarge, color = Ink,
+                                modifier = Modifier.padding(start = 4.dp))
+                        }
+                    }
                     selection is Selection.Beat || selection is Selection.Change -> {
                         val s = selection
                         val bar = (s as? Selection.Beat)?.let { base.bars.getOrNull(it.cell.bar) }
@@ -1112,6 +1392,18 @@ private fun ChartContent(
                             }
                         }
                     }
+                    lyricsMode -> Column {
+                        Text(
+                            stringResource(if (lyricLines.isEmpty()) R.string.edit_tip_add_lyrics else R.string.edit_tip_lyrics),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+                        )
+                        ToolRow {
+                            Tool(Icons.Outlined.ContentPaste, stringResource(R.string.lyrics_paste),
+                                description = stringResource(R.string.lyrics_paste_description)) { pasteLyrics() }
+                        }
+                    }
                     else -> Text(
                         stringResource(if (metered) R.string.edit_tip else R.string.edit_tip_unmetered),
                         style = MaterialTheme.typography.bodyMedium,
@@ -1152,11 +1444,31 @@ private sealed interface ChartItem {
         override val key get() = "b${bars.first()}"
         fun shows(layout: ChordChartLayout, bar: Int) = (if (folded) layout.shownBar(bar, folded = true) else bar) in bars
     }
-    data class Line(val changes: List<Int>) : ChartItem { override val key get() = "l${changes.first()}" }
+    /** Not metered: a chord line; [lyrics] the lyric lines starting on it, when the chart is written with words (null otherwise). */
+    data class Line(val changes: List<Int>, val lyrics: List<Int>? = null) : ChartItem { override val key get() = "l${changes.first()}" }
+    /** With words: a line of the chart ([ChordChartLayout.lyricRows] [row]), its words before its bars. */
+    data class Words(val row: Int, val bars: IntRange) : ChartItem { override val key get() = "w${bars.first}" }
 }
 
-private fun chartItems(layout: ChordChartLayout, perRow: Int, isOpen: (Int) -> Boolean): List<ChartItem> {
+private fun chartItems(layout: ChordChartLayout, perRow: Int, lyricsMode: Boolean, isOpen: (Int) -> Boolean): List<ChartItem> {
     val items = mutableListOf<ChartItem>(ChartItem.Top)
+    // Written with words: every bar of every pass (their words differ), a line each as the lyrics break it
+    if (lyricsMode && layout.chart.metered) {
+        var section: Int? = null
+        for ((i, row) in layout.lyricRows.withIndex()) {
+            if (row.section != null && row.section != section) items += ChartItem.Heading(row.section)
+            section = row.section
+            items += ChartItem.Words(i, row.bars)
+        }
+        return items
+    }
+    if (lyricsMode) {
+        for (block in layout.lineBlocks) {
+            block.section?.let { items += ChartItem.Heading(it) }
+            block.lines.forEach { items += ChartItem.Line(it, layout.lineLyrics[it.first()].orEmpty()) }
+        }
+        return items
+    }
     if (!layout.chart.metered) {
         for (block in layout.lineBlocks) {
             val section = block.section?.let { layout.sections[it] }
@@ -1223,6 +1535,7 @@ private fun ChartTop(
     simple: Boolean,
     editing: Boolean,
     fitted: Boolean,
+    automaticCaptions: Boolean,
     onSimpleChange: (Boolean) -> Unit,
     onEdit: () -> Unit
 ) {
@@ -1277,6 +1590,7 @@ private fun ChartTop(
         val notes = listOfNotNull(
             R.string.chords_by_time.takeIf { !chart.metered },
             R.string.sections_from_earlier_chart.takeIf { fitted },
+            R.string.lyrics_automatic.takeIf { automaticCaptions },
             R.string.edit_long_press_tip.takeIf { !editing }
         )
         notes.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -1734,6 +2048,132 @@ private fun SectionHeading(
 }
 
 /**
+ * A line of the chart written with words: on a wide screen its words on the left and its bars to the right (four to a
+ * row), as a chord sheet writes them; on a narrow one the words above the bars.
+ */
+@Composable
+private fun WordsRow(wide: Boolean, words: @Composable (Modifier) -> Unit, bars: @Composable (barsPerRow: Int) -> Unit) {
+    if (wide) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.Top) {
+        words(Modifier.weight(0.38f).padding(end = 16.dp, top = 12.dp))
+        Column(Modifier.weight(0.62f)) { bars(WIDE_WORDS_BARS) }
+    } else Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        words(Modifier.fillMaxWidth().padding(start = 2.dp))
+        bars(4)
+    }
+}
+
+/**
+ * The words of a line of the chart: each lyric line starting on it (captions split lines anywhere, so there may be
+ * several), lit while it is sung. A tap moves the song there, a long press starts editing it; editing, a tap puts a
+ * field in place of the words, and a line without words offers to add some.
+ */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@Composable
+private fun LyricWords(
+    lines: List<LyricLine>,
+    indices: List<Int>,
+    rowStartMs: Long,
+    isCurrent: Boolean,
+    editing: Boolean,
+    selected: Selection.Lyric?,
+    field: TextFieldValue,
+    focusTurn: FocusTurn,
+    onFieldChange: (TextFieldValue) -> Unit,
+    onFieldDone: () -> Unit,
+    onSeek: (Long) -> Unit,
+    onSelect: (Selection.Lyric) -> Unit,
+    modifier: Modifier
+) {
+    val theme = LocalAppTheme.current
+    val editLabel = stringResource(R.string.edit_this_cell)
+    val style = TextStyle(fontSize = LYRIC_SIZE, lineHeight = 24.sp, color = if (isCurrent) theme.primaryColor else Ink)
+    if (indices.isEmpty() && !editing) {
+        Spacer(modifier)
+        return
+    }
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (i in indices) {
+            val line = lines.getOrNull(i) ?: continue
+            if (selected != null && !selected.isNew && selected.startMs == line.startMs) {
+                LyricField(field, focusTurn, onFieldChange, onFieldDone, style, Modifier.fillMaxWidth())
+            } else Text(
+                line.text,
+                style = style,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .combinedClickable(
+                        onClickLabel = if (editing) editLabel else null,
+                        onLongClickLabel = editLabel,
+                        onLongClick = { onSelect(Selection.Lyric(line.startMs)) },
+                        onClick = { if (editing) onSelect(Selection.Lyric(line.startMs)) else onSeek(line.startMs) }
+                    )
+                    // Editing: words are a place to tap, as beats are
+                    .then(if (editing) Modifier.drawWithCache {
+                        val y = size.height - 1.dp.toPx()
+                        onDrawBehind { drawLine(theme.primaryColor.copy(alpha = 0.35f), Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx()) }
+                    } else Modifier)
+                    .padding(vertical = 3.dp)
+            )
+        }
+        if (indices.isEmpty()) {
+            if (selected?.isNew == true && selected.startMs == rowStartMs) {
+                LyricField(field, focusTurn, onFieldChange, onFieldDone, style, Modifier.fillMaxWidth())
+            } else Row(
+                modifier = Modifier
+                    .heightIn(min = 40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(onClickLabel = stringResource(R.string.lyric_add)) { onSelect(Selection.Lyric(rowStartMs, isNew = true)) }
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null, tint = theme.primaryColor.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.lyric_add), style = MaterialTheme.typography.labelLarge, color = theme.primaryColor.copy(alpha = 0.8f))
+            }
+        }
+    }
+}
+
+/** A lyric line's words typed in place, in their own type, wrapping as they do; Enter (or the keyboard's Done) keeps them. */
+@Composable
+private fun LyricField(
+    value: TextFieldValue,
+    focusTurn: FocusTurn,
+    onValueChange: (TextFieldValue) -> Unit,
+    onDone: () -> Unit,
+    style: TextStyle,
+    modifier: Modifier
+) {
+    val context = LocalContext.current
+    val theme = LocalAppTheme.current
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(focusTurn.serial) { if (focusTurn.take()) runCatching { focus.requestFocus() } }
+    BasicTextField(
+        value = value,
+        onValueChange = { v ->
+            // One line of words: Enter keeps them, as Done does
+            if ('\n' in v.text) {
+                onValueChange(v.copy(text = v.text.replace("\n", "").take(Lyrics.MAX_TEXT)))
+                onDone()
+            } else onValueChange(v.copy(text = v.text.take(Lyrics.MAX_TEXT)))
+        },
+        textStyle = style.copy(color = Ink),
+        cursorBrush = SolidColor(theme.primaryColor),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, capitalization = KeyboardCapitalization.Sentences),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = modifier
+            .focusRequester(focus)
+            .semantics { contentDescription = context.getString(R.string.lyric_field) }
+            .background(ColorSurface, RoundedCornerShape(6.dp))
+            .drawWithCache {
+                val y = size.height + 1.dp.toPx()
+                onDrawBehind { drawLine(theme.primaryColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx()) }
+            }
+            .padding(horizontal = 4.dp, vertical = 3.dp)
+    )
+}
+
+/**
  * A chord typed in place of the one shown, at its beat and in its type (the quality set small and raised as it is
  * typed), over the dots it covers; red-edged while it isn't a chord the chart can write.
  */
@@ -2076,6 +2516,11 @@ private fun Bar(
 }
 
 private val CHORD_SIZE = 20.sp
+private val LYRIC_SIZE = 17.sp
+/** From this width the words stand beside their bars (a tablet on its side); below it above them, the bars keeping their room. */
+private val WORDS_BESIDE_WIDTH = 840.dp
+/** Bars a row beside the words, on a wide screen. */
+private const val WIDE_WORDS_BARS = 4
 /** A little smaller while typed, so a long chord fits its field in a narrow bar. */
 private val FIELD_CHORD_SIZE = 18.sp
 /** Below this much room for the chart (the keyboard's part taken off), the edit bar is one row. */

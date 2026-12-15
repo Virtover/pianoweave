@@ -161,7 +161,9 @@ data class TranscriptionStatusResponse(
      * beginner, raw ([com.lumenchord.pianoweave.midi.MidiVariants]). Absent on older servers: then the
      * plain download is the only result.
      */
-    @SerializedName("variants") val variants: List<String>? = null
+    @SerializedName("variants") val variants: List<String>? = null,
+    /** A completed link job whose video's captions gave lyrics (`GET .../lyrics`); absent on older servers. */
+    @SerializedName("lyrics") val lyrics: Boolean? = null
 )
 
 /** A developer's view of one job, from the server's records. Times are epoch seconds. */

@@ -8,6 +8,8 @@ import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.sheet.SheetMusicStore
 import com.lumenchord.pianoweave.sheet.SongFileStore
 import com.lumenchord.pianoweave.sheet.chordEditSidecars
+import com.lumenchord.pianoweave.sheet.lyricEditSidecars
+import com.lumenchord.pianoweave.sheet.songLyricsSidecars
 import com.lumenchord.pianoweave.sheet.sectionLayoutSidecars
 import com.lumenchord.pianoweave.sheet.SheetSidecars
 import com.lumenchord.pianoweave.util.AppPrefs
@@ -27,6 +29,8 @@ internal fun sheetMusicStore(context: Context) = SheetMusicStore(File(context.no
 /** What the user made of each song (section layouts, chord edits): theirs, not a copy (Drive keeps them too, with the song). */
 internal fun sectionLayouts(context: Context) = sectionLayoutSidecars(SongFileStore(File(context.filesDir, "section_layouts")))
 internal fun chordEdits(context: Context) = chordEditSidecars(SongFileStore(File(context.filesDir, "chord_edits")))
+internal fun lyricEdits(context: Context) = lyricEditSidecars(SongFileStore(File(context.filesDir, "lyric_edits")))
+internal fun songLyrics(context: Context) = songLyricsSidecars(SongFileStore(File(context.filesDir, "song_lyrics")))
 
 /**
  * Song sidecars ([SongSidecars]) between this device and Drive: what a sync, a download and an upload of a song do with
@@ -44,7 +48,7 @@ object SongSidecarSync {
 
     /** Every kind of sidecar this version keeps. A new kind joins here. */
     fun sources(context: Context): List<SidecarSource> =
-        listOf(SheetSidecars(sheetMusicStore(context)), sectionLayouts(context), chordEdits(context))
+        listOf(SheetSidecars(sheetMusicStore(context)), sectionLayouts(context), chordEdits(context), songLyrics(context), lyricEdits(context))
 
     fun states(context: Context): SidecarStateStore = stateStore ?: synchronized(this) {
         stateStore ?: SidecarStateStore(File(context.noBackupFilesDir, "song_sidecars.json")).also { stateStore = it }

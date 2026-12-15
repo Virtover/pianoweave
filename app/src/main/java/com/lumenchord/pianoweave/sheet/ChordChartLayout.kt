@@ -47,7 +47,13 @@ object ChordSymbols {
  * their own, else the chart's); or, not metered, its chords in lines, as a chord sheet writes them, grouped likewise.
  * Plain code, so `ChordChartLayoutTest` checks it on the JVM; the view and the PDF both draw it.
  */
-class ChordChartLayout(val score: SheetScore, val chart: ChordChart, val sections: List<ChartSection> = chart.sections) {
+class ChordChartLayout(
+    val score: SheetScore,
+    val chart: ChordChart,
+    val sections: List<ChartSection> = chart.sections,
+    /** The song's lyrics as shown (in order of time), for the lines a chord sheet with words writes ([lyricRows]). */
+    val lyrics: List<LyricLine> = emptyList()
+) {
 
     /**
      * A bar: [cells] one per beat, each a chord index, [NO_CHORD], or [HOLD] (a dot: no change); [changed] where a
@@ -102,6 +108,76 @@ class ChordChartLayout(val score: SheetScore, val chart: ChordChart, val section
     val bars: List<Bar> = if (chart.metered) makeBars() else emptyList()
     val blocks: List<Block> = if (chart.metered) makeBlocks() else emptyList()
     val lineBlocks: List<LineBlock> = if (chart.metered) emptyList() else makeLines()
+
+    /**
+     * A line of a chart with bars as a chord sheet with words writes it: bars [bars] (all in one section, or in none:
+     * [section]), and the lyric lines (indices of [lyrics]) that start on it, their words before its bars.
+     */
+    class LyricRow(val section: Int?, val bars: IntRange, val lyrics: List<Int>) {
+        val first get() = bars.first
+    }
+
+    /**
+     * The chart's lines by its lyrics, as the server writes them: a line starts at the bar line nearest a lyric line's
+     * start (so a pickup sung just before the bar belongs to it), at every section's start and end, and at the first
+     * bar; a lyric line that starts within a bar of the one that began a line joins it (captions split lines
+     * anywhere); a line without words longer than [WORDLESS_LINE_MAX] bars is cut in lines of [WORDLESS_LINE] bars.
+     */
+    val lyricRows: List<LyricRow> by lazy { if (chart.metered && bars.isNotEmpty()) makeLyricRows() else emptyList() }
+
+    /** Not metered: the lyric lines (indices of [lyrics]) of each chord line, by the line's first change: those starting from it to the next line. */
+    val lineLyrics: Map<Int, List<Int>> by lazy { if (chart.metered) emptyMap() else makeLineLyrics() }
+
+    /** The bar line nearest [ms]: the start of the bar playing, or of the next once past the middle of it. */
+    fun nearestBarLine(ms: Long): Int {
+        val b = barAt(ms).coerceIn(0, bars.size - 1)
+        val bar = bars[b]
+        return if (ms - bar.startMs > (bar.endMs - bar.startMs) / 2 && b + 1 < bars.size) b + 1 else b
+    }
+
+    private fun makeLyricRows(): List<LyricRow> {
+        val bounds = sortedSetOf(0, bars.size)
+        val sectionBounds = HashSet<Int>()
+        for (s in sections) {
+            if (s.start < bars.size) { bounds += s.start; sectionBounds += s.start }
+            if (s.end < bars.size) { bounds += s.end; sectionBounds += s.end }
+        }
+        val words = HashMap<Int, MutableList<Int>>()
+        var lastBar = -1
+        for ((i, line) in lyrics.withIndex()) {
+            val b = nearestBarLine(line.startMs)
+            if (lastBar >= 0 && b - lastBar < 2 && sectionBounds.none { it in lastBar + 1..b }) {
+                words.getValue(lastBar) += i
+            } else {
+                bounds += b
+                words.getOrPut(b) { ArrayList() } += i
+                lastBar = b
+            }
+        }
+        val rows = ArrayList<LyricRow>()
+        for ((start, end) in bounds.toList().zipWithNext()) {
+            if (end <= start) continue
+            val section = sectionOfBar.getOrNull(start)?.takeIf { it >= 0 }
+            val lyric = words[start].orEmpty()
+            if (lyric.isEmpty() && end - start > WORDLESS_LINE_MAX) {
+                (start until end).chunked(WORDLESS_LINE).forEach { rows += LyricRow(section, it.first()..it.last(), emptyList()) }
+            } else rows += LyricRow(section, start until end, lyric)
+        }
+        return rows
+    }
+
+    private fun makeLineLyrics(): Map<Int, List<Int>> {
+        val firsts = lineBlocks.flatMap { b -> b.lines.map { it.first() } }
+        if (firsts.isEmpty()) return emptyMap()
+        val out = HashMap<Int, MutableList<Int>>()
+        for ((i, line) in lyrics.withIndex()) {
+            // The last line starting at or before it (the first line takes any before it)
+            var at = firsts.first()
+            for (f in firsts) if (chart.changes[f].ms <= line.startMs + LINE_SLACK_MS) at = f else break
+            out.getOrPut(at) { ArrayList() } += i
+        }
+        return out
+    }
 
     /** The units of [sections]: the number of bars, or of chord changes in a chart without bars. */
     val unitTotal: Int get() = if (chart.unitIsBars) score.measures.size else chart.changes.size
@@ -231,12 +307,24 @@ class ChordChartLayout(val score: SheetScore, val chart: ChordChart, val section
          * The chart as the user sees it: [chart] of [score] with the user's own sections ([layout]) and chord edits
          * ([edits]) applied, and whether either had to be fitted to it (a chart made again since they were made).
          */
-        fun shown(score: SheetScore, chart: ChordChart, layout: SectionLayout?, edits: ChordEdits?): Pair<ChordChartLayout, Boolean> {
+        fun shown(
+            score: SheetScore,
+            chart: ChordChart,
+            layout: SectionLayout?,
+            edits: ChordEdits?,
+            lyrics: List<LyricLine> = emptyList()
+        ): Pair<ChordChartLayout, Boolean> {
             val units = if (chart.unitIsBars) score.measures.size else chart.changes.size
             val (sections, cut) = SectionLayout.sectionsFor(chart, units, layout)
-            val applied = edits?.apply(chart, score, sections) ?: return ChordChartLayout(score, chart, sections) to cut
-            return ChordChartLayout(score, applied.chart, applied.sections) to (cut || applied.moved)
+            val applied = edits?.apply(chart, score, sections) ?: return ChordChartLayout(score, chart, sections, lyrics) to cut
+            return ChordChartLayout(score, applied.chart, applied.sections, lyrics) to (cut || applied.moved)
         }
+
+        /** A line without words longer than this many bars is cut in lines of [WORDLESS_LINE]. */
+        const val WORDLESS_LINE_MAX = 8
+        const val WORDLESS_LINE = 4
+        /** Without bars, a lyric line this close before a chord line's first change still belongs to it. */
+        private const val LINE_SLACK_MS = 250L
 
         const val HOLD = -2
         const val NO_CHORD = -1

@@ -6,6 +6,10 @@ import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.cloud.SongContent
 import com.lumenchord.pianoweave.cloud.SongSidecarSync
 import com.lumenchord.pianoweave.cloud.chordEdits
+import com.lumenchord.pianoweave.cloud.lyricEdits
+import com.lumenchord.pianoweave.cloud.songLyrics
+import com.lumenchord.pianoweave.sheet.LyricEdits
+import com.lumenchord.pianoweave.sheet.SongLyrics
 import com.lumenchord.pianoweave.cloud.sectionLayouts
 import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.sheet.ChartSection
@@ -25,15 +29,23 @@ import java.io.File
 
 private const val TAG = "ChordChartEdits"
 
-/** The user's sections and chord edits of one song; nulls where they made none. */
-data class SongChartEdits(val layout: SectionLayout?, val chords: ChordEdits?) {
+/** The user's sections, chord edits and lyrics of one song; nulls where they made none. */
+data class SongChartEdits(val layout: SectionLayout?, val chords: ChordEdits?, val lyrics: LyricEdits? = null) {
     companion object {
         val NONE = SongChartEdits(null, null)
     }
 }
 
-/** A song's edits as the chord view shows them, and whether there is anything to undo or redo. */
-data class ChartEditState(val edits: SongChartEdits, val canUndo: Boolean = false, val canRedo: Boolean = false) {
+/**
+ * A song's edits as the chord view shows them, and whether there is anything to undo or redo; with the lyrics its
+ * video's captions gave ([captions]), which the user's own replace.
+ */
+data class ChartEditState(
+    val edits: SongChartEdits,
+    val canUndo: Boolean = false,
+    val canRedo: Boolean = false,
+    val captions: SongLyrics? = null
+) {
     companion object {
         val NONE = ChartEditState(SongChartEdits.NONE)
     }
@@ -43,14 +55,21 @@ data class ChartEditState(val edits: SongChartEdits, val canUndo: Boolean = fals
 private fun songKeyOf(song: StoredMidi): String? =
     runCatching { SongFileStore.songKey(SongContent(song.file).midi) }.getOrNull()
 
-private fun read(context: Context, key: String) = SongChartEdits(sectionLayouts(context).read(key), chordEdits(context).read(key))
+private fun read(context: Context, key: String) =
+    SongChartEdits(sectionLayouts(context).read(key), chordEdits(context).read(key), lyricEdits(context).read(key))
+
+/** [song]'s lyrics as shown: the user's own, else its captions'; none where it has neither. Blocking. */
+internal fun songLyricsOf(context: Context, song: StoredMidi): List<com.lumenchord.pianoweave.sheet.LyricLine> {
+    val key = songKeyOf(song) ?: return emptyList()
+    return com.lumenchord.pianoweave.sheet.Lyrics.shown(songLyrics(context).read(key), lyricEdits(context).read(key))
+}
 
 /** [song]'s edits. Blocking: call off the main thread. */
 internal fun chartEditsOf(context: Context, song: StoredMidi): SongChartEdits =
     songKeyOf(song)?.let { read(context, it) } ?: SongChartEdits.NONE
 
 private fun PianoWeaveViewModel.stateOf(context: Context, key: String) = chartHistories[key].let {
-    ChartEditState(read(context, key), it?.canUndo == true, it?.canRedo == true)
+    ChartEditState(read(context, key), it?.canUndo == true, it?.canRedo == true, songLyrics(context).read(key))
 }
 
 internal suspend fun PianoWeaveViewModel.loadChartEditsImpl(context: Context, song: StoredMidi): ChartEditState =
@@ -76,6 +95,7 @@ private suspend fun PianoWeaveViewModel.keep(
             // Each file whole or not at all; the two are independent edits, either may stand alone
             if (after.layout != before.layout) after.layout?.let { sectionLayouts(context).write(key, it) }
             if (after.chords != before.chords) after.chords?.let { chordEdits(context).write(key, it) }
+            if (after.lyrics != before.lyrics) after.lyrics?.let { lyricEdits(context).write(key, it) }
             if (record) history.record(before, after)
             after != before
         } catch (e: Exception) {
@@ -126,13 +146,20 @@ internal suspend fun PianoWeaveViewModel.editChartImpl(
     return keep(context, song, change = change)
 }
 
-/** Back to the generated chart: its sections, its chords, or both. A reset syncs as an edit, and can be undone. */
-internal suspend fun PianoWeaveViewModel.resetChartImpl(context: Context, song: StoredMidi, sections: Boolean, chords: Boolean): ChartEditState {
-    Log.i(TAG, "Resetting the chart of '${song.metadata.title}' (sections $sections, chords $chords)")
+/** Back to the generated chart: its sections, its chords, its lyrics (the captions'), or any of them. A reset syncs as an edit, and can be undone. */
+internal suspend fun PianoWeaveViewModel.resetChartImpl(
+    context: Context,
+    song: StoredMidi,
+    sections: Boolean,
+    chords: Boolean,
+    lyrics: Boolean = false
+): ChartEditState {
+    Log.i(TAG, "Resetting the chart of '${song.metadata.title}' (sections $sections, chords $chords, lyrics $lyrics)")
     return keep(context, song) { edits, now ->
         SongChartEdits(
             layout = if (sections) edits.layout?.reset(now) else edits.layout,
-            chords = if (chords) edits.chords?.reset(now) else edits.chords
+            chords = if (chords) edits.chords?.reset(now) else edits.chords,
+            lyrics = if (lyrics) edits.lyrics?.let { LyricEdits(now, emptyList(), isReset = true) } else edits.lyrics
         )
     }
 }
@@ -151,6 +178,11 @@ internal suspend fun PianoWeaveViewModel.undoChartEditImpl(context: Context, son
 
 /** [current] made into [target] again, made now: what was there and isn't in [target] is reset, so it stays gone. */
 internal fun restore(current: SongChartEdits, target: SongChartEdits, now: Long) = SongChartEdits(
+    // The lyrics as they were, made now (or given back to the captions, made now)
+    lyrics = when {
+        target.lyrics == null || target.lyrics.isReset -> current.lyrics?.let { LyricEdits(now, emptyList(), isReset = true) }
+        else -> LyricEdits(now, target.lyrics.lines)
+    },
     layout = when {
         target.layout == null -> current.layout?.reset(now)
         current.layout == null -> target.layout.restored(target.layout, now)
@@ -167,4 +199,7 @@ internal fun forgetChartEdits(context: Context, song: StoredMidi) {
     val key = songKeyOf(song) ?: return
     runCatching { SongFileStore(File(context.filesDir, "section_layouts")).delete(key) }
     runCatching { SongFileStore(File(context.filesDir, "chord_edits")).delete(key) }
+    runCatching { SongFileStore(File(context.filesDir, "lyric_edits")).delete(key) }
+    runCatching { SongFileStore(File(context.filesDir, "song_lyrics")).delete(key) }
+    runCatching { SongFileStore(File(context.filesDir, "song_jobs")).delete(key) }
 }

@@ -27,6 +27,7 @@ import com.lumenchord.pianoweave.midi.CompletedTranscriptions
 import com.lumenchord.pianoweave.midi.MidiStorage
 import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.worker.ActiveJobStore
+import com.lumenchord.pianoweave.sheet.SongLyricsFetch
 import com.lumenchord.pianoweave.worker.TranscriptionWorker
 import java.io.File
 import kotlinx.coroutines.CancellationException
@@ -231,7 +232,7 @@ private suspend fun PianoWeaveViewModel.downloadMidiWithRetry(
                 }
                 if (savedMidi != null) {
                     backUpToCloudIfEnabled(context, savedMidi)
-                    fetchNewSongSheetMusic(context, jobId, savedMidi)
+                    fetchNewSongSheetMusic(context, jobId, savedMidi, job.lyrics)
                     savedMidi
                 } else {
                     val existingFile = MidiStorage.find(context, stableUrl)
@@ -254,10 +255,16 @@ private suspend fun PianoWeaveViewModel.downloadMidiWithRetry(
  * The new song's sheet music, every level, from its job: outside the user's sheet music limits, and on its own so
  * the song is ready at once. Best effort: what doesn't come now, the library's background making brings later.
  */
-private fun PianoWeaveViewModel.fetchNewSongSheetMusic(context: Context, jobId: String, midi: StoredMidi) {
-    if (!supportsSheetMusic) return
+private fun PianoWeaveViewModel.fetchNewSongSheetMusic(context: Context, jobId: String, midi: StoredMidi, hasLyrics: Boolean?) {
     val serverUrl = activeServerUrl
     val appContext = context.applicationContext
+    // Its lyrics too (a link job whose video had captions), whatever the server makes of sheet music
+    viewModelScope.launch(Dispatchers.IO) {
+        SongLyricsFetch.fetchForNewSong(appContext, midi.file, jobId, serverUrl, hasLyrics) {
+            executeServerCallImpl(appContext, serverUrl) { authHeader -> PianoApiFactory.getApi(serverUrl).jobLyrics(jobId, authHeader) }
+        }
+    }
+    if (!supportsSheetMusic) return
     viewModelScope.launch(Dispatchers.IO) {
         fetchJobSheetMusic(appContext, midi.file) { variant ->
             executeServerCallImpl(appContext, serverUrl) { authHeader ->

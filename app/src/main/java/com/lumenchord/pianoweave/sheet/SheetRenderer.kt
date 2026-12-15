@@ -13,6 +13,8 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import kotlin.math.abs
 
 /** The colors of sheet music: the theme's on screen, ink on white in a PDF. */
@@ -51,6 +53,8 @@ fun DrawScope.drawSheet(
     cursor: Float? = null,
     /** 0 the line goes evenly through bars; 1 it stands on the notes at [cursor] (paused, or wait mode waiting). */
     onNotes: Float = 0f,
+    /** The song's lyrics, written under each system from where each line is sung (laid out [SheetLayout.withLyrics]). */
+    lyrics: List<LyricLine> = emptyList(),
     mark: (eventIndex: Int, note: SheetNote) -> NoteMark = { _, _ -> NoteMark.NONE }
 ) {
     val s = layout.space
@@ -74,7 +78,38 @@ fun DrawScope.drawSheet(
             }
             for (k in first until end) drawEvent(layout, system, k, style, mark, stemEnds[k], cursor)
             for (line in beamLines) drawBeams(layout, line, style, mark)
+            if (layout.withLyrics && lyrics.isNotEmpty()) drawLyrics(layout, system, lyrics, style, textMeasurer)
         }
+    }
+}
+
+/**
+ * The lyric lines sung in [system], each from the place its first word is sung, in a line under the bass staff; one
+ * that would run into the next is cut short there (…), and one starting where the one before still runs follows it.
+ */
+private fun DrawScope.drawLyrics(layout: SheetLayout, system: SheetLayout.System, lyrics: List<LyricLine>, style: SheetStyle, textMeasurer: TextMeasurer) {
+    val score = layout.score
+    val s = layout.space
+    val from = score.measures[system.firstMeasure].timeMs
+    val until = score.measures.getOrNull(system.lastMeasure + 1)?.timeMs ?: Long.MAX_VALUE
+    val here = lyrics.filter { it.startMs in from until until || (system.index == 0 && it.startMs < from) }
+    if (here.isEmpty()) return
+    val right = layout.width - layout.marginX
+    val textStyle = TextStyle(color = style.ink, fontSize = (s * 1.75f).toSp())
+    val xs = here.map { line ->
+        val position = score.positionAt(line.startMs)
+        layout.xOf(score.measureAt(position).coerceIn(system.firstMeasure, system.lastMeasure), position)
+    }
+    var end = Float.NEGATIVE_INFINITY
+    for ((i, line) in here.withIndex()) {
+        val x = maxOf(xs[i], end + s)
+        val limit = (xs.getOrNull(i + 1)?.let { maxOf(it, x + s * 4f) } ?: right) - s * 0.6f
+        val width = (limit - x).toInt()
+        if (width <= s * 2f) continue
+        val text = textMeasurer.measure(line.text, textStyle, overflow = TextOverflow.Ellipsis, maxLines = 1,
+            constraints = Constraints(maxWidth = width))
+        drawText(text, topLeft = Offset(x, layout.lyricTop(system)))
+        end = x + text.size.width
     }
 }
 

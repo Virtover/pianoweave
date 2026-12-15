@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.worker
 
+import com.lumenchord.pianoweave.sheet.SongLyricsFetch
 import com.lumenchord.pianoweave.ui.viewmodel.fetchJobSheetMusic
 import com.lumenchord.pianoweave.midi.PianoLevels
 import android.content.Context
@@ -84,6 +85,10 @@ class TranscriptionWorker(
         if (savedMidi != null) {
             fetchJobSheetMusic(applicationContext, savedMidi.file) { variant ->
                 withAuth(serverUrl) { header -> api.jobSheetMusic(jobId, variant, authHeader = header) }
+            }
+            // And its lyrics, from the video's captions, where the job found any
+            SongLyricsFetch.fetchForNewSong(applicationContext, savedMidi.file, jobId, serverUrl, job.lyrics) {
+                withAuth(serverUrl) { header -> api.jobLyrics(jobId, header) }
             }
         }
 

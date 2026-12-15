@@ -6,6 +6,10 @@ import com.lumenchord.pianoweave.sheet.ChordEdits
 import com.lumenchord.pianoweave.sheet.EditedChord
 import com.lumenchord.pianoweave.sheet.EditHistory
 import com.lumenchord.pianoweave.sheet.SectionLayout
+import com.lumenchord.pianoweave.sheet.LyricEdits
+import com.lumenchord.pianoweave.sheet.LyricLine
+import com.lumenchord.pianoweave.sheet.Lyrics
+import com.lumenchord.pianoweave.sheet.SongLyrics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,5 +46,22 @@ class ChartEditsRestoreTest {
         // And redo
         val redo = restore(undoAll, history.redo()!!, 50)
         assertEquals("Hook", redo.layout!!.merge(undoAll.layout!!).sections[1].label)
+    }
+
+    @Test
+    fun undoingLyricEditsSyncsAsAnEditAndTheCaptionsComeBack() {
+        val captions = SongLyrics("captions", false, "en", listOf(LyricLine(1_000, "From the captions")))
+        val history = EditHistory<SongChartEdits>()
+        val mine = SongChartEdits(null, null, LyricEdits(10, listOf(LyricLine(1_000, "Mine"))))
+        history.record(SongChartEdits.NONE, mine)
+        val reset = SongChartEdits(null, null, LyricEdits(20, emptyList(), isReset = true))
+        history.record(mine, reset)
+        assertEquals("From the captions", Lyrics.shown(captions, reset.lyrics).single().text)
+        // Undo the reset: the user's own again, newer than the reset another device may hold
+        val back = restore(reset, history.undo()!!, 30)
+        assertEquals("Mine", Lyrics.shown(captions, back.lyrics!!.merge(reset.lyrics!!)).single().text)
+        // Undo the edit too: the captions, also on a device that still has the edit
+        val none = restore(back, history.undo()!!, 40)
+        assertEquals("From the captions", Lyrics.shown(captions, none.lyrics!!.merge(mine.lyrics!!)).single().text)
     }
 }

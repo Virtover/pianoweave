@@ -15,7 +15,9 @@ class SheetLayout(
     val space: Float,
     val marginX: Float = space * 2f,
     /** Room above the first system, for a title. */
-    val firstTop: Float = 0f
+    val firstTop: Float = 0f,
+    /** With lyrics: a line of words under each system's bass staff ([lyricTop]). */
+    val withLyrics: Boolean = false
 ) {
     /**
      * A bar on its system: [positions] are the grid positions where something starts in it (its start first),
@@ -39,7 +41,7 @@ class SheetLayout(
     val topPad = space * 5f
     /** Between the two staves of a system. */
     val staffGap = space * 6f
-    val systemHeight = topPad + space * 4f + staffGap + space * 4f + space * 5f
+    val systemHeight = topPad + space * 4f + staffGap + space * 4f + space * 5f + (if (withLyrics) space * LYRIC_ROOM else 0f)
     val systemGap = space * 1.5f
     val systems: List<System>
     val height: Float
@@ -225,6 +227,8 @@ class SheetLayout(
     fun trebleBottom(system: System) = trebleTop(system) + space * 4f
     fun bassTop(system: System) = trebleBottom(system) + staffGap
     fun bassBottom(system: System) = bassTop(system) + space * 4f
+    /** The top of a system's line of words: below the bass staff's ledger lines. */
+    fun lyricTop(system: System) = bassBottom(system) + space * 4.4f
 
     /** Steps (lines and spaces) above the bottom line of [staff]. */
     fun stepsAboveBottom(staff: Int, diatonic: Int): Int = diatonic - if (staff == 1) TREBLE_BOTTOM else BASS_BOTTOM
@@ -242,6 +246,8 @@ class SheetLayout(
     }
 
     companion object {
+        /** Staff spaces a system grows by for its line of words. */
+        const val LYRIC_ROOM = 3.4f
         const val CLEF_WIDTH = 3.2f
         const val RIGHT_PAD = 1.0f
         /** Staff spaces after a sixteenth, and more for each doubling of the length. */

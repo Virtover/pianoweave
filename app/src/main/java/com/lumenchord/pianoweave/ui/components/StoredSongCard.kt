@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.components
 
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.BorderStroke
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import androidx.compose.foundation.background
@@ -98,9 +102,11 @@ fun StoredSongCard(
      * Exports the song's sheet music as a format, moved some semitones from its key; null hides it (a server that
      * can't make sheet music).
      */
-    onExportSheet: ((SheetExportFormat, Int) -> Unit)? = null,
+    onExportSheet: ((SheetExportFormat, Int, Boolean) -> Unit)? = null,
     /** The transposition an export starts at: the one the songs are played in. */
-    sheetTranspose: Int = 0
+    sheetTranspose: Int = 0,
+    lyricsInSheet: Boolean = true,
+    lyricsInChords: Boolean = true
 ) {
     val room = rememberWindowRoom()
     val isShort = room.isShort
@@ -167,7 +173,9 @@ fun StoredSongCard(
                     onDelete = onDelete,
                     onEditDetails = onEditDetails,
                     onExportSheet = onExportSheet,
-                    sheetTranspose = sheetTranspose
+                    sheetTranspose = sheetTranspose,
+                    lyricsInSheet = lyricsInSheet,
+                    lyricsInChords = lyricsInChords
                 )
             }
         }
@@ -308,8 +316,10 @@ private fun SongMenu(
     onExport: () -> Unit,
     onDelete: () -> Unit,
     onEditDetails: (() -> Unit)?,
-    onExportSheet: ((SheetExportFormat, Int) -> Unit)?,
-    sheetTranspose: Int
+    onExportSheet: ((SheetExportFormat, Int, Boolean) -> Unit)?,
+    sheetTranspose: Int,
+    lyricsInSheet: Boolean,
+    lyricsInChords: Boolean
 ) {
     var expanded by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
@@ -389,9 +399,10 @@ private fun SongMenu(
             songTitle = songTitle,
             format = format,
             initialTranspose = sheetTranspose,
-            onConfirm = { semitones ->
+            initialLyrics = if (format == SheetExportFormat.CHORDS) lyricsInChords else lyricsInSheet,
+            onConfirm = { semitones, lyrics ->
                 sheetFormat = null
-                onExportSheet(format, semitones)
+                onExportSheet(format, semitones, lyrics)
             },
             onDismiss = { sheetFormat = null }
         )
@@ -531,7 +542,8 @@ private fun SheetExportDialog(
     songTitle: String,
     format: SheetExportFormat,
     initialTranspose: Int,
-    onConfirm: (Int) -> Unit,
+    initialLyrics: Boolean,
+    onConfirm: (semitones: Int, lyrics: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val appTheme = LocalAppTheme.current
@@ -539,6 +551,7 @@ private fun SheetExportDialog(
     val colorPrimary = appTheme.primaryColor
     val colorSlate = MaterialTheme.colorScheme.tertiaryContainer
     var semitones by remember { mutableStateOf(initialTranspose.coerceIn(-MAX_SHEET_TRANSPOSE, MAX_SHEET_TRANSPOSE)) }
+    var lyrics by remember { mutableStateOf(initialLyrics) }
     val keyText = if (semitones == 0) "Original key" else transpositionWords(semitones).replaceFirstChar { it.uppercase() }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -593,6 +606,22 @@ private fun SheetExportDialog(
                             valueDescription = "Key of the sheet music, $keyText"
                         )
                     }
+                    // The PDFs only (MusicXML has none): the song's lyrics, where it has them
+                    if (format != SheetExportFormat.MUSICXML) Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(value = lyrics, role = Role.Switch, onValueChange = { lyrics = it }),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.export_lyrics), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.export_lyrics_help), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = lyrics, onCheckedChange = null,
+                            colors = SwitchDefaults.colors(checkedTrackColor = colorPrimary))
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -613,7 +642,7 @@ private fun SheetExportDialog(
                             Text("Cancel", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, textAlign = TextAlign.Center)
                         }
                         AccentButton(
-                            onClick = { onConfirm(semitones) },
+                            onClick = { onConfirm(semitones, lyrics && format != SheetExportFormat.MUSICXML) },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()

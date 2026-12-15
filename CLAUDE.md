@@ -276,7 +276,23 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   Edits run in the view model's scope, so leaving never cancels one. Charts without bars edit the same way: chords
   move by the score's beat grid between their neighbours and "Add chord" adds one a beat later (`UnmeteredEditing`);
   their sections count the chart's own changes, found by time; lines are cut where a section starts. On a short
-  screen with the keyboard up the edit bar is one row and the piano roll's bars hide while typing. Lyrics come next (settings exist: `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`).
+  screen with the keyboard up the edit bar is one row and the piano roll's bars hide while typing.
+- **Lyrics** (`sheet/Lyrics.kt`, `SongLyricsFetch`): a link job whose video had captions has `lyrics: true` in its status;
+  its lyrics (`GET /api/transcriptions/{id}/lyrics`, server docs/api.md "Lyrics") are fetched with the new song's sheet
+  music (in-app and `TranscriptionWorker`), kept per song key as the generated sidecar kind `song-lyrics` (`SongLyrics`,
+  no time of its own, so devices agree), and the job is remembered (`song_jobs`) so a fetch that didn't finish is tried
+  once more when the music is opened; a 404 ends it. Songs from before have no job to ask: none. The user's lyrics
+  (`LyricEdits`, kind `lyric-edits`) are the whole list of lines once anything is changed, by time (ms), the later
+  device's standing, reset as a tombstone; never replaced by captions. The chord view writes the chart in lines by the
+  words (`ChordChartLayout.lyricRows`, app-side, as the server's rule: a line at the bar line nearest a lyric line, at
+  sections, a lyric line within a bar of the one that began a line joins it, wordless stretches over 8 bars in fours;
+  not metered: `lineLyrics`, each chord line takes the lyric lines from its first change on), words above the bars
+  below 840 dp, beside them from there; every pass written out. Sheet music writes each line under the bass staff
+  (`SheetLayout.withLyrics`, `drawLyrics`). Settings `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`; both PDFs have "Include
+  lyrics" in the song card's export. Editing in the same edit mode: words in place, split at the cursor, join, start a
+  beat or bar line earlier/later, remove, "Add words" on a line without, "Paste lyrics" (the clipboard, one line per
+  existing line's timing, or per chart line; extras join the last), Reset → Lyrics; all in undo/redo and drafts
+  (`ChartDraft` kind `l`). Automatic captions say so. `LyricsTest` and `ChartEditsRestoreTest` cover it. Lyrics come next (settings exist: `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`).
   Exports (sheet PDF, MusicXML, chord chart PDF) are only in the song card's menu, never the piano roll.
   Deleting a song removes its files. PDFs (`SheetPdf`, `ChordChartPdf`)
   share `PdfHeader`: title, key/BPM (a range "≈ 72 BPM (64–80)" when not steady)/meter/level/length/transposition, the

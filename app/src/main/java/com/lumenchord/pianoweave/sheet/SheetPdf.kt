@@ -47,12 +47,14 @@ object SheetPdf {
      * The PDF's bytes, under [header] (title, key and the other facts, the song's link). Runs off the main thread; a
      * page is drawn and finished before the next is started.
      */
-    fun render(context: Context, score: SheetScore, header: PdfHeader): ByteArray {
+    /** [lyrics]: written under each system from where each line is sung (none: no room made for them). */
+    fun render(context: Context, score: SheetScore, header: PdfHeader, lyrics: List<LyricLine> = emptyList()): ByteArray {
         val density = Density(1f)
         val textMeasurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
         val heading = header.measure(textMeasurer, PAGE_WIDTH - 2 * MARGIN)
         val headingHeight = heading.height
-        val layout = SheetLayout(score, PAGE_WIDTH.toFloat(), SPACE, marginX = MARGIN + SPACE * 2f, firstTop = MARGIN + headingHeight + TITLE_GAP)
+        val layout = SheetLayout(score, PAGE_WIDTH.toFloat(), SPACE, marginX = MARGIN + SPACE * 2f, firstTop = MARGIN + headingHeight + TITLE_GAP,
+            withLyrics = lyrics.isNotEmpty())
         val pages = paginate(layout)
         val document = PdfDocument()
         try {
@@ -62,7 +64,7 @@ object SheetPdf {
                 CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(page.canvas), Size(PAGE_WIDTH.toFloat(), PAGE_HEIGHT.toFloat())) {
                     drawRect(Color.White, size = size)
                     if (number == 0) heading.draw(this, MARGIN, MARGIN, PAGE_WIDTH - MARGIN)
-                    drawSheet(layout, systems, PRINT, textMeasurer, scrollY = offset)
+                    drawSheet(layout, systems, PRINT, textMeasurer, scrollY = offset, lyrics = lyrics)
                     val footer = textMeasurer.measure(
                         if (number == pages.size - 1 && pages.size == MAX_PAGES && systems.last().lastMeasure < score.measures.size - 1)
                             "${number + 1} · continued beyond the last page" else "${number + 1}",

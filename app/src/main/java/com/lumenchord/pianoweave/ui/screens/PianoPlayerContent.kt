@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens
 
+import com.lumenchord.pianoweave.sheet.Lyrics
+import com.lumenchord.pianoweave.sheet.SongLyricsFetch
 import com.lumenchord.pianoweave.util.AppPrefs
 import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.mutableStateOf
@@ -704,9 +706,15 @@ internal fun ModernPianoPlayerContent(
         AppPrefs.get(context).getString(AppPrefs.CHART_DRAFT, null)?.split('\n', limit = 2)
             ?.takeIf { it.size == 2 && it[0] == songPath }?.get(1)
     }
-    LaunchedEffect(songPath, viewModel.songs, rollView == RollView.CHORDS) {
-        if (rollView == RollView.CHORDS) chartEdits = viewModel.loadChartEditsImpl(context, song)
+    LaunchedEffect(songPath, viewModel.songs, isSheetView) {
+        if (isSheetView) chartEdits = viewModel.loadChartEditsImpl(context, song)
     }
+    // A song whose lyrics fetch didn't finish as it was downloaded is asked once more, when its music is opened
+    LaunchedEffect(songPath, isSheetView) {
+        if (isSheetView && SongLyricsFetch.retryIfPending(context, song.file)) chartEdits = viewModel.loadChartEditsImpl(context, song)
+    }
+    // The lyrics as shown: the user's own, else the captions'
+    val songLyricLines = remember(chartEdits) { Lyrics.shown(chartEdits.captions, chartEdits.edits.lyrics) }
 
     // One-time hints, each answering something just done (only changes count, not how the song opened)
     val hints = remember(songPath) {
@@ -1064,6 +1072,7 @@ internal fun ModernPianoPlayerContent(
                     transposeOffset = viewModel.transposeOffset,
                     simple = viewModel.isChordChartSimple,
                     foldRepeats = viewModel.isChordChartFoldingRepeats,
+                    showLyrics = viewModel.showLyricsInChords,
                     topPadding = if (isUiHidden) 8.dp else 64.dp,
                     actions = remember(song, viewModel) {
                         ChartActions(
@@ -1074,8 +1083,8 @@ internal fun ModernPianoPlayerContent(
                             onEdit = { what, change ->
                                 viewModel.viewModelScope.launch { chartEdits = viewModel.editChartImpl(context, song, what, change) }
                             },
-                            onReset = { sections, chords ->
-                                viewModel.viewModelScope.launch { chartEdits = viewModel.resetChartImpl(context, song, sections, chords) }
+                            onReset = { sections, chords, lyrics ->
+                                viewModel.viewModelScope.launch { chartEdits = viewModel.resetChartImpl(context, song, sections, chords, lyrics) }
                             },
                             onUndo = { viewModel.viewModelScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = false) } },
                             onRedo = { viewModel.viewModelScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = true) } },
@@ -1118,6 +1127,7 @@ internal fun ModernPianoPlayerContent(
                     pressedPitches = chordHits,
                     transposeOffset = viewModel.transposeOffset,
                     topPadding = if (isUiHidden) 8.dp else 64.dp,
+                    lyrics = if (viewModel.showLyricsInSheet) songLyricLines else emptyList(),
                     onRetry = { sheetAttempt++ },
                     // Scrolled to another bar while paused: playing starts there, as dragging the notes does
                     onSeek = { ms ->

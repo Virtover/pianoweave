@@ -79,6 +79,8 @@ internal fun SheetMusicPane(
     pressedPitches: Set<Int>,
     transposeOffset: Int,
     topPadding: androidx.compose.ui.unit.Dp,
+    /** The song's lyrics to write under the staves (none: no room made for them). */
+    lyrics: List<com.lumenchord.pianoweave.sheet.LyricLine> = emptyList(),
     onRetry: () -> Unit,
     onSeek: (Long) -> Unit,
     onTap: () -> Unit,
@@ -149,6 +151,7 @@ internal fun SheetMusicPane(
                     pressedPitches = pressedPitches,
                     transposeOffset = transposeOffset,
                     topPadding = topPadding,
+                    lyrics = lyrics,
                     onSeek = onSeek,
                     onTap = onTap,
                     onDoubleTap = onDoubleTap
@@ -169,6 +172,7 @@ private fun SheetCanvas(
     pressedPitches: Set<Int>,
     transposeOffset: Int,
     topPadding: androidx.compose.ui.unit.Dp,
+    lyrics: List<com.lumenchord.pianoweave.sheet.LyricLine>,
     onSeek: (Long) -> Unit,
     onTap: () -> Unit,
     onDoubleTap: () -> Unit
@@ -183,7 +187,8 @@ private fun SheetCanvas(
         // A staff space of 7 dp on a phone, more where there is room
         val space = with(density) { (if (maxWidth > 700.dp) 8.5.dp else 7.dp).toPx() }
         val topPx = with(density) { topPadding.toPx() }
-        val layout = remember(score, widthPx, space) { SheetLayout(score, widthPx, space, firstTop = topPx) }
+        val withLyrics = lyrics.isNotEmpty()
+        val layout = remember(score, widthPx, space, withLyrics) { SheetLayout(score, widthPx, space, firstTop = topPx, withLyrics = withLyrics) }
         val maxScroll = (layout.height - heightPx + space * 4f).coerceAtLeast(0f)
 
         // Waiting, the place is the chord waited for, found by its notes' onsets: by the clock alone, a chord that
@@ -286,7 +291,8 @@ private fun SheetCanvas(
                 textMeasurer = textMeasurer,
                 scrollY = top,
                 cursor = cursor,
-                onNotes = onNotes.value
+                onNotes = onNotes.value,
+                lyrics = lyrics
             ) { eventIndex, note ->
                 val event = score.events[eventIndex]
                 when {
