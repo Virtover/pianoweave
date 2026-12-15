@@ -29,6 +29,7 @@ import com.lumenchord.pianoweave.ui.components.AnnouncementBanners
 import com.lumenchord.pianoweave.ui.screens.learn.*
 import com.lumenchord.pianoweave.ui.screens.learn.cards.HowItWorksPath
 import com.lumenchord.pianoweave.ui.screens.learn.cards.RecentSongsSection
+import com.lumenchord.pianoweave.util.RecentSongs
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import com.lumenchord.pianoweave.ui.viewmodel.ServerStatus
 import kotlin.math.abs
@@ -326,9 +327,14 @@ fun LearnScreen(
                     }
                 }
 
-                // 6. RECENT SONGS - quick way back into practicing; tablets have room for a few more
-                val recentSongs = remember(viewModel.songs, viewModel.readySong, room) {
-                    viewModel.songs.filter { it.file != viewModel.readySong?.file }.take(if (!room.isLarge) 3 else if (twoPane) 6 else 8)
+                // 6. RECENT SONGS - added or practiced lately, a quick way back in; tablets have room for a few more
+                val recentSongs = remember(viewModel.songs, viewModel.recentSongUses, viewModel.readySong, room) {
+                    RecentSongs.ordered(
+                        library = viewModel.songs,
+                        uses = viewModel.recentSongUses,
+                        exclude = viewModel.readySong,
+                        limit = if (!room.isLarge) 3 else if (twoPane) 6 else 8
+                    )
                 }
 
                 val sideBySide = twoPane && recentSongs.isNotEmpty()

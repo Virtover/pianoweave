@@ -11,6 +11,7 @@ import com.lumenchord.pianoweave.ui.theme.AppThemeManager
 import com.lumenchord.pianoweave.util.AccountProgress
 import com.lumenchord.pianoweave.util.AppPrefs
 import com.lumenchord.pianoweave.util.LauncherIcon
+import com.lumenchord.pianoweave.util.RecentSongs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,6 +26,7 @@ internal fun PianoWeaveViewModel.reloadProgressImpl(context: Context) {
     selectedThemeId = selectedThemeFor(context, AppThemeManager.isLight)
     LauncherIcon.requestLight(context, AppThemeManager.isLight)
     showHowItWorksHint = !AccountProgress.getFlag(context, AppPrefs.HAS_SEEN_WELCOME_TUTORIAL)
+    recentSongUses = RecentSongs.read(AppPrefs.progress(context))
 }
 
 /** Merges with the account's copy in Drive ([token] already checked); rereads what changed. Never fails the caller. */
