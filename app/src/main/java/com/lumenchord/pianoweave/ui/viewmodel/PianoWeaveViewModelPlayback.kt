@@ -22,6 +22,7 @@ import com.lumenchord.pianoweave.midi.MidiStorage
 import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.midi.MidiInputManager
 import com.lumenchord.pianoweave.util.AppPrefs
+import com.lumenchord.pianoweave.util.RecentSongs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -108,6 +109,9 @@ internal fun PianoWeaveViewModel.openPracticeSessionImpl(context: Context, song:
         lastPlayedSongPath = song.file.absolutePath
     }
     activePracticeSong = song
+    recentSongUses = RecentSongs.recordUse(AppPrefs.progress(context), song, songs, System.currentTimeMillis())
+    // To the account's copy, so the song is at the top of Recent on the other devices after their next sync
+    pushAccountProgressImpl(context)
 }
 
 /**
@@ -116,6 +120,8 @@ internal fun PianoWeaveViewModel.openPracticeSessionImpl(context: Context, song:
  */
 internal fun PianoWeaveViewModel.loadSongsImpl(context: Context) {
     songs = MidiStorage.list(context)
+    // Deleted songs leave Recent's times too
+    recentSongUses = RecentSongs.prune(AppPrefs.progress(context), songs)
     resumeActiveJobIfAnyImpl(context)
     // New songs (a finished job, a sync) get their sheet music too
     prefetchSheetMusicImpl(context)

@@ -58,6 +58,9 @@ class PianoWeaveViewModel : ViewModel() {
     var readySong by mutableStateOf<StoredMidi?>(null)
     var activePracticeSong by mutableStateOf<StoredMidi?>(null)
     internal var lastPlayedSongPath: String? = null
+    /** When each song was last opened (RecentSongs), for the Learn screen's "Recent" list. */
+    var recentSongUses by mutableStateOf<Map<String, Long>>(emptyMap())
+        internal set
 
     var transcriptionError by mutableStateOf<String?>(null)
         internal set

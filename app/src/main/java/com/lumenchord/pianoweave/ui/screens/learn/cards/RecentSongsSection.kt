@@ -31,7 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
 
-/** The newest songs in the library, so the Transcribe screen is a way back into practicing too. */
+/** The songs added or practiced most recently, so the Transcribe screen is a way back into practicing too. */
 @Composable
 fun RecentSongsSection(
     songs: List<StoredMidi>,
@@ -46,7 +46,7 @@ fun RecentSongsSection(
             .padding(top = if (showHeaderGap) 8.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(if (room.isLarge) 4.dp else 2.dp)
     ) {
-        SectionHeader("Recently added")
+        SectionHeader("Recent")
         songs.forEach { song ->
             Row(
                 modifier = Modifier

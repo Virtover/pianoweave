@@ -112,7 +112,11 @@ object AccountProgress {
         revision++
     }
 
-    /** The progress as stored in Drive: {"version": 1, "values": {key: {"value": …, "at": epoch ms}}}. */
+    /**
+     * The progress as stored in Drive: {"version": 1, "values": {key: {"value": …, "at": epoch ms}}, "recent": {song key:
+     * epoch ms}} ([RecentSongs]). Versions before "recent" read only "values" and write the file without it; each
+     * newer device puts its own times back at its next sync.
+     */
     fun toJson(context: Context): String = toJson(AppPrefs.progress(context))
 
     internal fun toJson(prefs: SharedPreferences): String {
@@ -128,19 +132,24 @@ object AccountProgress {
         return JsonObject().apply {
             addProperty("version", 1)
             add("values", values)
+            add("recent", RecentSongs.toJson(RecentSongs.read(prefs), forAccount = true))
         }.toString()
     }
 
     /**
      * Merges the account's copy ([json], as [toJson] writes it) into this device's progress. Unknown keys and
      * malformed values are skipped, so a newer version's file never breaks an older one. Returns whether
-     * anything here changed.
+     * anything here changed. [libraryKeys]: the library's song keys, which the recent songs' times are kept for
+     * ([RecentSongs.merge]); null leaves those alone.
      */
-    fun mergeJson(context: Context, json: String): Boolean = mergeJson(AppPrefs.progress(context), json)
+    fun mergeJson(context: Context, json: String, libraryKeys: Set<String>?): Boolean =
+        mergeJson(AppPrefs.progress(context), json, libraryKeys)
 
-    internal fun mergeJson(prefs: SharedPreferences, json: String): Boolean {
-        val values = runCatching { JsonParser.parseString(json).asJsonObject.getAsJsonObject("values") }.getOrNull()
-            ?: return false
+    internal fun mergeJson(prefs: SharedPreferences, json: String, libraryKeys: Set<String>? = null): Boolean {
+        val root = runCatching { JsonParser.parseString(json).asJsonObject }.getOrNull() ?: return false
+        val recentChanged = libraryKeys != null &&
+            RecentSongs.merge(prefs, runCatching { root.getAsJsonObject("recent") }.getOrNull(), libraryKeys)
+        val values = runCatching { root.getAsJsonObject("values") }.getOrNull() ?: JsonObject()
         val edit = prefs.edit()
         var changed = false
         for (key in flagKeys + countKeys) {
@@ -176,10 +185,8 @@ object AccountProgress {
                 }
             }
         }
-        if (changed) {
-            edit.commit()
-            revision++
-        }
-        return changed
+        if (changed) edit.commit()
+        if (changed || recentChanged) revision++
+        return changed || recentChanged
     }
 }

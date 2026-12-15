@@ -3,7 +3,9 @@ package com.lumenchord.pianoweave.cloud
 import android.content.Context
 import com.lumenchord.pianoweave.api.GoogleDriveApiFactory
 import com.lumenchord.pianoweave.auth.GoogleAuthManager
+import com.lumenchord.pianoweave.midi.MidiStorage
 import com.lumenchord.pianoweave.util.AccountProgress
+import com.lumenchord.pianoweave.util.RecentSongs.recentKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -37,9 +39,11 @@ object AccountProgressSync {
                     ).files.orEmpty().filter { it.id != null }
                     // Two devices creating it at once leave two; each is merged, then all but one removed
                     var changed = false
+                    // Read after the library sync (which runs first), so songs deleted on either side are pruned
+                    val libraryKeys = MidiStorage.list(context).mapTo(HashSet()) { it.recentKey }
                     for (copy in copies) {
                         val remote = api.downloadFile(fileId = copy.id!!, authHeader = header).string()
-                        if (AccountProgress.mergeJson(context, remote)) changed = true
+                        if (AccountProgress.mergeJson(context, remote, libraryKeys)) changed = true
                     }
                     val merged = AccountProgress.toJson(context).toRequestBody(json)
                     val kept = copies.firstOrNull()?.id

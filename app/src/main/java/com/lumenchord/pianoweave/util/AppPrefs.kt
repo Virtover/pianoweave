@@ -201,6 +201,8 @@ object AppPrefs {
     const val VERSE_OF_LIGHT_OPEN_COUNT = "verse_of_light_open_count"
     /** The light themes were found (hold Lamplight in the theme picker), so Settings offers Dark / Light. */
     const val IS_LIGHT_THEME_UNLOCKED = "is_light_theme_unlocked"
+    /** When each song was last opened in the piano roll, as JSON {song key: epoch ms} (RecentSongs; merged by song, not "@at"). */
+    const val RECENT_SONG_USES = "recent_song_uses"
     /** Suffix of the key holding when a progress value last changed (epoch ms). */
     const val PROGRESS_CHANGED_AT_SUFFIX = "@at"
     /** Beside a progress count: when it was last reset (debug builds), so the reset survives a merge. */
