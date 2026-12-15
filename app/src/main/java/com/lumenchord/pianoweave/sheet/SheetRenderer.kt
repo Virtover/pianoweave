@@ -100,10 +100,14 @@ private fun DrawScope.drawLyrics(layout: SheetLayout, system: SheetLayout.System
         val position = score.positionAt(line.startMs)
         layout.xOf(score.measureAt(position).coerceIn(system.firstMeasure, system.lastMeasure), position)
     }
-    var end = Float.NEGATIVE_INFINITY
+    // Never before the system's music starts (past its clefs and key)
+    var end = layout.marginX + system.headerWidth - s
     for ((i, line) in here.withIndex()) {
-        val x = maxOf(xs[i], end + s)
-        val limit = (xs.getOrNull(i + 1)?.let { maxOf(it, x + s * 4f) } ?: right) - s * 0.6f
+        val limit = (xs.getOrNull(i + 1)?.let { maxOf(it, maxOf(xs[i], end + s) + s * 4f) } ?: right) - s * 0.6f
+        // Too long for the room before the next line (or the system's end): it starts a little earlier than sung,
+        // never over the line before it, and is cut short (…) only where even that is not enough
+        val natural = textMeasurer.measure(line.text, textStyle, maxLines = 1).size.width
+        val x = maxOf(end + s, minOf(xs[i], limit - natural))
         val width = (limit - x).toInt()
         if (width <= s * 2f) continue
         val text = textMeasurer.measure(line.text, textStyle, overflow = TextOverflow.Ellipsis, maxLines = 1,

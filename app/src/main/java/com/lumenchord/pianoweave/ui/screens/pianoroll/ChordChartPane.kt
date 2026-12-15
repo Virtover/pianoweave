@@ -2092,8 +2092,10 @@ private fun LyricWords(
         return
     }
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (i in indices) {
+        for ((k, i) in indices.withIndex()) {
             val line = lines.getOrNull(i) ?: continue
+            // Lines that share a line of the chart: a quiet slash between them, as lyric sheets mark a line break
+            if (k > 0) Text("/", style = style.copy(color = MaterialTheme.colorScheme.outline), modifier = Modifier.padding(vertical = 3.dp))
             if (selected != null && !selected.isNew && selected.startMs == line.startMs) {
                 LyricField(field, focusTurn, onFieldChange, onFieldDone, style, Modifier.fillMaxWidth())
             } else Text(

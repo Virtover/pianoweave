@@ -107,7 +107,7 @@ object ChordChartPdf {
                 rows@ for (row in layout.lyricRows) {
                     if (row.section != null && row.section != section && !heading(row.section)) break
                     section = row.section
-                    val text = row.lyrics.joinToString(" ") { words[it].text }
+                    val text = row.lyrics.joinToString(" / ") { words[it].text }
                     val measured = if (text.isEmpty()) null else textMeasurer.measure(text, WORDS, maxLines = 4,
                         constraints = androidx.compose.ui.unit.Constraints(maxWidth = wordsWidth.toInt()))
                     val barRows = row.bars.toList().chunked(BARS_PER_ROW)
@@ -131,7 +131,7 @@ object ChordChartPdf {
                     if (block.section != null && !heading(block.section)) break
                     for (line in block.lines) {
                         // With lyrics: the line's words above its chords
-                        val text = layout.lineLyrics[line.first()]?.joinToString(" ") { words[it].text }.orEmpty()
+                        val text = layout.lineLyrics[line.first()]?.joinToString(" / ") { words[it].text }.orEmpty()
                         if (words.isNotEmpty() && text.isNotEmpty()) {
                             val measured = textMeasurer.measure(text, WORDS, maxLines = 3, constraints = androidx.compose.ui.unit.Constraints(maxWidth = width.toInt()))
                             if (!room(measured.size.height + 2f + ROW_HEIGHT)) break@lines
