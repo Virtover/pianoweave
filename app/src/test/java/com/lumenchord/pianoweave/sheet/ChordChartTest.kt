@@ -154,18 +154,45 @@ class ChordChartTest {
     }
 
     @Test
+    fun aChordIsSetAsPrintedButReadsTheSame() {
+        val parts = ChordSymbols.Parts("F#", "m7", "C#")
+        val set = ChordTypeset.annotated(parts, androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp))
+        assertEquals("F#m7/C#", set.text)
+        // The minor's m on the line, the 7 raised
+        assertTrue(set.spanStyles.any { it.item.baselineShift != null && set.text.substring(it.start, it.end) == "7" })
+        assertEquals("Dsus4", ChordSymbols.Parts("D", "sus4", null).toString())
+    }
+
+    @Test
     fun aChartWithoutBarsGoesByTime() {
         val c = chart(CHART.replace("\"metered\": true", "\"metered\": false"))
         val layout = ChordChartLayout(score(16, 16, 16, 16), c)
         assertTrue(layout.bars.isEmpty())
         assertTrue(layout.blocks.isEmpty())
-        assertEquals(listOf(0, 1, 2, 0), layout.timeline.map { it.chord })
-        assertEquals(-1, layout.timelineAt(500))
-        assertEquals(0, layout.timelineAt(1_000))
-        assertEquals(1, layout.timelineAt(2_100))
-        assertEquals(3, layout.timelineAt(99_000))
+        // No lines from the server: the chords four to a line, without the change to no chord
+        assertEquals(listOf(listOf(1, 2, 3, 4)), layout.lineBlocks.single().lines)
+        assertEquals(-1, layout.changeAt(500))
+        assertEquals(1, layout.changeAt(1_000))
+        assertEquals(2, layout.changeAt(2_100))
+        assertEquals(4, layout.changeAt(99_000))
         assertEquals("1:05", ChordChartLayout.clock(65_400))
         assertEquals("1:00:00", ChordChartLayout.clock(3_600_000))
+    }
+
+    @Test
+    fun aSectionPlayedTwiceShowsOnePass() {
+        val c = chart(CHART.replace("\"start\": 2, \"end\": 4, \"repeat_of\": 0", "\"start\": 2, \"end\": 4, \"times\": 2"))
+        val layout = ChordChartLayout(score(16, 16, 16, 16), c)
+        assertEquals(2, c.sections[1].times)
+        assertEquals(2..2, layout.blocks[1].bars)
+        assertEquals(2..3, layout.blocks[1].allBars)
+        // The second pass lights the bar of the first
+        assertEquals(2, layout.shownBar(3, folded = true))
+        assertEquals(3, layout.shownBar(3, folded = false))
+        // Times that don't divide the bars: all of them shown
+        val odd = chart(CHART.replace("\"start\": 2, \"end\": 4, \"repeat_of\": 0", "\"start\": 1, \"end\": 4, \"times\": 2")
+            .replace("\"start\": 0, \"end\": 2}", "\"start\": 0, \"end\": 1}"))
+        assertEquals(1..3, ChordChartLayout(score(16, 16, 16, 16), odd).blocks[1].bars)
     }
 
     @Test

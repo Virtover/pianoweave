@@ -51,6 +51,8 @@ internal fun PianoWeaveViewModel.loadDisplayPreferences(context: Context) {
     rollView = RollView.fromName(prefs.getString(AppPrefs.ROLL_VIEW, null))
         ?: if (prefs.getBoolean(AppPrefs.IS_SHEET_MUSIC_VIEW, false)) RollView.SHEET_MUSIC else RollView.FALLING_NOTES
     isChordChartSimple = prefs.getBoolean(AppPrefs.IS_CHORD_CHART_SIMPLE, false)
+    showLyricsInSheet = prefs.getBoolean(AppPrefs.SHOW_LYRICS_SHEET, true)
+    showLyricsInChords = prefs.getBoolean(AppPrefs.SHOW_LYRICS_CHORDS, true)
     keyboardRange = KeyboardRange.fromName(prefs.getString(AppPrefs.KEYBOARD_RANGE, null))
     customRangeLow = prefs.getInt(AppPrefs.CUSTOM_RANGE_LOW, 33).coerceIn(PIANO_LOWEST, PIANO_HIGHEST - 12)
     customRangeHigh = prefs.getInt(AppPrefs.CUSTOM_RANGE_HIGH, 96).coerceIn(customRangeLow + 12, PIANO_HIGHEST)
@@ -90,6 +92,16 @@ internal fun PianoWeaveViewModel.setRollViewImpl(context: Context, view: RollVie
         .apply()
     // Found: no tip for the swipe now
     markPianoRollHintDone(context, AppPrefs.HINT_SHEET_SWIPE)
+}
+
+/** Lyrics shown or not in [view] (sheet music or chords). */
+internal fun PianoWeaveViewModel.setShowLyricsImpl(context: Context, view: RollView, show: Boolean) {
+    when (view) {
+        RollView.SHEET_MUSIC -> showLyricsInSheet = show
+        RollView.CHORDS -> showLyricsInChords = show
+        RollView.FALLING_NOTES -> return
+    }
+    AppPrefs.get(context).edit().putBoolean(if (view == RollView.SHEET_MUSIC) AppPrefs.SHOW_LYRICS_SHEET else AppPrefs.SHOW_LYRICS_CHORDS, show).apply()
 }
 
 internal fun PianoWeaveViewModel.setChordChartSimpleImpl(context: Context, simple: Boolean) {

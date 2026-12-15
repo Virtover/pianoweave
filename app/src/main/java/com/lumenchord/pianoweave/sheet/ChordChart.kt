@@ -22,9 +22,12 @@ data class ChartChord(
 data class ChartChange(val measure: Int, val start: Int, val ms: Long, val chord: Int?)
 
 /**
- * A run of bars ([start] to [end], excluded) with the server's guessed [name] ([ChordChart.SECTION_NAMES]) and
- * [number] (0 for a name that comes once). Sections of one [group] have the same chords; [repeatOf] is the index of
- * its group's first section, for a chart that writes the repeat by name; [key] its own key, when clearly another.
+ * A run of the chart's units ([start] to [end], excluded): bars, or, in a chart without bars, chord changes
+ * ([ChordChart.unitIsBars]). The server's guessed [name] ([ChordChart.SECTION_NAMES]) and [number] (0 for a name that
+ * comes once); sections of one [group] have the same chords; [repeatOf] is the index of its group's first section, for
+ * a chart that writes the repeat by name; [key] its own key, when clearly another. [times] is how often it is played
+ * in a row (the server folds repeats into one: "Bridge ×2"), its units then being every pass. [label] is the user's
+ * name for it ([SectionLayout]), shown instead of the guess.
  */
 data class ChartSection(
     val name: String,
@@ -33,8 +36,13 @@ data class ChartSection(
     val start: Int,
     val end: Int,
     val repeatOf: Int?,
-    val key: ChartKey?
-)
+    val key: ChartKey?,
+    val times: Int = 1,
+    val label: String? = null
+) {
+    /** The units of one pass, when the passes divide them evenly; all of them otherwise. */
+    val passLength: Int get() = if (times > 1 && (end - start) % times == 0) (end - start) / times else end - start
+}
 
 /** The beat's speed: [bpm] the median, [min] and [max] most beats' range; [steady] when those are close. */
 data class ChartTempo(val bpm: Int, val min: Int, val max: Int, val steady: Boolean)
@@ -52,8 +60,12 @@ class ChordChart(
     val chords: List<ChartChord>,
     /** In order of time. */
     val changes: List<ChartChange>,
-    /** In order of bars, none overlapping; empty when not metered. */
-    val sections: List<ChartSection>
+    /** In order, none overlapping, in [unitIsBars] units. */
+    val sections: List<ChartSection>,
+    /** Sections count bars (metered), or chord changes (`section_unit: changes`, a chart without bars). */
+    val unitIsBars: Boolean = metered,
+    /** Not metered: the chord lines a chord sheet writes, as ranges of [changes] (end excluded); empty if not sent. */
+    val lines: List<IntRange> = emptyList()
 ) {
     companion object {
         /** The names the server guesses; anything else is shown as a plain "Section". */
@@ -102,7 +114,7 @@ object ChordChartParser {
         val changeArray = root.array("changes") ?: return null
         if (chordArray.size() > MAX_CHORDS || changeArray.size() > MAX_CHANGES) return null
         val chords = chordArray.map { readChord(it) ?: return null }
-        val changes = changeArray.mapNotNull { element ->
+        val raw = changeArray.mapNotNull { element ->
             val c = element.asObject() ?: return@mapNotNull null
             val measure = c.int("measure")?.takeIf { it in 0 until measureCount } ?: return@mapNotNull null
             val start = c.int("start")?.takeIf { it >= 0 } ?: return@mapNotNull null
@@ -111,7 +123,8 @@ object ChordChartParser {
             val index = if (chord == null || chord.isJsonNull) null
                 else c.int("chord")?.takeIf { it in chords.indices } ?: return@mapNotNull null
             ChartChange(measure, start, ms, index)
-        }.sortedWith(compareBy({ it.start }, { it.ms }))
+        }
+        val changes = raw.sortedWith(compareBy({ it.start }, { it.ms }))
         val metered = root.get("metered")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean ?: false
         val tempo = if (!metered) null else root.obj("tempo")?.let { t ->
             val bpm = t.int("bpm", 1..999) ?: return@let null
@@ -122,7 +135,18 @@ object ChordChartParser {
             val beatType = pair[1].intOrNull()?.takeIf { it in listOf(1, 2, 4, 8, 16) }
             if (beats != null && beatType != null) beats to beatType else null
         }
-        return ChordChart(metered, key, relative, tempo, meter, chords, changes, if (metered) readSections(root, measureCount) else emptyList())
+        if (metered) return ChordChart(metered, key, relative, tempo, meter, chords, changes, readSections(root, measureCount))
+        // Without bars, sections and lines count changes, as sent: only while every change was kept and in order
+        val intact = raw.size == changeArray.size() && raw == changes
+        val byChanges = intact && root.get("section_unit")?.takeIf { it.isJsonPrimitive }?.asString == "changes"
+        val lines = if (!byChanges) emptyList() else root.array("lines")?.takeIf { it.size() <= MAX_CHANGES }?.mapNotNull { element ->
+            val pair = element.takeIf { it.isJsonArray }?.asJsonArray?.takeIf { it.size() == 2 } ?: return@mapNotNull null
+            val start = pair[0].intOrNull() ?: return@mapNotNull null
+            val end = pair[1].intOrNull() ?: return@mapNotNull null
+            if (start in 0 until end && end <= changes.size) start until end else null
+        }?.let { lines -> if (lines.zipWithNext().all { (a, b) -> a.last < b.first }) lines else emptyList() }.orEmpty()
+        return ChordChart(metered, key, relative, null, null, chords, changes,
+            if (byChanges) readSections(root, changes.size) else emptyList(), unitIsBars = false, lines = lines)
     }
 
     private fun readSections(root: JsonObject, measureCount: Int): List<ChartSection> {
@@ -142,7 +166,8 @@ object ChordChartParser {
             val name = s.string("name")?.takeIf { it in ChordChart.SECTION_NAMES } ?: "section"
             val repeatOf = s.int("repeat_of")?.let { kept[it] }?.takeIf { sections[it].group == group }
             kept[index] = sections.size
-            sections += ChartSection(name, s.int("number", 0..9_999) ?: 0, group, start, end, repeatOf, s.obj("key")?.let { readKey(it) })
+            sections += ChartSection(name, s.int("number", 0..9_999) ?: 0, group, start, end, repeatOf, s.obj("key")?.let { readKey(it) },
+                times = s.int("times", 1..999) ?: 1)
         }
         return sections
     }

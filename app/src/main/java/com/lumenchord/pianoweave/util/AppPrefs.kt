@@ -101,6 +101,9 @@ object AppPrefs {
     const val ROLL_VIEW = "roll_view"
     /** Chord chart: simple chords (the simple quality, no slash bass) instead of the full ones. */
     const val IS_CHORD_CHART_SIMPLE = "is_chord_chart_simple"
+    /** Lyrics under the staff in sheet music, and under the bars in the chord chart, where a song has them (on by default). */
+    const val SHOW_LYRICS_SHEET = "show_lyrics_sheet"
+    const val SHOW_LYRICS_CHORDS = "show_lyrics_chords"
     /** Piano roll: which keys are shown ([com.lumenchord.pianoweave.ui.viewmodel.KeyboardRange] name; All by default). */
     const val KEYBOARD_RANGE = "keyboard_range"
     /** Piano roll: the custom range's lowest and highest key (MIDI pitch). */

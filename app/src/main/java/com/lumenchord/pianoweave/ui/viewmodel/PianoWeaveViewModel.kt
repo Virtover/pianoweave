@@ -106,6 +106,11 @@ class PianoWeaveViewModel : ViewModel() {
     /** The chord chart in simple chords (the simple quality, no slash bass). */
     var isChordChartSimple by mutableStateOf(false)
         internal set
+    /** Lyrics in the sheet music view and in the chord view, where a song has them; also what exports default to. */
+    var showLyricsInSheet by mutableStateOf(true)
+        internal set
+    var showLyricsInChords by mutableStateOf(true)
+        internal set
     var keyboardRange by mutableStateOf(KeyboardRange.All)
         internal set
     var customRangeLow by mutableIntStateOf(33)
@@ -320,6 +325,8 @@ class PianoWeaveViewModel : ViewModel() {
 
     /** The server makes sheet music (server-info `sheet_music`); the library's is then made ahead of need. */
     internal var supportsSheetMusic = false
+    /** Undo and redo of each song's chord chart edits (by the song's hash), for this run. */
+    internal val chartHistories = HashMap<String, com.lumenchord.pianoweave.sheet.EditHistory<SongChartEdits>>()
     /** Making the library's sheet music ahead of need ([prefetchSheetMusicImpl]); [sheetPrefetchAgain]: songs changed meanwhile. */
     internal var sheetPrefetchJob: Job? = null
     @Volatile internal var sheetPrefetchAgain = false
@@ -679,6 +686,7 @@ class PianoWeaveViewModel : ViewModel() {
     fun setSongMapEnabled(context: Context, enabled: Boolean) = setSongMapEnabledImpl(context, enabled)
     fun setRollView(context: Context, view: RollView) = setRollViewImpl(context, view)
     fun setChordChartSimple(context: Context, simple: Boolean) = setChordChartSimpleImpl(context, simple)
+    fun setShowLyrics(context: Context, view: RollView, show: Boolean) = setShowLyricsImpl(context, view, show)
     fun setKeyboardRange(context: Context, range: KeyboardRange) = setKeyboardRangeImpl(context, range)
     fun setCustomRange(context: Context, low: Int, high: Int) = setCustomRangeImpl(context, low, high)
     fun cycleHeaderPill(context: Context) = cycleHeaderPillImpl(context)

@@ -6,8 +6,9 @@ import com.lumenchord.pianoweave.api.GoogleDriveApiFactory
 import com.lumenchord.pianoweave.auth.GoogleAuthManager
 import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.sheet.SheetMusicStore
-import com.lumenchord.pianoweave.sheet.SectionNameSidecars
-import com.lumenchord.pianoweave.sheet.SectionNameStore
+import com.lumenchord.pianoweave.sheet.SongFileStore
+import com.lumenchord.pianoweave.sheet.chordEditSidecars
+import com.lumenchord.pianoweave.sheet.sectionLayoutSidecars
 import com.lumenchord.pianoweave.sheet.SheetSidecars
 import com.lumenchord.pianoweave.util.AppPrefs
 import com.google.gson.Gson
@@ -23,8 +24,9 @@ import java.io.IOException
 /** The app's sheet music store; not backed up, as it is only a copy that the server or Drive gives again. */
 internal fun sheetMusicStore(context: Context) = SheetMusicStore(File(context.noBackupFilesDir, "sheet_music"))
 
-/** Section names the user wrote: theirs, not a copy (Drive keeps them too, with the song). */
-internal fun sectionNameStore(context: Context) = SectionNameStore(File(context.filesDir, "section_names"))
+/** What the user made of each song (section layouts, chord edits): theirs, not a copy (Drive keeps them too, with the song). */
+internal fun sectionLayouts(context: Context) = sectionLayoutSidecars(SongFileStore(File(context.filesDir, "section_layouts")))
+internal fun chordEdits(context: Context) = chordEditSidecars(SongFileStore(File(context.filesDir, "chord_edits")))
 
 /**
  * Song sidecars ([SongSidecars]) between this device and Drive: what a sync, a download and an upload of a song do with
@@ -42,7 +44,7 @@ object SongSidecarSync {
 
     /** Every kind of sidecar this version keeps. A new kind joins here. */
     fun sources(context: Context): List<SidecarSource> =
-        listOf(SheetSidecars(sheetMusicStore(context)), SectionNameSidecars(sectionNameStore(context)))
+        listOf(SheetSidecars(sheetMusicStore(context)), sectionLayouts(context), chordEdits(context))
 
     fun states(context: Context): SidecarStateStore = stateStore ?: synchronized(this) {
         stateStore ?: SidecarStateStore(File(context.noBackupFilesDir, "song_sidecars.json")).also { stateStore = it }

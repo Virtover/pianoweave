@@ -171,7 +171,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 // Deleted on another device (local files only, no network)
                 // One with its own deletions still to push becomes a tombstone, so a failed push isn't forgotten
                 deletions.deletedRemotely.forEach {
-                    forgetSectionNames(context, it)
+                    forgetChartEdits(context, it)
                     if (it.deletionsToPush.isEmpty()) MidiStorage.hardDelete(context, it) else MidiStorage.delete(context, it)
                 }
                 // Deleted here: their cloud copies go (parallel)

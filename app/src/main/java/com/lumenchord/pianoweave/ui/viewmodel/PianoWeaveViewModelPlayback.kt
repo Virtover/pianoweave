@@ -132,7 +132,7 @@ private const val CLOUD_SYNC_TAG = "CloudSync"
 
 internal fun PianoWeaveViewModel.deleteSongImpl(context: Context, song: StoredMidi) {
     // Before the file can go: its names are kept by its contents
-    forgetSectionNames(context, song)
+    forgetChartEdits(context, song)
     MidiStorage.delete(context, song) // Soft delete locally immediately
     loadSongsImpl(context)
     if (activePracticeSong?.file?.absolutePath == song.file.absolutePath) {

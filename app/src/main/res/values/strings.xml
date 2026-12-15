@@ -8,6 +8,10 @@
     <string name="view_chord_chart">Chords</string>
     <string name="view_setting_title">View</string>
     <string name="view_setting_help">For every song. Or swipe the music left or right</string>
+    <string name="lyrics_in_sheet">Lyrics in sheet music</string>
+    <string name="lyrics_in_chords">Lyrics in chords</string>
+    <string name="lyrics_setting_help">Under the music, for songs that have lyrics</string>
+    <string name="export_include_lyrics">Include lyrics</string>
     <string name="hint_views_swipe">Swipe left or right for sheet music and chords</string>
     <string name="sheet_failed_other_views">The falling notes still work: swipe left or right to switch.</string>
     <string name="chords_failed_other_views">The falling notes and sheet music still work: swipe left or right to switch.</string>
@@ -20,10 +24,24 @@
     <string name="chords_by_time">No steady beat was found in this recording: chords by time</string>
     <string name="chords_simple">Simple chords</string>
     <string name="chords_export">Export chord chart</string>
-    <string name="chords_rename_tip">Tap a section\'s name to rename it</string>
     <string name="chords_no_chord">N.C.</string>
     <string name="chords_bar_description">Bar %1$d: %2$s</string>
     <string name="chords_change_description">%1$s at %2$s</string>
+    <!-- Chord symbols as a screen reader says them: "F sharp minor seven over C sharp" -->
+    <string name="chord_spoken_sharp">%1$s sharp</string>
+    <string name="chord_spoken_flat">%1$s flat</string>
+    <string name="chord_spoken_quality">%1$s %2$s</string>
+    <string name="chord_spoken_over">%1$s over %2$s</string>
+    <string name="chord_spoken_m">minor</string>
+    <string name="chord_spoken_7">seven</string>
+    <string name="chord_spoken_maj7">major seven</string>
+    <string name="chord_spoken_m7">minor seven</string>
+    <string name="chord_spoken_sus4">suspended four</string>
+    <string name="chord_spoken_sus2">suspended two</string>
+    <string name="chord_spoken_dim">diminished</string>
+    <string name="chord_spoken_add9">add nine</string>
+    <string name="chord_spoken_madd9">minor add nine</string>
+    <string name="chords_no_chord_spoken">no chord</string>
 
     <!-- Section names the server guesses, and a section's number among those of its name -->
     <string name="section_intro">Intro</string>
@@ -36,18 +54,30 @@
     <string name="section_section">Section</string>
     <string name="section_numbered">%1$s %2$d</string>
     <string name="section_repeat_of">Same as %1$s</string>
+    <string name="section_times">%1$s ×%2$d</string>
+    <string name="section_times_mark">×%1$d</string>
+    <string name="section_times_description">played %1$d times</string>
+    <string name="sections_from_earlier_chart">Your sections were made for an earlier chart of this song and may not fit it exactly.</string>
     <string name="section_show_bars">Show bars</string>
     <string name="section_hide_bars">Hide bars</string>
     <string name="section_key">Key: %1$s</string>
 
-    <!-- Renaming a section -->
-    <string name="rename_title">Name this section</string>
+    <!-- Editing sections, in place on the chart -->
+    <string name="edit_sections">Edit sections</string>
+    <string name="edit_sections_done">Done</string>
+    <string name="edit_sections_tip">Tap a section\'s name to rename it</string>
     <string name="rename_label">Section name</string>
-    <string name="rename_suggested">Suggested: %1$s</string>
-    <string name="rename_whole_group">Also every section with the same chords (%1$d)</string>
-    <string name="rename_use_suggested">Use the suggested name</string>
-    <string name="rename_save">Save</string>
+    <string name="rename_whole_group">All %1$d with these chords</string>
+    <string name="rename_use_suggested">Back to “%1$s”</string>
+    <string name="rename_done">Done</string>
     <string name="rename_cancel">Cancel</string>
+    <string name="edit_undo">Undo</string>
+    <string name="edit_redo">Redo</string>
+    <string name="edit_reset">Reset</string>
+    <string name="reset_sections">Sections</string>
+    <string name="reset_chords">Chords</string>
+    <string name="reset_everything">Everything</string>
+    <string name="reset_done">Back to the generated chart</string>
 
     <!-- Keys and the header of a sheet music or chord chart PDF -->
     <string name="key_major">%1$s major</string>

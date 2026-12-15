@@ -99,9 +99,12 @@ import com.lumenchord.pianoweave.ui.viewmodel.SheetMusicState
 import com.lumenchord.pianoweave.ui.viewmodel.ChartStatus
 import com.lumenchord.pianoweave.ui.viewmodel.RollView
 import com.lumenchord.pianoweave.ui.viewmodel.exportChordChartToDownloadsImpl
-import com.lumenchord.pianoweave.ui.viewmodel.loadSectionNamesImpl
+import com.lumenchord.pianoweave.ui.viewmodel.ChartEditState
+import com.lumenchord.pianoweave.ui.viewmodel.loadChartEditsImpl
 import com.lumenchord.pianoweave.ui.viewmodel.renameSectionImpl
-import com.lumenchord.pianoweave.sheet.SectionNames
+import com.lumenchord.pianoweave.ui.viewmodel.resetChartImpl
+import com.lumenchord.pianoweave.ui.viewmodel.undoChartEditImpl
+import com.lumenchord.pianoweave.ui.screens.pianoroll.ChartActions
 import com.lumenchord.pianoweave.ui.screens.pianoroll.ChordChartPane
 import com.lumenchord.pianoweave.ui.viewmodel.VoiceModelState
 import com.lumenchord.pianoweave.ui.viewmodel.loadSheetMusicImpl
@@ -686,11 +689,11 @@ internal fun ModernPianoPlayerContent(
         else if (shown.chart is ChartStatus.Failed) sheetState = shown.copy(chart = ChartStatus.Unchecked)
         sheetState = viewModel.loadSheetMusicImpl(context, song, sheetVariant, needChart)
     }
-    // The user's section names for the chart: read again after every library refresh, which a sync that brought
-    // another device's names ends with
-    var sectionNames by remember(songPath) { mutableStateOf(SectionNames.EMPTY) }
+    // What the user made of the chart (sections, chord edits): read again after every library refresh, which a sync
+    // that brought another device's ends with
+    var chartEdits by remember(songPath) { mutableStateOf(ChartEditState.NONE) }
     LaunchedEffect(songPath, viewModel.songs, rollView == RollView.CHORDS) {
-        if (rollView == RollView.CHORDS) sectionNames = loadSectionNamesImpl(context, song)
+        if (rollView == RollView.CHORDS) chartEdits = viewModel.loadChartEditsImpl(context, song)
     }
 
     // One-time hints, each answering something just done (only changes count, not how the song opened)
@@ -1035,17 +1038,25 @@ internal fun ModernPianoPlayerContent(
             if (rollView == RollView.CHORDS) {
                 ChordChartPane(
                     state = sheetState,
-                    names = sectionNames,
-                    headMs = viewModel.playheadMs,
-                    isPlaying = viewModel.isPlaying,
+                    editState = chartEdits,
+                    headMs = { viewModel.playheadMs },
                     transposeOffset = viewModel.transposeOffset,
                     simple = viewModel.isChordChartSimple,
                     topPadding = if (isUiHidden) 8.dp else 64.dp,
-                    onSimpleChange = { viewModel.setChordChartSimple(context, it) },
-                    onRename = { chart, index, name, wholeGroup ->
-                        coroutineScope.launch { sectionNames = viewModel.renameSectionImpl(context, song, chart, index, name, wholeGroup) }
+                    actions = remember(song, viewModel) {
+                        ChartActions(
+                            onSimpleChange = { viewModel.setChordChartSimple(context, it) },
+                            onRename = { chart, units, section, label, wholeGroup ->
+                                coroutineScope.launch { chartEdits = viewModel.renameSectionImpl(context, song, chart, units, section, label, wholeGroup) }
+                            },
+                            onReset = { sections, chords ->
+                                coroutineScope.launch { chartEdits = viewModel.resetChartImpl(context, song, sections, chords) }
+                            },
+                            onUndo = { coroutineScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = false) } },
+                            onRedo = { coroutineScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = true) } },
+                            onExport = { viewModel.exportChordChartToDownloadsImpl(context, song, sheetVariant, viewModel.transposeOffset) }
+                        )
                     },
-                    onExport = { viewModel.exportChordChartToDownloadsImpl(context, song, sheetVariant, viewModel.transposeOffset) },
                     onRetry = { sheetAttempt++ },
                     onSeek = { ms ->
                         PianoPlayer.stopAllNotes()

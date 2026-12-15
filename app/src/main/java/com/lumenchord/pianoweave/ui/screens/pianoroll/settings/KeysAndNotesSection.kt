@@ -99,6 +99,21 @@ fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
             label = { viewLabel(it) },
             onSelect = { viewModel.setRollView(context, it) }
         )
+        // Lyrics for the two views that write them, wherever a song has them
+        SettingToggleRow(
+            title = stringResource(R.string.lyrics_in_sheet),
+            subtitle = stringResource(R.string.lyrics_setting_help),
+            checked = viewModel.showLyricsInSheet,
+            onCheckedChange = { viewModel.setShowLyrics(context, RollView.SHEET_MUSIC, it) },
+            accent = theme.primaryColor
+        )
+        SettingToggleRow(
+            title = stringResource(R.string.lyrics_in_chords),
+            subtitle = stringResource(R.string.lyrics_setting_help),
+            checked = viewModel.showLyricsInChords,
+            onCheckedChange = { viewModel.setShowLyrics(context, RollView.CHORDS, it) },
+            accent = theme.primaryColor
+        )
 
         AnimatedVisibility(
             visible = viewModel.rollView == RollView.FALLING_NOTES,

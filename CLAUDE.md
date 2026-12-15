@@ -248,16 +248,27 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   level has one is a file check. A score kept before charts existed is asked again when the chord view opens and by the
   prefetch (background budget), the answer replacing the score; an answer without a chart is remembered
   (`Kind.NO_CHART`, 14 days, never synced). It syncs as the sidecar kind `sheet-chart` (older versions leave it in Drive).
-  Bars are a cell per beat (`| D . . F#m7 |`, beat 1 always names the chord), 4 a row (8 from 720 dp); a repeated
-  section (`repeat_of`) shows its name only, its bars a tap away; not metered (`metered: false`, no tempo map) shows
-  chords by time. Full/simple chords (`IS_CHORD_CHART_SIMPLE`); transposition respells roots and bass by pitch class in
-  the moved key (`ChordSymbols`). Section names are guessed codes shown from string resources; the user's names
-  (`SectionNames`, by a section's first bar + group, or its whole group) live apart from the chart in
-  `filesDir/section_names/<song MIDI SHA-256>.json` and sync as the user-written sidecar kind `section-names`, merged
-  entry by entry (later edit wins; a blank name is an edit back to the guess). Deleting a song removes them. PDFs
-  (`SheetPdf`, `ChordChartPdf`) share `PdfHeader`: title, key/BPM (a range "≈ 72 BPM (64–80)" when not steady)/meter/
-  level/length/transposition, the source link, app and date. New UI words are in `res/values/strings.xml`.
-  `ChordChartTest`, `ChordChartsTest`, `SectionNamesTest` cover it.
+  Bars are a cell per beat (`| D . . F#m7 |`, beat 1 always names the chord; drawn per bar in a Canvas, quality set
+  small and raised by `ChordTypeset`), 4 a row (8 from 720 dp); a repeated section (`repeat_of`) shows its name only,
+  one played several times in a row (`times`) shows one pass, "×2"; not metered (`metered: false`) shows chord lines
+  (the server's `lines` over change indices with `section_unit: changes`, else 4 a line). Full/simple chords
+  (`IS_CHORD_CHART_SIMPLE`); transposition respells by pitch class (`ChordSymbols`). TalkBack reads chords as words
+  (`ChartText.spoken`).
+  **What the user makes of a chart** is theirs, apart from the chart, per song (by the song MIDI's SHA-256,
+  `SongFileStore`, atomic writes) and synced as user-written sidecar kinds (`UserSidecars`): `section-layout`
+  (`SectionLayout`: the whole section list once edited, replacing the server's; fitted and flagged when a chart made
+  again has other units; same ranges merge label by label, else the later layout wins) and `chord-edits`
+  (`ChordEdits`: an overlay anchored by grid step snapped to a beat, or ms without bars, never by change index; applied
+  by `ChordChartLayout.shown`). Resets are kept as tombstones (`SectionLayout.reset`, `ChordEdits.resetAt`, per-place
+  `revert`) so no device brings old edits back; undo/redo (`EditHistory`, 200 steps a song, this run only) writes the
+  state given back as a new edit (`restore` in `PianoWeaveViewModelChords`). Editing is in place (Edit in the chart's
+  top bar: names become fields with suggestion chips; undo/redo/reset there, Ctrl+Z/Ctrl+Shift+Z/Ctrl+Y); no dialogs.
+  Today only renames and resets have UI; the chord and range editor and lyrics come next (lyrics settings exist:
+  `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`). Deleting a song removes its files. PDFs (`SheetPdf`, `ChordChartPdf`)
+  share `PdfHeader`: title, key/BPM (a range "≈ 72 BPM (64–80)" when not steady)/meter/level/length/transposition, the
+  source link, app and date; the chord PDF is the chart as shown (user sections and edits). New UI words are in
+  `res/values/strings.xml`.
+  `ChordChartTest`, `ChordChartsTest`, `SectionLayoutTest`, `ChordEditsTest`, `EditHistoryTest`, `ChartEditsRestoreTest` cover it.
 - **Piano roll tutorial**: the 4-step walkthrough dialog (incl. voice commands) opens only when asked for: from
   `PianoRollInvite`, one line "New here? See how it works ›" in a quiet warm tone (portrait and full screen: on the
   stage under the toolbar; landscape: in the toolbar in place of the song's title, `ModernToolbar(invite = …)`), or from Settings. The invite shows whenever the song is paused (in landscape the title

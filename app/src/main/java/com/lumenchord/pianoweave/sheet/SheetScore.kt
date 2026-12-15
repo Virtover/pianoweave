@@ -112,6 +112,20 @@ class SheetScore(
         return anchorPos[low] + fraction * (anchorPos[high] - anchorPos[low])
     }
 
+    /** The song time (ms) at grid position [position]: the inverse of [positionAt], for a place found on the music. */
+    fun msAt(position: Float): Long {
+        if (anchorPos.isEmpty() || position <= anchorPos[0]) return anchorMs.firstOrNull() ?: 0L
+        if (position >= anchorPos.last()) return anchorMs.last()
+        var low = 0
+        var high = anchorPos.size - 1
+        while (high - low > 1) {
+            val mid = (low + high) ushr 1
+            if (anchorPos[mid] <= position) low = mid else high = mid
+        }
+        val fraction = (position - anchorPos[low]) / (anchorPos[high] - anchorPos[low]).toFloat()
+        return anchorMs[low] + (fraction * (anchorMs[high] - anchorMs[low])).toLong()
+    }
+
     /** Index of the bar holding grid position [position]. */
     fun measureAt(position: Float): Int {
         var low = 0

@@ -22,19 +22,23 @@ object ChartText {
         }
     )
 
-    /** Section [index] as headed: the user's name for it, else the guess with its number ("Verse 2"). */
-    fun sectionName(context: Context, chart: ChordChart, index: Int, names: SectionNames): String {
-        names.nameOf(chart, index)?.let { user ->
-            return if (user.ordinal > 0) context.getString(R.string.section_numbered, user.name, user.ordinal) else user.name
-        }
-        return suggestedName(context, chart.sections[index])
-    }
+    /** [section] as headed: the user's label for it, else the guess with its number ("Verse 2"). */
+    fun sectionName(context: Context, section: ChartSection): String = section.label ?: suggestedName(context, section)
+
+    /** [section] with how often it is played in a row, for a line of text: "Bridge ×2". */
+    fun sectionTitle(context: Context, section: ChartSection): String =
+        if (section.times > 1) context.getString(R.string.section_times, sectionName(context, section), section.times)
+        else sectionName(context, section)
 
     /** The server's guess for [section], numbered among the sections it guessed the same. */
     fun suggestedName(context: Context, section: ChartSection): String {
         val name = guessedName(context, section.name)
         return if (section.number > 0) context.getString(R.string.section_numbered, name, section.number) else name
     }
+
+    /** The names offered while renaming, in this language: the server's guesses, in the order a song goes. */
+    fun suggestions(context: Context): List<String> =
+        listOf("intro", "verse", "pre_chorus", "chorus", "bridge", "interlude", "outro").map { guessedName(context, it) }
 
     /** "F major". */
     fun keyName(context: Context, key: ChartKey): String =
@@ -60,6 +64,33 @@ object ChartText {
         tempo == null -> null
         tempo.steady || tempo.min == tempo.max -> context.getString(R.string.header_bpm, tempo.bpm)
         else -> context.getString(R.string.header_bpm_range, tempo.bpm, tempo.min, tempo.max)
+    }
+
+    /**
+     * A chord as a screen reader should say it: "F sharp minor seven", "D over F sharp", not the letters of `F#m7`.
+     */
+    fun spoken(context: Context, parts: ChordSymbols.Parts): String {
+        val root = note(context, parts.root)
+        val quality = when (parts.quality) {
+            "m" -> R.string.chord_spoken_m
+            "7" -> R.string.chord_spoken_7
+            "maj7" -> R.string.chord_spoken_maj7
+            "m7" -> R.string.chord_spoken_m7
+            "sus4" -> R.string.chord_spoken_sus4
+            "sus2" -> R.string.chord_spoken_sus2
+            "dim" -> R.string.chord_spoken_dim
+            "add9" -> R.string.chord_spoken_add9
+            "madd9" -> R.string.chord_spoken_madd9
+            else -> null
+        }
+        val chord = quality?.let { context.getString(R.string.chord_spoken_quality, root, context.getString(it)) } ?: root
+        return parts.bass?.let { context.getString(R.string.chord_spoken_over, chord, note(context, it)) } ?: chord
+    }
+
+    private fun note(context: Context, name: String): String = when {
+        name.endsWith("#") -> context.getString(R.string.chord_spoken_sharp, name.dropLast(1))
+        name.length == 2 && name.endsWith("b") -> context.getString(R.string.chord_spoken_flat, name.dropLast(1))
+        else -> name
     }
 
     /** "+2" or "−3" (a real minus), for "Transposed +2". */

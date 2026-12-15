@@ -32,7 +32,6 @@ object ChordChartPdf {
     private const val BARS_PER_ROW = 4
     private const val ROW_HEIGHT = 24f
     private const val HEADING_HEIGHT = 22f
-    private const val TIME_COLUMNS = 5
     const val MAX_PAGES = 60
 
     private val CHORD = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.Black)
@@ -45,7 +44,6 @@ object ChordChartPdf {
     fun render(
         context: Context,
         layout: ChordChartLayout,
-        names: SectionNames,
         simple: Boolean,
         semitones: Int,
         header: PdfHeader
@@ -80,45 +78,56 @@ object ChordChartPdf {
             }
             room(0f)
             val chart = layout.chart
+            // A section's name, its own key beside it, where a player looks as it starts; false past the last page
+            fun heading(index: Int): Boolean {
+                val section = layout.sections[index]
+                if (!room(HEADING_HEIGHT + ROW_HEIGHT)) return false
+                val title = textMeasurer.measure(ChartText.sectionTitle(context, section), HEADING)
+                val key = section.key?.let { textMeasurer.measure(context.getString(R.string.section_key, ChartText.keyName(context, ChordSymbols.key(it, semitones))), NOTE) }
+                draw(page!!) {
+                    drawText(title, topLeft = Offset(MARGIN, y + 4f))
+                    key?.let { drawText(it, topLeft = Offset(MARGIN + title.size.width + 12f, y + 6f)) }
+                }
+                y += HEADING_HEIGHT
+                return true
+            }
             if (!chart.metered) {
-                // Not metered: no bars to trust, the chords at their times
+                // Not metered: no bars to trust, the chords in lines, each with its time
                 room(HEADING_HEIGHT)
                 draw(page!!) { drawText(textMeasurer.measure(context.getString(R.string.chords_by_time), NOTE), topLeft = Offset(MARGIN, y)) }
                 y += HEADING_HEIGHT
-                val column = width / TIME_COLUMNS
-                for (row in layout.timeline.chunked(TIME_COLUMNS)) {
-                    if (!room(ROW_HEIGHT)) break
-                    draw(page!!) {
-                        row.forEachIndexed { i, change ->
-                            val x = MARGIN + i * column
-                            drawText(textMeasurer.measure(ChordChartLayout.clock(change.ms), TIME), topLeft = Offset(x, y + 3f))
-                            val symbol = ChordSymbols.symbol(chart.chords[change.chord!!], simple, semitones, chart.key.fifths)
-                            drawText(textMeasurer.measure(symbol, CHORD), topLeft = Offset(x + 30f, y))
+                val column = width / ChordChartLayout.LINE_CHORDS
+                lines@ for (block in layout.lineBlocks) {
+                    if (block.section != null && !heading(block.section)) break
+                    for (line in block.lines) {
+                        if (!room(ROW_HEIGHT)) break@lines
+                        draw(page!!) {
+                            line.forEachIndexed { i, index ->
+                                val change = chart.changes[index]
+                                val x = MARGIN + i * column
+                                drawText(textMeasurer.measure(ChordChartLayout.clock(change.ms), TIME), topLeft = Offset(x, y + 4f))
+                                val parts = ChordSymbols.parts(chart.chords[change.chord!!], simple, semitones, chart.key.fifths)
+                                drawText(textMeasurer.measure(ChordTypeset.annotated(parts, CHORD.fontSize), CHORD), topLeft = Offset(x + 30f, y))
+                            }
                         }
+                        y += ROW_HEIGHT
                     }
-                    y += ROW_HEIGHT
+                    y += 4f
                 }
             } else {
                 blocks@ for (block in layout.blocks) {
-                    val section = block.section?.let { chart.sections[it] }
+                    val section = block.section?.let { layout.sections[it] }
                     if (section != null) {
-                        if (!room(HEADING_HEIGHT + ROW_HEIGHT)) break
-                        val title = textMeasurer.measure(ChartText.sectionName(context, chart, block.section, names), HEADING)
-                        // A key of its own beside the name, where a player looks as the section starts
-                        val key = section.key?.let { textMeasurer.measure(context.getString(R.string.section_key, ChartText.keyName(context, ChordSymbols.key(it, semitones))), NOTE) }
-                        draw(page!!) {
-                            drawText(title, topLeft = Offset(MARGIN, y + 4f))
-                            key?.let { drawText(it, topLeft = Offset(MARGIN + title.size.width + 12f, y + 6f)) }
-                        }
-                        y += HEADING_HEIGHT
+                        if (!heading(block.section)) break
                         // A repeat is written by its name: the bars are those of its group's first
                         if (section.repeatOf != null) {
-                            val of = ChartText.sectionName(context, chart, section.repeatOf, names)
+                            val of = ChartText.sectionName(context, layout.sections[section.repeatOf])
                             draw(page!!) { drawText(textMeasurer.measure(context.getString(R.string.section_repeat_of, of), NOTE), topLeft = Offset(MARGIN, y)) }
                             y += ROW_HEIGHT - 6f
                             continue
                         }
                     }
+                    // One pass of a section played several times in a row: its heading says how often
                     for (row in block.bars.chunked(BARS_PER_ROW)) {
                         if (!room(ROW_HEIGHT)) break@blocks
                         draw(page!!) { drawRow(layout, row.map { layout.bars[it] }, y, width, simple, semitones, noChord, textMeasurer) }
@@ -153,10 +162,12 @@ object ChordChartPdf {
             drawLine(Color.Black, Offset(left, top + 2f), Offset(left, top + ROW_HEIGHT - 4f), strokeWidth = 0.8f)
             val cell = (barWidth - 8f) / bar.cells.size
             for ((beat, value) in bar.cells.withIndex()) {
-                val text = layout.cellText(value, bar.index, simple, semitones, noChord)
-                var measured = textMeasurer.measure(text, if (value == ChordChartLayout.HOLD) DOT else CHORD)
+                val parts = layout.cellParts(value, bar.index, simple, semitones)
+                fun set(style: TextStyle) = if (parts != null) textMeasurer.measure(ChordTypeset.annotated(parts, style.fontSize), style)
+                    else textMeasurer.measure(layout.cellText(value, bar.index, simple, semitones, noChord), if (value == ChordChartLayout.HOLD) DOT else style)
+                var measured = set(CHORD)
                 // A long chord in a busy bar: smaller, so it never runs into the next
-                if (measured.size.width > cell * 1.6f && value != ChordChartLayout.HOLD) measured = textMeasurer.measure(text, SMALL_CHORD)
+                if (measured.size.width > cell * 1.6f && value != ChordChartLayout.HOLD) measured = set(SMALL_CHORD)
                 drawText(measured, topLeft = Offset(left + 6f + beat * cell, top + (ROW_HEIGHT - 4f - measured.size.height) / 2f))
             }
         }

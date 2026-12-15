@@ -20,8 +20,13 @@ object ChordSymbols {
         return ChartKey(pitchName(pc, fifths), pc, key.isMinor, fifths)
     }
 
+    /** A chord symbol's parts, to set its quality smaller and raised as printed chord sheets do: `F#` `m7` `/C#`. */
+    data class Parts(val root: String, val quality: String, val bass: String?) {
+        override fun toString() = root + quality + (bass?.let { "/$it" } ?: "")
+    }
+
     /** [chord], written in a key of [fifths] (the song's or its section's, before moving). */
-    fun symbol(chord: ChartChord, simple: Boolean, semitones: Int, fifths: Int): String {
+    fun parts(chord: ChartChord, simple: Boolean, semitones: Int, fifths: Int): Parts {
         val moved = Math.floorMod(semitones, 12) != 0
         val newFifths = if (moved) SheetTranspose.fifths(fifths, semitones) else fifths
         val root = if (moved) pitchName(chord.rootPc + semitones, newFifths) else chord.root
@@ -31,58 +36,61 @@ object ChordSymbols {
             moved -> pitchName(chord.bassPc + semitones, newFifths)
             else -> chord.bass
         }
-        return root + quality + (bass?.let { "/$it" } ?: "")
+        return Parts(root, quality, bass)
     }
+
+    fun symbol(chord: ChartChord, simple: Boolean, semitones: Int, fifths: Int): String = parts(chord, simple, semitones, fifths).toString()
 }
 
 /**
- * A chart laid out for reading: its bars, each a cell per beat, grouped into its sections; or, not metered, its
- * chords by time. Plain code, so `ChordChartLayoutTest` checks it on the JVM; the view and the PDF both draw it.
+ * A chart laid out for reading: its bars, each a cell per beat, grouped into its [sections] (the user's, when they made
+ * their own, else the chart's); or, not metered, its chords in lines, as a chord sheet writes them, grouped likewise.
+ * Plain code, so `ChordChartLayoutTest` checks it on the JVM; the view and the PDF both draw it.
  */
-class ChordChartLayout(val score: SheetScore, val chart: ChordChart) {
+class ChordChartLayout(val score: SheetScore, val chart: ChordChart, val sections: List<ChartSection> = chart.sections) {
 
     /** A bar: [cells] one per beat, each a chord index, [NO_CHORD], or [HOLD] (a dot: no change). */
     class Bar(val index: Int, val number: Int, val cells: IntArray, val startMs: Long, val endMs: Long)
 
-    /** Bars [bars] under section [section] (an index of [ChordChart.sections]), or none for bars outside every section. */
-    class Block(val section: Int?, val bars: IntRange)
+    /**
+     * Bars [bars] under section [section] (an index of [sections]), or none for bars outside every section. A section
+     * played several times in a row ([ChartSection.times]) shows one pass, [allBars] being every pass.
+     */
+    class Block(val section: Int?, val bars: IntRange, val allBars: IntRange = bars)
+
+    /** Not metered: chord lines (indices of [ChordChart.changes] that name a chord) under section [section], or none. */
+    class LineBlock(val section: Int?, val lines: List<List<Int>>)
 
     val bars: List<Bar> = if (chart.metered) makeBars() else emptyList()
     val blocks: List<Block> = if (chart.metered) makeBlocks() else emptyList()
+    val lineBlocks: List<LineBlock> = if (chart.metered) emptyList() else makeLines()
 
-    /** Not metered: each change to a chord, in time (a change to no chord only ends the one before). */
-    val timeline: List<ChartChange>
-    /** For each of the chart's changes, the [timeline] entry sounding from it, or -1 (no chord). */
-    private val sounding: IntArray
-
-    init {
-        val kept = ArrayList<ChartChange>()
-        val of = IntArray(chart.changes.size) { -1 }
-        if (!chart.metered) {
-            var previous: Int? = null
-            for ((i, change) in chart.changes.withIndex()) {
-                if (change.chord != null && change.chord != previous) kept += change
-                if (change.chord != null) of[i] = kept.size - 1
-                previous = change.chord
-            }
-        }
-        timeline = kept
-        sounding = of
-    }
+    /** The units of [sections]: the number of bars, or of chord changes in a chart without bars. */
+    val unitTotal: Int get() = if (chart.unitIsBars) score.measures.size else chart.changes.size
 
     private val sectionOfBar: IntArray = IntArray(score.measures.size) { -1 }.also { of ->
-        chart.sections.forEachIndexed { i, s -> for (b in s.start until minOf(s.end, of.size)) of[b] = i }
+        if (chart.unitIsBars) sections.forEachIndexed { i, s -> for (b in s.start until minOf(s.end, of.size)) of[b] = i }
     }
 
     /** The key signature bar [measure]'s chords are spelled in: its section's own key, else the song's. */
     fun fifthsAt(measure: Int): Int =
-        sectionOfBar.getOrNull(measure)?.takeIf { it >= 0 }?.let { chart.sections[it].key?.fifths } ?: chart.key.fifths
+        sectionOfBar.getOrNull(measure)?.takeIf { it >= 0 }?.let { sections[it].key?.fifths } ?: chart.key.fifths
 
     /** The bar playing at [ms] of the song. */
     fun barAt(ms: Long): Int = score.measureAt(score.positionAt(ms))
 
-    /** Not metered: the index in [timeline] of the chord sounding at [ms], or -1 (before the first, or no chord). */
-    fun timelineAt(ms: Long): Int {
+    /**
+     * The bar to light for bar [bar] playing: itself, or, in a section whose repeats are folded into one pass, the
+     * same bar of the pass shown.
+     */
+    fun shownBar(bar: Int, folded: Boolean): Int {
+        val section = sectionOfBar.getOrNull(bar)?.takeIf { it >= 0 }?.let { sections[it] } ?: return bar
+        if (!folded || section.times <= 1 || section.passLength == section.end - section.start) return bar
+        return section.start + (bar - section.start) % section.passLength
+    }
+
+    /** Not metered: the change sounding at [ms] (an index of [ChordChart.changes]), or -1 (before the first, or no chord). */
+    fun changeAt(ms: Long): Int {
         val changes = chart.changes
         var low = 0
         var high = changes.size - 1
@@ -91,7 +99,7 @@ class ChordChartLayout(val score: SheetScore, val chart: ChordChart) {
             val mid = (low + high) ushr 1
             if (changes[mid].ms <= ms) { found = mid; low = mid + 1 } else high = mid - 1
         }
-        return if (found < 0) -1 else sounding[found]
+        return if (found < 0 || changes[found].chord == null) -1 else found
     }
 
     /** The chord at [cell] written out: its symbol, the no-chord mark, or a dot. */
@@ -100,6 +108,10 @@ class ChordChartLayout(val score: SheetScore, val chart: ChordChart) {
         NO_CHORD -> noChord
         else -> ChordSymbols.symbol(chart.chords[cell], simple, semitones, fifthsAt(measure))
     }
+
+    /** The chord at [cell] in parts, or null for a dot or no chord. */
+    fun cellParts(cell: Int, measure: Int, simple: Boolean, semitones: Int): ChordSymbols.Parts? =
+        if (cell < 0) null else ChordSymbols.parts(chart.chords[cell], simple, semitones, fifthsAt(measure))
 
     /** Bar [bar] as a chord sheet writes it: `| D . . F#m7 |`. */
     fun barText(bar: Bar, simple: Boolean, semitones: Int, noChord: String): String =
@@ -134,21 +146,51 @@ class ChordChartLayout(val score: SheetScore, val chart: ChordChart) {
     private fun makeBlocks(): List<Block> {
         val blocks = ArrayList<Block>()
         var at = 0
-        for ((i, s) in chart.sections.withIndex()) {
+        for ((i, s) in sections.withIndex()) {
             if (s.start >= bars.size) break
             if (s.start > at) blocks += Block(null, at until s.start)
-            blocks += Block(i, s.start until minOf(s.end, bars.size))
-            at = minOf(s.end, bars.size)
+            val end = minOf(s.end, bars.size)
+            blocks += Block(i, s.start until minOf(s.start + s.passLength, end), s.start until end)
+            at = end
         }
         if (at < bars.size) blocks += Block(null, at until bars.size)
         return blocks
     }
 
+    /** The server's lines, or, from a server before them, the chords four to a line; under the sections over changes. */
+    private fun makeLines(): List<LineBlock> {
+        val changes = chart.changes
+        val lines = if (chart.lines.isNotEmpty()) chart.lines.map { range -> range.filter { changes[it].chord != null } }.filter { it.isNotEmpty() }
+            else changes.indices.filter { changes[it].chord != null }.chunked(LINE_CHORDS)
+        if (sections.isEmpty() || chart.unitIsBars) return listOf(LineBlock(null, lines))
+        val blocks = ArrayList<LineBlock>()
+        for (line in lines) {
+            val section = sections.indexOfFirst { line.first() in it.start until it.end }.takeIf { it >= 0 }
+            if (blocks.lastOrNull()?.section == section && blocks.isNotEmpty()) {
+                blocks[blocks.size - 1] = LineBlock(section, blocks.last().lines + listOf(line))
+            } else blocks += LineBlock(section, listOf(line))
+        }
+        return blocks
+    }
+
     companion object {
+        /**
+         * The chart as the user sees it: [chart] of [score] with the user's own sections ([layout]) and chord edits
+         * ([edits]) applied, and whether either had to be fitted to it (a chart made again since they were made).
+         */
+        fun shown(score: SheetScore, chart: ChordChart, layout: SectionLayout?, edits: ChordEdits?): Pair<ChordChartLayout, Boolean> {
+            val units = if (chart.unitIsBars) score.measures.size else chart.changes.size
+            val (sections, cut) = SectionLayout.sectionsFor(chart, units, layout)
+            val applied = edits?.apply(chart, score, sections) ?: return ChordChartLayout(score, chart, sections) to cut
+            return ChordChartLayout(score, applied.chart, applied.sections) to (cut || applied.moved)
+        }
+
         const val HOLD = -2
         const val NO_CHORD = -1
         const val DOT = "."
         private const val MAX_BEATS = 16
+        /** Chords to a line, by time, when the server sent no lines: as a chord sheet writes them. */
+        const val LINE_CHORDS = 4
 
         /** "m:ss" (or "h:mm:ss") of [ms]. */
         fun clock(ms: Long): String {

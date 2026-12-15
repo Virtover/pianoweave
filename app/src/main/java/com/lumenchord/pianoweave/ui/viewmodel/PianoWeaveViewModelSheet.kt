@@ -327,8 +327,11 @@ private suspend fun PianoWeaveViewModel.sheetFile(
             SheetExportFormat.CHORDS -> {
                 chart ?: return@withContext SheetFile.Problem(
                     (loaded.chart as? ChartStatus.Failed)?.message ?: context.getString(R.string.chords_none))
-                SheetFile.Ok(ChordChartPdf.render(context, ChordChartLayout(score, chart), sectionNamesOf(context, song),
-                    isChordChartSimple, semitones, pdfHeader(context, song, score, chart, semitones, level)))
+                // As the chord view shows it: the user's sections and chord edits on the chart
+                val edits = chartEditsOf(context, song)
+                val shown = ChordChartLayout.shown(score, chart, edits.layout, edits.chords).first
+                SheetFile.Ok(ChordChartPdf.render(context, shown, isChordChartSimple, semitones,
+                    pdfHeader(context, song, score, chart, semitones, level)))
             }
             SheetExportFormat.MUSICXML -> {
                 val original = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes
