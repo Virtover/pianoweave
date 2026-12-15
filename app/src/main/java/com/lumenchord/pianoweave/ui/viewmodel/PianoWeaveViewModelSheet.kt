@@ -103,7 +103,6 @@ private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: S
             if (parsed is SheetParse.Ok) return SheetMusicState.Ready(parsed.score)
         }
     }
-    Log.i(TAG, "Asking the server for the sheet music of '${song.metadata.title}'")
     val answer = when (val fetched = fetch(context, midi, song.metadata.title, "json")) {
         is Fetched.Bytes -> fetched.bytes
         is Fetched.Refused -> return SheetMusicState.Failed(fetched.message, fetched.canRetry)
@@ -182,6 +181,8 @@ private suspend fun PianoWeaveViewModel.fetchOnce(
     background: Boolean = false
 ): Fetched {
     val serverUrl = activeServerUrl
+    // One line per request, so a log tells sheet music from the server from that from Drive
+    Log.i(TAG, "Asking the server for sheet music ($format${if (background) ", ahead of need" else ""})")
     return try {
         val body = executeServerCallImpl(context, serverUrl) { authHeader ->
             PianoApiFactory.getApi(serverUrl).createSheetMusic(
