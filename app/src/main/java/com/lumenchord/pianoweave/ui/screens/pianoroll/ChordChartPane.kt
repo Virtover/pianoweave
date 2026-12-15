@@ -29,7 +29,6 @@ import com.lumenchord.pianoweave.sheet.ChartSection
 import com.lumenchord.pianoweave.sheet.SectionLayout
 import com.lumenchord.pianoweave.sheet.SheetScore
 import com.lumenchord.pianoweave.ui.viewmodel.ChartEditState
-import kotlinx.coroutines.delay
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -171,6 +170,7 @@ internal fun ChordChartPane(
     headMs: () -> Long,
     transposeOffset: Int,
     simple: Boolean,
+    foldRepeats: Boolean,
     topPadding: Dp,
     actions: ChartActions,
     onRetry: () -> Unit,
@@ -197,6 +197,7 @@ internal fun ChordChartPane(
                 headMs = headMs,
                 semitones = transposeOffset,
                 simple = simple,
+                foldRepeats = foldRepeats,
                 topPadding = topPadding,
                 actions = actions,
                 onSeek = onSeek
@@ -224,6 +225,7 @@ private fun ChartContent(
     headMs: () -> Long,
     semitones: Int,
     simple: Boolean,
+    foldRepeats: Boolean,
     topPadding: Dp,
     actions: ChartActions,
     onSeek: (Long) -> Unit
@@ -234,8 +236,9 @@ private fun ChartContent(
     val serverUnits = if (chart.unitIsBars) score.measures.size else chart.changes.size
     var editing by rememberSaveable { mutableStateOf(false) }
     var draft by remember { mutableStateOf<Draft?>(null) }
-    // Repeats shown in full, by section index
-    val expanded = remember(layout) { mutableStateMapOf<Int, Boolean>() }
+    // Repeats opened or folded by hand, by section index; the rest as the setting says (shown by default)
+    val toggled = remember(layout, foldRepeats) { mutableStateMapOf<Int, Boolean>() }
+    fun isOpen(section: Int) = toggled[section] ?: !foldRepeats
     // Read from the song's time without recomposing at every frame: only when the bar or chord changes
     val currentBar by remember(layout) { derivedStateOf { if (chart.metered) layout.barAt(headMs()) else -1 } }
     val currentChange by remember(layout) { derivedStateOf { if (chart.metered) -1 else layout.changeAt(headMs()) } }
@@ -278,7 +281,7 @@ private fun ChartContent(
             .focusable()
     ) {
         val perRow = if (maxWidth >= 720.dp) 8 else 4
-        val items = remember(layout, perRow, expanded.toMap()) { chartItems(layout, perRow, expanded) }
+        val items = remember(layout, perRow, foldRepeats, toggled.toMap()) { chartItems(layout, perRow) { isOpen(it) } }
         val listState = rememberLazyListState()
         val target = remember(items, currentBar, currentChange) {
             when {
@@ -320,12 +323,12 @@ private fun ChartContent(
                             index = item.section,
                             name = nameOf(item.section),
                             repeatOf = section.repeatOf?.let { nameOf(it) },
-                            isExpanded = expanded[item.section] == true,
+                            isExpanded = isOpen(item.section),
                             isCurrent = if (chart.metered) currentBar in section.start until section.end
                                 else currentChange in section.start until section.end,
                             semitones = semitones,
                             editing = editing,
-                            onToggle = { expanded[item.section] = expanded[item.section] != true },
+                            onToggle = { toggled[item.section] = !isOpen(item.section) },
                             onEdit = { draft = Draft(section.start, ChartText.sectionName(context, section), false) }
                         )
                         if (typing != null) InlineRename(
@@ -377,7 +380,7 @@ private sealed interface ChartItem {
     data class Line(val changes: List<Int>) : ChartItem { override val key get() = "l${changes.first()}" }
 }
 
-private fun chartItems(layout: ChordChartLayout, perRow: Int, expanded: Map<Int, Boolean>): List<ChartItem> {
+private fun chartItems(layout: ChordChartLayout, perRow: Int, isOpen: (Int) -> Boolean): List<ChartItem> {
     val items = mutableListOf<ChartItem>(ChartItem.Top)
     if (!layout.chart.metered) {
         for (block in layout.lineBlocks) {
@@ -388,7 +391,7 @@ private fun chartItems(layout: ChordChartLayout, perRow: Int, expanded: Map<Int,
     }
     for (block in layout.blocks) {
         val section = block.section
-        val open = section != null && expanded[section] == true
+        val open = section == null || isOpen(section)
         if (section != null) {
             items += ChartItem.Heading(section)
             if (layout.sections[section].repeatOf != null && !open) continue
@@ -447,14 +450,9 @@ private fun ChartTop(
     val chart = layout.chart
     val theme = LocalAppTheme.current
     var resetting by remember { mutableStateOf(false) }
-    // After a reset, until the next edit or a while: the way back, in place of a confirmation asked before
+    // After a reset, until the next edit or the end of editing: the way back, in place of a confirmation asked before
     var resetDone by remember { mutableStateOf(false) }
-    LaunchedEffect(resetDone) {
-        if (resetDone) {
-            delay(8_000)
-            resetDone = false
-        }
-    }
+    LaunchedEffect(editing) { if (!editing) resetDone = false }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             ChartText.songKey(context, chart, semitones),

@@ -125,8 +125,10 @@ internal suspend fun PianoWeaveViewModel.resetChartImpl(context: Context, song: 
 /** Undoes ([redo] false) or redoes the last edit of [song]: the state it gives back is kept as a new edit. */
 internal suspend fun PianoWeaveViewModel.undoChartEditImpl(context: Context, song: StoredMidi, redo: Boolean): ChartEditState {
     val key = withContext(Dispatchers.IO) { songKeyOf(song) } ?: return ChartEditState.NONE
-    val history = chartHistories[key] ?: return loadChartEditsImpl(context, song)
-    val target = (if (redo) history.redo() else history.undo()) ?: return loadChartEditsImpl(context, song)
+    val history = chartHistories[key]
+    val target = (if (redo) history?.redo() else history?.undo())
+    Log.i(TAG, "${if (redo) "Redo" else "Undo"} of a chart edit of '${song.metadata.title}'${if (target == null) ": nothing to" else ""}")
+    target ?: return loadChartEditsImpl(context, song)
     return keep(context, song, record = false) { edits, now -> restore(edits, target, now) }
 }
 

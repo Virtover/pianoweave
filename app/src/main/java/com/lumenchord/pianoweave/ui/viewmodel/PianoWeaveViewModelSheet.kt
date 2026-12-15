@@ -330,7 +330,7 @@ private suspend fun PianoWeaveViewModel.sheetFile(
                 // As the chord view shows it: the user's sections and chord edits on the chart
                 val edits = chartEditsOf(context, song)
                 val shown = ChordChartLayout.shown(score, chart, edits.layout, edits.chords).first
-                SheetFile.Ok(ChordChartPdf.render(context, shown, isChordChartSimple, semitones,
+                SheetFile.Ok(ChordChartPdf.render(context, shown, isChordChartSimple, isChordChartFoldingRepeats, semitones,
                     pdfHeader(context, song, score, chart, semitones, level)))
             }
             SheetExportFormat.MUSICXML -> {

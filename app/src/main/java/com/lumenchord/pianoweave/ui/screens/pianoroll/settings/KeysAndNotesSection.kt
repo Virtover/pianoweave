@@ -108,6 +108,13 @@ fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
             accent = theme.primaryColor
         )
         SettingToggleRow(
+            title = stringResource(R.string.chords_fold_repeats),
+            subtitle = stringResource(R.string.chords_fold_repeats_help),
+            checked = viewModel.isChordChartFoldingRepeats,
+            onCheckedChange = { viewModel.setChordChartFoldingRepeats(context, it) },
+            accent = theme.primaryColor
+        )
+        SettingToggleRow(
             title = stringResource(R.string.lyrics_in_chords),
             subtitle = stringResource(R.string.lyrics_setting_help),
             checked = viewModel.showLyricsInChords,

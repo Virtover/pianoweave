@@ -8,6 +8,8 @@
     <string name="view_chord_chart">Chords</string>
     <string name="view_setting_title">View</string>
     <string name="view_setting_help">For every song. Or swipe the music left or right</string>
+    <string name="chords_fold_repeats">Fold repeated sections</string>
+    <string name="chords_fold_repeats_help">In chords, a section that repeats an earlier one by its name only; tap it for its bars</string>
     <string name="lyrics_in_sheet">Lyrics in sheet music</string>
     <string name="lyrics_in_chords">Lyrics in chords</string>
     <string name="lyrics_setting_help">Under the music, for songs that have lyrics</string>

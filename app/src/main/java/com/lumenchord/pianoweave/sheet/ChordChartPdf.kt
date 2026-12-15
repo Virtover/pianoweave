@@ -45,6 +45,8 @@ object ChordChartPdf {
         context: Context,
         layout: ChordChartLayout,
         simple: Boolean,
+        /** A repeated section by its name only, and a section played several times as one pass (as the view's setting). */
+        foldRepeats: Boolean,
         semitones: Int,
         header: PdfHeader
     ): ByteArray {
@@ -120,7 +122,7 @@ object ChordChartPdf {
                     if (section != null) {
                         if (!heading(block.section)) break
                         // A repeat is written by its name: the bars are those of its group's first
-                        if (section.repeatOf != null) {
+                        if (section.repeatOf != null && foldRepeats) {
                             val of = ChartText.sectionName(context, layout.sections[section.repeatOf])
                             draw(page!!) { drawText(textMeasurer.measure(context.getString(R.string.section_repeat_of, of), NOTE), topLeft = Offset(MARGIN, y)) }
                             y += ROW_HEIGHT - 6f
@@ -128,7 +130,7 @@ object ChordChartPdf {
                         }
                     }
                     // One pass of a section played several times in a row: its heading says how often
-                    for (row in block.bars.chunked(BARS_PER_ROW)) {
+                    for (row in (if (foldRepeats) block.bars else block.allBars).chunked(BARS_PER_ROW)) {
                         if (!room(ROW_HEIGHT)) break@blocks
                         draw(page!!) { drawRow(layout, row.map { layout.bars[it] }, y, width, simple, semitones, noChord, textMeasurer) }
                         y += ROW_HEIGHT

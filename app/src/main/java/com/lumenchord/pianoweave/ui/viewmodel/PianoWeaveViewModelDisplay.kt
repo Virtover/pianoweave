@@ -53,6 +53,7 @@ internal fun PianoWeaveViewModel.loadDisplayPreferences(context: Context) {
     isChordChartSimple = prefs.getBoolean(AppPrefs.IS_CHORD_CHART_SIMPLE, false)
     showLyricsInSheet = prefs.getBoolean(AppPrefs.SHOW_LYRICS_SHEET, true)
     showLyricsInChords = prefs.getBoolean(AppPrefs.SHOW_LYRICS_CHORDS, true)
+    isChordChartFoldingRepeats = prefs.getBoolean(AppPrefs.CHORDS_FOLD_REPEATS, false)
     keyboardRange = KeyboardRange.fromName(prefs.getString(AppPrefs.KEYBOARD_RANGE, null))
     customRangeLow = prefs.getInt(AppPrefs.CUSTOM_RANGE_LOW, 33).coerceIn(PIANO_LOWEST, PIANO_HIGHEST - 12)
     customRangeHigh = prefs.getInt(AppPrefs.CUSTOM_RANGE_HIGH, 96).coerceIn(customRangeLow + 12, PIANO_HIGHEST)

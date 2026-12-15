@@ -1042,6 +1042,7 @@ internal fun ModernPianoPlayerContent(
                     headMs = { viewModel.playheadMs },
                     transposeOffset = viewModel.transposeOffset,
                     simple = viewModel.isChordChartSimple,
+                    foldRepeats = viewModel.isChordChartFoldingRepeats,
                     topPadding = if (isUiHidden) 8.dp else 64.dp,
                     actions = remember(song, viewModel) {
                         ChartActions(

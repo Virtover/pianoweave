@@ -103,6 +103,8 @@ object AppPrefs {
     const val IS_CHORD_CHART_SIMPLE = "is_chord_chart_simple"
     /** Lyrics under the staff in sheet music, and under the bars in the chord chart, where a song has them (on by default). */
     const val SHOW_LYRICS_SHEET = "show_lyrics_sheet"
+    /** Chord chart: a repeated section (or a section's repeats) by its name only, its bars a tap away (off by default). */
+    const val CHORDS_FOLD_REPEATS = "chords_fold_repeats"
     const val SHOW_LYRICS_CHORDS = "show_lyrics_chords"
     /** Piano roll: which keys are shown ([com.lumenchord.pianoweave.ui.viewmodel.KeyboardRange] name; All by default). */
     const val KEYBOARD_RANGE = "keyboard_range"
