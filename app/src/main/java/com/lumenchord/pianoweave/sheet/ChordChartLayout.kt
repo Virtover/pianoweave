@@ -9,8 +9,8 @@ object ChordSymbols {
     private val SHARPS = listOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
     private val FLATS = listOf("C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B")
 
-    /** Pitch class [pc] in a key of [fifths]. */
-    fun pitchName(pc: Int, fifths: Int): String = (if (fifths >= 0) SHARPS else FLATS)[Math.floorMod(pc, 12)]
+    /** Pitch class [pc] in a key of [fifths]; with no sharps or one, the flats borrowed there are written as everyone does (B♭ in C, not A♯). */
+    fun pitchName(pc: Int, fifths: Int): String = Math.floorMod(pc, 12).let { if (fifths < 0 || fifths < 2 && (it == 3 || it == 10)) FLATS[it] else SHARPS[it] }
 
     /** [key] moved [semitones]: its signature moved as the sheet's, its tonic spelled in it. */
     fun key(key: ChartKey, semitones: Int): ChartKey {
