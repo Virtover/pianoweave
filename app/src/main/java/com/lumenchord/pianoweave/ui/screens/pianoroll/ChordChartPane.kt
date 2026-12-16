@@ -1147,7 +1147,9 @@ private fun ChartContent(
             withFrameNanos { }
             runCatching { bring.bringIntoView() }
         }
-        val fieldState = if (!fieldOpen) null else FieldState(field, invalid, focusTurn, onChange = { field = it }, onDone = { commit(); if (!invalid) open(null) })
+        // A field that closes may still send its text (the keyboard's unfinished word), when another thing is in hand already
+        val typedInto = selection
+        val fieldState = if (!fieldOpen) null else FieldState(field, invalid, focusTurn, onChange = { if (fieldOpen && selection == typedInto) field = it }, onDone = { commit(); if (!invalid) open(null) })
         val chordField = fieldState.takeIf { selection is Selection.Beat || selection is Selection.Change }
 
         /** "Add words", only under the line in hand that has none, or the field they are typed in. */
@@ -1469,7 +1471,7 @@ private fun ChartContent(
                             },
                             onTimes = { played, times ->
                                 commit()
-                                sectionEdit("section passes", context.getString(R.string.status_section_times, ChartText.sectionName(context, played), times), played.start) { l, i, now ->
+                                sectionEdit("section passes", (if (times > 1) context.getString(R.string.status_section_times, ChartText.sectionName(context, played), times) else context.getString(R.string.status_section_once, ChartText.sectionName(context, played))), played.start) { l, i, now ->
                                     SectionEdits.setTimes(l, i, times, now)
                                 }
                             },

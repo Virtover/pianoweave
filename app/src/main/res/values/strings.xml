@@ -167,6 +167,7 @@
     <string name="status_section_added">Section made</string>
     <string name="status_section_bars">%1$s: bars %2$d–%3$d</string>
     <string name="status_section_times">%1$s: played %2$d times in a row</string>
+    <string name="status_section_once">%1$s: played once</string>
     <string name="status_undone">Undone</string>
     <string name="status_redone">Redone</string>
     <string name="reset_lyrics">Lyrics</string>
