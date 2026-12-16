@@ -940,7 +940,8 @@ private fun ChartContent(
     // -- The view ----------------------------------------------------------------------------------------------------
 
     val rootFocus = remember { FocusRequester() }
-    LaunchedEffect(editing) { runCatching { rootFocus.requestFocus() } }
+    // Also when a field closes, which had it: Ctrl+Z right after a chord is typed undoes it
+    LaunchedEffect(editing, fieldOpen) { if (!fieldOpen) runCatching { rootFocus.requestFocus() } }
     // Back puts down what is in hand, keeping what was typed (a chord the chart can't write stays, and says why)
     BackHandler(enabled = editing) {
         if (selection != null) select(null) else finishEditing()
