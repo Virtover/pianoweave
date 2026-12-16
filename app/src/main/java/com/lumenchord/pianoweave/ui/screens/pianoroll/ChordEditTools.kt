@@ -506,7 +506,7 @@ internal fun SectionHeading(
             }
         when {
             inline == null -> Name(gestures.fillMaxWidth())
-            nameWidth != null -> Name(gestures.width(nameWidth).padding(end = 12.dp))
+            nameWidth != null -> Name(gestures.width(nameWidth).padding(end = 8.dp))
             else -> Name(gestures.weight(1f).padding(end = 10.dp))
         }
         inline?.invoke()

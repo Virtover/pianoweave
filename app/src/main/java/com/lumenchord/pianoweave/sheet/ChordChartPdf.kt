@@ -36,8 +36,6 @@ object ChordChartPdf {
     private const val PAGE_HEIGHT = 842
     private const val MARGIN = 40f
     private const val COLUMN_GAP = 28f
-    /** The share of the width the words take, beside the bars. */
-    private const val WORDS_SHARE = 0.5f
     const val MAX_PAGES = 60
 
     private val PAPER = SongbookColors(words = Color.Black, chord = Color.Black, label = Color(0xFF444444), line = Color(0xFF8A8A8A), dot = Color(0xFF8A8A8A),
@@ -141,41 +139,38 @@ object ChordChartPdf {
         context: Context, painter: SongbookPainter, layout: ChordChartLayout, sections: List<SongbookSection>, over: Boolean, width: Float, simple: Boolean, semitones: Int
     ): List<Row> {
         val sizes = painter.sizes
-        val plain = sections.none { it.hasWords }
+        val song = painter.song(layout, sections, width, simple, semitones, null, over, atEnd = false)
+        val plain = song.plain
         val rowGap = if (plain) sizes.plainGap else sizes.rowGap
         val sectionGap = if (plain) sizes.plainSectionGap else sizes.sectionGap
         val chorus = context.getString(R.string.section_chorus)
-        val wordsRoom = width * WORDS_SHARE
+        val wordsRoom = song.wordsRoom
         val quiet = painter.labelStyle.copy(letterSpacing = 0.em, fontWeight = FontWeight.Normal, color = painter.colors.quiet)
         val out = ArrayList<Row>()
         val names = sections.map { s -> s.section?.let { ChartText.sectionTitle(context, layout.sections[it]) } }
-        val sets = sections.mapIndexed { i, s -> painter.section(layout, s, names[i], width, simple, semitones, null, over, wordsRoom, plain) }
-        // The bars without words, the same throughout the song
-        val even = sections.indices.filter { !sets[it].isInline }.flatMap { i -> sections[i].lines.filter { it.lyrics.isEmpty() }.flatMap { it.bars } }.distinct()
-            .takeIf { it.isNotEmpty() }?.let { painter.evenGrid(layout, it, width, simple, semitones, plain) }
+        val sets = sections.mapIndexed { i, s -> painter.section(layout, s, names[i], song, width, simple, semitones) }
         for ((i, s) in sections.withIndex()) {
             val section = s.section?.let { layout.sections[it] }
             val name = names[i]
             val set = sets[i]
+            val drawn = painter.rows(layout, s, song, set)
             val isChorus = section != null && !s.nameOnly && ChartText.sectionName(context, section).startsWith(chorus, ignoreCase = true)
             fun line(line: SongbookLine, room: Float): Pair<Float, DrawScope.(Offset) -> Unit> {
-                val grid = if (line.lyrics.isNotEmpty() || set.isInline) set.grid else even.takeIf { line.bars.isNotEmpty() }
+                val grid = song.grid.takeIf { line.bars.isNotEmpty() && (!song.over || line.lyrics.isEmpty()) }
                 if (grid == null) {
                     val one = painter.over(layout, line, line.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, room, simple, semitones, columns = !set.isInline, plain = plain)
                     return one.height to { at -> with(painter) { drawOver(one, at) } }
                 }
-                val texts = line.lyrics.map { painter.wrapped(layout.lyrics[it].text, (wordsRoom - 10f).toInt()) }
-                val barRows = line.bars.chunked(grid.perLine)
-                val barsHigh = barRows.size * grid.lineHeight + (barRows.size - 1) * grid.rowGap
-                val x = if (line.lyrics.isNotEmpty()) wordsRoom else 0f
-                return maxOf(barsHigh, texts.sumOf { it.size.height }.toFloat()) to { at ->
+                val texts = line.lyrics.map { painter.wrapped(layout.lyrics[it].text, (wordsRoom - sizes.wordsGap).toInt()) }
+                val barRows = grid.rows(line.bars)
+                return maxOf(grid.height(line.bars), texts.sumOf { it.size.height }.toFloat()) to { at ->
                     var y = at.y
                     for (t in texts) { drawText(t, topLeft = Offset(at.x, y)); y += t.size.height }
                     for ((r, row) in barRows.withIndex()) {
-                        var left = at.x + x
-                        val places = grid.places(row.size)
-                        for ((c, w) in places.withIndex()) {
-                            with(painter) { drawBar(grid, row.getOrNull(c)?.let { grid.bars[it] }, left, at.y + r * (grid.lineHeight + grid.rowGap), w, c == places.lastIndex) }
+                        var left = at.x + wordsRoom
+                        for (bar in row) {
+                            val w = grid.width(bar)
+                            with(painter) { drawBar(grid, grid.bars.getValue(bar), left, at.y + r * (grid.lineHeight + grid.rowGap), w, bar == row.last()) }
                             left += w
                         }
                     }
@@ -188,9 +183,9 @@ object ChordChartPdf {
                     section.repeatOf?.takeIf { s.nameOnly }?.let { context.getString(R.string.section_repeat_of, ChartText.sectionName(context, layout.sections[it])) }
                 ).joinToString("   ")
                 val beside: TextLayoutResult? = extra.takeIf { it.isNotEmpty() }?.let { painter.measured(it, quiet) }
-                val inline = if (set.isInline) line(s.lines.single(), set.inlineRoom) else null
+                val inline = if (set.isInline) line(drawn.first(), set.inlineRoom) else null
                 // An intro without words stands beside its name: over the words' column, or after the name
-                val x = width - set.inlineRoom
+                val x = if (wordsRoom > 0f) 0f else width - set.inlineRoom
                 val height = maxOf(title.size.height.toFloat(), inline?.first ?: 0f)
                 out += Row(i, true, isChorus, if (out.isEmpty()) 4f else sectionGap, height + 1f) { at ->
                     drawText(title, topLeft = Offset(at.x, at.y + (height - title.size.height) / 2))
@@ -198,9 +193,9 @@ object ChordChartPdf {
                     inline?.second?.invoke(this, Offset(at.x + x, at.y))
                 }
             }
-            if (!set.isInline && !s.nameOnly) for ((n, l) in s.lines.flatMap { SongbookPlan.rows(layout, it, even?.perLine ?: 1) }.withIndex()) {
-                val (height, drawn) = line(l, width)
-                out += Row(i, false, isChorus, if (section == null && n == 0 && out.isNotEmpty()) sectionGap else rowGap + if (over) 1.5f else 0f, height, drawn)
+            for ((n, l) in drawn.drop(if (set.isInline) 1 else 0).withIndex()) {
+                val (height, paint) = line(l, width)
+                out += Row(i, false, isChorus, if (section == null && n == 0 && out.isNotEmpty()) sectionGap else rowGap + if (over) 1.5f else 0f, height, paint)
             }
         }
         return out

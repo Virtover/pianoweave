@@ -90,12 +90,12 @@ internal fun ChordChartPreview(position: ChordPosition, simple: Boolean, lyrics:
         val room = with(density) { maxWidth.toPx() }
         // A line to each lyric line and its bar; without words, the rows of equal bars they come in
         val grid = remember(painter, room, simple, lyrics) {
-            if (lyrics) painter.grid(layout, layout.bars.map { listOf(it.index) }, room * 0.6f, simple, 0)
-            else painter.evenGrid(layout, layout.bars.map { it.index }, room, simple, 0, plain = true)
+            if (lyrics) painter.slotGrid(layout, layout.bars.map { listOf(it.index) }, room * 0.6f, simple, 0, null)
+            else painter.evenGrid(layout, layout.bars.map { it.index }, room, simple, 0)
         }
         val lines = remember(layout, grid, lyrics) {
             if (lyrics) layout.lyrics.indices.map { SongbookPlan.line(layout, 0, listOf(it), listOf(it)) }
-            else SongbookPlan.rows(layout, SongbookPlan.line(layout, 0, layout.bars.map { it.index }, emptyList()), grid.perLine)
+            else SongbookPlan.rows(layout, SongbookPlan.line(layout, 0, layout.bars.map { it.index }, emptyList()), grid::rows)
         }
         Column(verticalArrangement = Arrangement.spacedBy(if (over) 4.dp else if (lyrics) 3.dp else 6.dp)) {
             SectionLabel(painter, name)

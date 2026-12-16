@@ -163,23 +163,21 @@ internal fun BarsBlock(
 ) {
     val density = LocalDensity.current
     fun dp(px: Float): Dp = with(density) { px.toDp() }
-    Column(Modifier.width(dp(grid.width + painter.barLine)), verticalArrangement = Arrangement.spacedBy(dp(grid.rowGap))) {
-        for (row in bars.chunked(grid.perLine)) Row(Modifier.height(dp(grid.lineHeight))) {
-            val places = grid.places(row.size)
-            for ((i, width) in places.withIndex()) {
-                val index = row.getOrNull(i)
-                val set = index?.let { grid.bars[it] }
-                val closes = i == places.lastIndex
+    Column(verticalArrangement = Arrangement.spacedBy(dp(grid.rowGap))) {
+        for (row in grid.rows(bars)) Row(Modifier.height(dp(grid.lineHeight))) {
+            for (index in row) {
+                val set = grid.bars.getValue(index)
+                val width = grid.width(index)
                 val beat = held?.takeIf { it.bar == index }?.beat
                 Box(Modifier.width(dp(width))
-                    .then(if (set == null || onSeek == null) Modifier else Modifier.barGestures(layout, set, editing, beat != null, simple, semitones, onSeek, onSelect))
+                    .then(if (onSeek == null) Modifier else Modifier.barGestures(layout, set, editing, beat != null, simple, semitones, onSeek, onSelect))
                 ) {
                     Canvas(Modifier.fillMaxSize()) {
-                        with(painter) { drawBar(grid, set, 0f, 0f, width, closes, lit?.takeIf { it.bar == index }?.beat, beat, field != null) }
+                        with(painter) { drawBar(grid, set, 0f, 0f, width, index == row.last(), lit?.takeIf { it.bar == index }?.beat, beat, field != null) }
                     }
-                    if (beat != null && field != null && set != null) {
+                    if (beat != null && field != null) {
                         val token = set.tokens.indexOfFirst { it.beat == beat }
-                        if (token >= 0) ChordField(field, painter, painter.chordStyle(grid.type, grid.scale), set.edges(token).start + painter.barLine / 2, 0f)
+                        if (token >= 0) ChordField(field, painter, painter.chordStyle(grid.type, set.scale), set.edges(token).start + painter.barLine / 2, 0f)
                     }
                 }
             }

@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-/** The songbook layout: bars as chords and dots, columns that line up, and chords over the syllables they change on. */
+/** The songbook layout: bars as chords and dots, and chords over the syllables they change on. */
 class SongbookTest {
 
     private val H = ChordChartLayout.HOLD
@@ -36,17 +36,6 @@ class SongbookTest {
                 assertTrue(x[i] >= end + gap - 0.001f)
             }
         }
-    }
-
-    @Test
-    fun barsLineUpAndAsManyAsFitShareALine() {
-        val rows = listOf(listOf(60f, 20f), listOf(40f, 30f, 50f))
-        assertEquals(listOf(60f, 30f, 50f), Songbook.columns(rows, 3))
-        assertEquals(3, Songbook.barsPerLine(rows, 140f))
-        // Two a line: the third bar takes the first place's room
-        assertEquals(listOf(60f, 30f), Songbook.columns(rows, 2))
-        assertEquals(2, Songbook.barsPerLine(rows, 100f))
-        assertEquals(1, Songbook.barsPerLine(rows, 10f))
     }
 
     @Test

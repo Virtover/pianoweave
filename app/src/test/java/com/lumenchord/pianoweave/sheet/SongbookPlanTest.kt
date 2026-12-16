@@ -114,12 +114,53 @@ class SongbookPlanTest {
     }
 
     @Test
+    fun everyBarLineFallsOnASlotsEdge() {
+        val random = Random(11)
+        repeat(400) {
+            val lines = List(random.nextInt(1, 14)) { List(random.nextInt(1, 7)) { random.nextFloat() * 200f + 30f } }
+            val slots = Songbook.slots(lines, 250f)
+            assertTrue(slots.room <= 250.01f)
+            for (bars in lines) {
+                val rows = slots.rows(bars)
+                assertEquals(bars.indices.toList(), rows.flatMap { it.toList() })
+                // No bar is wider than its slots, no row than the column
+                for (w in bars) assertTrue(slots.span(w) * slots.width >= w - 0.6f)
+                for (r in rows) assertTrue(r.sumOf { slots.span(bars[it]) } <= slots.count)
+            }
+            // A normal bar takes one slot
+            val widths = lines.flatten()
+            assertTrue(widths.count { slots.span(it) == 1 } * 2 >= widths.size)
+            assertTrue(Songbook.slotsUsed(slots, lines) in 1..slots.count)
+        }
+    }
+
+    @Test
+    fun aWideBarTakesWholeSlotsAndTheColumnIsNoWiderThanItsRows() {
+        val lines = listOf(listOf(60f, 60f), listOf(50f, 60f), listOf(110f), listOf(40f))
+        val slots = Songbook.slots(lines, 250f)
+        assertEquals(60f, slots.width, 0.01f)
+        assertEquals(listOf(1, 2, 1), listOf(60f, 110f, 40f).map { slots.span(it) })
+        assertEquals(2, Songbook.slotsUsed(slots, lines))
+    }
+
+    @Test
     fun fourBarsCutInTwos() {
-        val row = listOf(listOf(50f, 50f, 50f, 50f))
-        assertEquals(4, Songbook.evenBarsPerLine(row, 200f))
-        assertEquals(2, Songbook.evenBarsPerLine(row, 190f))
-        assertEquals(1, Songbook.evenBarsPerLine(row, 60f))
-        assertEquals(8, Songbook.evenBarsPerLine(listOf(List(25) { 10f }), 95f))
+        assertEquals(listOf(0..1, 2..3), Songbook.Slots(50f, 3).rows(List(4) { 50f }))
+        assertEquals(listOf(0..3), Songbook.Slots(50f, 4).rows(List(4) { 50f }))
+        assertEquals(listOf(0..3, 4..7), Songbook.Slots(50f, 6).rows(List(8) { 50f }))
+        assertEquals(listOf(0..2, 3..4), Songbook.Slots(50f, 3).rows(List(5) { 50f }))
+        assertEquals(listOf(0..0, 1..2), Songbook.Slots(50f, 3).rows(listOf(140f, 50f, 50f)))
+    }
+
+    @Test
+    fun aLineOverTwoRowsLeavesNoWordAlone() {
+        val words = "Over the hills and far away we sing it all day long to"
+        val pieces = Songbook.pieces(words, 0, 4_000, listOf(0, 2_000))
+        val width = { i: Int -> pieces[i].text.length * 7f }
+        val flow = Songbook.balancedFlow(pieces, width, { 20f }, 10f, 350f)
+        assertEquals(2, flow.rows)
+        val ends = (0..1).map { r -> pieces.indices.filter { flow.row[it] == r }.maxOf { flow.x[it] + width(it) } }
+        assertTrue(ends[1] > ends[0] * 0.6f)
     }
 
     @Test
@@ -185,7 +226,7 @@ class SongbookPlanTest {
             val lines = SongbookPlan.sections(layout, words = true, above = above) { false }.single().lines
             assertTrue(lines.zipWithNext().none { (a, b) -> a.lyrics.isEmpty() && b.lyrics.isEmpty() })
             assertEquals((0 until 12).toList(), lines.flatMap { it.bars })
-            val rows = SongbookPlan.rows(layout, lines.first(), 4)
+            val rows = SongbookPlan.rows(layout, lines.first()) { it.chunked(4) }
             assertTrue(rows.all { it.bars.size <= 4 && it.lyrics.isEmpty() })
             assertEquals(lines.first().bars, rows.flatMap { it.bars })
             assertEquals(lines.first().chords.map { it.ms }, rows.flatMap { r -> r.chords.map { it.ms } })
@@ -195,7 +236,7 @@ class SongbookPlanTest {
     @Test
     fun withoutBarsRowsHoldFourChords() {
         val layout = layout(7, emptyList(), metered = false)
-        val rows = SongbookPlan.sections(layout, words = false, above = true) { false }.flatMap { s -> s.lines.flatMap { SongbookPlan.rows(layout, it, 1) } }
+        val rows = SongbookPlan.sections(layout, words = false, above = true) { false }.flatMap { s -> s.lines.flatMap { SongbookPlan.rows(layout, it) { b -> b.chunked(1) } } }
         assertEquals(listOf(4, 4), rows.map { it.chords.size })
         assertEquals(rows[1].startMs, rows[0].endMs)
     }

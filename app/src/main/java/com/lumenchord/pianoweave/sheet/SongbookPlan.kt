@@ -56,10 +56,10 @@ object SongbookPlan {
         }
     }
 
-    /** A line without words as its rows: [perLine] bars to each, or four chords without bars. A line with words is itself. */
-    fun rows(layout: ChordChartLayout, line: SongbookLine, perLine: Int): List<SongbookLine> = when {
+    /** A line without words as its rows: its bars as [cut] cuts them, or four chords without bars. A line with words is itself. */
+    fun rows(layout: ChordChartLayout, line: SongbookLine, cut: (List<Int>) -> List<List<Int>>): List<SongbookLine> = when {
         line.lyrics.isNotEmpty() -> listOf(line)
-        line.bars.isNotEmpty() -> line.bars.chunked(perLine).map { line(layout, line.section, it, emptyList()) }
+        line.bars.isNotEmpty() -> cut(line.bars).map { line(layout, line.section, it, emptyList()) }
         else -> line.chords.chunked(4).let { rows ->
             rows.mapIndexed { i, c -> SongbookLine(line.section, emptyList(), emptyList(), c, if (i == 0) line.startMs else c.first().ms, rows.getOrNull(i + 1)?.first()?.ms ?: line.endMs) }
         }

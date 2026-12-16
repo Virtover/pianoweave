@@ -4,9 +4,8 @@ package com.lumenchord.pianoweave.sheet
  * The chord chart as a songbook writes it, in plain code (`SongbookTest` checks it on the JVM; the chord view and the
  * PDF draw by it). Two styles ([ChordPosition]):
  *
- * - Beside the lyrics: each line's words, then its bars `| D · · F#m7 |`, a chord or a dot a beat ([tokens]); a
- *   section's bars are as wide as its widest bar in that place ([columns]), so their lines stand one under another,
- *   as many to a line as fit ([barsPerLine]).
+ * - Beside the lyrics: each line's words, then its bars `| D · · F#m7 |`, a chord or a dot a beat ([tokens]), all in
+ *   one column of equal slots the whole song through ([Slots]), so every bar line stands under another.
  * - Above the syllables: each chord over the word (or the part of it) where it changes ([pieces]), placed by time.
  *
  * Music without words is neither: with a steady tempo, equal bars across the whole width, every chord on its beat's
@@ -48,31 +47,57 @@ object Songbook {
         return xs to (x + pad)
     }
 
-    /** The width each place of a line's bars takes: the widest bar there, of every line of a section ([rows], bars' widths). */
-    fun columns(rows: List<List<Float>>, perLine: Int): List<Float> {
-        val out = FloatArray(perLine)
-        for (row in rows) for ((i, w) in row.withIndex()) out[i % perLine] = maxOf(out[i % perLine], w)
-        return out.toList()
-    }
+    /**
+     * The column a song's bars stand in: [count] slots, each [width] wide. A normal bar takes one, a wider one as many
+     * whole ones as it needs, so every bar line of the song falls on a slot's edge.
+     */
+    class Slots(val width: Float, val count: Int) {
+        val room: Float get() = width * count
+        fun span(bar: Float): Int = kotlin.math.ceil((bar - 0.5f) / width).toInt().coerceIn(1, count)
 
-    /** The most bars a line of a section takes ([rows], its lines' bars' widths) within [room]; at least one. */
-    fun barsPerLine(rows: List<List<Float>>, room: Float): Int {
-        val most = rows.maxOfOrNull { it.size } ?: 1
-        for (k in most downTo 2) if (columns(rows, k).sum() <= room) return k
-        return 1
-    }
-
-    /** [barsPerLine], but bars cut into lines of two, four, eight and so on rather than of three or nine, as phrases go. */
-    fun evenBarsPerLine(rows: List<List<Float>>, room: Float): Int {
-        val most = rows.maxOfOrNull { it.size } ?: 1
-        val fit = barsPerLine(rows, room)
-        return when {
-            fit >= most -> fit
-            fit == 3 -> 2
-            fit > 4 -> fit / 4 * 4
-            else -> fit
+        /**
+         * A line's bars ([bars], their widths) as the rows it takes: as many bars to each as it has slots for; bars of
+         * one slot each in twos or fours rather than three and one, as phrases go, where that takes no more than a row more.
+         */
+        fun rows(bars: List<Float>): List<IntRange> {
+            if (bars.all { span(it) == 1 } && bars.size > count) {
+                val phrase = if (count >= 4) count / 4 * 4 else if (count == 3) 2 else count
+                fun rows(n: Int) = (bars.size + n - 1) / n
+                val even = bars.size % count != 0 && (rows(phrase) == rows(count) || bars.size % phrase == 0 && rows(phrase) == rows(count) + 1)
+                val n = if (even) phrase else count
+                return (bars.indices step n).map { it until minOf(it + n, bars.size) }
+            }
+            val out = ArrayList<IntRange>()
+            var from = 0
+            var used = 0
+            for ((i, w) in bars.withIndex()) {
+                val span = span(w)
+                if (i > from && used + span > count) { out += from until i; from = i; used = 0 }
+                used += span
+            }
+            if (bars.isNotEmpty()) out += from until bars.size
+            return out
         }
     }
+
+    /**
+     * The slots for a song of [lines] (their bars' widths) in [room] at most, which no bar is wider than: at least half
+     * of its bars take one slot each; then the fewest rows, and the narrowest column,
+     * which leaves the words more.
+     */
+    fun slots(lines: List<List<Float>>, room: Float): Slots {
+        val widths = lines.flatten().sorted()
+        if (widths.isEmpty()) return Slots(room, 1)
+        val widest = widths.last()
+        return widths.drop(widths.size / 2).distinctBy { it.toInt() }.map { w ->
+            val count = (room / w).toInt().coerceIn(1, 16)
+            Slots(maxOf(w, widest / count), count)
+        }.minWith(compareBy<Slots>({ s -> lines.sumOf { s.rows(it).size } }, { s -> slotsUsed(s, lines) * s.width }, { s -> widths.count { s.span(it) > 1 } }))
+    }
+
+    /** The most slots any row of [lines] takes: the rest of the column is the words'. */
+    fun slotsUsed(slots: Slots, lines: List<List<Float>>): Int =
+        lines.maxOfOrNull { bars -> slots.rows(bars).maxOfOrNull { r -> r.sumOf { slots.span(bars[it]) } } ?: 0 }?.coerceAtLeast(1) ?: 1
 
     /** A bar of the even grid: each beat's left edge ([xs]: a chord's, or a dot's centre), [shown] where it has room, and where its last chord ends. */
     class EvenBar(val xs: FloatArray, val shown: BooleanArray, val end: Float)
@@ -193,6 +218,21 @@ object Songbook {
             i = end + 1
         }
         return Flow(row, x, if (pieces.isEmpty()) 0 else line + 1)
+    }
+
+    /** [flow], its rows about as long as each other where it takes more than one: no word is left alone on the last. */
+    fun balancedFlow(pieces: List<Piece>, textWidth: (Int) -> Float, chordWidth: (Int) -> Float, pad: Float, room: Float): Flow {
+        val full = flow(pieces, textWidth, chordWidth, pad, room)
+        if (full.rows < 2) return full
+        var best = full
+        var low = room / full.rows * 0.5f
+        var high = room
+        repeat(8) {
+            val middle = (low + high) / 2
+            val set = flow(pieces, textWidth, chordWidth, pad, middle)
+            if (set.rows == full.rows) { best = set; high = middle } else low = middle
+        }
+        return best
     }
 
     /**
