@@ -203,6 +203,28 @@ class SongSidecarsTest {
         }
     }
 
+    @Test
+    fun whatAnOlderVersionPassedOverIsTakenAfterAnUpdate() {
+        val dir = Files.createTempDirectory("sidecar-state").toFile()
+        try {
+            val file = File(dir, "state.json")
+            SidecarStateStore(file).apply {
+                // Drive held a kind the older version didn't know
+                put("f1", SidecarState("d", "l"))
+                put("f2", SidecarState("same", "same"))
+            }
+            val updated = SidecarStateStore(file, "sections,lyrics")
+            assertNull(updated.get("f1"))
+            assertEquals(SidecarState("same", "same"), updated.get("f2"))
+            updated.put("f1", SidecarState("d", "l2"))
+            updated.retainOnly(setOf("f1", "f2"))
+            // Once: the same version keeps what it found
+            assertEquals(SidecarState("d", "l2"), SidecarStateStore(file, "sections,lyrics").get("f1"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
     companion object {
         /** A one-track MIDI file holding one note of [pitch]. */
         fun midi(pitch: Int): ByteArray {

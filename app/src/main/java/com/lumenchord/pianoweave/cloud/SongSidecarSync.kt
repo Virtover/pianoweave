@@ -46,12 +46,15 @@ object SongSidecarSync {
     private val gson = Gson()
     @Volatile private var stateStore: SidecarStateStore? = null
 
-    /** Every kind of sidecar this version keeps. A new kind joins here. */
+    /** Changed with every kind that joins [sources], so the songs whose new kind an older version passed over are read again. */
+    private const val KINDS = "sheet,sections,chords,lyrics"
+
+    /** Every kind of sidecar this version keeps. A new kind joins here, and in [KINDS]. */
     fun sources(context: Context): List<SidecarSource> =
         listOf(SheetSidecars(sheetMusicStore(context)), sectionLayouts(context), chordEdits(context), songLyrics(context), lyricEdits(context))
 
     fun states(context: Context): SidecarStateStore = stateStore ?: synchronized(this) {
-        stateStore ?: SidecarStateStore(File(context.noBackupFilesDir, "song_sidecars.json")).also { stateStore = it }
+        stateStore ?: SidecarStateStore(File(context.noBackupFilesDir, "song_sidecars.json"), KINDS).also { stateStore = it }
     }
 
     /** A sidecar was stored here (sheet music made): the next return to the app syncs it up. */

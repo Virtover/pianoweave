@@ -11,8 +11,11 @@ import java.nio.file.StandardCopyOption
  * [SidecarState] of each song by its Drive file id, so a sync downloads a song's file only when its sidecars changed on
  * one side. Lost or damaged, it costs one download per song with sidecars, nothing more: written whole to a temporary
  * file and renamed over the old one, so a crash leaves the old state or the new one.
+ *
+ * [kinds] stands for the kinds of sidecar this version keeps: states an older version wrote, which passed over the kinds
+ * it didn't know, count for nothing where the two sides differed, so an updated app takes what it left in Drive.
  */
-class SidecarStateStore(private val file: File) {
+class SidecarStateStore(private val file: File, private val kinds: String = "") {
 
     private val gson = Gson()
     private var states: MutableMap<String, List<String?>>? = null
@@ -33,7 +36,7 @@ class SidecarStateStore(private val file: File) {
     @Synchronized
     fun retainOnly(cloudFileIds: Set<String>) {
         val all = load()
-        if (all.keys.retainAll(cloudFileIds)) save(all)
+        if (all.keys.retainAll(cloudFileIds + KINDS)) save(all)
     }
 
     private fun load(): MutableMap<String, List<String?>> = states ?: try {
@@ -41,7 +44,13 @@ class SidecarStateStore(private val file: File) {
         gson.fromJson<Map<String, List<String?>>>(file.readText(), type)?.toMutableMap()
     } catch (e: Exception) {
         null
-    }.let { it ?: mutableMapOf() }.also { states = it }
+    }.let { it ?: mutableMapOf() }.also { all ->
+        if (kinds.isNotEmpty() && all[KINDS] != listOf(kinds)) {
+            all.values.removeAll { it.size != 2 || it[0] != it[1] }
+            all[KINDS] = listOf(kinds)
+        }
+        states = all
+    }
 
     private fun save(all: Map<String, List<String?>>) {
         val temp = File(file.parentFile, file.name + ".tmp")
@@ -56,5 +65,10 @@ class SidecarStateStore(private val file: File) {
             // Kept in memory for this run; the next one downloads what it can't tell
             temp.delete()
         }
+    }
+
+    private companion object {
+        /** No Drive id: the [kinds] the states were written with. */
+        const val KINDS = "#kinds"
     }
 }
