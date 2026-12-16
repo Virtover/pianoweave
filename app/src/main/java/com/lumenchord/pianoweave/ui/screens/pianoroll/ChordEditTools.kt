@@ -46,6 +46,8 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
@@ -220,6 +222,8 @@ internal fun EditBar(
     canUndo: Boolean,
     canRedo: Boolean,
     status: String?,
+    /** Takes back what [status] tells of, by a button of its own; null: no button. */
+    onStatusUndo: (() -> Unit)?,
     onDone: () -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
@@ -254,24 +258,33 @@ internal fun EditBar(
             Icon(Icons.Default.Check, contentDescription = null, tint = theme.primaryColor, modifier = Modifier.size(20.dp))
             Text(stringResource(R.string.edit_sections_done), color = theme.primaryColor, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
         }
-        Text(
+        BasicText(
             status?.let { AnnotatedString(it) } ?: buildAnnotatedString {
                 append(stringResource(R.string.edit_title))
                 facts?.let { append(stringResource(R.string.header_separator)); append(it) }
             },
             modifier = Modifier.weight(1f).padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontFamily = DisplayFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 13.sp,
-            lineHeight = 16.sp,
-            textAlign = if (facts != null) TextAlign.Start else TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = DisplayFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                lineHeight = 1.2.em,
+                textAlign = if (facts != null) TextAlign.Start else TextAlign.Center
+            ),
+            maxLines = if (onStatusUndo != null) 3 else 2,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = if (onStatusUndo != null) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp) else null
         )
         pager?.invoke()
-        EditIcon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.edit_undo_shortcut), enabled = canUndo, onClick = onUndo)
-        EditIcon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.edit_redo_shortcut), enabled = canRedo, onClick = onRedo)
+        // The message's own button stands in place of the arrows: after an edit there is nothing else to undo or redo first
+        if (onStatusUndo != null) TextButton(onStatusUndo) {
+            Text(stringResource(R.string.edit_undo), color = theme.primaryColor, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+        }
+        else {
+            EditIcon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.edit_undo_shortcut), enabled = canUndo, onClick = onUndo)
+            EditIcon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.edit_redo_shortcut), enabled = canRedo, onClick = onRedo)
+        }
         Box {
             var open by remember { mutableStateOf(false) }
             EditIcon(Icons.Default.MoreVert, stringResource(R.string.edit_more)) { open = true }

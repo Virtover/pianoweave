@@ -290,7 +290,7 @@ internal fun ModernToolbar(
             ) { showInvite ->
                 val shown = lastInvite
                 if (showInvite && shown != null) PianoRollInvite(shown, onStage = false)
-                else if (chart != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                else if (chart != null) Row(Modifier.padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(song?.title ?: "", Modifier.weight(1f, fill = false), color = Ink, style = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp),
                         fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     chart.facts?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1) }

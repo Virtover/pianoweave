@@ -44,7 +44,10 @@ data class ChartEditState(
     val edits: SongChartEdits,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
-    val captions: SongLyrics? = null
+    val captions: SongLyrics? = null,
+    /** The edit an undo would take back ([EditHistory.last]), and the one just kept (0: nothing changed or kept). */
+    val last: Long = 0,
+    val kept: Long = 0
 ) {
     companion object {
         val NONE = ChartEditState(SongChartEdits.NONE)
@@ -69,7 +72,7 @@ internal fun chartEditsOf(context: Context, song: StoredMidi): SongChartEdits =
     songKeyOf(song)?.let { read(context, it) } ?: SongChartEdits.NONE
 
 private fun PianoWeaveViewModel.stateOf(context: Context, key: String) = chartHistories[key].let {
-    ChartEditState(read(context, key), it?.canUndo == true, it?.canRedo == true, songLyrics(context).read(key))
+    ChartEditState(read(context, key), it?.canUndo == true, it?.canRedo == true, songLyrics(context).read(key), it?.last ?: 0)
 }
 
 internal suspend fun PianoWeaveViewModel.loadChartEditsImpl(context: Context, song: StoredMidi): ChartEditState =
@@ -87,6 +90,7 @@ private suspend fun PianoWeaveViewModel.keep(
 ): ChartEditState {
     val key = withContext(Dispatchers.IO) { songKeyOf(song) } ?: return ChartEditState.NONE
     val history = chartHistories.getOrPut(key) { EditHistory() }
+    var step = 0L
     val kept = chartEditLock.withLock { withContext(Dispatchers.IO) {
         // Read again here: a sync may have brought another device's since the chart was opened
         val before = read(context, key)
@@ -96,7 +100,7 @@ private suspend fun PianoWeaveViewModel.keep(
             if (after.layout != before.layout) after.layout?.let { sectionLayouts(context).write(key, it) }
             if (after.chords != before.chords) after.chords?.let { chordEdits(context).write(key, it) }
             if (after.lyrics != before.lyrics) after.lyrics?.let { lyricEdits(context).write(key, it) }
-            if (record) history.record(before, after)
+            if (record) step = history.record(before, after)
             after != before
         } catch (e: Exception) {
             Log.w(TAG, "Keeping a chart edit failed", e)
@@ -107,7 +111,7 @@ private suspend fun PianoWeaveViewModel.keep(
         SongSidecarSync.markChanged(context)
         catchUpCloudBackupImpl(context)
     }
-    return withContext(Dispatchers.IO) { stateOf(context, key) }
+    return withContext(Dispatchers.IO) { stateOf(context, key).copy(kept = step) }
 }
 
 /**
@@ -164,14 +168,17 @@ internal suspend fun PianoWeaveViewModel.resetChartImpl(
     }
 }
 
-/** Undoes ([redo] false) or redoes the last edit of [song]: the state it gives back is kept as a new edit. */
-internal suspend fun PianoWeaveViewModel.undoChartEditImpl(context: Context, song: StoredMidi, redo: Boolean): ChartEditState {
+/**
+ * Undoes ([redo] false) or redoes the last edit of [song]: the state it gives back is kept as a new edit. With [only],
+ * undone only if the last edit is still that one ([ChartEditState.last]).
+ */
+internal suspend fun PianoWeaveViewModel.undoChartEditImpl(context: Context, song: StoredMidi, redo: Boolean, only: Long? = null): ChartEditState {
     Log.i(TAG, "${if (redo) "Redo" else "Undo"} of a chart edit of '${song.metadata.title}'")
     // The step is taken under the edit lock, so an edit still being kept is undone, not the one before it
     val key = withContext(Dispatchers.IO) { songKeyOf(song) } ?: return ChartEditState.NONE
     val history = chartHistories[key] ?: return loadChartEditsImpl(context, song)
     return keep(context, song, record = false) { edits, now ->
-        val target = if (redo) history.redo() else history.undo()
+        val target = if (redo) history.redo() else history.undo(only)
         if (target == null) edits else restore(edits, target, now)
     }
 }

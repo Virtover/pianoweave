@@ -1091,13 +1091,16 @@ internal fun ModernPianoPlayerContent(
                             onRename = { chart, units, section, label, wholeGroup ->
                                 viewModel.viewModelScope.launch { chartEdits = viewModel.renameSectionImpl(context, song, chart, units, section, label, wholeGroup) }
                             },
-                            onEdit = { what, change ->
-                                viewModel.viewModelScope.launch { chartEdits = viewModel.editChartImpl(context, song, what, change) }
+                            onEdit = { what, onKept, change ->
+                                viewModel.viewModelScope.launch {
+                                    chartEdits = viewModel.editChartImpl(context, song, what, change)
+                                    onKept(chartEdits)
+                                }
                             },
                             onReset = { sections, chords, lyrics ->
                                 viewModel.viewModelScope.launch { chartEdits = viewModel.resetChartImpl(context, song, sections, chords, lyrics) }
                             },
-                            onUndo = { viewModel.viewModelScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = false) } },
+                            onUndo = { only -> viewModel.viewModelScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = false, only) } },
                             onRedo = { viewModel.viewModelScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = true) } },
                             // Written at once (commit), as the app may be closed next
                             onDraft = { line ->

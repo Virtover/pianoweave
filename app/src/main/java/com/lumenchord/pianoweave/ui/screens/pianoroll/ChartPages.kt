@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import android.os.SystemClock
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,7 +58,7 @@ import kotlin.math.roundToInt
 
 /** A page is turned this long before its first line is due, to be read in time; no sooner than the line before has half sounded. */
 private const val AHEAD_MS = 1_400L
-/** A step of the song's place longer than this is a seek, not playing. */
+/** A step of the song's place longer than this, past what playing takes it on meanwhile, is a seek. */
 private const val SEEK_MS = 1_000L
 private val TURNER_HEIGHT = 52.dp
 
@@ -126,8 +127,9 @@ internal fun ChartPages(
             LaunchedEffect(isPlaying) {
                 if (isPlaying) isByHand = false
                 var last = -1L
+                var lastAt = 0L
                 snapshotFlow { head() }.collect { ms ->
-                    val isSeek = last >= 0 && (ms < last || ms - last > SEEK_MS || !isPlaying && ms != last)
+                    val isSeek = last >= 0 && (ms < last || ms - last > SEEK_MS + 2 * (SystemClock.uptimeMillis() - lastAt) || !isPlaying && ms != last)
                     if (isSeek) isByHand = false
                     if (isSeek && held < 0) pageOf(find(ms)).let { if (it != pager.currentPage) pager.scrollToPage(it) }
                     else if (isPlaying && !isByHand && !pager.isScrollInProgress) {
@@ -139,11 +141,12 @@ internal fun ChartPages(
                         if (to != pager.currentPage) scope.launch { pager.animateScrollToPage(to) }
                     }
                     last = ms
+                    lastAt = SystemClock.uptimeMillis()
                 }
             }
 
+            LaunchedEffect(bar) { snapshotFlow { pager.currentPage }.collect { bar.page = it } }
             SideEffect {
-                bar.page = pager.currentPage
                 bar.pages = pages.size
                 bar.onTurn = { by -> isByHand = true; scope.launch { pager.animateScrollToPage((pager.targetPage + by).coerceIn(0, shown.size - 1)) } }
             }

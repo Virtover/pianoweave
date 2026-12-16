@@ -111,6 +111,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -168,11 +169,12 @@ internal class ChartActions(
     val onFoldRepeats: (Boolean) -> Unit,
     /** Labels a section (blank: the guess back); with the last true, every section with its chords. */
     val onRename: (chart: ChordChart, unitTotal: Int, section: ChartSection, label: String, wholeGroup: Boolean) -> Unit,
-    /** Any other edit: [change] gets the edits as kept and the time, and gives what to keep ([what] for the log). */
-    val onEdit: (what: String, change: (SongChartEdits, Long) -> SongChartEdits) -> Unit,
+    /** Any other edit: [change] gets the edits as kept and the time, and gives what to keep ([what] for the log); [onKept] the chart's edits after it. */
+    val onEdit: (what: String, onKept: (ChartEditState) -> Unit, change: (SongChartEdits, Long) -> SongChartEdits) -> Unit,
     /** Back to the generated chart: its sections, its chords, or both. */
     val onReset: (sections: Boolean, chords: Boolean, lyrics: Boolean) -> Unit,
-    val onUndo: () -> Unit,
+    /** The last edit undone; with a number, only if it is still that one ([ChartEditState.last]). */
+    val onUndo: (only: Long?) -> Unit,
     val onRedo: () -> Unit,
     /** Keeps (or, null, forgets) what is typed and not yet kept, so leaving the screen never loses it ([ChartDraft]). */
     val onDraft: (String?) -> Unit = {}
@@ -206,7 +208,8 @@ private sealed interface Selection {
 }
 
 /** Said after an action, in the edit bar (and by TalkBack). */
-private data class EditStatus(val text: String, val serial: Long = System.nanoTime())
+/** What was just done; [undoes]: the edit its button takes back, while that is the last one. */
+private data class EditStatus(val text: String, val undoes: Long = 0, val serial: Long = System.nanoTime())
 
 /**
  * The song's chord chart, in place of the falling notes or the sheet music, written as a songbook writes it
@@ -410,7 +413,7 @@ private fun ChartContent(
 
     fun say(text: String) { status = EditStatus(text) }
     fun edit(what: String, message: String, change: (SongChartEdits, Long) -> SongChartEdits) {
-        actions.onEdit(what, change)
+        actions.onEdit(what, {}, change)
         say(message)
     }
     /**
@@ -688,9 +691,13 @@ private fun ChartContent(
             open(null)
         }
     }
+    val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(status) {
         val shown = status ?: return@LaunchedEffect
-        delay(4_000)
+        delay(
+            if (shown.undoes == 0L) 4_000
+            else accessibility?.calculateRecommendedTimeoutMillis(UNDO_MS, containsIcons = false, containsText = true, containsControls = true) ?: UNDO_MS
+        )
         if (status == shown) status = null
     }
 
@@ -848,9 +855,18 @@ private fun ChartContent(
         if (text.isBlank()) return say(context.getString(R.string.lyrics_paste_empty))
         val extra = if (metered) base.bars.indices.step(ChordChartLayout.WORDLESS_LINE).map { base.bars[it].startMs }
             else base.lineBlocks.flatMap { b -> b.lines.map { base.chart.changes[it.first()].ms } }
-        val count = text.lines().count { Lyrics.cleanText(it).isNotEmpty() }
-        lyricEdit("paste lyrics", context.resources.getQuantityString(R.plurals.status_lyrics_pasted, count, count)) { lines ->
-            Lyrics.paste(text, lines.map { it.startMs }, extra).ifEmpty { lines }
+        var isReplacing = false
+        var count = 0
+        actions.onEdit("paste lyrics", { state ->
+            // Nothing is said of a paste that couldn't be kept; the same lines again have nothing to undo
+            if (count > 0) status = EditStatus(
+                context.resources.getQuantityString(if (isReplacing) R.plurals.status_lyrics_replaced else R.plurals.status_lyrics_pasted, count, count), undoes = state.kept)
+        }) { e, now ->
+            val lines = Lyrics.shown(captions, e.lyrics)
+            val next = Lyrics.paste(text, lines.map { it.startMs }, extra)
+            isReplacing = lines.isNotEmpty()
+            count = next.size
+            if (next.isEmpty() || next == lines) e else e.copy(lyrics = LyricEdits(now, next))
         }
         open(null)
     }
@@ -895,9 +911,9 @@ private fun ChartContent(
 
     // What was typed is dropped; the thing in hand stays, showing the chart as it comes back
     fun dropDraft() = open((selection as? Selection.Beat)?.copy(chord = null) ?: selection, focus = false)
-    fun undo() {
+    fun undo(only: Long? = null) {
         dropDraft()
-        actions.onUndo()
+        actions.onUndo(only)
         say(context.getString(R.string.status_undone))
     }
     fun redo() {
@@ -1341,6 +1357,8 @@ private fun ChartContent(
             canUndo = editState.canUndo,
             canRedo = editState.canRedo,
             status = status?.text,
+            // Gone with any other edit, so it never takes back another
+            onStatusUndo = status?.undoes?.takeIf { it != 0L && it == editState.last }?.let { { undo(it) } },
             onDone = { finishEditing() },
             onUndo = { undo() },
             onRedo = { redo() },
@@ -1714,5 +1732,7 @@ private val COLUMN_GAP = 56.dp
 /** Below this much room over the keyboard, the edit bar steps aside while a field is typed in. */
 private val COMPACT_HEIGHT = 300.dp
 /** The edit panel's width beside the chart, on a phone on its side and on a tablet. */
+/** A message with a button stays at least this long (longer where the user's accessibility settings ask for it). */
+private const val UNDO_MS = 10_000L
 private val PANEL_WIDTH = 240.dp
 private val PANEL_WIDTH_TABLET = 300.dp

@@ -37,6 +37,26 @@ class EditHistoryTest {
         assertEquals("a", history.undo())
     }
 
+    /** A message's own undo takes back exactly its edit: not another made since, and not twice. */
+    @Test
+    fun oneEditIsUndoneOnlyWhileItIsTheLast() {
+        val history = EditHistory<String>()
+        history.record("a", "b")
+        val paste = history.record("b", "pasted")
+        assertEquals(paste, history.last)
+        assertEquals(0L, history.record("pasted", "pasted"))
+        assertEquals(paste, history.last)
+        val later = history.record("pasted", "c")
+        assertNull(history.undo(only = paste))
+        assertEquals("pasted", history.undo(only = later))
+        // The later edit undone, the paste is the last again
+        assertEquals("b", history.undo(only = paste))
+        assertNull(history.undo(only = paste))
+        // Redo brings it back, as the same edit
+        assertEquals("pasted", history.redo())
+        assertEquals(paste, history.last)
+    }
+
     @Test
     fun theHistoryIsBounded() {
         val history = EditHistory<Int>(limit = 3)

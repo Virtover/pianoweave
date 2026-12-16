@@ -7,24 +7,30 @@ package com.lumenchord.pianoweave.sheet
  * as one and wins over what it replaces on every device. Nothing here is stored: it can never damage what is.
  */
 class EditHistory<T>(private val limit: Int = LIMIT) {
-    private class Step<T>(val before: T, val after: T)
+    private class Step<T>(val before: T, val after: T, val id: Long)
 
     private val done = ArrayDeque<Step<T>>()
     private val undone = ArrayDeque<Step<T>>()
 
+    private var made = 0L
+
     val canUndo get() = done.isNotEmpty()
     val canRedo get() = undone.isNotEmpty()
+    /** The edit [undo] would take back, by a number no other edit of this run has; 0 for none. */
+    val last: Long get() = done.lastOrNull()?.id ?: 0
 
-    /** An edit made: from [before] to [after]. */
-    fun record(before: T, after: T) {
-        if (before == after) return
-        done.addLast(Step(before, after))
+    /** An edit made: from [before] to [after]. Its number ([last]), or 0 if it changed nothing. */
+    fun record(before: T, after: T): Long {
+        if (before == after) return 0
+        done.addLast(Step(before, after, ++made))
         while (done.size > limit) done.removeFirst()
         undone.clear()
+        return made
     }
 
-    /** The state before the last edit, to keep again; null when there is nothing to undo. */
-    fun undo(): T? {
+    /** The state before the last edit, to keep again; null when there is nothing to undo, or the last edit isn't [only]. */
+    fun undo(only: Long? = null): T? {
+        if (only != null && last != only) return null
         val step = done.removeLastOrNull() ?: return null
         undone.addLast(step)
         return step.before

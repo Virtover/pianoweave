@@ -79,6 +79,12 @@ class LyricsTest {
         // No lines yet: over the chart's lines
         assertEquals(listOf(0L, 4_000L), Lyrics.paste("a\nb", emptyList(), listOf(0, 4_000, 8_000)).map { it.startMs })
         assertTrue(Lyrics.paste(" \n ", listOf(1_000), emptyList()).isEmpty())
+        assertTrue(Lyrics.paste("", listOf(1_000), listOf(2_000)).isEmpty())
+        // Equally many, and fewer: the words replaced, no old line left
+        assertEquals(listOf(1_000L to "a", 5_000L to "b"), Lyrics.paste("a\nb", listOf(1_000, 5_000), listOf(9_000)).map { it.startMs to it.text })
+        assertEquals(listOf(1_000L to "a"), Lyrics.paste("a", listOf(1_000, 5_000), listOf(9_000)).map { it.startMs to it.text })
+        // What is counted is what is kept: joined lines are one
+        assertEquals(2, LyricEdits(1, Lyrics.paste("a\nb\nc\nd", listOf(1_000, 5_000), emptyList())).lines.size)
     }
 
     /** Sixteen bars of 4/4, two seconds each; a verse 0–8 and a chorus 8–16. */
