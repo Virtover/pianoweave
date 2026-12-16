@@ -3,7 +3,6 @@ package com.lumenchord.pianoweave.midi
 import android.content.Context
 import android.media.midi.MidiDevice
 import android.media.midi.MidiDeviceInfo
-import android.media.midi.MidiInputPort
 import android.media.midi.MidiManager
 import android.media.midi.MidiOutputPort
 import android.media.midi.MidiReceiver
@@ -33,7 +32,8 @@ object MidiInputManager {
     private var activePort: MidiOutputPort? = null
     /** Where the app sends notes to the device (e.g. a computer the phone is plugged into in USB MIDI mode). */
     @Volatile
-    private var activeInputPort: MidiInputPort? = null
+    /** Writes to the device, never on the caller's thread ([MidiSender]). */
+    private var activeSender: MidiSender? = null
     /** A Bluetooth keyboard the app connected itself ([BluetoothMidi]); instead of [activeDevice]. */
     @Volatile
     private var bleKeyboard: BleMidiKeyboard? = null
@@ -102,7 +102,7 @@ object MidiInputManager {
 
     /** Whether anyone hears what the app sends, and sending is on. */
     fun canSendSync(): Boolean = isOutputEnabled &&
-        (activeInputPort != null || bleKeyboard?.isReady == true || BleMidiPeripheral.hasListeners)
+        (activeSender != null || bleKeyboard?.isReady == true || BleMidiPeripheral.hasListeners)
 
     /** The largest SysEx message every listener can take whole (Bluetooth's packet size is the limit). */
     fun maxSysExSize(): Int = minOf(
@@ -113,7 +113,7 @@ object MidiInputManager {
     /** A whole SysEx message (F0 ... F7) to every listener; see [RollSync]. */
     fun sendSysEx(message: ByteArray) {
         if (!isOutputEnabled) return
-        activeInputPort?.let { send(it, message) }
+        activeSender?.send(message)
         bleKeyboard?.send(message)
         BleMidiPeripheral.send(message)
     }
@@ -199,8 +199,10 @@ object MidiInputManager {
         })
         activeDevice = device
         activePort = outputPort
-        activeInputPort = if (info.inputPortCount > 0) runCatching { device.openInputPort(0) }.getOrNull() else null
-        if (activeInputPort != null) onNewListener()
+        activeSender?.close()
+        val inputPort = if (info.inputPortCount > 0) runCatching { device.openInputPort(0) }.getOrNull() else null
+        activeSender = inputPort?.let { port -> MidiSender(write = { port.send(it, 0, it.size) }, close = port::close, onCaughtUp = ::onNewListener) }
+        if (activeSender != null) onNewListener()
         connectedName = info.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
             ?: info.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
             ?: "MIDI keyboard"
@@ -320,8 +322,8 @@ object MidiInputManager {
     private fun disconnect() {
         sendAllNotesOff()
         releaseForwarded()
-        runCatching { activeInputPort?.close() }
-        activeInputPort = null
+        activeSender?.close()
+        activeSender = null
         runCatching { activePort?.close() }
         runCatching { activeDevice?.close() }
         bleKeyboard?.let { bleKeyboard = null; it.close() } // its close sends the note offs above first
@@ -361,8 +363,7 @@ object MidiInputManager {
     fun sendNoteOn(pitch: Int, velocity: Int) {
         if (!isOutputEnabled || pitch !in 0..127) return
         val message = byteArrayOf(0x90.toByte(), pitch.toByte(), velocity.coerceIn(1, 127).toByte())
-        val port = activeInputPort
-        val sentToDevice = (port != null && send(port, message)) or (bleKeyboard?.send(message) == true)
+        val sentToDevice = (activeSender?.send(message) == true) or (bleKeyboard?.send(message) == true)
         val sentToComputer = BleMidiPeripheral.send(message)
         if (sentToDevice || sentToComputer) sentPitches.add(pitch)
     }
@@ -370,7 +371,7 @@ object MidiInputManager {
     fun sendNoteOff(pitch: Int) {
         if (!sentPitches.remove(pitch)) return
         val message = byteArrayOf(0x80.toByte(), pitch.toByte(), 0)
-        activeInputPort?.let { send(it, message) }
+        activeSender?.send(message)
         bleKeyboard?.send(message)
         BleMidiPeripheral.send(message)
     }
@@ -379,9 +380,6 @@ object MidiInputManager {
     fun sendAllNotesOff() {
         sentPitches.toList().forEach(::sendNoteOff)
     }
-
-    private fun send(port: MidiInputPort, bytes: ByteArray): Boolean =
-        runCatching { port.send(bytes, 0, bytes.size) }.isSuccess
 
     private fun releaseSoundingNotes() {
         sustain.reset()
