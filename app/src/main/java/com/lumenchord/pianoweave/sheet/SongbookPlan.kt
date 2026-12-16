@@ -62,7 +62,7 @@ object SongbookPlan {
                 s.lines.size < 2 || !layout.chart.metered && s.lines.sumOf { it.chords.size } > FEW_CHORDS -> s.lines
                 else -> listOf(joined(s.lines))
             }
-            SongbookSection(s.section, lines.map { named(layout, it, editing) }, s.nameOnly, s.onePass)
+            SongbookSection(s.section, lines.mapIndexed { i, it -> named(layout, it, editing, isFirst = i == 0) }, s.nameOnly, s.onePass)
         }
     }
 
@@ -81,11 +81,12 @@ object SongbookPlan {
         return SongbookLine(lines.first().section, lines.flatMap { it.bars }, emptyList(), chords, lines.first().startMs, lines.last().endMs)
     }
 
-    /** [line], beginning with the chord that sounds as it starts, unless one changes right then. */
-    private fun named(layout: ChordChartLayout, line: SongbookLine, editing: Boolean): SongbookLine {
+    /** [line], beginning with the chord that sounds as it starts, unless one changes right then; a section's first names the one the section starts on. */
+    private fun named(layout: ChordChartLayout, line: SongbookLine, editing: Boolean, isFirst: Boolean): SongbookLine {
         val first = line.chords.firstOrNull()
         // Words sung from a little after the bar line, or before it, start on what sounds then
-        val start = line.lyrics.firstOrNull()?.let { layout.lyrics[it].startMs } ?: line.startMs
+        val sung = line.lyrics.firstOrNull()?.let { layout.lyrics[it].startMs } ?: line.startMs
+        val start = if (isFirst) minOf(sung, line.startMs) else sung
         if (first != null && (editing || first.ms - start <= Songbook.START_MS)) return line
         val at = start + 1
         val change = if (layout.chart.metered) {

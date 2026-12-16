@@ -37,6 +37,11 @@ class ChartRulesTest {
                     val named = layout.chart.changes.indices.filter { layout.chart.changes[it].chord != null }
                     assertTrue(on, lines.flatMap { it.chords }.map { it.change }.containsAll(named.filter { i -> i == 0 || layout.chart.changes[i - 1].chord != layout.chart.changes[i].chord }))
                 }
+                // Chords without bars: each section names the one it starts on, also where it goes on from the section before
+                if (above && !editing && words) for (section in SongbookPlan.sections(layout, words, above, editing) { false }) {
+                    val first = section.lines.first()
+                    if (section.hasWords && layout.chart.metered && layout.chordAt(ChordChartLayout.Cell(first.bars.first(), 0)) >= 0) assertTrue("$on section ${section.section}", first.chords.first().ms <= first.startMs + Songbook.START_MS)
+                }
                 for (line in lines) assertEquals(on, line.chords.map { it.ms }.sorted(), line.chords.map { it.ms })
             }
         }
