@@ -7,10 +7,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -84,6 +84,7 @@ import com.lumenchord.pianoweave.sheet.SongbookSizes
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.litColor
+import kotlin.math.roundToInt
 
 // The rows of a chord chart as a songbook writes it, drawn by SongbookPainter: for the chord view (read and edited in
 // place) and the settings' preview.
@@ -118,8 +119,12 @@ internal fun rememberSongbookPainter(sizes: SongbookSizes): SongbookPainter {
     return remember(measurer, density, sizes, colors, noChord) { SongbookPainter(measurer, density, sizes, colors, noChord) }
 }
 
-/** A field's turn to take the cursor (and the keyboard): once per [serial], whichever field is there to take it. */
-internal class FocusTurn(val serial: Int, val take: () -> Boolean)
+/**
+ * A field's turn to take the cursor (and the keyboard): once per [serial], whichever field is there to take it, and
+ * again by the one that stands in for a field that had it ([onFocus] says which has), as when a name typed grows so
+ * long that the chart is laid out anew under it.
+ */
+internal class FocusTurn(val serial: Int, val onFocus: (Boolean) -> Unit, val take: () -> Boolean)
 
 /** What an editor's field holds and does, wherever it stands in the chart. */
 internal class FieldState(
@@ -163,13 +168,18 @@ internal fun BarsBlock(
 ) {
     val density = LocalDensity.current
     fun dp(px: Float): Dp = with(density) { px.toDp() }
-    Column(verticalArrangement = Arrangement.spacedBy(dp(grid.rowGap))) {
-        for (row in grid.rows(bars)) Row(Modifier.height(dp(grid.lineHeight))) {
-            for (index in row) {
+    val rows = grid.rows(bars)
+    // Each bar placed by itself, not in a row of its own: one that moves to another row stays the same bar, and the
+    // field typed in it keeps the cursor
+    Box(Modifier.size(dp(grid.width * (rows.maxOfOrNull { it.size } ?: 0)), dp(grid.height(bars)))) {
+        rows.forEachIndexed { r, row ->
+            row.forEachIndexed { k, index -> key(index) {
                 val set = grid.bars.getValue(index)
                 val width = grid.width
                 val beat = held?.takeIf { it.bar == index }?.beat
-                Box(Modifier.width(dp(width))
+                Box(Modifier
+                    .offset { IntOffset((k * width).roundToInt(), (r * (grid.lineHeight + grid.rowGap)).roundToInt()) }
+                    .size(dp(width), dp(grid.lineHeight))
                     .then(if (onSeek == null) Modifier else Modifier.barGestures(layout, set, editing, beat != null, simple, semitones, onSeek, onSelect))
                 ) {
                     Canvas(Modifier.fillMaxSize()) {
@@ -180,7 +190,7 @@ internal fun BarsBlock(
                         if (token >= 0) ChordField(field, painter, painter.chordStyle(grid.type, set.scale), set.edges(token).start + painter.barLine / 2, 0f)
                     }
                 }
-            }
+            } }
         }
     }
 }
@@ -353,6 +363,7 @@ internal fun LyricField(field: FieldState, painter: SongbookPainter, style: Text
         keyboardActions = KeyboardActions(onDone = { field.onDone() }),
         modifier = modifier
             .focusRequester(focus)
+            .onFocusChanged { field.focusTurn.onFocus(it.isFocused) }
             .semantics { contentDescription = context.getString(R.string.lyric_field) }
             .drawBehind {
                 val out = painter.px(4f)
@@ -397,6 +408,7 @@ internal fun ChordField(field: FieldState, painter: SongbookPainter, style: Text
             .wrapContentWidth(Alignment.Start, unbounded = true)
             .width(width)
             .focusRequester(focus)
+            .onFocusChanged { field.focusTurn.onFocus(it.isFocused) }
             .semantics {
                 contentDescription = context.getString(R.string.chord_field)
                 if (field.invalid) error(context.getString(R.string.chord_invalid))

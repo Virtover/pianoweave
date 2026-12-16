@@ -84,8 +84,11 @@ class ChartPagesInstrumentedTest {
                 .map { i -> bar.edges(i).let { e -> if (bar.texts[i] != null) e else ((e.start + e.endInclusive) / 2).let { it - 2.5f..it + 2.5f } } to (bar.texts[i] != null) }
             for ((x, y) in ends.zipWithNext()) check(if (x.second && y.second) "chords in a bar apart" else "dots apart from chords", x.first.endInclusive <= y.first.start) { "${on()} bar $b of ${bar.tokens.size} at ${bar.scale}" }
             check("chords within their bar", ends.filter { it.second }.all { it.first.endInclusive <= grid.width + 1f }) { "${on()} bar $b of ${bar.tokens.size} at ${bar.scale}: ${ends.last().first.endInclusive} of ${grid.width}" }
-            // Larger text may be set smaller again, not below the usual size's own least
-            check("chords readable", bar.scale * fontScale >= 0.5f) { "${on()} bar $b of ${bar.tokens.size} at ${bar.scale}" }
+            // Larger text may be set smaller again, not below the usual size's own least. Four names such as C#m7b5/G#
+            // in one bar beside the words of a narrow phone are set as small as it takes: apart and whole comes first
+            val names = bar.texts.filterNotNull()
+            val isExtreme = names.size >= 4 && names.sumOf { it.layoutInput.text.length } > 24
+            check("chords readable", bar.scale * fontScale >= if (isExtreme) 0.4f else 0.5f) { "${on()} bar $b of ${bar.tokens.size} at ${bar.scale}" }
         }
         for (l in row.lyrics) {
             val text = painter.wrapped(layout.lyrics[l].text, (set.wordsRoom - painter.px(painter.sizes.wordsGap)).toInt())

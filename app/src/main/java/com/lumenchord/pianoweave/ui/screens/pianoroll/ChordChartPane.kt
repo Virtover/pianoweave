@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import android.os.SystemClock
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.activity.compose.BackHandler
@@ -519,10 +520,13 @@ private fun ChartContent(
 
     // Bumped when a field should take the cursor (and the keyboard); not when a tool changes the thing in hand
     var focusSerial by remember { mutableIntStateOf(0) }
-    // The turn each field takes once: a field that appears again (the chart redrawn under it) doesn't call the keyboard
+    // The turn each field takes once: a field that appears again doesn't call the keyboard, unless it stands in for the
+    // one being typed in (the chart laid out anew under it), which had the cursor until just now
     val focusTaken = remember { intArrayOf(0) }
-    val focusTurn = FocusTurn(focusSerial) {
-        if (focusTaken[0] == focusSerial) false else { focusTaken[0] = focusSerial; true }
+    val focusLostAt = remember { longArrayOf(0L) }
+    val focusTurn = FocusTurn(focusSerial, onFocus = { focusLostAt[0] = if (it) Long.MAX_VALUE else minOf(focusLostAt[0], SystemClock.uptimeMillis()) }) {
+        if (focusTaken[0] != focusSerial) { focusTaken[0] = focusSerial; true }
+        else focusLostAt[0] == Long.MAX_VALUE || SystemClock.uptimeMillis() - focusLostAt[0] < 300
     }
 
     fun open(next: Selection?, text: String? = null, focus: Boolean = true) {

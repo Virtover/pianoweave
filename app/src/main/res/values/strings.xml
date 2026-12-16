@@ -49,9 +49,7 @@
     <!-- Chord chart view -->
     <string name="chords_loading">Finding the chords…</string>
     <string name="chords_none">No chord chart could be made of this song.</string>
-    <string name="chords_fetch_failed">The chord chart couldn\'t be fetched. Check your connection and try again.</string>
     <string name="chords_try_again">Try again</string>
-    <string name="chords_by_time">No steady beat was found in this recording: chords by time</string>
     <string name="chords_no_chord">N.C.</string>
     <string name="chords_bar_description">Bar %1$d: %2$s</string>
     <string name="chords_change_description">%1$s at %2$s</string>
@@ -91,22 +89,15 @@
     <string name="section_key">Key: %1$s</string>
 
     <!-- Editing sections, in place on the chart -->
-    <string name="edit_sections">Edit sections</string>
     <string name="edit_sections_done">Done</string>
-    <string name="edit_sections_tip">Tap a section\'s name to rename it</string>
     <string name="rename_label">Section name</string>
     <string name="rename_whole_group">All %1$d with these chords</string>
     <string name="rename_use_suggested">Back to “%1$s”</string>
-    <string name="rename_done">Done</string>
-    <string name="rename_cancel">Cancel</string>
     <string name="edit_undo">Undo</string>
-    <string name="edit_redo">Redo</string>
-    <string name="edit_reset">Reset</string>
     <string name="reset_sections">Sections</string>
     <string name="reset_chords">Chords</string>
     <string name="reset_everything">Everything</string>
     <string name="reset_done">Back to the generated chart</string>
-    <string name="edit_chart">Edit</string>
     <string name="edit_chart_description">Edit chords and sections</string>
     <string name="edit_title">Editing</string>
     <string name="edit_collapse_repeats">Write repeats short</string>
@@ -119,29 +110,18 @@
     <string name="edit_more">More editing</string>
     <string name="edit_reset_item">Reset: %1$s</string>
     <string name="edit_paste_lyrics_menu">Paste lyrics</string>
-    <string name="edit_mode_on">Editing the chart. Playback is paused.</string>
     <string name="edit_undo_shortcut">Undo (Ctrl+Z)</string>
     <string name="edit_redo_shortcut">Redo (Ctrl+Shift+Z)</string>
-    <string name="edit_reset_what">Reset to the generated chart</string>
     <string name="edit_selected_beat">Bar %1$d, beat %2$d</string>
-    <string name="edit_selected_change">Chord at %1$s</string>
     <string name="edit_this_cell">Edit</string>
     <string name="edit_beat_action">Edit beat %1$d</string>
     <string name="chord_field">Chord</string>
-    <string name="chord_field_hint">Chord</string>
     <string name="chord_invalid">Not a chord the chart can write. Try C, Am, F#m7, Bbmaj7, Dsus4 or G/B.</string>
-    <string name="chord_earlier">Earlier</string>
-    <string name="chord_later">Later</string>
     <string name="chord_earlier_description">Move the chord a beat earlier</string>
     <string name="chord_later_description">Move the chord a beat later</string>
-    <string name="chord_remove">Remove</string>
     <string name="chord_remove_description">Remove this chord change</string>
-    <string name="chord_revert">Chart\'s chord</string>
     <string name="chord_revert_description">Give this place back to the generated chart</string>
-    <string name="chord_qualities">Kind</string>
-    <string name="chord_in_key">In the key</string>
     <string name="section_split_here">New section here</string>
-    <string name="section_split_description">Start a new section at bar %1$d</string>
     <string name="section_add_here">Make a section</string>
     <string name="section_start_earlier">Start a bar earlier</string>
     <string name="section_start_later">Start a bar later</string>
@@ -171,10 +151,8 @@
     <string name="status_undone">Undone</string>
     <string name="status_redone">Redone</string>
     <string name="reset_lyrics">Lyrics</string>
-    <string name="edit_selected_lyric">Words at %1$s</string>
     <string name="lyric_field">Lyrics</string>
     <string name="lyric_add">Add words</string>
-    <string name="lyric_split">Split here</string>
     <string name="lyric_split_description">Split the line where the cursor is</string>
     <string name="lyric_join">Join with next</string>
     <string name="lyric_remove">Remove</string>
@@ -183,8 +161,6 @@
     <string name="lyric_beat_later">A beat later</string>
     <string name="lyric_bar_earlier">A bar line earlier</string>
     <string name="lyric_bar_later">A bar line later</string>
-    <string name="lyrics_paste">Paste lyrics</string>
-    <string name="lyrics_paste_description">Paste the copied lyrics, one line each over the lines\' timings</string>
     <string name="lyrics_paste_empty">Copy the lyrics first (from anywhere), then paste them here.</string>
     <string name="lyrics_automatic">Lyrics from automatic captions: some words may be misheard.</string>
     <string name="status_lyric_added">Words added</string>
@@ -205,13 +181,10 @@
     <string name="chord_discard">Discard</string>
     <string name="chord_discard_description">Discard what was typed, keeping the chord as it was</string>
     <string name="edit_draft_back">Your unfinished edit is back</string>
-    <string name="chord_add_after">Add chord</string>
     <string name="chord_add_after_description">Add a chord a beat after this one</string>
     <string name="status_chord_added">Chord added: type it</string>
     <string name="status_chord_moved_to">Moved to %1$s</string>
     <string name="status_section_span">%1$s: %2$s to %3$s</string>
-    <string name="section_show_all">Show every pass</string>
-    <string name="section_show_one">Show one pass</string>
 
     <!-- Keys and the header of a sheet music or chord chart PDF -->
     <string name="key_major">%1$s major</string>

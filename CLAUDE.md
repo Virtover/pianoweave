@@ -250,9 +250,10 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   (`Kind.NO_CHART`, 14 days, never synced). It syncs as the sidecar kind `sheet-chart` (older versions leave it in Drive).
   **How it is drawn** (the view, the settings' preview and the PDF alike): `SongbookPlan` puts the chart in sections and
   lines, `Songbook` holds the pure layout rules, `SongbookPainter` measures and draws them (`SongbookSizes` PHONE, TABLET,
-  TABLET_WIDE, PAPER). `ChordPosition`: *beside lyrics* (default) has the words in a column and equal bars beside them
+  TABLET_WIDE, PAPER). `ChartLyrics` (Off, Beside, Below; the same words and
+  controls, `ChartChoices`, in the settings and on the export screen): *beside* (default) has the words in a column and equal bars beside them
   (`Songbook.slots`: one bar width and one number of bars a row for the whole song, the chord column widened first, then
-  one bar's chords set down to 75 %, then a bar fewer a row); *above lyrics* has each chord over its syllable
+  one bar's chords set down to 75 %, then a bar fewer a row); *below* has each chord over its syllable
   (`Songbook.words`/`flow`: a chord wider than its word takes no room from the words unless the next chord would meet
   it). Music without words looks the same in both: a song of it (or with lyrics off) is equal bars, four to a line, in
   two columns on paper and tablets; a stretch of over four bars (`SongbookPlan.isLong`, also what is played on long after
@@ -260,11 +261,13 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   stays by its section's name. A song without bars has chord lines.
   A bar with one chord shows no beats, one with more a dot for each held beat. *Simple* chords are simplified and equal
   neighbours merged (`ChordChartLayout.merged`) before any of that is worked out; editing always shows the real ones.
-  Above lyrics on a tablet is **pages** of one or two columns, as tall as the chart's room (`Songbook.pages`, also the
+  Lyrics below on a tablet is **pages** of one or two columns, as tall as the chart's room (`Songbook.pages`, also the
   PDF's page breaks; `ChartPages`, a `VerticalPager` turned by a drag, the arrows in the top bar (`ChartBar`), Page
   Up/Down, or by playing); everything else is one scrolling column. In landscape there is one bar (title, key, pages,
   full screen, pencil) and the edit panel stands at the right. Transposition respells by pitch class (`ChordSymbols`).
-  TalkBack reads chords as words (`ChartText.spoken`). `SongbookTest` and `SongbookPlanTest` cover the rules.
+  TalkBack reads chords as words (`ChartText.spoken`). `SongbookTest` and `SongbookPlanTest` cover the rules;
+  `ChartRulesTest` and `SheetRulesTest` lay out generated songs (`GeneratedSongs` in `src/sharedTest`) and check what
+  always holds (nothing cut, overlapping, lost or out of order), and `ChartPagesInstrumentedTest` does it with real type.
   **What the user makes of a chart** is theirs, apart from the chart, per song (by the song MIDI's SHA-256,
   `SongFileStore`, atomic writes) and synced as user-written sidecar kinds (`UserSidecars`): `section-layout`
   (`SectionLayout`: the whole section list once edited, replacing the server's; fitted and flagged when a chart made

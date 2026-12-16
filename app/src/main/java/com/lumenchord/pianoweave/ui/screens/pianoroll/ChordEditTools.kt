@@ -70,6 +70,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -554,6 +555,7 @@ internal fun SectionHeading(
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focus)
+                    .onFocusChanged { field.focusTurn.onFocus(it.isFocused) }
                     .semantics { contentDescription = context.getString(R.string.rename_label) }
                     .heldOutline(painter)
             )
