@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only what is newest so far; the rest of the app speaks English -->
+    <string name="music_chords">akordów</string>
+    <string name="music_score">nut</string>
+    <string name="music_both">akordów i nut</string>
+    <string name="music_offer">Jest nowa wersja %1$s.</string>
+    <string name="music_update">Użyj nowej</string>
+    <string name="music_keep">Zostaw tę</string>
+    <string name="music_updated">Pokazana jest nowa wersja.</string>
+    <string name="music_undo">Cofnij</string>
+    <string name="music_kept">Ta wersja zostaje. Nowa jest w Ustawieniach.</string>
+    <string name="music_undone">Z powrotem poprzednia wersja.</string>
+    <string name="music_not_kept">Nie udało się tego zapisać. Nic się nie zmieniło.</string>
+    <string name="music_version">Wersja</string>
+    <string name="music_version_chords_refresh">Użyj nowej wersji akordów</string>
+    <string name="music_version_score_refresh">Użyj nowej wersji nut</string>
+    <string name="music_version_chords_back">Wróć do poprzednich akordów</string>
+    <string name="music_version_score_back">Wróć do poprzednich nut</string>
+    <string name="music_version_help">Twoje sekcje, akordy i teksty zostają.</string>
+    <string name="music_xml_newer">Serwer tworzy MusicXML tylko ze swojej nowej wersji, a ten utwór ma poprzednią. Aby go wyeksportować, najpierw użyj nowej wersji (Ustawienia, Music &amp; keyboard).</string>
+</resources>

@@ -1,6 +1,8 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
 import android.os.SystemClock
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.activity.compose.BackHandler
@@ -180,7 +182,10 @@ internal class ChartActions(
     val onUndo: (only: Long?) -> Unit,
     val onRedo: () -> Unit,
     /** Keeps (or, null, forgets) what is typed and not yet kept, so leaving the screen never loses it ([ChartDraft]). */
-    val onDraft: (String?) -> Unit = {}
+    val onDraft: (String?) -> Unit = {},
+    /** A newer version of the chart, or back to the one before; null where there is none. */
+    val onRefresh: (() -> Unit)? = null,
+    val onPrevious: (() -> Unit)? = null
 )
 
 /**
@@ -1405,6 +1410,13 @@ private fun ChartContent(
                 }
             )
             AppMenuItem(text = stringResource(R.string.edit_paste_lyrics_menu), icon = Icons.Outlined.ContentPaste, onClick = { close(); pasteLyrics() })
+            for ((text, icon, act) in listOf(
+                Triple(R.string.music_version_chords_refresh, Icons.Default.Refresh, actions.onRefresh), Triple(R.string.music_version_chords_back, Icons.Default.History, actions.onPrevious)
+            )) if (act != null) AppMenuItem(text = stringResource(text), icon = icon, onClick = {
+                close()
+                // Not under the hands of what is being typed
+                if (mayClose()) { finishEditing(); act() }
+            })
             // Back to the generated chart (lyrics: to the captions, only where the user made their own)
             val ownLyrics = !Lyrics.isCaptions(edits.lyrics)
             listOfNotNull(

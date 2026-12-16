@@ -86,15 +86,21 @@ object ChordChartParser {
     private const val MAX_SECONDS = 10_000_000.0
     private val PITCH_NAME = Regex("[A-G](#|b)?")
 
-    /** The chart of a whole score answer, as its own JSON text (what the store keeps), or null when it has none. */
+    /** The chart of a whole score answer, as its own JSON text (what the store keeps, with its `revision`), or null when it has none. */
     fun extract(scoreJson: String): String? = try {
         val root = JsonParser.parseString(scoreJson)
-        root.takeIf { it.isJsonObject }?.asJsonObject?.get("chart")?.takeIf { it.isJsonObject }?.toString()
+        val score = root.takeIf { it.isJsonObject }?.asJsonObject
+        val chart = score?.get("chart")?.takeIf { it.isJsonObject }?.asJsonObject
+        Revisions.read(score?.get("revisions"))?.let { chart?.addProperty("revision", it.chart) }
+        chart?.toString()
     } catch (e: Exception) {
         null
     } catch (e: StackOverflowError) {
         null
     }
+
+    /** The revision a chart kept says it is of; 1 for one from before the server told them. */
+    fun revisionOf(json: String): Int = runCatching { JsonParser.parseString(json).asJsonObject.int("revision", 1..1_000_000) }.getOrNull() ?: 1
 
     /** [json], a chart, for a score of [measureCount] bars; null if it isn't one. */
     fun parse(json: String, measureCount: Int = Int.MAX_VALUE): ChordChart? = try {

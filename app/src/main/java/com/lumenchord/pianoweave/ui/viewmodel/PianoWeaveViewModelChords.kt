@@ -55,7 +55,7 @@ data class ChartEditState(
 }
 
 /** The key [song]'s edits are kept by: its MIDI file's hash (as stored, without sidecars), or null if it can't be read. */
-private fun songKeyOf(song: StoredMidi): String? =
+internal fun songKeyOf(song: StoredMidi): String? =
     runCatching { SongFileStore.songKey(SongContent(song.file).midi) }.getOrNull()
 
 private fun read(context: Context, key: String) =
@@ -208,5 +208,6 @@ internal fun forgetChartEdits(context: Context, song: StoredMidi) {
     runCatching { SongFileStore(File(context.filesDir, "chord_edits")).delete(key) }
     runCatching { SongFileStore(File(context.filesDir, "lyric_edits")).delete(key) }
     runCatching { SongFileStore(File(context.filesDir, "song_lyrics")).delete(key) }
+    runCatching { SongFileStore(File(context.filesDir, "music_choices")).delete(key) }
     runCatching { SongFileStore(File(context.filesDir, "song_jobs")).delete(key) }
 }

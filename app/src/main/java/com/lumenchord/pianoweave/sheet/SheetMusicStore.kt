@@ -38,9 +38,10 @@ class SheetMusicStore(
     /**
      * What is kept of a level: its score (the server's JSON, chart included), the MusicXML export, the chord chart
      * on its own ([ChordCharts]: so a device can tell, without reading the score, that it has one), and the memory
-     * that the server made the score without a chart ([ChordCharts.NO_CHART]'s time).
+     * that the server made the score without a chart ([ChordCharts.NO_CHART]'s time), or which newer answer was seen
+     * ([MusicVersions]).
      */
-    enum class Kind(val extension: String) { SCORE("score"), MUSICXML("musicxml"), CHART("chart"), NO_CHART("nochart") }
+    enum class Kind(val extension: String) { SCORE("score"), MUSICXML("musicxml"), CHART("chart"), NO_CHART("nochart"), SEEN("seen") }
 
     /** The bytes stored for [key], or null when there are none or they fail the checks (then they're deleted). */
     fun read(key: String, kind: Kind): ByteArray? {
@@ -99,6 +100,11 @@ class SheetMusicStore(
     fun hasRoomToPrefetch(): Boolean {
         val entries = dir.listFiles()?.filter { TEMP_MARKER !in it.name && it.isFile } ?: return true
         return entries.size < maxEntries * 3 / 4 && entries.sumOf { it.length() } < maxTotalBytes * 3 / 4
+    }
+
+    /** Makes [key]'s entries the newest: the last to leave when the store is full. */
+    fun touch(key: String) {
+        if (isKey(key)) Kind.entries.forEach { kind -> fileFor(key, kind).let { if (it.isFile) it.setLastModified(System.currentTimeMillis()) } }
     }
 
     fun delete(key: String) {

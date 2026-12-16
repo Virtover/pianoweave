@@ -1,9 +1,21 @@
 package com.lumenchord.pianoweave.ui.screens
 
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.lumenchord.pianoweave.sheet.ChordChartLayout
 import com.lumenchord.pianoweave.sheet.Lyrics
+import com.lumenchord.pianoweave.sheet.MusicPart
+import com.lumenchord.pianoweave.sheet.MusicUpdates
 import com.lumenchord.pianoweave.sheet.SheetLyrics
 import com.lumenchord.pianoweave.sheet.SongLyricsFetch
+import com.lumenchord.pianoweave.ui.screens.pianoroll.MusicNote
+import com.lumenchord.pianoweave.ui.screens.pianoroll.MusicOffer
+import com.lumenchord.pianoweave.ui.screens.pianoroll.MusicOfferBar
+import com.lumenchord.pianoweave.ui.viewmodel.MusicAnswer
+import com.lumenchord.pianoweave.ui.viewmodel.chooseMusicImpl
+import com.lumenchord.pianoweave.ui.viewmodel.musicUpdatesImpl
+import com.lumenchord.pianoweave.ui.viewmodel.seekNewerMusicImpl
 import com.lumenchord.pianoweave.util.AppPrefs
 import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.mutableStateOf
@@ -704,11 +716,50 @@ internal fun ModernPianoPlayerContent(
         else if (shown.chart is ChartStatus.Failed) sheetState = shown.copy(chart = ChartStatus.Unchecked)
         sheetState = viewModel.loadSheetMusicImpl(context, song, sheetVariant, needChart)
     }
+    // Newer versions of the music in view, asked of the server quietly; and the choice of one, from here or (by a sync)
+    // from another device. Never under the editor's hands
+    var musicUpdates by remember(song.file.absolutePath, sheetVariant) { mutableStateOf(MusicUpdates.NONE) }
+    var musicNote by remember(song.file.absolutePath, sheetVariant) { mutableStateOf<Pair<MusicNote, Set<MusicPart>>?>(null) }
+    var isEditingChart by remember(songPath) { mutableStateOf(false) }
+    val isMusicShown = isSheetView && sheetState is SheetMusicState.Ready
+    suspend fun reloadMusic() {
+        val old = sheetState as? SheetMusicState.Ready ?: return
+        val new = viewModel.loadSheetMusicImpl(context, song, sheetVariant, rollView == RollView.CHORDS)
+        if (new is SheetMusicState.Ready && new.version != old.version) sheetState = new
+    }
+    LaunchedEffect(isMusicShown, isEditingChart, song.file.absolutePath, sheetVariant, viewModel.songs) {
+        if (!isMusicShown || isEditingChart) return@LaunchedEffect
+        reloadMusic()
+        musicUpdates = viewModel.musicUpdatesImpl(context, song, sheetVariant)
+    }
+    LaunchedEffect(isMusicShown, song.file.absolutePath, sheetVariant, viewModel.sheetRevisions) {
+        if (!isMusicShown) return@LaunchedEffect
+        // The screen's own first
+        delay(1_500)
+        var tries = 0
+        while (true) {
+            val wait = viewModel.seekNewerMusicImpl(context, song, sheetVariant, tries++) ?: break
+            delay(wait)
+        }
+        if (!isEditingChart) reloadMusic()
+        musicUpdates = viewModel.musicUpdatesImpl(context, song, sheetVariant)
+    }
+    val answerMusic: (MusicAnswer, Set<MusicPart>) -> Unit = { answer, parts ->
+        viewModel.viewModelScope.launch {
+            val isKept = viewModel.chooseMusicImpl(context, song, sheetVariant, answer, parts)
+            if (isKept) reloadMusic()
+            musicUpdates = viewModel.musicUpdatesImpl(context, song, sheetVariant)
+            musicNote = (if (!isKept) MusicNote.FAILED else when (answer) {
+                MusicAnswer.UPDATE -> MusicNote.UPDATED
+                MusicAnswer.KEEP -> MusicNote.KEPT
+                MusicAnswer.UNDO -> MusicNote.UNDONE
+            }) to parts
+        }
+    }
     // What the user made of the chart (sections, chord edits): read again after every library refresh, which a sync
     // that brought another device's ends with
     var chartEdits by remember(songPath) { mutableStateOf(ChartEditState.NONE) }
     // The chord chart's editor: playback paused while it is open, and no swipe to another view from under it
-    var isEditingChart by remember(songPath) { mutableStateOf(false) }
     LaunchedEffect(rollView) { if (rollView != RollView.CHORDS) isEditingChart = false }
     // What was typed in the editor and not kept when the chart last left the screen, for this song (one at a time)
     val chartDraft = remember(songPath) {
@@ -732,13 +783,15 @@ internal fun ModernPianoPlayerContent(
         onDispose { viewModel.isSheetLyricsApproximate = false }
     }
     // What the settings offer for this song
-    val songMusic = remember(sheetState, chartEdits, songLyricLines.isNotEmpty()) {
+    val songMusic = remember(sheetState, chartEdits, songLyricLines.isNotEmpty(), musicUpdates) {
         val ready = sheetState as? SheetMusicState.Ready ?: return@remember null
         val chart = (ready.chart as? ChartStatus.Found)?.chart
         OpenSongMusic(
             hasLyrics = songLyricLines.isNotEmpty(),
             isMetered = chart?.metered != false,
-            hasRepeats = chart == null || ChordChartLayout.shown(ready.score, chart, chartEdits.edits.layout, chartEdits.edits.chords, emptyList()).first.hasRepeats
+            hasRepeats = chart == null || ChordChartLayout.shown(ready.score, chart, chartEdits.edits.layout, chartEdits.edits.chords, emptyList()).first.hasRepeats,
+            updates = musicUpdates,
+            answer = answerMusic
         )
     }
     DisposableEffect(songMusic) {
@@ -1085,6 +1138,9 @@ internal fun ModernPianoPlayerContent(
                     )
                 })
         ) {
+            // A newer version of the music in view: said in a line of its own, which the music makes room for
+            var offerHeight by remember { mutableIntStateOf(0) }
+            val offerRoom = if (isMusicShown && !isEditingChart) with(LocalDensity.current) { offerHeight.toDp() } else 0.dp
             if (rollView == RollView.CHORDS) {
                 ChordChartPane(
                     state = sheetState,
@@ -1106,10 +1162,10 @@ internal fun ModernPianoPlayerContent(
                     foldRepeats = viewModel.isChordChartFoldingRepeats,
                     showLyrics = viewModel.showLyricsInChords,
                     // The edit bar stands in the toolbar's place, in full screen too (which is back once it is done)
-                    topPadding = if (isUiHidden && !isEditingChart) maxOf(8.dp, safeArea.calculateTopPadding()) else 64.dp,
+                    topPadding = (if (isUiHidden && !isEditingChart) maxOf(8.dp, safeArea.calculateTopPadding()) else 64.dp) + offerRoom,
                     showHeader = !isUiHidden,
                     bar = chartBar,
-                    actions = remember(song, viewModel) {
+                    actions = remember(song, viewModel, musicUpdates) {
                         ChartActions(
                             onShowLyrics = { viewModel.setShowLyrics(context, RollView.CHORDS, true) },
                             onFoldRepeats = { viewModel.setChordChartFoldingRepeats(context, it) },
@@ -1133,7 +1189,9 @@ internal fun ModernPianoPlayerContent(
                                 val ours = prefs.getString(AppPrefs.CHART_DRAFT, null)?.startsWith(songPath + "\n") == true
                                 if (line != null) prefs.edit().putString(AppPrefs.CHART_DRAFT, songPath + "\n" + line).commit()
                                 else if (ours) prefs.edit().remove(AppPrefs.CHART_DRAFT).commit()
-                            }
+                            },
+                            onRefresh = if (MusicPart.CHART in musicUpdates.available) { { answerMusic(MusicAnswer.UPDATE, setOf(MusicPart.CHART)) } } else null,
+                            onPrevious = if (MusicPart.CHART in musicUpdates.undoable) { { answerMusic(MusicAnswer.UNDO, setOf(MusicPart.CHART)) } } else null
                         )
                     },
                     onRetry = { sheetAttempt++ },
@@ -1156,7 +1214,7 @@ internal fun ModernPianoPlayerContent(
                     waitPitches = waitTargetPitches,
                     pressedPitches = chordHits,
                     transposeOffset = viewModel.transposeOffset,
-                    topPadding = if (isUiHidden) 8.dp else 64.dp,
+                    topPadding = (if (isUiHidden) 8.dp else 64.dp) + offerRoom,
                     lyrics = sheetLyrics.takeIf { viewModel.showLyricsInSheet },
                     onRetry = { sheetAttempt++ },
                     // Scrolled to another bar while paused: playing starts there, as dragging the notes does
@@ -1184,7 +1242,18 @@ internal fun ModernPianoPlayerContent(
                     satisfiedPitches = emptySet()
                 )
             }
-            // Where the swipe's tip points from: the notes themselves, under the toolbar
+            if (isMusicShown && !isEditingChart) MusicOfferBar(
+                offer = MusicOffer(musicUpdates, musicNote?.first, musicNote?.second.orEmpty()),
+                part = if (rollView == RollView.CHORDS) MusicPart.CHART else MusicPart.SCORE,
+                isPlaying = viewModel.isPlaying,
+                onAnswer = answerMusic,
+                onNoteDone = { musicNote = null },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    .padding(top = if (isUiHidden) maxOf(8.dp, safeArea.calculateTopPadding()) else 64.dp)
+                    .onSizeChanged { offerHeight = it.height }
+            )
             // Where the swipe's tip points from: the notes themselves, under the toolbar (in the hints' reach, like the
             // toolbar's anchors: outside it the tip was marked shown but never drawn)
             CompositionLocalProvider(LocalPianoRollHints provides hints) {

@@ -5,10 +5,12 @@ import android.util.Log
 import com.lumenchord.pianoweave.api.GoogleDriveApiFactory
 import com.lumenchord.pianoweave.auth.GoogleAuthManager
 import com.lumenchord.pianoweave.midi.StoredMidi
+import com.lumenchord.pianoweave.sheet.MusicVersionSidecars
 import com.lumenchord.pianoweave.sheet.SheetMusicStore
 import com.lumenchord.pianoweave.sheet.SongFileStore
 import com.lumenchord.pianoweave.sheet.chordEditSidecars
 import com.lumenchord.pianoweave.sheet.lyricEditSidecars
+import com.lumenchord.pianoweave.sheet.musicChoiceSidecars
 import com.lumenchord.pianoweave.sheet.songLyricsSidecars
 import com.lumenchord.pianoweave.sheet.sectionLayoutSidecars
 import com.lumenchord.pianoweave.sheet.SheetSidecars
@@ -30,6 +32,8 @@ internal fun sheetMusicStore(context: Context) = SheetMusicStore(File(context.no
 internal fun sectionLayouts(context: Context) = sectionLayoutSidecars(SongFileStore(File(context.filesDir, "section_layouts")))
 internal fun chordEdits(context: Context) = chordEditSidecars(SongFileStore(File(context.filesDir, "chord_edits")))
 internal fun lyricEdits(context: Context) = lyricEditSidecars(SongFileStore(File(context.filesDir, "lyric_edits")))
+/** Which version of each song's sheet music and chords is shown, as the user chose. */
+internal fun musicChoices(context: Context) = musicChoiceSidecars(SongFileStore(File(context.filesDir, "music_choices")))
 internal fun songLyrics(context: Context) = songLyricsSidecars(SongFileStore(File(context.filesDir, "song_lyrics")))
 
 /**
@@ -47,11 +51,16 @@ object SongSidecarSync {
     @Volatile private var stateStore: SidecarStateStore? = null
 
     /** Changed with every kind that joins [sources], so the songs whose new kind an older version passed over are read again. */
-    private const val KINDS = "sheet,sections,chords,lyrics"
+    private const val KINDS = "sheet,sections,chords,lyrics,versions"
 
     /** Every kind of sidecar this version keeps. A new kind joins here, and in [KINDS]. */
     fun sources(context: Context): List<SidecarSource> =
-        listOf(SheetSidecars(sheetMusicStore(context)), sectionLayouts(context), chordEdits(context), songLyrics(context), lyricEdits(context))
+        sheetMusicStore(context).let { store ->
+            val sheets = SheetSidecars(store)
+            val choices = musicChoices(context)
+            // What only the user can make first: it is never left out for want of room
+            listOf(choices, sectionLayouts(context), chordEdits(context), lyricEdits(context), songLyrics(context), sheets, MusicVersionSidecars(store, sheets, choices))
+        }
 
     fun states(context: Context): SidecarStateStore = stateStore ?: synchronized(this) {
         stateStore ?: SidecarStateStore(File(context.noBackupFilesDir, "song_sidecars.json"), KINDS).also { stateStore = it }

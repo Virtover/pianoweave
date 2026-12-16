@@ -192,6 +192,7 @@ internal fun PianoWeaveViewModel.checkServerHealthAndInfoImpl(
                     supportsTrimming = info.trimming == true
                     PianoLevels.remember(AppPrefs.get(targetContext), url, info.pianoLevels == true)
                     supportsSheetMusic = info.sheetMusic == true
+                    sheetRevisions = com.lumenchord.pianoweave.sheet.Revisions.read(info.sheetMusicRevisions).takeIf { supportsSheetMusic }
                     prefetchSheetMusicImpl(targetContext)
                     arrangementInfoServerUrl = url
                     serverMaxVideoLengthMinutes = info.maxVideoLengthMinutes

@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Piano
 import androidx.compose.material3.Icon
@@ -48,6 +51,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lumenchord.pianoweave.sheet.MusicPart
 import com.lumenchord.pianoweave.ui.components.SettingToggleRow
 import com.lumenchord.pianoweave.ui.screens.pianoroll.noteName
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
@@ -55,6 +59,7 @@ import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.viewmodel.KeyboardRange
+import com.lumenchord.pianoweave.ui.viewmodel.MusicAnswer
 import com.lumenchord.pianoweave.ui.viewmodel.RollView
 import com.lumenchord.pianoweave.R
 import androidx.compose.ui.res.stringResource
@@ -127,6 +132,7 @@ fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
                         viewModel.setShowLyrics(context, RollView.SHEET_MUSIC, it)
                     } else NoLyricsYet()
                     if (hasLyrics && viewModel.showLyricsInSheet && viewModel.isSheetLyricsApproximate) ApproximateLyricsNote()
+                    MusicVersionSetting(viewModel, MusicPart.SCORE)
                 }
                 RollView.CHORDS -> ChordsSettings(viewModel, context)
             }
@@ -175,6 +181,30 @@ private fun ChordsSettings(viewModel: PianoWeaveViewModel, context: Context) {
     if (song?.hasRepeats != false) ChoiceSetting(ChartChoices.REPEATS, listOf(false, true), viewModel.isChordChartFoldingRepeats, stringResource(R.string.chords_repeats_help)) {
         viewModel.setChordChartFoldingRepeats(context, it)
     }
+    MusicVersionSetting(viewModel, MusicPart.CHART)
+}
+
+/** The open song's version of [part], only where there is another: the newer one to use, or the one before to go back to. */
+@Composable
+private fun MusicVersionSetting(viewModel: PianoWeaveViewModel, part: MusicPart) {
+    val song = viewModel.openSongMusic ?: return
+    val isNewer = part in song.updates.available
+    val isUndoable = part in song.updates.undoable
+    if (!isNewer && !isUndoable) return
+    val isChords = part == MusicPart.CHART
+    Setting(stringResource(R.string.music_version), stringResource(R.string.music_version_help)) {
+        if (isNewer) VersionButton(stringResource(if (isChords) R.string.music_version_chords_refresh else R.string.music_version_score_refresh), Icons.Default.Refresh) { song.answer(MusicAnswer.UPDATE, setOf(part)) }
+        if (isUndoable) VersionButton(stringResource(if (isChords) R.string.music_version_chords_back else R.string.music_version_score_back), Icons.AutoMirrored.Filled.Undo) { song.answer(MusicAnswer.UNDO, setOf(part)) }
+    }
+}
+
+@Composable
+private fun VersionButton(text: String, icon: ImageVector, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 4.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+) {
+    Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+    Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, lineHeight = 18.sp)
 }
 
 /** The falling notes' settings: which keys are shown, and names on the notes and keys. */

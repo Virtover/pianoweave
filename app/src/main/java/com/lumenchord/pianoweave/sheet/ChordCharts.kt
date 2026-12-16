@@ -49,8 +49,13 @@ object ChordCharts {
      * every store write), and its chart on its own, or the time it came without one. Throws as [SheetMusicStore.write].
      */
     fun keep(store: SheetMusicStore, key: String, answer: ByteArray, now: Long = System.currentTimeMillis()) {
-        store.write(key, SheetMusicStore.Kind.SCORE, answer)
-        val chart = ChordChartParser.extract(String(answer, Charsets.UTF_8))
+        val json = String(answer, Charsets.UTF_8)
+        val chart = ChordChartParser.extract(json)
+        // Sheet music kept from before charts stays as it is shown: of a newer answer only the chart is taken, if it has the same bars
+        val old = store.read(key, SheetMusicStore.Kind.SCORE)?.toString(Charsets.UTF_8)
+        val isNewer = old != null && MusicVersions.revisionsOf(json).score > MusicVersions.revisionsOf(old).score
+        fun bars(of: String) = (SheetScoreParser.parse(of) as? SheetParse.Ok)?.score?.measures
+        if (!isNewer || chart == null || bars(old!!) != bars(json)) store.write(key, SheetMusicStore.Kind.SCORE, answer)
         if (chart != null) store.write(key, SheetMusicStore.Kind.CHART, chart.toByteArray(Charsets.UTF_8))
         else store.write(key, SheetMusicStore.Kind.NO_CHART, now.toString().toByteArray(Charsets.US_ASCII))
     }

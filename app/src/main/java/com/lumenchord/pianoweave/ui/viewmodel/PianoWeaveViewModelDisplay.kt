@@ -113,7 +113,12 @@ internal fun PianoWeaveViewModel.setShowLyricsImpl(context: Context, view: RollV
 }
 
 /** What a song has that the settings of its sheet music and chords depend on. */
-data class OpenSongMusic(val hasLyrics: Boolean, val isMetered: Boolean, val hasRepeats: Boolean)
+data class OpenSongMusic(
+    val hasLyrics: Boolean, val isMetered: Boolean, val hasRepeats: Boolean,
+    /** Newer versions of its music, and what can be gone back from; [answer] does either. */
+    val updates: com.lumenchord.pianoweave.sheet.MusicUpdates = com.lumenchord.pianoweave.sheet.MusicUpdates.NONE,
+    val answer: (MusicAnswer, Set<com.lumenchord.pianoweave.sheet.MusicPart>) -> Unit = { _, _ -> }
+)
 
 /** The chord chart's lyrics as chosen for a song [isMetered] or not; the place beside or below is kept through *off*. */
 internal fun PianoWeaveViewModel.setChartLyricsImpl(context: Context, lyrics: ChartLyrics, isMetered: Boolean) {

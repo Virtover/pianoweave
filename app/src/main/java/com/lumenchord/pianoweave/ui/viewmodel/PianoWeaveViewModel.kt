@@ -337,6 +337,10 @@ class PianoWeaveViewModel : ViewModel() {
 
     /** The server makes sheet music (server-info `sheet_music`); the library's is then made ahead of need. */
     internal var supportsSheetMusic = false
+    /** How new its sheet music is (server-info `sheet_music_revisions`); null on a server that doesn't say. */
+    internal var sheetRevisions by mutableStateOf<com.lumenchord.pianoweave.sheet.Revisions?>(null)
+    /** Until when the server isn't asked for newer sheet music, as it said or after it failed (uptime). */
+    internal var musicCheckAfter = 0L
     /** Undo and redo of each song's chord chart edits (by the song's hash), for this run. */
     internal val chartHistories = HashMap<String, com.lumenchord.pianoweave.sheet.EditHistory<SongChartEdits>>()
     /** One chart edit at a time: each reads the files, changes them and writes them whole, so two quick ones never lose either. */

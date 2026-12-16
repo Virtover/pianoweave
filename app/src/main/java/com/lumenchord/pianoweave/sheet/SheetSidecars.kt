@@ -47,8 +47,8 @@ class SheetSidecars(private val store: SheetMusicStore) : SidecarSource {
             }
             SheetMusicStore.Kind.MUSICXML -> if (!isWholeMusicXml(data)) return SongSidecars.Taken.STALE
             SheetMusicStore.Kind.CHART -> if (ChordChartParser.parse(String(data, Charsets.UTF_8)) == null) return SongSidecars.Taken.STALE
-            // Never synced: whether this device's server made a chart is its own to ask again
-            SheetMusicStore.Kind.NO_CHART -> return SongSidecars.Taken.FOREIGN
+            // Never synced: whether this device's server made a chart, or has a newer one, is its own to ask again
+            SheetMusicStore.Kind.NO_CHART, SheetMusicStore.Kind.SEEN -> return SongSidecars.Taken.FOREIGN
         }
         return try {
             store.write(sidecar.name, kind, data)
@@ -88,8 +88,8 @@ class SheetSidecars(private val store: SheetMusicStore) : SidecarSource {
 
         private fun kindOf(name: String) = SYNCED.firstOrNull { kindName(it) == name }
 
-        /** What goes to Drive: all but the memory of a chart the server didn't make. */
-        private val SYNCED = SheetMusicStore.Kind.entries - SheetMusicStore.Kind.NO_CHART
+        /** What goes to Drive: all but what this device remembers of its server. */
+        private val SYNCED = SheetMusicStore.Kind.entries - SheetMusicStore.Kind.NO_CHART - SheetMusicStore.Kind.SEEN
 
         /** A MusicXML document from its declaration to its closing tag: never one cut off. */
         internal fun isWholeMusicXml(data: ByteArray): Boolean {

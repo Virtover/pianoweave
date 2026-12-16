@@ -232,4 +232,24 @@
     <string name="export_levels_note">Saves %1$d files, one for each difficulty. Shown here: %2$s.</string>
     <string name="export_musicxml_note">For MuseScore, Sibelius or Finale, which lay out the pages their own way.</string>
     <string name="export_chord_chart_file">%1$s - chords</string>
+
+    <!-- A newer version of the song's sheet music or chords: neither is called better -->
+    <string name="music_chords">chords</string>
+    <string name="music_score">sheet music</string>
+    <string name="music_both">chords and sheet music</string>
+    <string name="music_offer">There is a new version of the %1$s.</string>
+    <string name="music_update">Use new</string>
+    <string name="music_keep">Keep this one</string>
+    <string name="music_updated">The new version is shown.</string>
+    <string name="music_undo">Undo</string>
+    <string name="music_kept">This version stays. The new one is in Settings.</string>
+    <string name="music_undone">Back to the previous version.</string>
+    <string name="music_not_kept">That couldn\'t be saved. Nothing has changed.</string>
+    <string name="music_version">Version</string>
+    <string name="music_version_chords_refresh">Use the new version of the chords</string>
+    <string name="music_version_score_refresh">Use the new version of the sheet music</string>
+    <string name="music_version_chords_back">Back to the previous chords</string>
+    <string name="music_version_score_back">Back to the previous sheet music</string>
+    <string name="music_version_help">Your own sections, chords and lyrics stay.</string>
+    <string name="music_xml_newer">The server writes MusicXML of its new version only, and this song keeps the one before it. To export it, use the new version first (Settings, Music &amp; keyboard).</string>
 </resources>

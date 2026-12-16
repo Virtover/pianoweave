@@ -378,6 +378,8 @@ data class ServerInfoResponse(
     @SerializedName("piano_levels") val pianoLevels: Boolean? = null,
     /** The server makes sheet music of MIDI files (`POST /api/sheet-music`); absent on older ones. */
     @SerializedName("sheet_music") val sheetMusic: Boolean? = null,
+    /** How new its sheet music and chord charts are ([com.lumenchord.pianoweave.sheet.Revisions]); absent on servers that don't say, whose music is never offered as new. */
+    @SerializedName("sheet_music_revisions") val sheetMusicRevisions: JsonElement? = null,
     @SerializedName("free_minutes") val freeMinutes: Int? = null,
     @SerializedName("free_minutes_period") val freeMinutesPeriod: String? = null,
     /** Minutes given once to each new account. */
