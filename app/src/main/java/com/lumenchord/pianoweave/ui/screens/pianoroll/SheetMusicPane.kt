@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,17 +31,22 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.sheet.NoteMark
 import com.lumenchord.pianoweave.sheet.SheetEvent
+import com.lumenchord.pianoweave.sheet.SetLyrics
 import com.lumenchord.pianoweave.sheet.SheetLayout
+import com.lumenchord.pianoweave.sheet.SheetLyrics
 import com.lumenchord.pianoweave.sheet.SheetScore
 import com.lumenchord.pianoweave.sheet.SheetStyle
 import com.lumenchord.pianoweave.sheet.drawSheet
@@ -50,7 +56,9 @@ import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.litColor
 import com.lumenchord.pianoweave.ui.viewmodel.SheetMusicState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 /**
@@ -79,8 +87,8 @@ internal fun SheetMusicPane(
     pressedPitches: Set<Int>,
     transposeOffset: Int,
     topPadding: androidx.compose.ui.unit.Dp,
-    /** The song's lyrics to write under the staves (none: no room made for them). */
-    lyrics: List<com.lumenchord.pianoweave.sheet.LyricLine> = emptyList(),
+    /** The song's words to write under the notes (null: no room made for them), placed on this very sheet music. */
+    lyrics: SheetLyrics? = null,
     onRetry: () -> Unit,
     onSeek: (Long) -> Unit,
     onTap: () -> Unit,
@@ -172,7 +180,7 @@ private fun SheetCanvas(
     pressedPitches: Set<Int>,
     transposeOffset: Int,
     topPadding: androidx.compose.ui.unit.Dp,
-    lyrics: List<com.lumenchord.pianoweave.sheet.LyricLine>,
+    lyrics: SheetLyrics?,
     onSeek: (Long) -> Unit,
     onTap: () -> Unit,
     onDoubleTap: () -> Unit
@@ -181,14 +189,20 @@ private fun SheetCanvas(
     val score = remember(state.score, transposeOffset) { state.score.transposed(transposeOffset) }
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    val fonts = LocalFontFamilyResolver.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val widthPx = constraints.maxWidth.toFloat()
         val heightPx = constraints.maxHeight.toFloat()
         // A staff space of 7 dp on a phone, more where there is room
         val space = with(density) { (if (maxWidth > 700.dp) 8.5.dp else 7.dp).toPx() }
         val topPx = with(density) { topPadding.toPx() }
-        val withLyrics = lyrics.isNotEmpty()
-        val layout = remember(score, widthPx, space, withLyrics) { SheetLayout(score, widthPx, space, firstTop = topPx, withLyrics = withLyrics) }
+        // The words are set off the main thread, once for each size; nothing shows for that moment, so nothing jumps
+        val set by produceState<SetLyrics?>(null, lyrics, space) {
+            value = if (lyrics == null) null else withContext(Dispatchers.Default) { SetLyrics(lyrics, space, density, TextMeasurer(fonts, density, LayoutDirection.Ltr, 0)) }
+        }
+        val words = set?.takeIf { it.lyrics === lyrics && it.space == space }
+        if (lyrics != null && words == null) return@BoxWithConstraints
+        val layout = remember(score, widthPx, space, words) { SheetLayout(score, widthPx, space, firstTop = topPx, lyrics = words?.measured) }
         val maxScroll = (layout.height - heightPx + space * 4f).coerceAtLeast(0f)
 
         // Waiting, the place is the chord waited for, found by its notes' onsets: by the clock alone, a chord that
@@ -204,7 +218,7 @@ private fun SheetCanvas(
         LaunchedEffect(isPlaying) { if (isPlaying) following = true }
         // Whether a system is wholly in view at scroll [at], and whether one is below it in view too
         fun inView(system: SheetLayout.System, at: Float) =
-            system.top - space * 2f >= at + topPx - 1f && system.top + layout.systemHeight <= at + heightPx + 1f
+            system.top - space * 2f >= at + topPx - 1f && system.top + system.height <= at + heightPx + 1f
         // Opened (a swipe from the falling notes, or a new size): the sheet is simply there at the line being
         // played, never scrolled to it from the top
         var placed by remember(layout, heightPx) { mutableStateOf(false) }
@@ -283,7 +297,7 @@ private fun SheetCanvas(
                 }
         ) {
             val top = scroll.value
-            val visible = layout.systems.filter { it.top + layout.systemHeight >= top && it.top <= top + size.height }
+            val visible = layout.systems.filter { it.top + it.height >= top && it.top <= top + size.height }
             drawSheet(
                 layout = layout,
                 systems = visible,
@@ -292,7 +306,7 @@ private fun SheetCanvas(
                 scrollY = top,
                 cursor = cursor,
                 onNotes = onNotes.value,
-                lyrics = lyrics
+                words = words?.texts.orEmpty()
             ) { eventIndex, note ->
                 val event = score.events[eventIndex]
                 when {
@@ -319,7 +333,7 @@ private fun timeAt(layout: SheetLayout, x: Float, y: Float, nearest: Boolean = f
     val s = layout.space
     // Only on the staves themselves (a little past their outer lines): the room between lines plays or pauses
     val system = layout.systems.firstOrNull { y >= layout.trebleTop(it) - s * TAP_REACH && y <= layout.bassBottom(it) + s * TAP_REACH }
-        ?: if (nearest) layout.systems.minByOrNull { abs(it.top + layout.systemHeight / 2f - y) } ?: return null
+        ?: if (nearest) layout.systems.minByOrNull { abs(it.top + it.height / 2f - y) } ?: return null
         else return null
     val measures = system.measures
     val placed = measures.firstOrNull { x < it.x + it.width } ?: measures.last()

@@ -103,12 +103,13 @@ object AppPrefs {
     const val IS_CHORD_CHART_SIMPLE = "is_chord_chart_simple"
     /** The chord chart editor's unfinished edit: the song file's path, a newline, a ChartDraft line. */
     const val CHART_DRAFT = "chart_draft"
-    /** Lyrics under the staff in sheet music, and under the bars in the chord chart, where a song has them (on by default). */
-    const val SHOW_LYRICS_SHEET = "show_lyrics_sheet"
+    /** Lyrics under the staff in sheet music, where a song has them (off by default; "show_lyrics_sheet" of test builds is not read). */
+    const val SHOW_LYRICS_SHEET = "sheet_lyrics"
     /** Chord chart: a repeated section (or a section's repeats) by its name only, its bars a tap away (off by default). */
     const val CHORDS_FOLD_REPEATS = "chords_fold_repeats"
     /** Chord chart: the chords beside the lyrics in bars, or above them ([com.lumenchord.pianoweave.sheet.ChordPosition] name; beside by default). */
     const val CHORDS_POSITION = "chords_position"
+    /** Chord chart: the lyrics, where a song has them (on by default). */
     const val SHOW_LYRICS_CHORDS = "show_lyrics_chords"
     /** Piano roll: which keys are shown ([com.lumenchord.pianoweave.ui.viewmodel.KeyboardRange] name; All by default). */
     const val KEYBOARD_RANGE = "keyboard_range"

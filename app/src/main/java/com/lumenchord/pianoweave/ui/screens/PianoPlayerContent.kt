@@ -1,6 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens
 
 import com.lumenchord.pianoweave.sheet.Lyrics
+import com.lumenchord.pianoweave.sheet.SheetLyrics
 import com.lumenchord.pianoweave.sheet.SongLyricsFetch
 import com.lumenchord.pianoweave.util.AppPrefs
 import androidx.lifecycle.viewModelScope
@@ -721,6 +722,13 @@ internal fun ModernPianoPlayerContent(
     }
     // The lyrics as shown: the user's own, else the captions'
     val songLyricLines = remember(chartEdits) { Lyrics.shown(chartEdits.captions, chartEdits.edits.lyrics) }
+    // Placed on the sheet music shown, and how well: what Settings say beside the lyrics' switch
+    val sheetScore = (sheetState as? SheetMusicState.Ready)?.score
+    val sheetLyrics = remember(sheetScore, songLyricLines) { if (sheetScore == null || songLyricLines.isEmpty()) null else SheetLyrics.of(sheetScore, songLyricLines) }
+    DisposableEffect(sheetLyrics) {
+        viewModel.isSheetLyricsApproximate = sheetLyrics?.isMatched == false
+        onDispose { viewModel.isSheetLyricsApproximate = false }
+    }
 
     // One-time hints, each answering something just done (only changes count, not how the song opened)
     val hints = remember(songPath) {
@@ -1132,7 +1140,7 @@ internal fun ModernPianoPlayerContent(
                     pressedPitches = chordHits,
                     transposeOffset = viewModel.transposeOffset,
                     topPadding = if (isUiHidden) 8.dp else 64.dp,
-                    lyrics = if (viewModel.showLyricsInSheet) songLyricLines else emptyList(),
+                    lyrics = sheetLyrics.takeIf { viewModel.showLyricsInSheet },
                     onRetry = { sheetAttempt++ },
                     // Scrolled to another bar while paused: playing starts there, as dragging the notes does
                     onSeek = { ms ->

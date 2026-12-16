@@ -9,12 +9,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import kotlin.math.abs
 
 /** The colors of sheet music: the theme's on screen, ink on white in a PDF. */
@@ -53,8 +54,8 @@ fun DrawScope.drawSheet(
     cursor: Float? = null,
     /** 0 the line goes evenly through bars; 1 it stands on the notes at [cursor] (paused, or wait mode waiting). */
     onNotes: Float = 0f,
-    /** The song's lyrics, written under each system from where each line is sung (laid out [SheetLayout.withLyrics]). */
-    lyrics: List<LyricLine> = emptyList(),
+    /** The lyrics the layout has, set ([SetLyrics.texts]). */
+    words: List<TextLayoutResult> = emptyList(),
     mark: (eventIndex: Int, note: SheetNote) -> NoteMark = { _, _ -> NoteMark.NONE }
 ) {
     val s = layout.space
@@ -78,43 +79,61 @@ fun DrawScope.drawSheet(
             }
             for (k in first until end) drawEvent(layout, system, k, style, mark, stemEnds[k], cursor)
             for (line in beamLines) drawBeams(layout, line, style, mark)
-            if (layout.withLyrics && lyrics.isNotEmpty()) drawLyrics(layout, system, lyrics, style, textMeasurer)
+            if (system.words.isNotEmpty()) drawWords(layout, system, words, style, cursor)
         }
     }
 }
 
-/**
- * The lyric lines sung in [system], each from the place its first word is sung, in a line under the bass staff; one
- * that would run into the next is cut short there (…), and one starting where the one before still runs follows it.
- */
-private fun DrawScope.drawLyrics(layout: SheetLayout, system: SheetLayout.System, lyrics: List<LyricLine>, style: SheetStyle, textMeasurer: TextMeasurer) {
+/** The words of [system], each under its note ([SheetLayout.System.words]). */
+private fun DrawScope.drawWords(layout: SheetLayout, system: SheetLayout.System, words: List<TextLayoutResult>, style: SheetStyle, cursor: Float?) {
     val score = layout.score
+    for (word in system.words) {
+        val text = words.getOrNull(word.index) ?: continue
+        // Played with its line's notes: the line so far is faded, as they are
+        val position = layout.lyrics!!.lyrics.words[word.index].position
+        val y = system.top + system.wordsTop + word.row * layout.space * MeasuredLyrics.LINE
+        val ink = if (cursor != null && cursor > score.measures[score.measureAt(position.toFloat())].let { it.start + it.length }) style.past else style.ink
+        withTransform({ scale(system.wordsScale, system.wordsScale, pivot = Offset(word.x, y)) }) { drawText(text, color = ink, topLeft = Offset(word.x, y)) }
+    }
+}
+
+/** The words of [lyrics] set for a staff space of [space] pixels: to draw, and their widths for the layout. Blocking for a long song. */
+class SetLyrics(val lyrics: SheetLyrics, val space: Float, density: Density, textMeasurer: TextMeasurer) {
+    val texts: List<TextLayoutResult> = TextStyle(fontSize = with(density) { (space * MeasuredLyrics.SIZE).toSp() }).let { style ->
+        lyrics.words.map { textMeasurer.measure(it.text, style, maxLines = 1, softWrap = false, density = density) }
+    }
+    val measured = MeasuredLyrics(lyrics, FloatArray(texts.size) { texts[it].size.width.toFloat() })
+}
+
+/** The y of the highest and the lowest of what is drawn for the notes of bars [bars] of [system]: heads, stems, beams, ties, the marks of notes to play. */
+internal fun verticalReach(layout: SheetLayout, system: SheetLayout.System, bars: IntRange): Pair<Float, Float> {
     val s = layout.space
-    val from = score.measures[system.firstMeasure].timeMs
-    val until = score.measures.getOrNull(system.lastMeasure + 1)?.timeMs ?: Long.MAX_VALUE
-    val here = lyrics.filter { it.startMs in from until until || (system.index == 0 && it.startMs < from) }
-    if (here.isEmpty()) return
-    val right = layout.width - layout.marginX
-    val textStyle = TextStyle(color = style.ink, fontSize = (s * 1.75f).toSp())
-    val xs = here.map { line ->
-        val position = score.positionAt(line.startMs)
-        layout.xOf(score.measureAt(position).coerceIn(system.firstMeasure, system.lastMeasure), position)
+    val score = layout.score
+    var high = layout.trebleTop(system)
+    var low = layout.bassBottom(system)
+    var k = eventsFrom(score, bars.first)
+    while (k < score.events.size && score.events[k].measure <= bars.last) {
+        val event = score.events[k]
+        if (!event.isRest) {
+            val steps = event.notes.map { layout.stepsAboveBottom(event.staff, it.diatonic) }
+            // A tie bends this far past its notes, more than a head or its halo
+            val around = s * if (event.tieStart || event.tieStop) 1.6f else 1.35f
+            high = minOf(high, layout.yOf(system, event.staff, steps.max()) - around)
+            low = maxOf(low, layout.yOf(system, event.staff, steps.min()) + around)
+            if (event.value.hasStem && layout.beamOf[k] < 0) {
+                val end = naturalStemEnd(layout, system, event.staff, steps.min(), steps.max(), layout.stemUp[k], event.value.flags)
+                high = minOf(high, end)
+                low = maxOf(low, end)
+            }
+            val group = layout.beamOf[k]
+            if (group >= 0 && layout.beams[group][0] == k) {
+                val line = beamLine(layout, system, layout.beams[group])
+                for (x in line.stemX) { high = minOf(high, line.yAt(x) - s * 0.3f); low = maxOf(low, line.yAt(x) + s * 0.3f) }
+            }
+        }
+        k++
     }
-    // Never before the system's music starts (past its clefs and key)
-    var end = layout.marginX + system.headerWidth - s
-    for ((i, line) in here.withIndex()) {
-        val limit = (xs.getOrNull(i + 1)?.let { maxOf(it, maxOf(xs[i], end + s) + s * 4f) } ?: right) - s * 0.6f
-        // Too long for the room before the next line (or the system's end): it starts a little earlier than sung,
-        // never over the line before it, and is cut short (…) only where even that is not enough
-        val natural = textMeasurer.measure(line.text, textStyle, maxLines = 1).size.width
-        val x = maxOf(end + s, minOf(xs[i], limit - natural))
-        val width = (limit - x).toInt()
-        if (width <= s * 2f) continue
-        val text = textMeasurer.measure(line.text, textStyle, overflow = TextOverflow.Ellipsis, maxLines = 1,
-            constraints = Constraints(maxWidth = width))
-        drawText(text, topLeft = Offset(x, layout.lyricTop(system)))
-        end = x + text.size.width
-    }
+    return high to low
 }
 
 /**

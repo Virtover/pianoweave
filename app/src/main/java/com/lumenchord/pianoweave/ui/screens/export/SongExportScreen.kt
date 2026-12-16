@@ -95,6 +95,8 @@ import com.lumenchord.pianoweave.sheet.PdfPages
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.SettingToggleRow
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
+import android.widget.Toast
+import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.ApproximateLyricsNote
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.PillChoice
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.Setting
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
@@ -196,7 +198,14 @@ fun SongExportScreen(
                     PillChoice(ChordPosition.entries, position, { stringResource(if (it == ChordPosition.BESIDE) R.string.chords_beside else R.string.chords_above) }) { position = it }
                 }
                 if (from.hasLyrics && format != SheetExportFormat.MUSICXML)
-                    SettingToggleRow(stringResource(R.string.lyrics_setting), null, lyrics, { lyrics = it })
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val isApproximate = !isChords && from.sheetLyrics?.isMatched == false
+                        SettingToggleRow(stringResource(R.string.lyrics_setting), null, lyrics, {
+                            lyrics = it
+                            if (it && isApproximate) Toast.makeText(context, R.string.lyrics_approximate, Toast.LENGTH_LONG).show()
+                        })
+                        if (lyrics && isApproximate) ApproximateLyricsNote()
+                    }
                 if (isChords) Setting(stringResource(R.string.chords_names)) {
                     PillChoice(listOf(false, true), simple, { stringResource(if (it) R.string.chords_names_simple else R.string.chords_names_full) }) { simple = it }
                 }

@@ -12,6 +12,7 @@
     <string name="view_notes_short">Notes</string>
     <string name="view_score_short">Score</string>
     <string name="lyrics_setting">Lyrics</string>
+    <string name="lyrics_approximate">Lyrics may not line up exactly with the notes in this song.</string>
     <string name="lyrics_setting_help">From the video\'s captions, where it has them</string>
     <!-- How the chord chart is written -->
     <string name="chords_position">Chords</string>

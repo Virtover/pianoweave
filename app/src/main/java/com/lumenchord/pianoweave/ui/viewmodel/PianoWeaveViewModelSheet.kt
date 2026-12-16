@@ -20,6 +20,7 @@ import com.lumenchord.pianoweave.sheet.ChartText
 import com.lumenchord.pianoweave.sheet.ChordChartLayout
 import com.lumenchord.pianoweave.sheet.ChordChartPages
 import com.lumenchord.pianoweave.sheet.ChordPosition
+import com.lumenchord.pianoweave.sheet.SheetLyrics
 import com.lumenchord.pianoweave.sheet.LyricLine
 import com.lumenchord.pianoweave.sheet.PdfPages
 import com.lumenchord.pianoweave.sheet.SheetPages
@@ -325,6 +326,8 @@ internal class SongForExport(
     private val level: String?
 ) {
     val hasLyrics: Boolean get() = lyrics.isNotEmpty()
+    /** The lyrics on the sheet music's notes. */
+    val sheetLyrics: SheetLyrics? by lazy { if (hasLyrics) SheetLyrics.of(score, lyrics) else null }
     val isMetered: Boolean get() = chart?.metered == true
     private val shownSections by lazy { chart?.let { shown(it, false).sections }.orEmpty() }
     /** Whether a section comes back, or is played more than once. */
@@ -351,7 +354,7 @@ internal class SongForExport(
             madeBy = ChartText.madeBy(context)
         )
         return if (format == SheetExportFormat.CHORDS) ChordChartPages(context, shown(chart!!, options.lyrics), options.simple, options.foldRepeats, options.position, semitones, header)
-            else SheetPages(context, score.transposed(semitones), header, if (options.lyrics && format == SheetExportFormat.PDF) lyrics else emptyList())
+            else SheetPages(context, score.transposed(semitones), header, sheetLyrics.takeIf { options.lyrics && format == SheetExportFormat.PDF })
     }
 }
 

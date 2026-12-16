@@ -34,11 +34,12 @@ object SheetPdf {
 
 }
 
-/** [score] as pages under [header]; [lyrics] are written under each system from where each line is sung (none: no room made for them). */
-class SheetPages(context: Context, private val score: SheetScore, private val header: PdfHeader, private val lyrics: List<LyricLine> = emptyList()) : PdfPages(context) {
+/** [score] as pages under [header]; [lyrics] are written under each system, each word at its note (null: no room made for them). */
+class SheetPages(context: Context, private val score: SheetScore, private val header: PdfHeader, private val lyrics: SheetLyrics? = null) : PdfPages(context) {
     private val heading = header.measure(textMeasurer, WIDTH - 2 * MARGIN)
+    private val words = lyrics?.let { SetLyrics(it, SheetPdf.SPACE, density, textMeasurer) }
     private val layout = SheetLayout(score, WIDTH.toFloat(), SheetPdf.SPACE, marginX = MARGIN + SheetPdf.SPACE * 2f,
-        firstTop = MARGIN + heading.height + SheetPdf.TITLE_GAP, withLyrics = lyrics.isNotEmpty())
+        firstTop = MARGIN + heading.height + SheetPdf.TITLE_GAP, lyrics = words?.measured)
     private val pages = paginate()
 
     override val count: Int get() = pages.size.coerceAtLeast(1)
@@ -46,7 +47,7 @@ class SheetPages(context: Context, private val score: SheetScore, private val he
     override fun DrawScope.content(number: Int) {
         if (number == 0) heading.draw(this, MARGIN, MARGIN, WIDTH - MARGIN)
         val systems = pages.getOrNull(number) ?: return
-        drawSheet(layout, systems, SheetPdf.PRINT, textMeasurer, scrollY = if (number == 0) 0f else systems.first().top - MARGIN, lyrics = lyrics)
+        drawSheet(layout, systems, SheetPdf.PRINT, textMeasurer, scrollY = if (number == 0) 0f else systems.first().top - MARGIN, words = words?.texts.orEmpty())
         val isCut = number == SheetPdf.MAX_PAGES - 1 && systems.last().lastMeasure < score.measures.size - 1
         foot(number, "continued beyond the last page".takeIf { isCut })
     }
@@ -57,7 +58,7 @@ class SheetPages(context: Context, private val score: SheetScore, private val he
         var current = ArrayList<SheetLayout.System>()
         var pageTop = 0f
         for (system in layout.systems) {
-            val bottom = system.top + layout.systemHeight - pageTop + (if (pages.isEmpty()) 0f else MARGIN)
+            val bottom = system.top + system.height - pageTop + (if (pages.isEmpty()) 0f else MARGIN)
             if (current.isNotEmpty() && bottom > HEIGHT - MARGIN) {
                 pages += current
                 if (pages.size == SheetPdf.MAX_PAGES) return pages

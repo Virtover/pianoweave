@@ -121,7 +121,10 @@ fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
         ) {
             when (viewModel.rollView) {
                 RollView.FALLING_NOTES -> NotesSettings(viewModel, context)
-                RollView.SHEET_MUSIC -> LyricsToggle(viewModel.showLyricsInSheet) { viewModel.setShowLyrics(context, RollView.SHEET_MUSIC, it) }
+                RollView.SHEET_MUSIC -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LyricsToggle(viewModel.showLyricsInSheet) { viewModel.setShowLyrics(context, RollView.SHEET_MUSIC, it) }
+                    if (viewModel.showLyricsInSheet && viewModel.isSheetLyricsApproximate) ApproximateLyricsNote()
+                }
                 RollView.CHORDS -> ChordsSettings(viewModel, context)
             }
         }
@@ -146,6 +149,11 @@ private fun LyricsToggle(isOn: Boolean, onChange: (Boolean) -> Unit) = SettingTo
     onCheckedChange = onChange,
     accent = LocalAppTheme.current.primaryColor
 )
+
+/** Beside the switch of a sheet music's lyrics that couldn't be matched to its notes. */
+@Composable
+internal fun ApproximateLyricsNote() =
+    Text(stringResource(R.string.lyrics_approximate), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 12.sp, lineHeight = 16.sp)
 
 /** The chords' settings, with what they make of a few lines shown above them. */
 @Composable

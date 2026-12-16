@@ -106,8 +106,11 @@ class PianoWeaveViewModel : ViewModel() {
     /** The chord chart in simple chords (the simple quality, no slash bass). */
     var isChordChartSimple by mutableStateOf(false)
         internal set
-    /** Lyrics in the sheet music view and in the chord view, where a song has them; also what exports default to. */
-    var showLyricsInSheet by mutableStateOf(true)
+    /** Lyrics in the sheet music view (off unless chosen) and in the chord view, where a song has them; also what exports default to. */
+    var showLyricsInSheet by mutableStateOf(false)
+        internal set
+    /** The open song's words couldn't be matched to the notes of the sheet music shown ([com.lumenchord.pianoweave.sheet.SheetLyrics]): said where lyrics are turned on. */
+    var isSheetLyricsApproximate by mutableStateOf(false)
         internal set
     var showLyricsInChords by mutableStateOf(true)
         internal set

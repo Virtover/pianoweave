@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import android.widget.Toast
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.midi.drumNotesEnabled
 import com.lumenchord.pianoweave.util.isDebuggable
 import android.content.Context
@@ -51,7 +53,7 @@ internal fun PianoWeaveViewModel.loadDisplayPreferences(context: Context) {
     rollView = RollView.fromName(prefs.getString(AppPrefs.ROLL_VIEW, null))
         ?: if (prefs.getBoolean(AppPrefs.IS_SHEET_MUSIC_VIEW, false)) RollView.SHEET_MUSIC else RollView.FALLING_NOTES
     isChordChartSimple = prefs.getBoolean(AppPrefs.IS_CHORD_CHART_SIMPLE, false)
-    showLyricsInSheet = prefs.getBoolean(AppPrefs.SHOW_LYRICS_SHEET, true)
+    showLyricsInSheet = prefs.getBoolean(AppPrefs.SHOW_LYRICS_SHEET, false)
     showLyricsInChords = prefs.getBoolean(AppPrefs.SHOW_LYRICS_CHORDS, true)
     isChordChartFoldingRepeats = prefs.getBoolean(AppPrefs.CHORDS_FOLD_REPEATS, false)
     chordPosition = com.lumenchord.pianoweave.sheet.ChordPosition.fromName(prefs.getString(AppPrefs.CHORDS_POSITION, null))
@@ -99,7 +101,10 @@ internal fun PianoWeaveViewModel.setRollViewImpl(context: Context, view: RollVie
 /** Lyrics shown or not in [view] (sheet music or chords). */
 internal fun PianoWeaveViewModel.setShowLyricsImpl(context: Context, view: RollView, show: Boolean) {
     when (view) {
-        RollView.SHEET_MUSIC -> showLyricsInSheet = show
+        RollView.SHEET_MUSIC -> {
+            showLyricsInSheet = show
+            if (show && isSheetLyricsApproximate) Toast.makeText(context, R.string.lyrics_approximate, Toast.LENGTH_LONG).show()
+        }
         RollView.CHORDS -> showLyricsInChords = show
         RollView.FALLING_NOTES -> return
     }
