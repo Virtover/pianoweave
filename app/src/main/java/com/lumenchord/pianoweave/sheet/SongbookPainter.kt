@@ -115,6 +115,9 @@ class SongbookPainter(
     private val clear = px(9f) * density.fontScale.coerceIn(1f, 1.3f)
     private val space = measurer.measure("a a", wordsStyle).size.width - measurer.measure("aa", wordsStyle).size.width.toFloat()
 
+    /** Nothing is set smaller than this: [MIN_SCALE], and in large type, which starts larger, as small as that is there. */
+    private val leastScale = MIN_SCALE / density.fontScale.coerceIn(1f, 1.5f)
+
     private val chordTexts = HashMap<String, TextLayoutResult>()
     private val chordBaselines = HashMap<ChordType, Float>()
     private val wordTexts = HashMap<String, TextLayoutResult>()
@@ -184,15 +187,23 @@ class SongbookPainter(
     }
 
     /** Bar [index] with its tokens one after another, set smaller (to [least] of its size) where it is wider than [room]. */
-    private fun setBar(layout: ChordChartLayout, index: Int, simple: Boolean, semitones: Int, everyBeat: Boolean, type: ChordType, room: Float, least: Float = MIN_SCALE): SetBar {
+    private fun setBar(layout: ChordChartLayout, index: Int, simple: Boolean, semitones: Int, everyBeat: Boolean, type: ChordType, room: Float, least: Float = leastScale): SetBar {
         val bar = layout.bars[index]
         val tokens = Songbook.tokens(bar.cells, everyBeat)
+        val named = tokens.filterIsInstance<Songbook.Chord>()
         var scale = 1f
         while (true) {
             val texts = tokens.map { t -> (t as? Songbook.Chord)?.let { chordText(layout.cellParts(it.value, bar.index, simple, semitones), type, scale) } }
             val tight = if (scale < 1f) 0.8f else 1f
             val (xs, width) = Songbook.place(tokens, { c -> texts[tokens.indexOf(c)]!!.size.width.toFloat() }, dotWidth * tight, maxOf(px(sizes.gap) * tight, px(LEAST_GAP)), 0f, px(sizes.pad) * tight)
             if (width <= room || scale <= least + 0.01f) return SetBar(index, tokens, texts, xs, width, dotWidth * tight, scale)
+            if (least <= MIN_SCALE && scale <= SMALL_SCALE && named.size < tokens.size) {
+                // Too much for its room (many beats, or very large type): the chords without the dots between them
+                val (at, end) = Songbook.place(named, { c -> texts[tokens.indexOf(c)]!!.size.width.toFloat() }, 0f, px(LEAST_GAP), 0f, px(sizes.pad) * tight)
+                val places = FloatArray(tokens.size)
+                for ((i, t) in tokens.withIndex()) places[i] = named.indexOf(t).let { if (it >= 0) at[it] else if (i > 0) places[i - 1] + (texts[i - 1]?.size?.width ?: 0) else 0f }
+                if (end <= room || scale - 0.05f <= least + 0.01f) return SetBar(index, tokens, texts, places, end, dotWidth * tight, scale, BooleanArray(tokens.size) { texts[it] != null })
+            }
             scale -= 0.05f
         }
     }
@@ -202,7 +213,7 @@ class SongbookPainter(
      * has its own chords set smaller; in all they take [fill] at least. The bar in hand ([heldBar]) shows all its beats, in the same room.
      */
     fun slotGrid(layout: ChordChartLayout, lines: List<List<Int>>, room: Float, simple: Boolean, semitones: Int, heldBar: Int?, type: ChordType = ChordType.BARS, fill: Float = 0f): Grid {
-        fun set(bar: Int, room: Float, least: Float = MIN_SCALE) = setBar(layout, bar, simple, semitones, bar == heldBar && least == MIN_SCALE, type, room, least)
+        fun set(bar: Int, room: Float, least: Float = leastScale) = setBar(layout, bar, simple, semitones, bar == heldBar && least == leastScale, type, room, least)
         val all = lines.flatten().distinct()
         val slots = Songbook.slots(lines.map { it.size }, all.map { set(it, Float.MAX_VALUE, 1f).width }, all.map { set(it, 0f, SMALL_SCALE).width }, room).let { Songbook.Slots(maxOf(it.width, fill / it.count), it.count) }
         val line = measured("x", chordStyle(type))
@@ -211,7 +222,7 @@ class SongbookPainter(
 
     /** [bar] with its beats an equal way apart across [width], where everything on them has room so; else as it was. */
     private fun spread(bar: SetBar, width: Float, beats: Int): SetBar {
-        if (bar.tokens.size < 2) return bar
+        if (bar.tokens.size < 2 || bar.shown != null) return bar
         val pad = px(sizes.pad)
         val even = Songbook.evenBar(bar.tokens, { bar.texts[it]!!.size.width.toFloat() }, width, pad, px(LEAST_GAP))
         if (even.end + px(4f) > width || even.shown.any { !it }) return bar
@@ -242,7 +253,7 @@ class SongbookPainter(
         val width = across / perLine
         val sets = tokens.mapValues { (b, t) ->
             var scale = 1f
-            while (scale > MIN_SCALE + 0.01f && !fits(b, width, scale)) scale -= 0.05f
+            while (scale > leastScale + 0.01f && !fits(b, width, scale)) scale -= 0.05f
             val even = set(b, width, scale)
             // A dot's place is its middle
             val xs = FloatArray(t.size) { if (t[it] is Songbook.Chord) even.xs[it] else even.xs[it] + dotRadius - dotWidth / 2 }
@@ -290,13 +301,17 @@ class SongbookPainter(
         val bare = if (long.isEmpty()) null else evenGrid(layout, long, room, simple, semitones, heldBar, isWide || !over, ChordType.BARS)
         if (over) return SongSet(null, 0f, true, false, bare)
         val gap = px(sizes.wordsGap)
-        val grid = slotGrid(layout, lines.map { it.bars }, room * 0.6f - barLine, simple, semitones, heldBar)
+        val texts = lines.flatMap { it.lyrics }.distinct().map { layout.lyrics[it].text }
+        val longest = texts.maxOfOrNull { measured(it, wordsStyle).size.width } ?: 0
+        // In very large type a long word may need more than that: the bars then leave it, down to two fifths themselves
+        val word = if (longest + gap <= room * 0.4f) 0f else texts.flatMap { it.split(' ') }.distinct().map { measured(it, wordsStyle).size.width + gap + 1f }.filter { it <= room * 0.6f }.maxOrNull() ?: 0f
+        val barsRoom = minOf(room * 0.6f, maxOf(room - word, room * 0.4f)) - barLine
+        val grid = slotGrid(layout, lines.map { it.bars }, barsRoom, simple, semitones, heldBar)
         val most = room - grid.slots.room - barLine
-        val longest = lines.flatMap { it.lyrics }.distinct().maxOfOrNull { measured(layout.lyrics[it].text, wordsStyle).size.width } ?: 0
         if (atEnd) return SongSet(grid, most, false, false, bare)
         // With rows of equal bars across the width among them, half of it each: the column then goes on under their second half
         val words = maxOf(longest + gap + 1f, room * (if (isWide && bare == null) 0.57f else 0.5f)).coerceAtMost(most)
-        return SongSet(slotGrid(layout, lines.map { it.bars }, room * 0.6f - barLine, simple, semitones, heldBar, fill = room - words - barLine), words, false, false, bare)
+        return SongSet(slotGrid(layout, lines.map { it.bars }, barsRoom, simple, semitones, heldBar, fill = room - words - barLine), words, false, false, bare)
     }
 
     /**
@@ -416,7 +431,10 @@ class SongbookPainter(
         val chords = line.chords.map { chordText(layout, it, simple, semitones, type) }
         fun wide(c: Int) = chords[c].size.width.toFloat()
         val words = if (alone) emptyList() else Songbook.words(text!!, line.lyrics.firstOrNull()?.let { layout.lyrics[it].startMs } ?: line.startMs, line.lyrics.firstOrNull()?.let { SongbookPlan.sungUntil(layout.lyrics[it], line.endMs) } ?: line.endMs, line.chords.map { it.ms })
+            .let { all -> Songbook.within(all, { wordText(it).size.width.toFloat() }, ::wide, px(sizes.overPad), room) }
         val texts = words.map { w -> w.text.trimEnd().takeIf { it.isNotEmpty() }?.let { wordText(it) } }
+        // Words read from the right: set as the others, measured from their right, and then the line turned over
+        val isRtl = !alone && Songbook.isRtl(text!!)
         val flow = when {
             plain && alone -> Songbook.fourColumns(chords.indices.map(::wide), room, clear)
             alone -> {
@@ -426,7 +444,7 @@ class SongbookPainter(
                 Songbook.Flow(IntArray(0), FloatArray(0), IntArray(chords.size) { c -> rows.indexOfFirst { c in it } }, x, rows.size)
             }
             else -> Songbook.balancedFlow(words, { w, spaced -> (texts[w]?.size?.width ?: 0) + if (spaced && words[w].text.endsWith(' ')) space else 0f },
-                { w, letter -> if (letter == 0) 0f else texts[w]!!.getHorizontalPosition(letter, true) }, ::wide, px(sizes.overPad), room)
+                { w, letter -> if (letter == 0) 0f else texts[w]!!.getHorizontalPosition(letter, true).let { if (isRtl) texts[w]!!.size.width - it else it } }, ::wide, px(sizes.overPad), room)
         }
         val chordHeight = spPx(chordLine(type))
         val tops = FloatArray(flow.rows)
@@ -439,6 +457,10 @@ class SongbookPainter(
             if (texts.indices.any { flow.wordRow[it] == r && texts[it] != null }) y += overWordsHeight
         }
         val width = maxOf(texts.indices.maxOfOrNull { flow.wordX[it] + (texts[it]?.size?.width ?: 0) } ?: 0f, chords.indices.maxOfOrNull { flow.chordX[it] + wide(it) } ?: 0f)
+        if (isRtl) {
+            for (i in texts.indices) flow.wordX[i] = width - flow.wordX[i] - (texts[i]?.size?.width ?: 0)
+            for (i in chords.indices) flow.chordX[i] = width - flow.chordX[i] - wide(i)
+        }
         return SetLine(texts, chords, flow, tops, wordTops, maxOf(y, if (alone) chordHeight else overWordsHeight), width, type, chordBaselines.getOrPut(type) { measurer.measure("A", chordStyle(type)).firstBaseline })
     }
 

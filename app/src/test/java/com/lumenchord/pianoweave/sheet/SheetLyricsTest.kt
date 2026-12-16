@@ -87,19 +87,6 @@ class SheetLyricsTest : SheetLayoutChecks() {
         return SheetLayout(s, width, 10f, lyrics = MeasuredLyrics(set, FloatArray(set.words.size) { set.words[it].text.length * letter }))
     }
 
-    /** Every word once, in its system, inside it, over no other word, and under every note. */
-    private fun check(layout: SheetLayout) {
-        val set = layout.lyrics!!
-        assertEquals(set.lyrics.words.indices.toList(), layout.systems.flatMap { it.words }.map { it.index }.sorted())
-        for (system in layout.systems) {
-            for (word in system.words) assertTrue(layout.score.measureAt(set.lyrics.words[word.index].position.toFloat()) in system.firstMeasure..system.lastMeasure)
-            for (row in system.words.groupBy { it.row }.values) for ((a, b) in row.zipWithNext()) assertTrue(a.x + set.widths[a.index] * system.wordsScale < b.x)
-            for (word in system.words) assertTrue(word.x + set.widths[word.index] * system.wordsScale <= layout.width - layout.marginX + 1f)
-            if (system.words.isNotEmpty()) assertTrue(system.top + system.wordsTop > layout.ink(system).maxOf { it.bottom })
-        }
-        checkInk(layout)
-    }
-
     @Test
     fun aLineGoesOnUnderTheNextSystem() {
         val s = score(8, (0 until 32).map { event(it * 4, 4) })

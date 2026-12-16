@@ -169,6 +169,31 @@ object Songbook {
     /** A chord this many letters from a word's start is taken to change on it: where in a line a word is sung is a guess. */
     private const val NEAR_LETTERS = 3
 
+    /** [text]'s words as they are put to notes: scripts that write no spaces sign by sign (or word by word, where known), and none endless. */
+    fun sungWords(text: String): List<String> = text.split(' ').filter { it.isNotBlank() }.flatMap { word ->
+        when {
+            word.any(::isSign) -> {
+                val starts = word.indices.filter { i -> i == 0 || isSign(word[i]) || isSign(word[i - 1]) && word[i].isLetterOrDigit() }
+                starts.mapIndexed { i, s -> word.substring(s, starts.getOrElse(i + 1) { word.length }) }
+            }
+            word.length <= LONGEST_WORD -> listOf(word)
+            else -> cut(word, java.text.BreakIterator.getLineInstance()).flatMap { if (it.length <= LONGEST_WORD) listOf(it) else cut(it, java.text.BreakIterator.getCharacterInstance()).chunkedWithin(LONGEST_WORD) }
+        }
+    }
+
+    private fun cut(text: String, at: java.text.BreakIterator): List<String> {
+        at.setText(text)
+        return generateSequence(at.first()) { at.next() }.takeWhile { it != java.text.BreakIterator.DONE }.toList().zipWithNext { a, b -> text.substring(a, b) }
+    }
+
+    private fun List<String>.chunkedWithin(most: Int): List<String> = fold(ArrayList<String>()) { out, s ->
+        if (out.isNotEmpty() && out.last().length + s.length <= most) out[out.lastIndex] = out.last() + s else out += s
+        out
+    }
+
+    /** Longer than any word that is sung. */
+    private const val LONGEST_WORD = 24
+
     /** A letter that is a syllable of its own, of a script that writes no spaces. */
     private fun isSign(c: Char): Boolean = c in '\u3040'..'\u30FF' || c in '\u3400'..'\u9FFF' || c in '\uAC00'..'\uD7AF'
 
@@ -210,6 +235,38 @@ object Songbook {
         }
         return out
     }
+
+    /**
+     * [words] with none too much for a line [room] wide: the chords past it of a word with several go on after the word, and
+     * a word wider itself (a script that writes no spaces, or a made-up one) is written in parts. [width]: of a text as drawn.
+     */
+    fun within(words: List<Word>, width: (String) -> Float, chordWidth: (Int) -> Float, pad: Float, room: Float): List<Word> = words.flatMap { word ->
+        val text = word.text.trimEnd()
+        val wide = if (text.isEmpty()) 0f else width(text)
+        if (wide > room && text.length > 1) {
+            // A chord near a part's end has its room too
+            val free = (room - (word.chords.maxOfOrNull(chordWidth) ?: 0f)).coerceAtLeast(room * 0.4f)
+            val most = (text.length * free / wide * 0.9f).toInt().coerceAtLeast(1)
+            val letters = java.text.BreakIterator.getCharacterInstance().apply { setText(text) }
+            val cuts = arrayListOf(0)
+            while (text.length - cuts.last() > most) cuts += letters.preceding(cuts.last() + most + 1).takeIf { it > cuts.last() } ?: letters.following(cuts.last())
+            val ends = cuts.drop(1) + word.text.length
+            return@flatMap within(cuts.indices.map { i ->
+                val of = word.at.indices.filter { word.at[it] >= cuts[i] && (word.at[it] < ends[i] || i == cuts.lastIndex) }
+                Word(word.text.substring(cuts[i], ends[i]), of.map { word.chords[it] }, of.map { word.at[it] - cuts[i] })
+            }, width, chordWidth, pad, room)
+        }
+        if (word.chords.size < 2) return@flatMap listOf(word)
+        // The first may stand anywhere over the word, the others at least this far on
+        var end = word.at[0] * (if (text.isEmpty()) 0f else wide / text.length) + chordWidth(word.chords[0])
+        val kept = 1 + word.chords.drop(1).takeWhile { end += pad + chordWidth(it); end <= room * 0.95f }.size
+        if (kept == word.chords.size) listOf(word)
+        else listOf(Word(word.text, word.chords.take(kept), word.at.take(kept))) + word.chords.drop(kept).map { Word("", listOf(it), listOf(0)) }
+    }
+
+    /** Whether [text] is read from the right: by its first letter. */
+    fun isRtl(text: String): Boolean = text.firstOrNull { it.isLetter() }?.let { Character.getDirectionality(it) }
+        .let { it == Character.DIRECTIONALITY_RIGHT_TO_LEFT || it == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC }
 
     /** Where each word and each chord of a line stands: its row of the wrapped line (of [rows]) and its left edge. */
     class Flow(val wordRow: IntArray, val wordX: FloatArray, val chordRow: IntArray, val chordX: FloatArray, val rows: Int)

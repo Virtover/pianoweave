@@ -155,6 +155,8 @@ android {
     // Exactly one billing provider's and one update source's code is in a build: their source sets beside
     // main's and their tests beside test's
     sourceSets {
+        // What tests on the JVM and on a device both use
+        for (set in listOf("test", "androidTest")) getByName(set).kotlin.directories.add("src/sharedTest/java")
         for (set in listOf(billingSourceSet, updateSourceSet)) {
             getByName("main").kotlin.directories.add("src/$set/java")
             getByName("test").kotlin.directories.add("src/test${set.replaceFirstChar(Char::uppercase)}/java")

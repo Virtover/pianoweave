@@ -196,10 +196,12 @@ object SongbookPlan {
     private fun split(layout: ChordChartLayout, line: SongbookLine): List<SongbookLine> {
         if (line.lyrics.size < 2) return listOf(line)
         val starts = line.lyrics.map { layout.lyrics[it].startMs }
+        // Words timed past the music's end (or before it) are still within their line
+        fun at(ms: Long) = ms.coerceIn(line.startMs, maxOf(line.startMs, line.endMs))
         val of = line.chords.groupBy { c -> starts.indexOfLast { it <= c.ms + SLACK_MS }.coerceAtLeast(0) }
         return line.lyrics.mapIndexed { i, lyric ->
             SongbookLine(line.section, line.bars, listOf(lyric), of[i].orEmpty(),
-                if (i == 0) line.startMs else maxOf(starts[i], line.startMs), if (i + 1 < starts.size) maxOf(starts[i + 1], line.startMs) else line.endMs)
+                if (i == 0) line.startMs else at(starts[i]), if (i + 1 < starts.size) at(starts[i + 1]) else line.endMs)
         }
     }
 }

@@ -74,8 +74,9 @@ class LyricsTest {
         val text = "First\n\nSecond\n  Third  \nFourth\nFifth"
         // Over three timings and one more chart line: the fifth joins the last
         val pasted = Lyrics.paste(text, listOf(1_000, 5_000, 9_000), listOf(0, 4_000, 12_000))
-        assertEquals(listOf(1_000L, 5_000L, 9_000L, 12_000L), pasted.map { it.startMs })
-        assertEquals(listOf("First", "Second", "Third", "Fourth Fifth"), pasted.map { it.text })
+        // One line more than there are times: spread over them, none joined or lost
+        assertEquals(listOf(1_000L, 4_200L, 7_400L, 10_200L, 12_600L), pasted.map { it.startMs })
+        assertEquals(listOf("First", "Second", "Third", "Fourth", "Fifth"), pasted.map { it.text })
         // No lines yet: over the chart's lines
         assertEquals(listOf(0L, 4_000L), Lyrics.paste("a\nb", emptyList(), listOf(0, 4_000, 8_000)).map { it.startMs })
         assertTrue(Lyrics.paste(" \n ", listOf(1_000), emptyList()).isEmpty())
@@ -83,8 +84,8 @@ class LyricsTest {
         // Equally many, and fewer: the words replaced, no old line left
         assertEquals(listOf(1_000L to "a", 5_000L to "b"), Lyrics.paste("a\nb", listOf(1_000, 5_000), listOf(9_000)).map { it.startMs to it.text })
         assertEquals(listOf(1_000L to "a"), Lyrics.paste("a", listOf(1_000, 5_000), listOf(9_000)).map { it.startMs to it.text })
-        // What is counted is what is kept: joined lines are one
-        assertEquals(2, LyricEdits(1, Lyrics.paste("a\nb\nc\nd", listOf(1_000, 5_000), emptyList())).lines.size)
+        // What is counted is what is kept
+        assertEquals(4, LyricEdits(1, Lyrics.paste("a\nb\nc\nd", listOf(1_000, 5_000), emptyList())).lines.size)
     }
 
     /** Sixteen bars of 4/4, two seconds each; a verse 0–8 and a chorus 8–16. */

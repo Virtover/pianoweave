@@ -167,7 +167,8 @@ class ChordChartPages(
                 val x = if (wordsRoom > 0f) 0f else title.size.width + 10f
                 val height = maxOf(title.size.height.toFloat(), inline?.first ?: 0f)
                 // Repeats by name only are a list of names: one under another, not sections apart
-                val apart = if (!s.nameOnly) sectionGap else if (i > 0 && sections[i - 1].nameOnly) rowGap + 1f else sectionGap * 0.7f
+                // Two choruses' frames, one under the other, keep clear of each other
+                val apart = if (!s.nameOnly) sectionGap + (if (isChorus && out.lastOrNull()?.isChorus == true) 5f else 0f) else if (i > 0 && sections[i - 1].nameOnly) rowGap + 1f else sectionGap * 0.7f
                 out += Row(i, name, true, inline != null, isChorus, apart, height + 1f) { at ->
                     drawText(title, topLeft = Offset(at.x, at.y + (height - title.size.height) / 2))
                     beside?.let { drawText(it, topLeft = Offset(at.x + title.size.width + 10f, at.y + (height - it.size.height) / 2)) }

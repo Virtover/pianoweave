@@ -138,10 +138,13 @@ object Lyrics {
     const val FORMAT = 1
     const val MAX_LINES = 3_000
     const val MAX_TEXT = 200
+    /** Pasted words with no time to go by: each line this long after the one before, and all of them within this after a single one. */
+    private const val PASTED_LINE_MS = 4_000L
+    private const val ALONE_MS = 8_000L
 
     /** One line of words: no control characters or line breaks, spaces collapsed, at most [MAX_TEXT] characters. */
     fun cleanText(text: String): String =
-        text.map { if (it.isISOControl() || it == '\n') ' ' else it }.joinToString("").replace(Regex("\\s+"), " ").trim().take(MAX_TEXT).trim()
+        text.map { if (it.isISOControl() || it == '\n') ' ' else it }.joinToString("").replace(Regex("\\s+"), " ").trim().take(MAX_TEXT).dropLastWhile { it.isHighSurrogate() }.trim()
 
     fun isNewer(json: String): Boolean =
         runCatching { JsonParser.parseString(json).asJsonObject.get("version").asInt > FORMAT }.getOrDefault(false)
@@ -212,19 +215,24 @@ object Lyrics {
     /**
      * A whole text pasted as the lyrics: its lines (blank ones dropped) one to each of [timings] in order (the
      * existing lines' starts, or, for a song without lines, where the chart's lines start); lines past the last timing
-     * go on after it at [extraStarts] (where further chart lines start), and any left then join the last line.
+     * go on after it at [extraStarts] (where further chart lines start); where they are still more, they are spread evenly
+     * over those times, so none is lost or piled up at the end.
      */
     fun paste(text: String, timings: List<Long>, extraStarts: List<Long>): List<LyricLine> {
         val words = text.lines().map { cleanText(it) }.filter { it.isNotEmpty() }.take(MAX_LINES)
         if (words.isEmpty()) return emptyList()
         val starts = (timings.sorted() + extraStarts.filter { e -> timings.none { it >= e } }.sorted()).distinct()
-        if (starts.isEmpty()) return listOf(LyricLine(0, cleanText(words.joinToString(" "))))
-        val out = ArrayList<LyricLine>()
-        for ((i, w) in words.withIndex()) {
-            if (i < starts.size) out += LyricLine(starts[i], w)
-            else out[out.size - 1] = out.last().copy(text = cleanText(out.last().text + " " + w))
+        if (starts.isEmpty()) return words.mapIndexed { i, w -> LyricLine(i * PASTED_LINE_MS, w) }
+        if (words.size <= starts.size) return words.mapIndexed { i, w -> LyricLine(starts[i], w) }
+        // The last time holds as long as the one before it did
+        val ends = starts + (starts.last() + (starts.last() - (starts.getOrNull(starts.size - 2) ?: (starts.last() - ALONE_MS))).coerceAtLeast(words.size.toLong()))
+        var last = -1L
+        return words.mapIndexed { i, w ->
+            val at = i.toLong() * starts.size
+            val slot = (at / words.size).toInt()
+            last = maxOf(last + 1, ends[slot] + (ends[slot + 1] - ends[slot]) * (at % words.size) / words.size)
+            LyricLine(last, w)
         }
-        return out
     }
 }
 

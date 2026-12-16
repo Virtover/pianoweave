@@ -34,6 +34,19 @@ abstract class SheetLayoutChecks {
             for (a in inkBefore + wordsBefore) for (b in ink + words) assertTrue(!a.meets(b))
         }
     }
+
+    /** Every word once, in its system, inside it, over no other word, and under every note. */
+    internal fun check(layout: SheetLayout) {
+        val set = layout.lyrics!!
+        assertEquals(set.lyrics.words.indices.toList(), layout.systems.flatMap { it.words }.map { it.index }.sorted())
+        for (system in layout.systems) {
+            for (word in system.words) assertTrue(layout.score.measureAt(set.lyrics.words[word.index].position.toFloat()) in system.firstMeasure..system.lastMeasure)
+            for (row in system.words.groupBy { it.row }.values) for ((a, b) in row.zipWithNext()) assertTrue(a.x + set.widths[a.index] * system.wordsScale < b.x)
+            for (word in system.words) assertTrue(word.x + set.widths[word.index] * system.wordsScale <= layout.width - layout.marginX + 1f)
+            if (system.words.isNotEmpty()) assertTrue(system.top + system.wordsTop > layout.ink(system).maxOf { it.bottom })
+        }
+        checkInk(layout)
+    }
 }
 
 /** Sheet music's lines: as far apart as their notes and words ask, and never closer than usual. */

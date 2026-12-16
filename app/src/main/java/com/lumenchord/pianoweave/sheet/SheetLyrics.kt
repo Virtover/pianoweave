@@ -31,7 +31,7 @@ class SheetLyrics private constructor(
             var lines = 0
             var matched = 0
             for ((i, line) in lyrics.withIndex()) {
-                val texts = line.text.split(' ').filter { it.isNotBlank() }
+                val texts = Songbook.sungWords(line.text)
                 if (texts.isEmpty() || line.startMs >= score.endMs) continue
                 lines++
                 val syllables = texts.map { Songbook.syllables(it).size.coerceAtLeast(1) }
