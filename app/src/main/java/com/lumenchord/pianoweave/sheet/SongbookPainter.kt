@@ -425,10 +425,10 @@ class SongbookPainter(
             else sung.map { over(layout, it, layout.lyrics[it.lyrics.first()].text, 1e6f, simple, semitones).width }
     }
 
-    /** When the words of [line] are sung out: their own end where the captions say, else the line's. */
+    /** When the words of [line] are sung out: their own end where the captions say, else the line's, or sooner where that is long after the few words. */
     private fun sungUntil(layout: ChordChartLayout, line: SongbookLine): Long {
         val lyric = line.lyrics.firstOrNull()?.let { layout.lyrics[it] } ?: return line.endMs
-        return (lyric.endMs ?: line.endMs).coerceIn(minOf(lyric.startMs + 1, line.endMs), maxOf(line.endMs, lyric.startMs + 1))
+        return (lyric.endMs ?: minOf(line.endMs, lyric.startMs + maxOf(SUNG_MS, lyric.text.length * SUNG_LETTER_MS))).coerceIn(minOf(lyric.startMs + 1, line.endMs), maxOf(line.endMs, lyric.startMs + 1))
     }
 
     /** [line] at [at]: [lit] the chord sounding, [held] the one in hand ([typed]: a field draws it), [dotted] under words that can be edited. */
@@ -459,6 +459,9 @@ class SongbookPainter(
     }
 
     companion object {
+        /** Words without an end of their own are sung at least this long, or this long a letter where that is longer. */
+        private const val SUNG_MS = 8_000L
+        private const val SUNG_LETTER_MS = 450L
         /** A chord set in a bar too wide for its room by itself is no smaller than this. */
         private const val MIN_SCALE = 0.4f
         /** Between two chords, however small they are set, in dp. */
