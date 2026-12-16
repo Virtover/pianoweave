@@ -65,7 +65,9 @@ class SongbookSizes(
         val TABLET = SongbookSizes(18f, 27f, 18f, 16f, 19f, 26f, 14f, 20f, 15f, 10f, 10f, 12f, 16f, 56f, 20f, 2f, 12f, 14f, 16f, 10f, 12f, 14f, 18f, 34f, 6f, 26f, 10f)
         /** A tablet on its side, chords over words in two columns: larger, as there is more of it. */
         val TABLET_WIDE = SongbookSizes(21f, 31f, 18f, 18f, 22f, 31f, 14f, 20f, 15f, 10f, 10f, 12f, 18f, 56f, 26f, 5f, 12f, 14f, 16f, 10f, 12f, 14f, 18f, 34f, 6f, 26f, 10f)
-        val PAPER = SongbookSizes(11.5f, 16.5f, 11.5f, 11f, 13.5f, 15.5f, 9.5f, 13f, 9f, 6f, 9f, 9f, 11f, 45f, 13f, 2f, 5f, 11f, 9f, 6f, 8f, 8f, 12f, 17f, 3f, 14f, 6f)
+        val PAPER = SongbookSizes(11.5f, 16.5f, 11.5f, 11f, 13.5f, 15.5f, 9.5f, 13f, 9f, 6f, 9f, 9f, 11f, 45f, 13f, 2f, 5f, 11f, 9f, 6f, 8f, 8f, 12f, 17f, 3f, 14f, 6f,
+            // Four bars of five beats still stand in half a page, as four of any fewer do
+            evenBeat = 9f)
 
     }
 
