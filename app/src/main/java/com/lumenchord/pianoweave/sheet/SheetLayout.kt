@@ -382,7 +382,7 @@ class SheetLayout(
     fun yOf(system: System, staff: Int, steps: Int): Float =
         (if (staff == 1) trebleBottom(system) else bassBottom(system)) - steps * space / 2f
 
-    private fun leftPadOf(measure: SheetMeasure): Float = space * (1.4f + (if (measure.time != null) 2.6f else 0f))
+    private fun leftPadOf(measure: SheetMeasure): Float = space * (1.4f + (measure.time?.let { if (maxOf(it.first, it.second) > 9) 4f else 2.6f } ?: 0f))
 
     /** The room after a start lasting [steps] grid steps: a sixteenth's head and a gap, more for longer notes. */
     private fun spacing(steps: Int, divisions: Int): Float {

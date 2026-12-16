@@ -104,7 +104,7 @@ class ChartPagesInstrumentedTest {
             val simple = n % 3 == 1
             val fold = n % 2 == 1
             val layout = ChordChartLayout(song.score, song.chart, song.chart.sections, if (position == null) emptyList() else song.lyrics)
-            val pages = ChordChartPages(context, layout, simple, fold, position ?: ChordPosition.BESIDE, n % 5 - 2, PdfHeader(song.name, "Generated", "C major", null, "Piano Weave"))
+            val pages = ChordChartPages(context, layout, simple, fold, position ?: ChordPosition.BESIDE, n % 5 - 2, PdfHeader(if (song.name.startsWith("FULL STEADY")) LONG_TITLE else song.name, "Generated", "C major", null, "Piano Weave"))
             val on = { "${song.name} $position simple=$simple short=$fold, ${pages.count} pages" }
             for (p in 0 until pages.count) {
                 // A quarter of a page's height at least is used, but by a song that is all on it
@@ -116,6 +116,22 @@ class ChartPagesInstrumentedTest {
                 File("$it.pdf").writeBytes(pages.write())
                 File("$it.txt").writeText(layout.lyrics.joinToString("\n") { l -> l.text })
             }
+        }
+        if (!isKept) folder.deleteRecursively()
+        report()
+    }
+
+    @Test
+    fun sheetMusicStaysOnItsPages() {
+        val folder = File(context.externalCacheDir, "sheets").apply { deleteRecursively(); mkdirs() }
+        val isKept = InstrumentationRegistry.getArguments().getString("keep") == "true"
+        for (words in Words.entries) for (music in listOf(Music.STEADY, Music.ODD_METRES, Music.TINY)) {
+            val song = GeneratedSongs.song(words, music, 0)
+            val score = GeneratedSongs.withNotes(song, 0)
+            val title = if (words == Words.FULL) LONG_TITLE else song.name
+            val pages = SheetPages(context, score, PdfHeader(title, "Generated", "C major", null, "Piano Weave"), if (song.lyrics.isEmpty()) null else SheetLyrics.of(score, song.lyrics))
+            for (p in 0 until pages.count) check("nothing past the margins", inkRows(pages, p).clear) { "${song.name} page ${p + 1} of ${pages.count}" }
+            if (isKept) File(folder, "${song.name.replace(' ', '-')}.pdf").writeBytes(pages.write())
         }
         if (!isKept) folder.deleteRecursively()
         report()
@@ -134,5 +150,9 @@ class ChartPagesInstrumentedTest {
         val last = (bottom - 1 downTo 0).firstOrNull { y -> (side until bitmap.width - side).any { isInk(it, y) } } ?: 0
         bitmap.recycle()
         return Ink(clear, (last - PdfPages.MARGIN) / (bottom - PdfPages.MARGIN))
+    }
+
+    private companion object {
+        const val LONG_TITLE = "A very long title that goes on and on, with every performer and the place it was recorded in (Live at the Generated Hall, remastered, 4K) and then some more"
     }
 }
