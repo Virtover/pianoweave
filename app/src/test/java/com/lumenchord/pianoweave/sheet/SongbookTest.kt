@@ -94,4 +94,16 @@ class SongbookTest {
         assertEquals(listOf(0..0), Songbook.chordRows(listOf(500f), 10f, 60f, 80f))
         assertEquals(emptyList<IntRange>(), Songbook.chordRows(emptyList(), 10f, 60f, 80f))
     }
+
+    @Test
+    fun theLyricsChoiceKeepsItsPlaceThroughOffAndThroughSongsWithoutATempo() {
+        for (kept in ChordPosition.entries) {
+            assertEquals(kept, ChartLyrics.OFF.position(kept, metered = true))
+            // Without a steady tempo, below is all there is: choosing it says nothing about other songs
+            for (choice in ChartLyrics.choices(metered = false)) assertEquals(kept, choice.position(kept, metered = false))
+            for (choice in listOf(ChartLyrics.BESIDE, ChartLyrics.BELOW)) assertEquals(choice, ChartLyrics.of(true, choice.position(kept, metered = true), metered = true))
+            assertEquals(ChartLyrics.OFF, ChartLyrics.of(false, kept, metered = true))
+            assertEquals(ChartLyrics.BELOW, ChartLyrics.of(true, kept, metered = false))
+        }
+    }
 }

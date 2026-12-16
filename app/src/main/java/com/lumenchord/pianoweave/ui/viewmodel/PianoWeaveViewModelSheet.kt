@@ -332,9 +332,8 @@ internal class SongForExport(
     /** Whether [format] writes the lyrics without having matched them all to its notes. */
     fun isApproximate(format: SheetExportFormat): Boolean = format == SheetExportFormat.PDF && sheetLyrics?.isMatched == false
     val isMetered: Boolean get() = chart?.metered == true
-    private val shownSections by lazy { chart?.let { shown(it, false).sections }.orEmpty() }
     /** Whether a section comes back, or is played more than once. */
-    val hasRepeats: Boolean get() = shownSections.any { it.repeatOf != null || it.times > 1 }
+    val hasRepeats: Boolean by lazy { chart?.let { shown(it, false).hasRepeats } == true }
 
     /** The chart as the chord view shows it: with the user's sections and chords. */
     private fun shown(chart: ChordChart, withLyrics: Boolean) =

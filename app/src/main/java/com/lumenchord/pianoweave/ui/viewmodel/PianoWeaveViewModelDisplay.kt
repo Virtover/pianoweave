@@ -2,6 +2,7 @@ package com.lumenchord.pianoweave.ui.viewmodel
 
 import android.widget.Toast
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.sheet.ChartLyrics
 import com.lumenchord.pianoweave.midi.drumNotesEnabled
 import com.lumenchord.pianoweave.util.isDebuggable
 import android.content.Context
@@ -109,6 +110,15 @@ internal fun PianoWeaveViewModel.setShowLyricsImpl(context: Context, view: RollV
         RollView.FALLING_NOTES -> return
     }
     AppPrefs.get(context).edit().putBoolean(if (view == RollView.SHEET_MUSIC) AppPrefs.SHOW_LYRICS_SHEET else AppPrefs.SHOW_LYRICS_CHORDS, show).apply()
+}
+
+/** What a song has that the settings of its sheet music and chords depend on. */
+data class OpenSongMusic(val hasLyrics: Boolean, val isMetered: Boolean, val hasRepeats: Boolean)
+
+/** The chord chart's lyrics as chosen for a song [isMetered] or not; the place beside or below is kept through *off*. */
+internal fun PianoWeaveViewModel.setChartLyricsImpl(context: Context, lyrics: ChartLyrics, isMetered: Boolean) {
+    lyrics.position(chordPosition, isMetered).let { if (it != chordPosition) setChordPositionImpl(context, it) }
+    setShowLyricsImpl(context, RollView.CHORDS, lyrics != ChartLyrics.OFF)
 }
 
 internal fun PianoWeaveViewModel.setChordChartSimpleImpl(context: Context, simple: Boolean) {

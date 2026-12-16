@@ -165,6 +165,8 @@ import kotlinx.coroutines.delay
 
 /** What the chord view can do, from its screen: kept together so the pane's parameters stay readable. */
 internal class ChartActions(
+    /** Lyrics on (the setting): words were added while it was off. */
+    val onShowLyrics: () -> Unit,
     /** Repeated sections by their names only, or in full (the setting). */
     val onFoldRepeats: (Boolean) -> Unit,
     /** Labels a section (blank: the guess back); with the last true, every section with its chords. */
@@ -338,8 +340,9 @@ private fun ChartContent(
     val lyricLines = remember(captions, edits.lyrics) { Lyrics.shown(captions, edits.lyrics) }
     val chartLyrics = if (showLyrics) lyricLines else emptyList()
     val (base, fitted) = remember(score, chart, edits, chartLyrics) { ChordChartLayout.shown(score, chart, edits.layout, edits.chords, chartLyrics) }
-    // Lines written as a chord sheet with words: where there are words, or while editing (to add some)
-    val lyricsMode = showLyrics && (lyricLines.isNotEmpty() || editing)
+    // Lines written as a chord sheet with words: where there are words, or while editing (to add some). Without any the
+    // setting changes nothing, so a song looks the same, and takes words, whatever is set
+    val lyricsMode = if (lyricLines.isEmpty()) editing else showLyrics
     val serverUnits = if (chart.unitIsBars) score.measures.size else chart.changes.size
     // The user's layout as the editor changes it (made from the chart's at the first edit): what each tool can do
     val editable = remember(chart, edits) { SectionLayout.editable(chart, serverUnits, edits.layout, 0) }
@@ -462,16 +465,21 @@ private fun ChartContent(
         if (s is Selection.Beat) selection = s.copy(chord = chord)
     }
 
+    /** [message] of words just added: where the setting had lyrics off, that they are on now (or they'd seem lost). */
+    fun shownAgain(message: String) = if (showLyrics) message else context.getString(R.string.lyrics_shown_again, message)
+
     /**
      * The lyrics made anew by [change] (it gets the lines shown now: read again under the edit lock, after any sync),
      * kept as the user's own.
      */
-    fun lyricEdit(what: String, message: String, change: (List<LyricLine>) -> List<LyricLine>) =
-        edit(what, message) { e, now ->
+    fun lyricEdit(what: String, message: String, change: (List<LyricLine>) -> List<LyricLine>) {
+        edit(what, shownAgain(message)) { e, now ->
             val lines = Lyrics.shown(captions, e.lyrics)
             val next = change(lines)
             if (next == lines) e else e.copy(lyrics = LyricEdits(now, next))
         }
+        if (!showLyrics) actions.onShowLyrics()
+    }
 
     /** The words typed for the lyric line in hand (blank: the line removed; a new line kept only with words). */
     fun keepLyric(text: String) {
@@ -859,8 +867,11 @@ private fun ChartContent(
         var count = 0
         actions.onEdit("paste lyrics", { state ->
             // Nothing is said of a paste that couldn't be kept; the same lines again have nothing to undo
-            if (count > 0) status = EditStatus(
-                context.resources.getQuantityString(if (isReplacing) R.plurals.status_lyrics_replaced else R.plurals.status_lyrics_pasted, count, count), undoes = state.kept)
+            if (count > 0) {
+                status = EditStatus(
+                    shownAgain(context.resources.getQuantityString(if (isReplacing) R.plurals.status_lyrics_replaced else R.plurals.status_lyrics_pasted, count, count)), undoes = state.kept)
+                if (!showLyrics) actions.onShowLyrics()
+            }
         }) { e, now ->
             val lines = Lyrics.shown(captions, e.lyrics)
             val next = Lyrics.paste(text, lines.map { it.startMs }, extra)
@@ -1375,7 +1386,7 @@ private fun ChartContent(
             facts = facts.takeIf { isLandscape },
             pager = if (isPaged) { { Pager(bar) } } else null
         ) { close ->
-            AppMenuItem(
+            if (layout.hasRepeats) AppMenuItem(
                 text = stringResource(if (foldRepeats) R.string.edit_expand_repeats else R.string.edit_collapse_repeats),
                 icon = if (foldRepeats) Icons.Default.UnfoldMore else Icons.Default.UnfoldLess,
                 onClick = {
@@ -1387,7 +1398,7 @@ private fun ChartContent(
                     }
                 }
             )
-            if (showLyrics) AppMenuItem(text = stringResource(R.string.edit_paste_lyrics_menu), icon = Icons.Outlined.ContentPaste, onClick = { close(); pasteLyrics() })
+            AppMenuItem(text = stringResource(R.string.edit_paste_lyrics_menu), icon = Icons.Outlined.ContentPaste, onClick = { close(); pasteLyrics() })
             // Back to the generated chart (lyrics: to the captions, only where the user made their own)
             val ownLyrics = !Lyrics.isCaptions(edits.lyrics)
             listOfNotNull(

@@ -74,6 +74,9 @@ class ChordChartLayout(
         fun stepOf(k: Int): Int = start + k * beat
     }
 
+    /** Whether a section comes back, or is played several times in a row: what writing repeats short changes. */
+    val hasRepeats: Boolean get() = sections.any { it.repeatOf != null || it.times > 1 }
+
     /** A beat of a bar, as the editor selects it. */
     data class Cell(val bar: Int, val beat: Int)
 

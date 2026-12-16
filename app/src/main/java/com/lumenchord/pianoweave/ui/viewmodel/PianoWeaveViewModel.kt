@@ -112,6 +112,9 @@ class PianoWeaveViewModel : ViewModel() {
     /** The open song's words couldn't be matched to the notes of the sheet music shown ([com.lumenchord.pianoweave.sheet.SheetLyrics]): said where lyrics are turned on. */
     var isSheetLyricsApproximate by mutableStateOf(false)
         internal set
+    /** What the open song gives the views' settings to choose from: only choices that change something are offered. Null until it is known. */
+    var openSongMusic by mutableStateOf<OpenSongMusic?>(null)
+        internal set
     var showLyricsInChords by mutableStateOf(true)
         internal set
     /** The chord chart writes a repeated section by its name only ("Same as Chorus 1"); its bars are shown by default. */
@@ -702,6 +705,7 @@ class PianoWeaveViewModel : ViewModel() {
         com.lumenchord.pianoweave.util.AppPrefs.get(context).edit().putBoolean(com.lumenchord.pianoweave.util.AppPrefs.CHORDS_FOLD_REPEATS, fold).apply()
     }
     fun setChordPosition(context: Context, position: com.lumenchord.pianoweave.sheet.ChordPosition) = setChordPositionImpl(context, position)
+    fun setChartLyrics(context: Context, lyrics: com.lumenchord.pianoweave.sheet.ChartLyrics, isMetered: Boolean) = setChartLyricsImpl(context, lyrics, isMetered)
     fun setShowLyrics(context: Context, view: RollView, show: Boolean) = setShowLyricsImpl(context, view, show)
     fun setKeyboardRange(context: Context, range: KeyboardRange) = setKeyboardRangeImpl(context, range)
     fun setCustomRange(context: Context, low: Int, high: Int) = setCustomRangeImpl(context, low, high)

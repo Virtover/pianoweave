@@ -86,9 +86,10 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.midi.StoredMidi
-import com.lumenchord.pianoweave.sheet.ChordPosition
+import com.lumenchord.pianoweave.sheet.ChartLyrics
 import com.lumenchord.pianoweave.sheet.PdfPages
 import com.lumenchord.pianoweave.ui.components.AccentButton
+import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.ChartChoices
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
@@ -204,25 +205,22 @@ fun SongExportScreen(
                 val from = ready
                 if (from != null) {
                     val hasLyrics = from.hasLyrics && format != SheetExportFormat.MUSICXML
-                    // The lyrics and where the chords stand by them, one choice; without lyrics, nothing to choose
+                    // The choices as the settings have them ([ChartChoices]). The lyrics and their place are one; without lyrics, nothing to choose
                     val lyricsControl: @Composable () -> Unit = {
-                        val places = if (isChords && from.isMetered) ChordPosition.entries else listOf(null)
-                        Segments(listOf(false to null) + places.map { true to it }, if (lyrics) true to position.takeIf { places.size > 1 } else false to null, stringResource(R.string.lyrics_setting),
-                            label = { (isOn, place) -> stringResource(if (!isOn) R.string.export_no_lyrics else when (place) { null -> R.string.lyrics_setting; ChordPosition.BESIDE -> R.string.export_beside; ChordPosition.ABOVE -> R.string.export_above }) },
-                            spoken = { (isOn, place) -> stringResource(if (!isOn) R.string.export_no_lyrics else when (place) { null -> R.string.lyrics_setting; ChordPosition.BESIDE -> R.string.chords_beside; ChordPosition.ABOVE -> R.string.chords_above }) }) { (isOn, place) ->
-                            if (isOn && !lyrics && from.isApproximate(format)) Toast.makeText(context, R.string.lyrics_approximate, Toast.LENGTH_LONG).show()
-                            lyrics = isOn
-                            place?.let { position = it }
+                        if (isChords) Segments(ChartLyrics.choices(from.isMetered), ChartLyrics.of(lyrics, position, from.isMetered), ChartChoices.LYRICS) {
+                            lyrics = it != ChartLyrics.OFF
+                            position = it.position(position, from.isMetered)
+                        } else Segments(listOf(false, true), lyrics, ChartChoices.SHEET_LYRICS) {
+                            if (it && !lyrics && from.isApproximate(format)) Toast.makeText(context, R.string.lyrics_approximate, Toast.LENGTH_LONG).show()
+                            lyrics = it
                         }
                     }
                     JustifiedRows(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth(), gap = 8.dp) {
                         if (hasLyrics) lyricsControl()
-                        if (isChords && !hasLyrics) ChordNames(simple) { simple = it }
+                        if (isChords && !hasLyrics) Segments(listOf(false, true), simple, ChartChoices.NAMES) { simple = it }
                         TransposeStepper(semitones, MAX_TRANSPOSE, from.shortKey(semitones), from.key(context, semitones)) { semitones = it }
-                        if (isChords && hasLyrics) ChordNames(simple) { simple = it }
-                        if (isChords && from.hasRepeats) Segments(listOf(false, true), foldRepeats, stringResource(R.string.chords_repeats),
-                            label = { stringResource(if (it) R.string.export_repeats_short else R.string.export_repeats_all) },
-                            spoken = { stringResource(if (it) R.string.chords_repeats_name else R.string.chords_repeats_full) }) { foldRepeats = it }
+                        if (isChords && hasLyrics) Segments(listOf(false, true), simple, ChartChoices.NAMES) { simple = it }
+                        if (isChords && from.hasRepeats) Segments(listOf(false, true), foldRepeats, ChartChoices.REPEATS) { foldRepeats = it }
                     }
                     // Its line is kept while it has nothing to say, so the page above stays as it is
                     if (from.isApproximate(format)) Note(stringResource(R.string.lyrics_approximate), isShown = lyrics)
@@ -262,10 +260,6 @@ fun SongExportScreen(
         }
     }
 }
-
-@Composable
-private fun ChordNames(simple: Boolean, onChange: (Boolean) -> Unit) = Segments(listOf(false, true), simple, stringResource(R.string.chords_names),
-    label = { stringResource(if (it) R.string.chords_names_simple else R.string.chords_names_full) }, onSelect = onChange)
 
 @Composable
 private fun BackButton(onClose: () -> Unit, modifier: Modifier = Modifier) = IconButton(onClick = onClose, modifier = modifier) {

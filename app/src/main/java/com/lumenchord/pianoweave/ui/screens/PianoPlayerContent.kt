@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens
 
+import com.lumenchord.pianoweave.sheet.ChordChartLayout
 import com.lumenchord.pianoweave.sheet.Lyrics
 import com.lumenchord.pianoweave.sheet.SheetLyrics
 import com.lumenchord.pianoweave.sheet.SongLyricsFetch
@@ -103,6 +104,7 @@ import com.lumenchord.pianoweave.ui.components.KeyboardNotices
 import com.lumenchord.pianoweave.ui.components.MicPermissionDialog
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import com.lumenchord.pianoweave.ui.viewmodel.OpenSongMusic
 import com.lumenchord.pianoweave.ui.viewmodel.SheetMusicState
 import com.lumenchord.pianoweave.ui.viewmodel.ChartStatus
 import com.lumenchord.pianoweave.ui.viewmodel.RollView
@@ -729,6 +731,20 @@ internal fun ModernPianoPlayerContent(
         viewModel.isSheetLyricsApproximate = sheetLyrics?.isMatched == false
         onDispose { viewModel.isSheetLyricsApproximate = false }
     }
+    // What the settings offer for this song
+    val songMusic = remember(sheetState, chartEdits, songLyricLines.isNotEmpty()) {
+        val ready = sheetState as? SheetMusicState.Ready ?: return@remember null
+        val chart = (ready.chart as? ChartStatus.Found)?.chart
+        OpenSongMusic(
+            hasLyrics = songLyricLines.isNotEmpty(),
+            isMetered = chart?.metered != false,
+            hasRepeats = chart == null || ChordChartLayout.shown(ready.score, chart, chartEdits.edits.layout, chartEdits.edits.chords, emptyList()).first.hasRepeats
+        )
+    }
+    DisposableEffect(songMusic) {
+        viewModel.openSongMusic = songMusic
+        onDispose { viewModel.openSongMusic = null }
+    }
 
     // One-time hints, each answering something just done (only changes count, not how the song opened)
     val hints = remember(songPath) {
@@ -1095,6 +1111,7 @@ internal fun ModernPianoPlayerContent(
                     bar = chartBar,
                     actions = remember(song, viewModel) {
                         ChartActions(
+                            onShowLyrics = { viewModel.setShowLyrics(context, RollView.CHORDS, true) },
                             onFoldRepeats = { viewModel.setChordChartFoldingRepeats(context, it) },
                             onRename = { chart, units, section, label, wholeGroup ->
                                 viewModel.viewModelScope.launch { chartEdits = viewModel.renameSectionImpl(context, song, chart, units, section, label, wholeGroup) }

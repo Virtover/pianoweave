@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.ChartChoice
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
@@ -91,23 +92,19 @@ internal fun JustifiedRows(modifier: Modifier, gap: Dp, content: @Composable () 
     }
 }
 
-/** A choice of a few words; [title] is said of them together, [spoken] instead of a short [label]. */
+/** [choice]'s [options] in a well, after its title. */
 @Composable
-internal fun <T> Segments(
-    options: List<T>,
-    selected: T,
-    title: String,
-    label: @Composable (T) -> String,
-    spoken: @Composable (T) -> String = label,
-    onSelect: (T) -> Unit
-) {
+internal fun <T> Segments(options: List<T>, selected: T, choice: ChartChoice<T>, onSelect: (T) -> Unit) {
     val theme = LocalAppTheme.current
+    val title = stringResource(choice.title)
     Box(propagateMinConstraints = true, modifier = Modifier.selectableGroup().semantics { contentDescription = title }) {
         Box(Modifier.matchParentSize().well())
-        JustifiedRows(Modifier.padding(horizontal = 3.dp), gap = 2.dp) {
+        Row(Modifier.padding(end = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.padding(start = 11.dp, end = 5.dp).clearAndSetSemantics { }, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 11.sp, maxLines = 1, softWrap = false)
+        JustifiedRows(Modifier.weight(1f), gap = 2.dp) {
             for (option in options) {
                 val isSelected = option == selected
-                val name = spoken(option)
+                val name = stringResource(choice.spoken(option))
                 Box(
                     Modifier
                         .heightIn(min = TOUCH)
@@ -120,10 +117,11 @@ internal fun <T> Segments(
                         .padding(horizontal = 9.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(label(option), Modifier.clearAndSetSemantics { }, fontSize = 13.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    Text(stringResource(choice.label(option)), Modifier.clearAndSetSemantics { }, fontSize = 13.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         color = if (isSelected) theme.onKeyButton else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                 }
             }
+        }
         }
     }
 }

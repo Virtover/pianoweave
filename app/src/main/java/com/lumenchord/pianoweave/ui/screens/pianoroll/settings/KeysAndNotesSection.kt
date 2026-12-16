@@ -27,7 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import com.lumenchord.pianoweave.sheet.ChordPosition
+import com.lumenchord.pianoweave.sheet.ChartLyrics
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -122,8 +122,11 @@ fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
             when (viewModel.rollView) {
                 RollView.FALLING_NOTES -> NotesSettings(viewModel, context)
                 RollView.SHEET_MUSIC -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LyricsToggle(viewModel.showLyricsInSheet) { viewModel.setShowLyrics(context, RollView.SHEET_MUSIC, it) }
-                    if (viewModel.showLyricsInSheet && viewModel.isSheetLyricsApproximate) ApproximateLyricsNote()
+                    val hasLyrics = viewModel.openSongMusic?.hasLyrics != false
+                    if (hasLyrics) ChoiceSetting(ChartChoices.SHEET_LYRICS, listOf(false, true), viewModel.showLyricsInSheet, stringResource(R.string.lyrics_setting_help)) {
+                        viewModel.setShowLyrics(context, RollView.SHEET_MUSIC, it)
+                    } else NoLyricsYet()
+                    if (hasLyrics && viewModel.showLyricsInSheet && viewModel.isSheetLyricsApproximate) ApproximateLyricsNote()
                 }
                 RollView.CHORDS -> ChordsSettings(viewModel, context)
             }
@@ -141,14 +144,16 @@ internal fun Setting(title: String, help: String? = null, content: @Composable (
     }
 }
 
+/** [choice] as a setting. */
 @Composable
-private fun LyricsToggle(isOn: Boolean, onChange: (Boolean) -> Unit) = SettingToggleRow(
-    title = stringResource(R.string.lyrics_setting),
-    subtitle = stringResource(R.string.lyrics_setting_help),
-    checked = isOn,
-    onCheckedChange = onChange,
-    accent = LocalAppTheme.current.primaryColor
-)
+private fun <T> ChoiceSetting(choice: ChartChoice<T>, options: List<T>, selected: T, help: String? = null, onSelect: (T) -> Unit) =
+    Setting(stringResource(choice.title), help) {
+        PillChoice(options, selected, label = { stringResource(choice.label(it)) }, description = { stringResource(choice.spoken(it)) }, onSelect = onSelect)
+    }
+
+/** Instead of the lyrics' choice for a song that has none. */
+@Composable
+private fun NoLyricsYet() = Setting(stringResource(R.string.lyrics_setting), stringResource(R.string.lyrics_none_yet)) { }
 
 /** Beside the switch of a sheet music's lyrics that couldn't be matched to its notes. */
 @Composable
@@ -158,33 +163,18 @@ internal fun ApproximateLyricsNote() =
 /** The chords' settings, with what they make of a few lines shown above them. */
 @Composable
 private fun ChordsSettings(viewModel: PianoWeaveViewModel, context: Context) {
-    val lyrics = viewModel.showLyricsInChords
-    ChordChartPreview(viewModel.chordPosition, viewModel.isChordChartSimple, lyrics)
-    Setting(stringResource(R.string.chords_position), stringResource(if (lyrics) R.string.chords_position_help else R.string.chords_position_help_no_lyrics)) {
-        PillChoice(
-            options = ChordPosition.entries,
-            selected = viewModel.chordPosition,
-            label = { stringResource(if (it == ChordPosition.BESIDE) R.string.chords_beside else R.string.chords_above) },
-            onSelect = { viewModel.setChordPosition(context, it) }
-        )
+    // Only what changes something in the open song; without one, everything
+    val song = viewModel.openSongMusic
+    val isMetered = song?.isMetered != false
+    val hasLyrics = song?.hasLyrics != false
+    val lyrics = ChartLyrics.of(viewModel.showLyricsInChords, viewModel.chordPosition, isMetered)
+    ChordChartPreview(if (hasLyrics) lyrics else ChartLyrics.OFF, viewModel.isChordChartSimple)
+    if (hasLyrics) ChoiceSetting(ChartChoices.LYRICS, ChartLyrics.choices(isMetered), lyrics) { viewModel.setChartLyrics(context, it, isMetered) }
+    else NoLyricsYet()
+    ChoiceSetting(ChartChoices.NAMES, listOf(false, true), viewModel.isChordChartSimple) { viewModel.setChordChartSimple(context, it) }
+    if (song?.hasRepeats != false) ChoiceSetting(ChartChoices.REPEATS, listOf(false, true), viewModel.isChordChartFoldingRepeats, stringResource(R.string.chords_repeats_help)) {
+        viewModel.setChordChartFoldingRepeats(context, it)
     }
-    Setting(stringResource(R.string.chords_names)) {
-        PillChoice(
-            options = listOf(false, true),
-            selected = viewModel.isChordChartSimple,
-            label = { stringResource(if (it) R.string.chords_names_simple else R.string.chords_names_full) },
-            onSelect = { viewModel.setChordChartSimple(context, it) }
-        )
-    }
-    Setting(stringResource(R.string.chords_repeats)) {
-        PillChoice(
-            options = listOf(false, true),
-            selected = viewModel.isChordChartFoldingRepeats,
-            label = { stringResource(if (it) R.string.chords_repeats_name else R.string.chords_repeats_full) },
-            onSelect = { viewModel.setChordChartFoldingRepeats(context, it) }
-        )
-    }
-    LyricsToggle(lyrics) { viewModel.setShowLyrics(context, RollView.CHORDS, it) }
 }
 
 /** The falling notes' settings: which keys are shown, and names on the notes and keys. */

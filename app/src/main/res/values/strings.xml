@@ -11,21 +11,32 @@
     <!-- The views in the settings' switch, beside an icon: as short as can be -->
     <string name="view_notes_short">Notes</string>
     <string name="view_score_short">Score</string>
+    <!-- The same words in the settings and on the export screen: each choice short, beside its title ("Lyrics: Off, Beside, Below") -->
     <string name="lyrics_setting">Lyrics</string>
+    <string name="lyrics_off">Off</string>
+    <string name="lyrics_on">On</string>
+    <string name="lyrics_beside">Beside</string>
+    <string name="lyrics_below">Below</string>
+    <string name="lyrics_off_spoken">Lyrics off</string>
+    <string name="lyrics_on_spoken">Lyrics on</string>
+    <string name="lyrics_beside_spoken">Lyrics beside the chords</string>
+    <string name="lyrics_below_spoken">Lyrics below the chords</string>
     <string name="lyrics_approximate">Lyrics may not line up exactly with the notes in this song.</string>
-    <string name="lyrics_setting_help">From the video\'s captions, where it has them</string>
+    <string name="lyrics_setting_help">From the video\'s captions, or your own</string>
+    <string name="lyrics_none_yet">This song has no lyrics yet. To add them, open Chords and tap the pencil.</string>
+    <string name="lyrics_shown_again">%1$s. Lyrics are on now</string>
     <!-- How the chord chart is written -->
-    <string name="chords_position">Chords</string>
-    <string name="chords_beside">Beside lyrics</string>
-    <string name="chords_above">Above lyrics</string>
-    <string name="chords_position_help">Songs without a steady tempo always use Above lyrics.</string>
-    <string name="chords_position_help_no_lyrics">Used when lyrics are on.</string>
-    <string name="chords_names">Chord names</string>
+    <string name="chords_names">Chords</string>
     <string name="chords_names_full">Full</string>
     <string name="chords_names_simple">Simple</string>
-    <string name="chords_repeats">Repeated sections</string>
-    <string name="chords_repeats_full">In full</string>
-    <string name="chords_repeats_name">Name only</string>
+    <string name="chords_names_full_spoken">Full chords</string>
+    <string name="chords_names_simple_spoken">Simple chords</string>
+    <string name="chords_repeats">Repeats</string>
+    <string name="chords_repeats_full">Full</string>
+    <string name="chords_repeats_short">Short</string>
+    <string name="chords_repeats_full_spoken">Repeats in full</string>
+    <string name="chords_repeats_short_spoken">Repeats short</string>
+    <string name="chords_repeats_help">Short: a section that comes back is only named</string>
     <!-- A made-up verse, to show in the settings how the chart looks. The chord changes on the first line\'s first and last words -->
     <string name="chords_preview">Preview of the chord chart with these settings</string>
     <string name="chords_preview_line_1">Morning light is breaking</string>
@@ -41,7 +52,6 @@
     <string name="chords_fetch_failed">The chord chart couldn\'t be fetched. Check your connection and try again.</string>
     <string name="chords_try_again">Try again</string>
     <string name="chords_by_time">No steady beat was found in this recording: chords by time</string>
-    <string name="chords_simple">Simple chords</string>
     <string name="chords_no_chord">N.C.</string>
     <string name="chords_bar_description">Bar %1$d: %2$s</string>
     <string name="chords_change_description">%1$s at %2$s</string>
@@ -99,8 +109,8 @@
     <string name="edit_chart">Edit</string>
     <string name="edit_chart_description">Edit chords and sections</string>
     <string name="edit_title">Editing</string>
-    <string name="edit_collapse_repeats">Repeated sections by name only</string>
-    <string name="edit_expand_repeats">Repeated sections in full</string>
+    <string name="edit_collapse_repeats">Write repeats short</string>
+    <string name="edit_expand_repeats">Write repeats in full</string>
     <string name="edit_place_in_section">%1$s, bar %2$d, beat %3$d</string>
     <string name="edit_no_change">No chord change here</string>
     <string name="chord_change">Change the chord</string>
@@ -234,11 +244,6 @@
     <string name="export_save_pdf">Save PDF to Downloads</string>
     <string name="export_save_short">Save PDF</string>
     <string name="export_save_short_musicxml">Save file</string>
-    <string name="export_beside">Beside</string>
-    <string name="export_above">Above</string>
-    <string name="export_no_lyrics">No lyrics</string>
-    <string name="export_repeats_all">All repeats</string>
-    <string name="export_repeats_short">Short</string>
     <string name="export_key_label">key</string>
     <string name="export_save_musicxml">Save MusicXML to Downloads</string>
     <string name="export_page_of">Page %1$d of %2$d</string>

@@ -353,6 +353,29 @@ object Songbook {
     }
 }
 
+/**
+ * What a song's chord chart lets the user choose of its lyrics, one choice in the settings and for an export: none, beside
+ * the chords, or below them. Kept as two settings ([ChordPosition] and whether lyrics are shown), so *off* remembers the place.
+ */
+enum class ChartLyrics {
+    OFF, BESIDE, BELOW;
+
+    /** The place to keep once this is chosen over [kept]: one that says nothing about it leaves it. */
+    fun position(kept: ChordPosition, metered: Boolean): ChordPosition = when {
+        this == OFF || !metered -> kept
+        this == BESIDE -> ChordPosition.BESIDE
+        else -> ChordPosition.ABOVE
+    }
+
+    companion object {
+        /** Without a steady tempo there are no bars to set the words beside. */
+        fun choices(metered: Boolean): List<ChartLyrics> = if (metered) entries else listOf(OFF, BELOW)
+
+        fun of(shown: Boolean, position: ChordPosition, metered: Boolean): ChartLyrics =
+            if (!shown) OFF else if (metered && position == ChordPosition.BESIDE) BESIDE else BELOW
+    }
+}
+
 /** Where the chart sets its chords: beside each line of lyrics in bars, or above the syllables. */
 enum class ChordPosition {
     BESIDE, ABOVE;

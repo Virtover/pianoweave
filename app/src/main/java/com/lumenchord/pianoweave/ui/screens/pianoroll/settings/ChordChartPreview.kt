@@ -30,7 +30,7 @@ import com.lumenchord.pianoweave.sheet.ChartKey
 import com.lumenchord.pianoweave.sheet.ChartSection
 import com.lumenchord.pianoweave.sheet.ChordChart
 import com.lumenchord.pianoweave.sheet.ChordChartLayout
-import com.lumenchord.pianoweave.sheet.ChordPosition
+import com.lumenchord.pianoweave.sheet.ChartLyrics
 import com.lumenchord.pianoweave.sheet.LyricLine
 import com.lumenchord.pianoweave.sheet.SheetMeasure
 import com.lumenchord.pianoweave.sheet.SheetScore
@@ -64,13 +64,14 @@ internal fun previewLayout(words: List<String>): ChordChartLayout {
 
 /** The chart's look with these settings: one box, always as high, with as many of its lines as it holds. */
 @Composable
-internal fun ChordChartPreview(position: ChordPosition, simple: Boolean, lyrics: Boolean) {
+internal fun ChordChartPreview(choice: ChartLyrics, simple: Boolean) {
+    val lyrics = choice != ChartLyrics.OFF
     val theme = LocalAppTheme.current
     val density = LocalDensity.current
     val painter = rememberSongbookPainter(SongbookSizes.PHONE)
     val words = listOf(stringResource(R.string.chords_preview_line_1), stringResource(R.string.chords_preview_line_2), stringResource(R.string.chords_preview_line_3))
     val layout = remember(words, simple) { previewLayout(words).merged(simple) }
-    val over = position == ChordPosition.ABOVE && lyrics
+    val over = choice == ChartLyrics.BELOW
     val name = stringResource(R.string.section_numbered, stringResource(R.string.section_verse), 1)
     val description = stringResource(R.string.chords_preview)
     val paper = if (theme.isLight) lerp(theme.palette.surface, Color.White, 0.6f) else theme.palette.stageMiddle
