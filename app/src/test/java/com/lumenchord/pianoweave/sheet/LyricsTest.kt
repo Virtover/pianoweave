@@ -13,7 +13,7 @@ import org.junit.Test
  */
 class LyricsTest {
     private val server = """{"source": "captions", "automatic": true, "language": "pl",
-        "lines": [{"start": 2.0, "end": 3.9, "text": "Stojąc w Twej\nobecności"},
+        "lines": [{"start": 2.0, "end": 3.9, "text": "Morning light\nis breaking"},
                   {"start": 6.1, "end": 7.5, "text": "  "},
                   {"start": 4.25, "end": 5.0, "text": "drugi wers"},
                   {"start": -1, "end": 2, "text": "bad"},
@@ -25,7 +25,7 @@ class LyricsTest {
         assertTrue(lyrics.automatic)
         assertEquals("pl", lyrics.language)
         // In order of time, one line each, blanks and broken lines left out
-        assertEquals(listOf(LyricLine(2_000, "Stojąc w Twej obecności", 3_900), LyricLine(4_250, "drugi wers", 5_000)), lyrics.lines)
+        assertEquals(listOf(LyricLine(2_000, "Morning light is breaking", 3_900), LyricLine(4_250, "drugi wers", 5_000)), lyrics.lines)
         assertEquals(lyrics, SongLyrics.parse(lyrics.toJson()))
         // Two devices that fetched them agree
         assertEquals(lyrics.version, SongLyrics.fromServer(server)!!.version)

@@ -24,7 +24,7 @@ import java.io.ByteArrayOutputStream
  * A chord chart as a PDF, in the style of a printed chord sheet: the header ([PdfHeader]), then each section's name
  * and its bars, four to a row (`| D . . F#m7 |`), a repeated section by its name alone; not metered, the chords by
  * time in columns. With lyrics ([ChordChartLayout.lyrics]), each line's words before its bars, as a chord sheet with
- * words writes them ("Stojąc w Twej obecności | D . . F#m7 |"), every pass written out. A4, ink on white whatever the
+ * words writes them ("Morning light is breaking | D . . F#m7 |"), every pass written out. A4, ink on white whatever the
  * app's theme.
  */
 object ChordChartPdf {

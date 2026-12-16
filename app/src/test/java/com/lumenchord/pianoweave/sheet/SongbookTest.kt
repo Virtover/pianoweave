@@ -52,18 +52,18 @@ class SongbookTest {
     @Test
     fun chordsStandOverTheWordSungAtTheirTime() {
         // Four words over four seconds: a chord at the start, one about half way
-        val pieces = Songbook.pieces("Stojąc w Twej obecności", 0, 4_000, listOf(0, 2_600))
-        assertEquals("Stojąc w Twej obecności", pieces.joinToString("") { it.text })
-        assertEquals(0, pieces.first { it.text.startsWith("Stojąc") }.chord)
-        assertEquals(1, pieces.first { it.text.startsWith("obecności") }.chord)
+        val pieces = Songbook.pieces("Morning light is breaking", 0, 4_000, listOf(0, 2_600))
+        assertEquals("Morning light is breaking", pieces.joinToString("") { it.text })
+        assertEquals(0, pieces.first { it.text.startsWith("Morning") }.chord)
+        assertEquals(1, pieces.first { it.text.startsWith("breaking") }.chord)
         // A word a piece, so a line wraps between words
-        assertEquals(listOf("Stojąc ", "w ", "Twej ", "obecności"), pieces.map { it.text })
+        assertEquals(listOf("Morning ", "light ", "is ", "breaking"), pieces.map { it.text })
     }
 
     @Test
     fun twoChordsOnOneWordSplitItAndLateOnesStandAfterTheWords() {
-        val pieces = Songbook.pieces("Rozbudzasz", 0, 1_000, listOf(0, 500))
-        assertEquals("Rozbudzasz", pieces.joinToString("") { it.text })
+        val pieces = Songbook.pieces("Everywhere", 0, 1_000, listOf(0, 500))
+        assertEquals("Everywhere", pieces.joinToString("") { it.text })
         assertEquals(listOf(0, 1), pieces.mapNotNull { it.chord })
         assertTrue(pieces.size == 2 && pieces.all { it.text.isNotEmpty() })
         // More chords than places: the rest after the words, never on one place
@@ -77,7 +77,7 @@ class SongbookTest {
     @Test
     fun piecesNeverLoseTextOrChords() {
         val random = Random(11)
-        val words = listOf("a", "bb", "ccc", "dddd", "Głęboko", "tak")
+        val words = listOf("a", "bb", "ccc", "dddd", "Zażółć", "tak")
         repeat(500) {
             val text = List(random.nextInt(0, 7)) { words.random(random) }.joinToString(" ")
             val chords = List(random.nextInt(0, 6)) { random.nextLong(-500, 5_000) }.sorted()
