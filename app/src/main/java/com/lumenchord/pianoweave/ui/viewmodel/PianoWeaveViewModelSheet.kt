@@ -333,7 +333,7 @@ private suspend fun PianoWeaveViewModel.sheetFile(
                 val edits = chartEditsOf(context, song)
                 val shown = ChordChartLayout.shown(score, chart, edits.layout, edits.chords,
                     if (lyrics) songLyricsOf(context, song) else emptyList()).first
-                SheetFile.Ok(ChordChartPdf.render(context, shown, isChordChartSimple, isChordChartFoldingRepeats, semitones,
+                SheetFile.Ok(ChordChartPdf.render(context, shown, isChordChartSimple, isChordChartFoldingRepeats, chordPosition, semitones,
                     pdfHeader(context, song, score, chart, semitones, level)))
             }
             SheetExportFormat.MUSICXML -> {

@@ -698,8 +698,6 @@ internal fun ModernPianoPlayerContent(
     var chartEdits by remember(songPath) { mutableStateOf(ChartEditState.NONE) }
     // The chord chart's editor: playback paused while it is open, and no swipe to another view from under it
     var isEditingChart by remember(songPath) { mutableStateOf(false) }
-    // The bars hidden by the chord editor while typing in a strip of a screen, to show again after
-    var barsHiddenForTyping by remember { mutableStateOf(false) }
     LaunchedEffect(rollView) { if (rollView != RollView.CHORDS) isEditingChart = false }
     // What was typed in the editor and not kept when the chart last left the screen, for this song (one at a time)
     val chartDraft = remember(songPath) {
@@ -1071,13 +1069,14 @@ internal fun ModernPianoPlayerContent(
                     headMs = { viewModel.playheadMs },
                     transposeOffset = viewModel.transposeOffset,
                     simple = viewModel.isChordChartSimple,
+                    position = viewModel.chordPosition,
                     foldRepeats = viewModel.isChordChartFoldingRepeats,
                     showLyrics = viewModel.showLyricsInChords,
-                    topPadding = if (isUiHidden) 8.dp else 64.dp,
-                    barsHidden = isUiHidden,
+                    // The edit bar stands in the toolbar's place, in full screen too
+                    topPadding = if (isUiHidden && !isEditingChart) 8.dp else 64.dp,
                     actions = remember(song, viewModel) {
                         ChartActions(
-                            onSimpleChange = { viewModel.setChordChartSimple(context, it) },
+                            onFoldRepeats = { viewModel.setChordChartFoldingRepeats(context, it) },
                             onRename = { chart, units, section, label, wholeGroup ->
                                 viewModel.viewModelScope.launch { chartEdits = viewModel.renameSectionImpl(context, song, chart, units, section, label, wholeGroup) }
                             },
@@ -1089,15 +1088,6 @@ internal fun ModernPianoPlayerContent(
                             },
                             onUndo = { viewModel.viewModelScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = false) } },
                             onRedo = { viewModel.viewModelScope.launch { chartEdits = viewModel.undoChartEditImpl(context, song, redo = true) } },
-                            onCompactTyping = { on ->
-                                if (on && !isUiHidden) {
-                                    isUiHidden = true
-                                    barsHiddenForTyping = true
-                                } else if (!on && barsHiddenForTyping) {
-                                    isUiHidden = false
-                                    barsHiddenForTyping = false
-                                }
-                            },
                             // Written at once (commit), as the app may be closed next
                             onDraft = { line ->
                                 val prefs = AppPrefs.get(context)
@@ -1233,7 +1223,8 @@ internal fun ModernPianoPlayerContent(
 
             // Portrait: the invite as one quiet line on the stage under the toolbar (the title keeps its place)
             androidx.compose.animation.AnimatedVisibility(
-                visible = showInvite && (isPortraitScreen || isUiHidden),
+                // Never over the chords, which start right under the toolbar
+                visible = showInvite && (isPortraitScreen || isUiHidden) && rollView != RollView.CHORDS,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = if (isUiHidden) 16.dp else 70.dp),
@@ -1243,14 +1234,18 @@ internal fun ModernPianoPlayerContent(
                 PianoRollInvite(toolbarInvite, onStage = true)
             }
 
-            if (!isUiHidden) CompositionLocalProvider(LocalPianoRollHints provides hints) {
+            // (the chord chart's edit bar takes its place)
+            if (!isUiHidden && !isEditingChart) CompositionLocalProvider(LocalPianoRollHints provides hints) {
                 ModernToolbar(
                     viewModel = viewModel,
                     onBack = onBack,
+                    isReading = rollView == RollView.CHORDS,
                     // Landscape: the invite in the title's place while paused; the title is back while the song plays
                     invite = if (showInvite && !isPortraitScreen) toolbarInvite else null,
                     onSetClick = {
                         viewModel.isPlaying = false
+                        // From the chords straight to what decides how they look
+                        if (rollView == RollView.CHORDS) settingsPage = SettingsPage.KeysAndNotes
                         showSettingsDialog = true
                     },
                     metronome = SpeedChipMetronome(
@@ -1336,7 +1331,7 @@ internal fun ModernPianoPlayerContent(
                 )
             }
 
-            // Not over the chord chart: it offers full screen in its own menu (and on a double tap), and keeps its top clear
+            // Not over the chord chart, which keeps its top clear (a double tap is full screen there)
             if (rollView != RollView.CHORDS) DraggableVisibilityButton(
                 isUiHidden = isUiHidden,
                 onToggleVisibility = { isUiHidden = !isUiHidden },
@@ -1418,7 +1413,8 @@ internal fun ModernPianoPlayerContent(
             )
         }
 
-        if (!isUiHidden) CompositionLocalProvider(LocalPianoRollHints provides hints) {
+        // Editing the chord chart, nothing plays: its panel is at the foot instead
+        if (!isUiHidden && !isEditingChart) CompositionLocalProvider(LocalPianoRollHints provides hints) {
             MediaTimelineFooter(
                 viewModel = viewModel,
                 dur = songDurationMs,

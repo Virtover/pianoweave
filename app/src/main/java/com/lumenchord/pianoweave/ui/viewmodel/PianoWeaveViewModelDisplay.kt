@@ -54,6 +54,7 @@ internal fun PianoWeaveViewModel.loadDisplayPreferences(context: Context) {
     showLyricsInSheet = prefs.getBoolean(AppPrefs.SHOW_LYRICS_SHEET, true)
     showLyricsInChords = prefs.getBoolean(AppPrefs.SHOW_LYRICS_CHORDS, true)
     isChordChartFoldingRepeats = prefs.getBoolean(AppPrefs.CHORDS_FOLD_REPEATS, false)
+    chordPosition = com.lumenchord.pianoweave.sheet.ChordPosition.fromName(prefs.getString(AppPrefs.CHORDS_POSITION, null))
     keyboardRange = KeyboardRange.fromName(prefs.getString(AppPrefs.KEYBOARD_RANGE, null))
     customRangeLow = prefs.getInt(AppPrefs.CUSTOM_RANGE_LOW, 33).coerceIn(PIANO_LOWEST, PIANO_HIGHEST - 12)
     customRangeHigh = prefs.getInt(AppPrefs.CUSTOM_RANGE_HIGH, 96).coerceIn(customRangeLow + 12, PIANO_HIGHEST)
@@ -108,6 +109,11 @@ internal fun PianoWeaveViewModel.setShowLyricsImpl(context: Context, view: RollV
 internal fun PianoWeaveViewModel.setChordChartSimpleImpl(context: Context, simple: Boolean) {
     isChordChartSimple = simple
     AppPrefs.get(context).edit().putBoolean(AppPrefs.IS_CHORD_CHART_SIMPLE, simple).apply()
+}
+
+internal fun PianoWeaveViewModel.setChordPositionImpl(context: Context, position: com.lumenchord.pianoweave.sheet.ChordPosition) {
+    chordPosition = position
+    AppPrefs.get(context).edit().putString(AppPrefs.CHORDS_POSITION, position.name).apply()
 }
 
 internal fun PianoWeaveViewModel.setKeyboardRangeImpl(context: Context, range: KeyboardRange) {

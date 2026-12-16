@@ -20,10 +20,13 @@ object Songbook {
     data class Chord(override val beat: Int, val value: Int) : Token
     data class Dot(override val beat: Int) : Token
 
-    /** A bar's tokens: a chord held the whole bar is the chord alone; otherwise every beat, a dot where one holds. */
-    fun tokens(cells: IntArray): List<Token> {
+    /**
+     * A bar's tokens: a chord held the whole bar is the chord alone; otherwise every beat, a dot where one holds
+     * ([everyBeat]: always every beat, for a bar whose beat is being edited).
+     */
+    fun tokens(cells: IntArray, everyBeat: Boolean = false): List<Token> {
         if (cells.isEmpty()) return emptyList()
-        if (cells[0] != ChordChartLayout.HOLD && (1 until cells.size).all { cells[it] == ChordChartLayout.HOLD }) return listOf(Chord(0, cells[0]))
+        if (!everyBeat && cells[0] != ChordChartLayout.HOLD && (1 until cells.size).all { cells[it] == ChordChartLayout.HOLD }) return listOf(Chord(0, cells[0]))
         return cells.indices.map { k -> if (cells[k] == ChordChartLayout.HOLD) Dot(k) else Chord(k, cells[k]) }
     }
 
@@ -54,6 +57,18 @@ object Songbook {
         val most = rows.maxOfOrNull { it.size } ?: 1
         for (k in most downTo 2) if (columns(rows, k).sum() <= room) return k
         return 1
+    }
+
+    /** [barsPerLine], but four bars cut two and two rather than three and one, as phrases go. */
+    fun evenBarsPerLine(rows: List<List<Float>>, room: Float): Int {
+        val most = rows.maxOfOrNull { it.size } ?: 1
+        val fit = barsPerLine(rows, room)
+        return when {
+            fit >= most -> fit
+            fit == 3 -> 2
+            fit in 5..7 -> 4
+            else -> fit
+        }
     }
 
     /** A piece of a lyric line: its words ([text], a trailing space kept) and the chord ([chord], an index) standing over its start. */
@@ -102,6 +117,91 @@ object Songbook {
             else result += Piece(i, "")
         }
         return result
+    }
+
+    /** Where each piece of a line stands: its row of the wrapped line ([row], of [rows]) and its left edge ([x]). */
+    class Flow(val row: IntArray, val x: FloatArray, val rows: Int)
+
+    /**
+     * The [pieces] of a line set one after another within [room]: each as wide as its words or, where its chord is
+     * wider, as the chord and [pad] after it, so chords never meet; wrapped between words, a word never broken.
+     */
+    fun flow(pieces: List<Piece>, textWidth: (Int) -> Float, chordWidth: (Int) -> Float, pad: Float, room: Float): Flow {
+        val row = IntArray(pieces.size)
+        val x = FloatArray(pieces.size)
+        var line = 0
+        var at = 0f
+        var i = 0
+        while (i < pieces.size) {
+            // A word: its pieces up to the one that ends with a space (a chord after the words stands by itself)
+            var end = i
+            while (end + 1 < pieces.size && pieces[end].text.isNotEmpty() && !pieces[end].text.endsWith(' ') && pieces[end + 1].text.isNotEmpty()) end++
+            val widths = (i..end).map { k -> maxOf(textWidth(k), if (pieces[k].chord != null) chordWidth(k) + pad else 0f) }
+            // What must fit: the last piece without the pad after its chord
+            val needed = widths.dropLast(1).sum() + maxOf(textWidth(end), if (pieces[end].chord != null) chordWidth(end) else 0f)
+            if (at > 0f && at + needed > room) { line++; at = 0f }
+            for (k in i..end) {
+                row[k] = line
+                x[k] = at
+                at += widths[k - i]
+            }
+            i = end + 1
+        }
+        return Flow(row, x, if (pieces.isEmpty()) 0 else line + 1)
+    }
+
+    /**
+     * Items of heights [heights] in two columns at most [room] high, read down the left one, then the right, then on to
+     * the next pair: the end of the left column is a section's start ([headings]) where one is near enough, and never
+     * right after one; a last pair that isn't full is shared out evenly. Ranges may be empty.
+     */
+    fun spreads(heights: List<Float>, headings: Set<Int>, room: Float): List<Pair<IntRange, IntRange>> = spreads(heights, headings) { room }
+
+    /** [spreads] on pages of their own heights: [rooms] of each pair, from 0 (the first has a header). */
+    fun spreads(heights: List<Float>, headings: Set<Int>, rooms: (Int) -> Float): List<Pair<IntRange, IntRange>> {
+        val out = ArrayList<Pair<IntRange, IntRange>>()
+        fun height(from: Int, until: Int): Float { var h = 0f; for (k in from until until) h += heights[k]; return h }
+        /** Where a column from [from] ends: full, at a section's start if that leaves it over half full. */
+        fun cut(from: Int, room: Float): Int {
+            var until = from
+            var h = 0f
+            while (until < heights.size && (until == from || h + heights[until] <= room)) h += heights[until++]
+            if (until >= heights.size) return until
+            (until downTo from + 1).firstOrNull { it in headings }?.let { if (height(from, it) >= room * 0.5f) return it }
+            while (until - 1 > from && until - 1 in headings) until--
+            return until
+        }
+        var at = 0
+        while (at < heights.size) {
+            val room = rooms(out.size)
+            val total = height(at, heights.size)
+            // The rest fits one pair: cut at the section's start nearest its middle, if both sides fit
+            if (total <= room * 2) {
+                val middle = headings.filter { it > at && height(at, it) <= room && height(it, heights.size) <= room }
+                    .minByOrNull { kotlin.math.abs(height(at, it) - total / 2) }
+                if (middle != null || total <= room) {
+                    val end = middle ?: heights.size
+                    out += (at until end) to (end until heights.size)
+                    return out
+                }
+            }
+            val left = cut(at, room)
+            val right = if (left < heights.size) cut(left, room) else left
+            out += (at until left) to (left until right)
+            at = right
+        }
+        return out
+    }
+
+    /** Whether two sections are sung to the same words (captions may hear a few differently), or both to none. */
+    fun sameWords(a: String, b: String): Boolean {
+        fun words(t: String) = t.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+        val x = words(a)
+        val y = words(b)
+        if (x.isEmpty() || y.isEmpty()) return x.isEmpty() && y.isEmpty()
+        val left = y.groupingBy { it }.eachCount().toMutableMap()
+        val shared = x.count { w -> (left[w] ?: 0).let { n -> if (n > 0) { left[w] = n - 1; true } else false } }
+        return shared * 10 >= maxOf(x.size, y.size) * 8
     }
 }
 

@@ -157,6 +157,8 @@ internal fun ModernToolbar(
     onBack: () -> Unit,
     onSetClick: () -> Unit,
     metronome: SpeedChipMetronome,
+    /** Over the chords, which are read: just the song, its speed and the settings, and what is on (to turn it off). */
+    isReading: Boolean = false,
     /** Landscape: while set, the walkthrough's invite takes the title's place (crossfading back when it's null). */
     invite: ToolbarInvite? = null
 ) {
@@ -334,7 +336,7 @@ internal fun ModernToolbar(
             // In landscape it's labelled, unless the metronome's labelled button is beside it: then both
             // labels crowd the bar, and wait mode (which turns the metronome off) keeps just its icon
             val showWaitLabel = !isPortrait && !metronome.isOn
-            RollButton(
+            if (!isReading || viewModel.isWaitModeEnabled) RollButton(
                 isOn = viewModel.isWaitModeEnabled,
                 role = Role.Switch,
                 onClickLabel = if (viewModel.isWaitModeEnabled) "Turn off wait mode" else "Turn on wait mode",
@@ -389,7 +391,7 @@ internal fun ModernToolbar(
                     )
                 }
             }
-            VoiceCommandButton(viewModel = viewModel, onToggle = rememberVoiceCommandsToggle(viewModel))
+            if (!isReading || viewModel.isVoiceCommandsEnabled) VoiceCommandButton(viewModel = viewModel, onToggle = rememberVoiceCommandsToggle(viewModel))
             Box {
                 RollButton(
                     onClick = {
@@ -400,7 +402,7 @@ internal fun ModernToolbar(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Tune,
-                        contentDescription = "Practice settings",
+                        contentDescription = if (isReading) "Music & keyboard settings" else "Practice settings",
                         modifier = Modifier.size(20.dp)
                     )
                 }

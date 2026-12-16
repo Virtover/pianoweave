@@ -114,6 +114,9 @@ class PianoWeaveViewModel : ViewModel() {
     /** The chord chart writes a repeated section by its name only ("Same as Chorus 1"); its bars are shown by default. */
     var isChordChartFoldingRepeats by mutableStateOf(false)
         internal set
+    /** Where the chord chart writes its chords: beside the lyrics, in bars, or above them. */
+    var chordPosition by mutableStateOf(com.lumenchord.pianoweave.sheet.ChordPosition.BESIDE)
+        internal set
     var keyboardRange by mutableStateOf(KeyboardRange.All)
         internal set
     var customRangeLow by mutableIntStateOf(33)
@@ -695,6 +698,7 @@ class PianoWeaveViewModel : ViewModel() {
         isChordChartFoldingRepeats = fold
         com.lumenchord.pianoweave.util.AppPrefs.get(context).edit().putBoolean(com.lumenchord.pianoweave.util.AppPrefs.CHORDS_FOLD_REPEATS, fold).apply()
     }
+    fun setChordPosition(context: Context, position: com.lumenchord.pianoweave.sheet.ChordPosition) = setChordPositionImpl(context, position)
     fun setShowLyrics(context: Context, view: RollView, show: Boolean) = setShowLyricsImpl(context, view, show)
     fun setKeyboardRange(context: Context, range: KeyboardRange) = setKeyboardRangeImpl(context, range)
     fun setCustomRange(context: Context, low: Int, high: Int) = setCustomRangeImpl(context, low, high)

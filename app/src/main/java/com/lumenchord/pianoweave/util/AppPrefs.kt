@@ -107,6 +107,8 @@ object AppPrefs {
     const val SHOW_LYRICS_SHEET = "show_lyrics_sheet"
     /** Chord chart: a repeated section (or a section's repeats) by its name only, its bars a tap away (off by default). */
     const val CHORDS_FOLD_REPEATS = "chords_fold_repeats"
+    /** Chord chart: the chords beside the lyrics in bars, or above them ([com.lumenchord.pianoweave.sheet.ChordPosition] name; beside by default). */
+    const val CHORDS_POSITION = "chords_position"
     const val SHOW_LYRICS_CHORDS = "show_lyrics_chords"
     /** Piano roll: which keys are shown ([com.lumenchord.pianoweave.ui.viewmodel.KeyboardRange] name; All by default). */
     const val KEYBOARD_RANGE = "keyboard_range"

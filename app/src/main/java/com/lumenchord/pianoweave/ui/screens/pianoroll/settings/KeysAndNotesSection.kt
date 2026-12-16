@@ -14,7 +14,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Notes
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Piano
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import com.lumenchord.pianoweave.sheet.ChordPosition
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -35,7 +48,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lumenchord.pianoweave.ui.components.SettingLabel
 import com.lumenchord.pianoweave.ui.components.SettingToggleRow
 import com.lumenchord.pianoweave.ui.screens.pianoroll.noteName
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
@@ -73,112 +85,153 @@ fun keysAndNotesSummary(viewModel: PianoWeaveViewModel): String = when (viewMode
     RollView.FALLING_NOTES -> viewModel.keyboardRange.label + if (viewModel.isNoteNamesEnabled) " · names on" else " · names off"
 }
 
-/** The words for [view] in the settings' choice. */
-@Composable
-private fun viewLabel(view: RollView): String = stringResource(
-    when (view) {
-        RollView.FALLING_NOTES -> R.string.view_falling_notes
-        RollView.SHEET_MUSIC -> R.string.view_sheet_music
-        RollView.CHORDS -> R.string.view_chord_chart
-    }
-)
+/** [view]'s icon and short word in the switch, and the whole name a screen reader says. */
+private class ViewFace(val icon: ImageVector, val word: Int, val name: Int)
+
+private fun face(view: RollView): ViewFace = when (view) {
+    RollView.FALLING_NOTES -> ViewFace(Icons.Outlined.Piano, R.string.view_notes_short, R.string.view_falling_notes)
+    RollView.SHEET_MUSIC -> ViewFace(Icons.Outlined.MusicNote, R.string.view_score_short, R.string.view_sheet_music)
+    RollView.CHORDS -> ViewFace(Icons.AutoMirrored.Outlined.Notes, R.string.view_chord_chart, R.string.view_chord_chart)
+}
 
 /**
- * The Music & keyboard page: the view first (falling notes, sheet music or chords), as it decides the rest; with the
- * falling notes, which keys are shown and names on the notes and keys. Sheet music and chords show no keyboard, so
- * those wait until the falling notes are back.
+ * The Music & keyboard page: the view first (falling notes, sheet music or chords), and under it, in one card, only
+ * what that view has to set.
  */
 @Composable
 fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
-    val theme = LocalAppTheme.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingLabel(title = stringResource(R.string.view_setting_title), subtitle = stringResource(R.string.view_setting_help))
-        PillChoice(
-            options = RollView.entries,
-            selected = viewModel.rollView,
-            label = { viewLabel(it) },
-            onSelect = { viewModel.setRollView(context, it) }
-        )
-        // Lyrics for the two views that write them, wherever a song has them
-        SettingToggleRow(
-            title = stringResource(R.string.lyrics_in_sheet),
-            subtitle = stringResource(R.string.lyrics_setting_help),
-            checked = viewModel.showLyricsInSheet,
-            onCheckedChange = { viewModel.setShowLyrics(context, RollView.SHEET_MUSIC, it) },
-            accent = theme.primaryColor
-        )
-        SettingToggleRow(
-            title = stringResource(R.string.chords_fold_repeats),
-            subtitle = stringResource(R.string.chords_fold_repeats_help),
-            checked = viewModel.isChordChartFoldingRepeats,
-            onCheckedChange = { viewModel.setChordChartFoldingRepeats(context, it) },
-            accent = theme.primaryColor
-        )
-        SettingToggleRow(
-            title = stringResource(R.string.lyrics_in_chords),
-            subtitle = stringResource(R.string.lyrics_setting_help),
-            checked = viewModel.showLyricsInChords,
-            onCheckedChange = { viewModel.setShowLyrics(context, RollView.CHORDS, it) },
-            accent = theme.primaryColor
-        )
-
-        AnimatedVisibility(
-            visible = viewModel.rollView == RollView.FALLING_NOTES,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Setting(stringResource(R.string.view_setting_title), stringResource(R.string.view_setting_help)) {
+            PillChoice(
+                options = RollView.entries,
+                selected = viewModel.rollView,
+                label = { stringResource(face(it).word) },
+                icon = { face(it).icon },
+                description = { stringResource(face(it).name) },
+                onSelect = { viewModel.setRollView(context, it) }
+            )
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SettingLabel(title = "Keyboard", subtitle = rangeHelp(viewModel.keyboardRange) + ". Or pinch the notes with two fingers")
+            when (viewModel.rollView) {
+                RollView.FALLING_NOTES -> NotesSettings(viewModel, context)
+                RollView.SHEET_MUSIC -> LyricsToggle(viewModel.showLyricsInSheet) { viewModel.setShowLyrics(context, RollView.SHEET_MUSIC, it) }
+                RollView.CHORDS -> ChordsSettings(viewModel, context)
+            }
+        }
+    }
+}
+
+/** A setting: its name, its choice, and, under it, a word of help. */
+@Composable
+private fun Setting(title: String, help: String? = null, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp)
+        content()
+        if (help != null) Text(help, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 12.sp, lineHeight = 16.sp)
+    }
+}
+
+@Composable
+private fun LyricsToggle(isOn: Boolean, onChange: (Boolean) -> Unit) = SettingToggleRow(
+    title = stringResource(R.string.lyrics_setting),
+    subtitle = stringResource(R.string.lyrics_setting_help),
+    checked = isOn,
+    onCheckedChange = onChange,
+    accent = LocalAppTheme.current.primaryColor
+)
+
+/** The chords' settings, with what they make of a few lines shown above them. */
+@Composable
+private fun ChordsSettings(viewModel: PianoWeaveViewModel, context: Context) {
+    val lyrics = viewModel.showLyricsInChords
+    ChordChartPreview(viewModel.chordPosition, viewModel.isChordChartSimple, lyrics)
+    Setting(stringResource(R.string.chords_position), stringResource(if (lyrics) R.string.chords_position_help else R.string.chords_position_help_no_lyrics)) {
+        PillChoice(
+            options = ChordPosition.entries,
+            selected = viewModel.chordPosition,
+            label = { stringResource(if (it == ChordPosition.BESIDE) R.string.chords_beside else R.string.chords_above) },
+            onSelect = { viewModel.setChordPosition(context, it) }
+        )
+    }
+    Setting(stringResource(R.string.chords_names)) {
+        PillChoice(
+            options = listOf(false, true),
+            selected = viewModel.isChordChartSimple,
+            label = { stringResource(if (it) R.string.chords_names_simple else R.string.chords_names_full) },
+            onSelect = { viewModel.setChordChartSimple(context, it) }
+        )
+    }
+    Setting(stringResource(R.string.chords_repeats)) {
+        PillChoice(
+            options = listOf(false, true),
+            selected = viewModel.isChordChartFoldingRepeats,
+            label = { stringResource(if (it) R.string.chords_repeats_name else R.string.chords_repeats_full) },
+            onSelect = { viewModel.setChordChartFoldingRepeats(context, it) }
+        )
+    }
+    LyricsToggle(lyrics) { viewModel.setShowLyrics(context, RollView.CHORDS, it) }
+}
+
+/** The falling notes' settings: which keys are shown, and names on the notes and keys. */
+@Composable
+private fun NotesSettings(viewModel: PianoWeaveViewModel, context: Context) {
+    val theme = LocalAppTheme.current
+    Setting("Keyboard", rangeHelp(viewModel.keyboardRange) + ". Or pinch the notes with two fingers") {
         PillChoice(
             options = KeyboardRange.entries,
             selected = viewModel.keyboardRange,
             label = { it.label },
             onSelect = { viewModel.setKeyboardRange(context, it) }
         )
+    }
 
-        AnimatedVisibility(
-            visible = viewModel.keyboardRange == KeyboardRange.Custom,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            // Dragged locally, saved when let go, so the roll doesn't redraw its keyboard on every step
-            var range by remember(viewModel.customRangeLow, viewModel.customRangeHigh) {
-                mutableStateOf(viewModel.customRangeLow.toFloat()..viewModel.customRangeHigh.toFloat())
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                RangeSlider(
-                    value = range,
-                    onValueChange = { range = it },
-                    onValueChangeFinished = {
-                        viewModel.setCustomRange(context, range.start.toInt(), range.endInclusive.toInt())
-                    },
-                    valueRange = PIANO_LOWEST.toFloat()..PIANO_HIGHEST.toFloat(),
-                    steps = PIANO_HIGHEST - PIANO_LOWEST - 1,
-                    colors = SliderDefaults.colors(
-                        thumbColor = theme.primaryColor,
-                        activeTrackColor = theme.primaryColor,
-                        inactiveTrackColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        activeTickColor = Color.Transparent,
-                        inactiveTickColor = Color.Transparent
-                    )
+    AnimatedVisibility(
+        visible = viewModel.keyboardRange == KeyboardRange.Custom,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+    ) {
+        // Dragged locally, saved when let go, so the roll doesn't redraw its keyboard on every step
+        var range by remember(viewModel.customRangeLow, viewModel.customRangeHigh) {
+            mutableStateOf(viewModel.customRangeLow.toFloat()..viewModel.customRangeHigh.toFloat())
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            RangeSlider(
+                value = range,
+                onValueChange = { range = it },
+                onValueChangeFinished = {
+                    viewModel.setCustomRange(context, range.start.toInt(), range.endInclusive.toInt())
+                },
+                valueRange = PIANO_LOWEST.toFloat()..PIANO_HIGHEST.toFloat(),
+                steps = PIANO_HIGHEST - PIANO_LOWEST - 1,
+                colors = SliderDefaults.colors(
+                    thumbColor = theme.primaryColor,
+                    activeTrackColor = theme.primaryColor,
+                    inactiveTrackColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    activeTickColor = Color.Transparent,
+                    inactiveTickColor = Color.Transparent
                 )
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Text("From ${noteName(range.start.toInt())}", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text("To ${noteName(range.endInclusive.toInt())}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
+            )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text("From ${noteName(range.start.toInt())}", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("To ${noteName(range.endInclusive.toInt())}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
-        }
-
-        SettingToggleRow(
-            title = "Note names",
-            subtitle = "On the falling notes and on the keys being played",
-            checked = viewModel.isNoteNamesEnabled,
-            onCheckedChange = { viewModel.setNoteNamesEnabled(context, it) },
-            accent = theme.primaryColor
-        )
-        }
         }
     }
+
+    SettingToggleRow(
+        title = "Note names",
+        subtitle = "On the falling notes and on the keys being played",
+        checked = viewModel.isNoteNamesEnabled,
+        onCheckedChange = { viewModel.setNoteNamesEnabled(context, it) },
+        accent = theme.primaryColor
+    )
 }
 
 private fun rangeHelp(range: KeyboardRange): String = when (range) {
@@ -190,13 +243,22 @@ private fun rangeHelp(range: KeyboardRange): String = when (range) {
 
 /** A few choices as a recessed well with the chosen one lifted, like Link / File / Mic. */
 @Composable
-private fun <T> PillChoice(options: List<T>, selected: T, label: @Composable (T) -> String, onSelect: (T) -> Unit) {
+private fun <T> PillChoice(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    /** Beside the label; and what a screen reader says instead of it. */
+    icon: ((T) -> ImageVector)? = null,
+    description: (@Composable (T) -> String)? = null,
+    onSelect: (T) -> Unit
+) {
     val theme = LocalAppTheme.current
     val well = if (theme.isLight) MaterialTheme.colorScheme.tertiaryContainer else Color.Black.copy(alpha = 0.28f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .heightIn(min = 40.dp)
+            .height(IntrinsicSize.Min)
             .clip(PillShape)
             .background(well, PillShape)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), PillShape)
@@ -215,13 +277,22 @@ private fun <T> PillChoice(options: List<T>, selected: T, label: @Composable (T)
                     .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) }),
                 contentAlignment = Alignment.Center
             ) {
+                val color = if (isSelected) theme.onKeyButton else MaterialTheme.colorScheme.onSurfaceVariant
+                val spoken = description?.invoke(option)
+                Row(
+                    modifier = if (spoken == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken },
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                icon?.let { Icon(it(option), contentDescription = null, tint = color, modifier = Modifier.size(16.dp)) }
                 Text(
                     text = label(option),
+                    modifier = Modifier.padding(vertical = 4.dp),
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) theme.onKeyButton else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = color,
                     maxLines = 1
                 )
+                }
             }
         }
     }
