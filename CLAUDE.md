@@ -254,7 +254,10 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   (`Songbook.slots`: one bar width and one number of bars a row for the whole song, the chord column widened first, then
   one bar's chords set down to 75 %, then a bar fewer a row); *above lyrics* has each chord over its syllable
   (`Songbook.words`/`flow`: a chord wider than its word takes no room from the words unless the next chord would meet
-  it). A song without words (or with lyrics off) is an even grid of 1, 2, 4 or 8 bars a row; without bars, chord lines.
+  it). Music without words looks the same in both: a song of it (or with lyrics off) is equal bars, four to a line, in
+  two columns on paper and tablets; a stretch of over four bars (`SongbookPlan.isLong`, also what is played on long after
+  a line's words, `sungBars`) is rows of four or eight equal bars over the whole width (`SongSet.bareRows`); a short one
+  stays by its section's name. A song without bars has chord lines.
   A bar with one chord shows no beats, one with more a dot for each held beat. *Simple* chords are simplified and equal
   neighbours merged (`ChordChartLayout.merged`) before any of that is worked out; editing always shows the real ones.
   Above lyrics on a tablet is **pages** of one or two columns, as tall as the chart's room (`Songbook.pages`, also the
@@ -294,8 +297,12 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   device's standing, reset as a tombstone; never replaced by captions. The chord view writes the chart in lines by the
   words (`ChordChartLayout.lyricRows`, app-side, as the server's rule: a line at the bar line nearest a lyric line, at
   sections, a lyric line within a bar of the one that began a line joins it, wordless stretches over 8 bars in fours;
-  not metered: `lineLyrics`, each chord line takes the lyric lines from its first change on). Sheet music writes each line under the bass staff
-  (`SheetLayout.withLyrics`, `drawLyrics`). Settings `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`. Editing in the same edit mode: words in place, split at the cursor, join, start a
+  not metered: `lineLyrics`, each chord line takes the lyric lines from its first change on). On **sheet music** lyrics are off by default
+  (`SHOW_LYRICS_SHEET`): `SheetLyrics` puts each word at a note of the tune where a whole line matches (by syllables and
+  time), else on the nearest beat, and says whether nearly all matched (`isMatched`; if not, a quiet note by the switch).
+  `SheetLayout` measures each system's ink (`systemInk`, `Skyline`) for the room between staves, words and systems, so
+  heights differ: use `System.top`/`height`, `systemAt` and `pages`, never a constant. Chord charts have
+  `SHOW_LYRICS_CHORDS`. Editing in the same edit mode: words in place, split at the cursor, join, start a
   beat or bar line earlier/later, remove, "Add words" on a line without, "Paste lyrics" (the clipboard, one line per
   existing line's timing, or per chart line; extras join the last), Reset → Lyrics; all in undo/redo and drafts
   (`ChartDraft` kind `l`). Automatic captions say so. `LyricsTest` and `ChartEditsRestoreTest` cover it.
