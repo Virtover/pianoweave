@@ -65,7 +65,6 @@ import com.lumenchord.pianoweave.ui.components.PillButton
 import com.lumenchord.pianoweave.ui.components.StoredSongCard
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
-import com.lumenchord.pianoweave.ui.screens.export.SongExportScreen
 import com.lumenchord.pianoweave.ui.viewmodel.SheetExportFormat
 import com.lumenchord.pianoweave.ui.viewmodel.exportSongSheetMusicToDownloadsImpl
 import kotlinx.coroutines.launch
@@ -79,6 +78,8 @@ fun StorageScreen(
     context: Context,
     onSongSelect: (StoredMidi) -> Unit,
     onDeleteClick: (StoredMidi) -> Unit,
+    /** A song's sheet music or chord chart to export: its export screen opens over the app. */
+    onExportSheet: (StoredMidi, SheetExportFormat) -> Unit,
     onImportMidi: (Uri) -> Unit,
     importError: String? = null,
     onClearImportError: () -> Unit = {}
@@ -98,7 +99,6 @@ fun StorageScreen(
     var searchQuery by remember { mutableStateOf("") }
     var songPendingDelete by remember { mutableStateOf<StoredMidi?>(null) }
     var songBeingEdited by remember { mutableStateOf<StoredMidi?>(null) }
-    var songBeingExported by remember { mutableStateOf<Pair<StoredMidi, SheetExportFormat>?>(null) }
 
     songBeingEdited?.let { song ->
         EditSongDetailsDialog(
@@ -120,20 +120,6 @@ fun StorageScreen(
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
-
-    songBeingExported?.let { (song, format) ->
-        SongExportScreen(
-            viewModel = viewModel,
-            song = song,
-            format = format,
-            onExport = { options ->
-                songBeingExported = null
-                askNotificationPermissionIfNeeded()
-                viewModel.exportSongSheetMusicToDownloadsImpl(context, song, format, options)
-            },
-            onClose = { songBeingExported = null }
-        )
     }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
@@ -701,7 +687,8 @@ fun StorageScreen(
                         onEditDetails = if (song.hasEditableDetails) {
                             { songBeingEdited = song }
                         } else null,
-                        onExportSheet = { format -> songBeingExported = song to format }
+                        onExportSheet = { format -> askNotificationPermissionIfNeeded()
+                            onExportSheet(song, format) }
                     )
                 }
             }

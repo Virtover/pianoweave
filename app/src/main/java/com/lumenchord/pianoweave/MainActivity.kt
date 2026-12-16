@@ -56,6 +56,10 @@ import com.lumenchord.pianoweave.ui.screens.LearnScreen
 import com.lumenchord.pianoweave.ui.screens.PianoRollScreen
 import com.lumenchord.pianoweave.ui.viewmodel.*
 import com.lumenchord.pianoweave.ui.screens.StorageScreen
+import com.lumenchord.pianoweave.ui.screens.export.SongExportScreen
+import com.lumenchord.pianoweave.ui.viewmodel.SheetExportFormat
+import com.lumenchord.pianoweave.ui.viewmodel.exportSongSheetMusicToDownloadsImpl
+import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.ui.screens.VerseOfLightScreen
 import com.lumenchord.pianoweave.ui.screens.learn.ServerSettingsDialog
 import com.lumenchord.pianoweave.ui.screens.learn.WelcomeTutorialDialog
@@ -267,6 +271,8 @@ private fun PianoWeaveApp(
     }
     LaunchedEffect(AccountProgress.revision) { viewModel.reloadProgress(context) }
     val snackbarHost = remember { SnackbarHostState() }
+    // Here, not in the library, which is laid out anew when the screen turns: the choices made stay
+    var songBeingExported by remember { mutableStateOf<Pair<StoredMidi, SheetExportFormat>?>(null) }
 
     // Songs whose Drive backup failed when they were saved are uploaded at the next return to the app
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -344,6 +350,7 @@ private fun PianoWeaveApp(
                             onDeleteClick = { songToDelete ->
                                 viewModel.deleteSong(context, songToDelete)
                             },
+                            onExportSheet = { song, format -> songBeingExported = song to format },
                             onImportMidi = { uri ->
                                 viewModel.importMidiFile(context, uri)
                             },
@@ -369,6 +376,19 @@ private fun PianoWeaveApp(
     }
 
     KeyboardNotices(snackbarHost)
+
+    songBeingExported?.let { (song, format) ->
+        SongExportScreen(
+            viewModel = viewModel,
+            song = song,
+            format = format,
+            onExport = { options ->
+                songBeingExported = null
+                viewModel.exportSongSheetMusicToDownloadsImpl(context, song, format, options)
+            },
+            onClose = { songBeingExported = null }
+        )
+    }
 
     // Update offers, progress and prompts of this build's update source (Google Play or GitHub releases)
     AppUpdateNotices(snackbarHost)
