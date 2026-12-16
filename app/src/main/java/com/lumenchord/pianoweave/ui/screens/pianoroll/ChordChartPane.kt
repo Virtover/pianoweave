@@ -21,15 +21,20 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -214,7 +219,7 @@ internal fun ChordChartPane(
     foldRepeats: Boolean,
     showLyrics: Boolean,
     topPadding: Dp,
-    /** The chart's first line and its pencil: hidden with the screen's bars. */
+    /** The chart's first line; hidden with the screen's bars, when its pencil stands in the corner. */
     showHeader: Boolean,
     actions: ChartActions,
     onRetry: () -> Unit,
@@ -292,7 +297,7 @@ private fun ChartContent(
     foldRepeats: Boolean,
     showLyrics: Boolean,
     topPadding: Dp,
-    /** The chart's first line and its pencil: hidden with the screen's bars. */
+    /** The chart's first line; hidden with the screen's bars, when its pencil stands in the corner. */
     showHeader: Boolean,
     actions: ChartActions,
     onSeek: (Long) -> Unit,
@@ -1019,9 +1024,14 @@ private fun ChartContent(
             }
         }
         val listState = rememberLazyListState()
+        val pencilGround = LocalAppTheme.current.palette.surface.copy(alpha = 0.9f)
         /** The list's row showing item [item] (the first is the line at the top). */
         fun rowOf(item: Int): Int = if (item < 0) -1 else 1 + (spreads?.indexOfFirst { item in it.first || item in it.second } ?: item)
-        FollowPlayback(listState, rowOf(currentItem), enabled = !editing)
+        // Shown again, the chart's first line is in view where the chart stood at its top
+        LaunchedEffect(showHeader) {
+            if (showHeader && listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset == 0) listState.scrollToItem(0)
+        }
+        FollowPlayback(listState, rowOf(currentItem), maxHeight, enabled = !editing)
 
         // -- The thing in hand, kept in view under the edit bar and above the panel and the keyboard as they open
 
@@ -1191,7 +1201,11 @@ private fun ChartContent(
                 .clipToBounds(),
             contentPadding = PaddingValues(start = margin, end = margin, bottom = if (editing) 24.dp else 96.dp + with(density) { imeBottom.toDp() })
         ) {
-            item(key = "top") { if (showHeader || editing) ChartTop(chart, semitones, painter.isTablet, showEdit = !editing, onEdit = { startEditing(null) }) }
+            item(key = "top") {
+                if (showHeader || editing) ChartTop(chart, semitones, painter.isTablet, showEdit = !editing, onEdit = { startEditing(null) })
+                // In full screen the pencil's room: a tablet's margin holds it, and a name stands short of it
+                else if (!painter.isTablet) Spacer(Modifier.height(if ((items.firstOrNull() as? ChartItem.Heading)?.line == null && items.firstOrNull() is ChartItem.Heading) 24.dp else 42.dp))
+            }
             if (spreads != null) items(spreads.size, key = { "s$it" }) { n ->
                 val (left, right) = spreads[n]
                 Row(Modifier.fillMaxWidth().padding(top = if (n == 0) 0.dp else 24.dp), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
@@ -1208,6 +1222,18 @@ private fun ChartContent(
                     notes.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
+        }
+
+        // In full screen the pencil alone stays, in the corner; on a soft disc while the chart runs under it
+        if (!showHeader && !editing) {
+            val under by remember { derivedStateOf { listState.canScrollBackward } }
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
+                    .padding(top = topPadding, end = 8.dp)
+                    .drawBehind { if (under) drawCircle(pencilGround, radius = 17.dp.toPx()) }
+            ) { EditIcon(Icons.Outlined.Edit, stringResource(R.string.edit_chart_description)) { startEditing(null) } }
         }
 
         // The edit bar, in the toolbar's place
@@ -1516,9 +1542,10 @@ private fun Modifier.chorusBox(boxed: Boolean, first: Boolean, last: Boolean, pa
  * columns, about as high as the screen, goes to its top. Not while editing: the chart stays where the user put it.
  */
 @Composable
-private fun FollowPlayback(listState: LazyListState, target: Int, enabled: Boolean) {
+private fun FollowPlayback(listState: LazyListState, target: Int, height: Dp, enabled: Boolean) {
     var placed by remember { mutableStateOf(false) }
-    LaunchedEffect(target, enabled) {
+    // A screen turned, or its bars hidden, is another height to keep the line in
+    LaunchedEffect(target, height, enabled) {
         if (!enabled || target < 0 || listState.isScrollInProgress) return@LaunchedEffect
         val info = listState.layoutInfo
         val height = info.viewportSize.height
