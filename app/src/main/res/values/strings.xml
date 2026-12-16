@@ -24,7 +24,7 @@
     <string name="lyrics_approximate">Lyrics may not line up exactly with the notes in this song.</string>
     <string name="lyrics_setting_help">From the video\'s captions, or your own</string>
     <string name="lyrics_none_yet">This song has no lyrics yet. To add them, open Chords and tap the pencil.</string>
-    <string name="lyrics_shown_again">%1$s. Lyrics are on now</string>
+    <string name="lyrics_shown_again">Lyrics on. %1$s</string>
     <!-- How the chord chart is written -->
     <string name="chords_names">Chords</string>
     <string name="chords_names_full">Full</string>
