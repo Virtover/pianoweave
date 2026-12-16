@@ -13,6 +13,7 @@ import com.lumenchord.pianoweave.cloud.sheetMusicStore
 import com.lumenchord.pianoweave.midi.MidiExporter
 import com.lumenchord.pianoweave.midi.MidiVariants
 import com.lumenchord.pianoweave.midi.StoredMidi
+import com.lumenchord.pianoweave.midi.MidiStorage
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.sheet.ChartLookup
 import com.lumenchord.pianoweave.sheet.ChartText
@@ -458,12 +459,16 @@ internal fun shortFileTitle(title: String, most: Int = 150): String {
     return title.substring(0, end).trimEnd()
 }
 
-/** The chord chart of [song]'s primary level, as [options] say, as a PDF in Downloads ("Song - chords.pdf"). */
+/** The level of [song] the piano roll shows (the one chosen there, else the usual), whose chart its chord PDF is; null: it has only one. Reads its file. */
+internal fun shownLevel(context: Context, song: StoredMidi): String? =
+    MidiVariants.choose(MidiStorage.readSelectedVariant(context, song), MidiVariants.read(song.file).keys.toList(), song.videoUrl.isEnsembleKey)
+
+/** The chord chart of [song] at the level shown, as [options] say, as a PDF in Downloads ("Song - chords.pdf"). */
 private fun PianoWeaveViewModel.exportChordChartToDownloadsImpl(context: Context, song: StoredMidi, options: SongExportOptions) {
     val moved = transpositionWords(options.semitones)
     val name = context.getString(R.string.export_chord_chart_file, fileTitle(song))
     launchExport(context, "${song.file.absolutePath}#chords${options.hashCode()}", song.metadata.title) {
-        when (val file = sheetFile(context, song, null, SheetExportFormat.CHORDS, null, options)) {
+        when (val file = sheetFile(context, song, withContext(Dispatchers.IO) { shownLevel(context, song) }, SheetExportFormat.CHORDS, null, options)) {
             is SheetFile.Ok -> MidiExporter.exportToDownloads(context, if (moved.isEmpty()) name else "$name ($moved)", "pdf",
                 SheetExportFormat.CHORDS.mimeType) { file.bytes.inputStream() }
             is SheetFile.Problem -> Result.failure(IOException(file.message))

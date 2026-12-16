@@ -105,6 +105,7 @@ import com.lumenchord.pianoweave.ui.viewmodel.SongExportOptions
 import com.lumenchord.pianoweave.ui.viewmodel.SongForExport
 import com.lumenchord.pianoweave.ui.viewmodel.SongToExport
 import com.lumenchord.pianoweave.ui.viewmodel.exportLevels
+import com.lumenchord.pianoweave.ui.viewmodel.shownLevel
 import com.lumenchord.pianoweave.ui.viewmodel.songToExportImpl
 import com.lumenchord.pianoweave.ui.viewmodel.transpositionWords
 import kotlinx.coroutines.CancellationException
@@ -148,7 +149,7 @@ fun SongExportScreen(
         problem = null
         val found = withContext(Dispatchers.IO) { runCatching { exportLevels(song) }.getOrDefault(listOf(null to null)) }
         levels = found
-        val first = if (isChords) null to null else found.first()
+        val first = if (isChords) withContext(Dispatchers.IO) { shownLevel(context, song) } to null else found.first()
         when (val read = viewModel.songToExportImpl(context, song, first.first, format, first.second)) {
             is SongToExport.Ready -> ready = read.song
             is SongToExport.Problem -> problem = read.message

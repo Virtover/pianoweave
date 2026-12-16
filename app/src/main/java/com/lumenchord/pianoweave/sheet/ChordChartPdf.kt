@@ -56,7 +56,7 @@ class ChordChartPages(
 
     override val count: Int get() = paged.pages.size.coerceIn(1, MAX_PAGES)
 
-    private fun top(page: Int) = if (page == 0) MARGIN + heading.height + 10f else MARGIN + again.size.height + 8f
+    private fun top(page: Int) = if (page == 0) MARGIN + heading.height + 10f else MARGIN + again.size.height + 12f
 
     private fun painter(space: Float) = SongbookPainter(textMeasurer, density, if (space == 1f) SongbookSizes.PAPER else SongbookSizes.paper(space), PAPER, context.getString(R.string.chords_no_chord))
 
