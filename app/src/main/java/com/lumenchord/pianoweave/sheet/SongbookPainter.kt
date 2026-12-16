@@ -58,7 +58,7 @@ class SongbookSizes(
     val evenBeat: Float = dot * 1.2f
 ) {
     companion object {
-        val PHONE = SongbookSizes(15f, 22f, 15f, 14f, 16f, 22f, 12f, 16f, 13f, 8f, 9f, 10f, 14f, 20f, 14f, 2f, 8f, 10f, 12f, 8f, 10f, 12f, 17f, 30f, 6f, 18f, 10f, evenBeat = 22f)
+        val PHONE = SongbookSizes(15f, 22f, 15f, 14f, 16f, 22f, 12f, 16f, 13f, 8f, 9f, 10f, 14f, 20f, 14f, 2f, 8f, 10f, 12f, 8f, 10f, 12f, 17f, 30f, 6f, 18f, 10f)
         val TABLET = SongbookSizes(18f, 27f, 18f, 16f, 19f, 26f, 14f, 20f, 15f, 10f, 10f, 12f, 16f, 56f, 20f, 2f, 12f, 14f, 16f, 10f, 12f, 14f, 18f, 34f, 6f, 26f, 10f)
         /** A tablet on its side, chords over words in two columns: larger, as there is more of it. */
         val TABLET_WIDE = SongbookSizes(21f, 31f, 18f, 18f, 22f, 31f, 14f, 20f, 15f, 10f, 10f, 12f, 18f, 56f, 26f, 5f, 12f, 14f, 16f, 10f, 12f, 14f, 18f, 34f, 6f, 26f, 10f)
@@ -294,7 +294,8 @@ class SongbookPainter(
         val most = room - grid.slots.room - barLine
         val longest = lines.flatMap { it.lyrics }.distinct().maxOfOrNull { measured(layout.lyrics[it].text, wordsStyle).size.width } ?: 0
         if (atEnd) return SongSet(grid, most, false, false, bare)
-        val words = maxOf(longest + gap + 1f, room * (if (isWide) 0.57f else 0.5f)).coerceAtMost(most)
+        // With rows of equal bars across the width among them, half of it each: the column then goes on under their second half
+        val words = maxOf(longest + gap + 1f, room * (if (isWide && bare == null) 0.57f else 0.5f)).coerceAtMost(most)
         return SongSet(slotGrid(layout, lines.map { it.bars }, room * 0.6f - barLine, simple, semitones, heldBar, fill = room - words - barLine), words, false, false, bare)
     }
 
