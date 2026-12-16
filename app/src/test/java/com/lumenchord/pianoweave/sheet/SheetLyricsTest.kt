@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Words on sheet music: on the tune's notes where it is there, else on the beats; laid out clear of each other and of the notes. */
-class SheetLyricsTest {
+class SheetLyricsTest : SheetLayoutChecks() {
     private val c5 = note(72, 'C', 5)
 
     private fun note(pitch: Int, step: Char, octave: Int) = SheetNote(pitch, step, 0, octave, null, 0)
@@ -95,13 +95,9 @@ class SheetLyricsTest {
             for (word in system.words) assertTrue(layout.score.measureAt(set.lyrics.words[word.index].position.toFloat()) in system.firstMeasure..system.lastMeasure)
             for (row in system.words.groupBy { it.row }.values) for ((a, b) in row.zipWithNext()) assertTrue(a.x + set.widths[a.index] * system.wordsScale < b.x)
             for (word in system.words) assertTrue(word.x + set.widths[word.index] * system.wordsScale <= layout.width - layout.marginX + 1f)
-            val low = verticalReach(layout, system, system.firstMeasure..system.lastMeasure).second
-            if (system.words.isNotEmpty()) assertTrue(system.top + system.wordsTop > low)
-            // And the next system's notes under the words
-            val next = layout.systems.getOrNull(system.index + 1) ?: continue
-            val bottom = system.top + system.wordsTop + (system.words.maxOfOrNull { it.row + 1 } ?: 0) * 10f * MeasuredLyrics.LINE
-            if (system.words.isNotEmpty()) assertTrue(verticalReach(layout, next, next.firstMeasure..next.lastMeasure).first >= bottom)
+            if (system.words.isNotEmpty()) assertTrue(system.top + system.wordsTop > layout.ink(system).maxOf { it.bottom })
         }
+        checkInk(layout)
     }
 
     @Test
@@ -141,6 +137,7 @@ class SheetLyricsTest {
         val empty = SheetLayout(s, 500f, 10f, lyrics = null)
         assertEquals(plain.systems.map { it.top to it.height }, empty.systems.map { it.top to it.height })
         assertEquals(10f * (5 + 4 + 6 + 4 + 5), plain.systems[0].height, 0f)
+        assertEquals(255f, plain.systems[1].top - plain.systems[0].top, 0.01f)
         assertEquals(plain.height, plain.systems.last().let { it.top + it.height + plain.systemGap }, 0.01f)
     }
 }

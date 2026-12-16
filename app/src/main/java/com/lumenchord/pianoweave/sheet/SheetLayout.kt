@@ -43,7 +43,10 @@ class SheetLayout(
         val top: Float,
         val measures: List<PlacedMeasure>,
         val headerWidth: Float,
+        /** From [top] down to its last ink; and to the treble staff's top line, and between its two staves. */
         val height: Float,
+        val above: Float,
+        val gap: Float,
         val words: List<PlacedWord> = emptyList(),
         /** The top of its first line of words, from [top]; and their size (1: the usual). */
         val wordsTop: Float = 0f,
@@ -53,12 +56,10 @@ class SheetLayout(
         val lastMeasure: Int get() = measures.last().index
     }
 
-    /** Above the treble staff's top line: ledger lines and stems. */
-    val topPad = space * 5f
-    /** Between the two staves of a system. */
-    val staffGap = space * 6f
-    /** A system's height without words ([System.height]: with them). */
-    private val systemHeight = topPad + space * 4f + staffGap + space * 4f + space * 5f
+    // Room for ledger lines and stems above, below and between the staves: the least, which ordinary music needs.
+    // A system whose notes go further gets as much as they take
+    private val outerPad = space * 5f
+    private val staffGap = space * 6f
     val systemGap = space * 1.5f
     val systems: List<System>
     val height: Float
@@ -144,9 +145,9 @@ class SheetLayout(
         }
         fun naturalWidth(i: Int) = contentEnds[i] + space * RIGHT_PAD
 
-        val built = ArrayList<System>()
+        // The bars of each system
+        val built = ArrayList<List<PlacedMeasure>>()
         var index = 0
-        var top = firstTop
         while (index < score.measures.size) {
             // Natural widths, packed greedily; a bar wider than a whole system gets one to itself
             var used = 0f
@@ -172,14 +173,13 @@ class SheetLayout(
                 val offsets = FloatArray(natural.size) { k -> lead + (natural[k] - leftPad) * factor }
                 PlacedMeasure(m, x, scaled, naturalPositions[m]!!, offsets, lead + notes).also { x += scaled }
             }
-            built += System(built.size, top, placed, header, systemHeight)
-            top += systemHeight + systemGap
+            built += placed
             index = i
         }
         systemOfMeasure = IntArray(score.measures.size)
         placedOfMeasure = arrayOfNulls(score.measures.size)
-        for (system in built) for (m in system.measures) {
-            systemOfMeasure[m.index] = system.index
+        for ((system, measures) in built.withIndex()) for (m in measures) {
+            systemOfMeasure[m.index] = system
             placedOfMeasure[m.index] = m
         }
         nextOnStaff = IntArray(score.events.size) { -1 }
@@ -232,53 +232,86 @@ class SheetLayout(
             val up = stemGoesUp(score.events[group[0]].staff, group.flatMap { score.events[it].notes })
             for (k in group) stemUp[k] = up
         }
-        val worded = if (lyrics == null) null else withWords(built, lyrics, wordsOf)
-        systems = worded ?: built
-        height = worded?.last()?.let { it.top + it.height + systemGap } ?: top
+        systems = place(built, header, wordsOf)
+        height = (systems.lastOrNull()?.let { it.top + it.height } ?: firstTop) + systemGap
     }
 
-    /** [built] with the words of each system under its lowest note, and moved down for them and for high notes under words. */
-    private fun withWords(built: List<System>, lyrics: MeasuredLyrics, wordsOf: Map<Int, List<Int>>): List<System> {
-        val gap = space * WORD_GAP
-        val low = FloatArray(built.size)
-        val high = FloatArray(built.size)
-        for (system in built) {
-            val events = system.measures.first().index..system.measures.last().index
-            val reach = verticalReach(this, system, events)
-            high[system.index] = reach.first - system.top
-            low[system.index] = maxOf(reach.second, bassBottom(system)) - system.top
-        }
-        val out = ArrayList<System>()
-        var top = firstTop
-        for (system in built) {
-            val placed = system.measures.flatMap { m ->
-                wordsOf[m.index].orEmpty().map { it to xOf(m.index, lyrics.lyrics.words[it].position.toFloat()) }
+    /**
+     * [bars] as systems down the page, as far apart as their ink asks: the notes of the two staves, and of one system
+     * and the next, keep clear of each other where they meet, and the words stand on straight lines below everything
+     * of their system.
+     */
+    private fun place(bars: List<List<PlacedMeasure>>, header: Float, wordsOf: Map<Int, List<Int>>): List<System> {
+        val clear = space * CLEAR
+        val out = ArrayList<System>(bars.size)
+        // The system before: how far down its ink goes, from its treble staff's top line; where that line is; its words' end
+        var before: Skyline? = null
+        var beforeTop = 0f
+        var beforeEnd = 0f
+        for ((index, measures) in bars.withIndex()) {
+            val treble = Skyline(width, space)
+            val bass = Skyline(width, space)
+            val flat = System(index, 0f, measures, header, 0f, above = 0f, gap = staffGap)
+            systemInk(this, flat) { staff, x0, y0, x1, y1 -> (if (staff == 1) treble else bass).add(x0, y0, x1, y1) }
+            // The bass was measured with the usual gap between the staves
+            val more = maxOf(0f, treble.overlap(bass) + clear)
+            val gap = staffGap + more
+            val bottom = space * 8f + gap
+            val ink = treble.apply { add(bass, more) }
+
+            var wordsTop = 0f
+            var wordsEnd = 0f
+            var scale = 1f
+            var words = emptyList<PlacedWord>()
+            if (lyrics != null) {
+                val placed = measures.flatMap { m -> wordsOf[m.index].orEmpty().map { it to xOf(m.index, lyrics.lyrics.words[it].position.toFloat()) } }
+                scale = wordsScale(placed, lyrics)
+                words = setWords(placed, lyrics, scale)
+                if (words.isNotEmpty()) {
+                    wordsTop = maxOf(ink.lowest + space * UNDER_NOTES, bottom + space * UNDER_STAFF)
+                    wordsEnd = wordsTop + (words.maxOf { it.row } + 1) * space * MeasuredLyrics.LINE
+                }
             }
-            val right = width - marginX
-            // As they are; else smaller; else on as many lines as it takes: never one over another, never cut
-            fun fits(scale: Float) = placed.indices.all { i ->
-                val end = placed[i].second + lyrics.widths[placed[i].first] * scale
-                if (i + 1 < placed.size) end + gap * 0.6f <= placed[i + 1].second else end <= right + 1f
+            val above = maxOf(outerPad, -ink.highest + space * 0.5f)
+            val below = maxOf(bottom + outerPad, ink.lowest + space * 0.5f, wordsEnd)
+            val trebleTop = when (val previous = before) {
+                null -> firstTop + above
+                else -> beforeTop + maxOf(beforeEnd + systemGap + outerPad, previous.overlap(ink) + clear)
             }
-            val scale = if (fits(1f)) 1f else SMALL_WORDS
-            val ends = ArrayList<Float>()
-            val words = placed.map { (index, at) ->
-                val wide = lyrics.widths[index] * scale
-                val x = minOf(at, right - wide).coerceAtLeast(marginX)
-                var row = ends.indexOfFirst { it + gap * 0.6f <= x }
-                if (row < 0) { row = ends.size; ends += 0f }
-                ends[row] = x + wide
-                PlacedWord(index, x, row)
+            out += System(index, trebleTop - above, measures, header, above + below, above, gap, words, above + wordsTop, scale)
+            for (word in words) {
+                val y = wordsTop + word.row * space * MeasuredLyrics.LINE
+                ink.add(word.x, y, word.x + lyrics!!.widths[word.index] * scale, y + space * MeasuredLyrics.LINE)
             }
-            // A note far above the staff keeps clear of the words over it
-            if (out.isNotEmpty()) top += maxOf(0f, -high[system.index])
-            val wordsTop = maxOf(low[system.index] + space * UNDER_NOTES, bassBottom(system) - system.top + space * UNDER_STAFF)
-            val bottom = if (words.isEmpty()) 0f else wordsTop + ends.size * space * MeasuredLyrics.LINE
-            val high = maxOf(systemHeight, bottom, low[system.index])
-            out += System(system.index, top, system.measures, system.headerWidth, high, words, wordsTop, scale)
-            top += high + systemGap
+            before = ink
+            beforeTop = trebleTop
+            beforeEnd = maxOf(bottom + outerPad, wordsEnd)
         }
         return out
+    }
+
+    /** The size the words of a system are set in: the usual, or smaller if they don't fit their notes on one line. */
+    private fun wordsScale(placed: List<Pair<Int, Float>>, lyrics: MeasuredLyrics): Float {
+        val right = width - marginX
+        val fits = placed.indices.all { i ->
+            val end = placed[i].second + lyrics.widths[placed[i].first]
+            if (i + 1 < placed.size) end + space * WORD_GAP * 0.6f <= placed[i + 1].second else end <= right + 1f
+        }
+        return if (fits) 1f else SMALL_WORDS
+    }
+
+    /** The words ([placed]: index and x) on as many lines as it takes: never one over another, never cut. */
+    private fun setWords(placed: List<Pair<Int, Float>>, lyrics: MeasuredLyrics, scale: Float): List<PlacedWord> {
+        val right = width - marginX
+        val ends = ArrayList<Float>()
+        return placed.map { (index, at) ->
+            val wide = lyrics.widths[index] * scale
+            val x = minOf(at, right - wide).coerceAtLeast(marginX)
+            var row = ends.indexOfFirst { it + space * WORD_GAP * 0.6f <= x }
+            if (row < 0) { row = ends.size; ends += 0f }
+            ends[row] = x + wide
+            PlacedWord(index, x, row)
+        }
     }
 
     /** The note furthest from the middle line decides, as engravers do; an even balance goes down. */
@@ -317,11 +350,31 @@ class SheetLayout(
         return placed.x + fromX + fraction * (toX - fromX)
     }
 
-    // Staff geometry, relative to a system's top
-    fun trebleTop(system: System) = system.top + topPad
+    // Staff geometry, down the page
+    fun trebleTop(system: System) = system.top + system.above
     fun trebleBottom(system: System) = trebleTop(system) + space * 4f
-    fun bassTop(system: System) = trebleBottom(system) + staffGap
+    fun bassTop(system: System) = trebleBottom(system) + system.gap
     fun bassBottom(system: System) = bassTop(system) + space * 4f
+
+    /** The system whose staves are within [reach] of [y], the closest if two are; with [nearest], the closest at any distance. */
+    fun systemAt(y: Float, reach: Float, nearest: Boolean = false): System? =
+        systems.minByOrNull { away(it, y) }?.takeIf { nearest || away(it, y) <= reach }
+
+    /** The systems by page, whole, as many as fit [first] pixels (from the top of it all) or, on later pages, [other]; at most [most] pages. */
+    fun pages(first: Float, other: Float, most: Int): List<List<System>> {
+        val pages = ArrayList<List<System>>()
+        var from = 0
+        while (from < systems.size && pages.size < most) {
+            val end = if (pages.isEmpty()) first else systems[from].top + other
+            var to = from + 1
+            while (to < systems.size && systems[to].let { it.top + it.height } <= end) to++
+            pages += systems.subList(from, to)
+            from = to
+        }
+        return pages
+    }
+
+    private fun away(system: System, y: Float) = maxOf(trebleTop(system) - y, y - bassBottom(system), 0f)
 
     /** Steps (lines and spaces) above the bottom line of [staff]. */
     fun stepsAboveBottom(staff: Int, diatonic: Int): Int = diatonic - if (staff == 1) TREBLE_BOTTOM else BASS_BOTTOM
@@ -341,8 +394,10 @@ class SheetLayout(
     companion object {
         /** Staff spaces between two words, and from the lowest note or the staff down to the words. */
         const val WORD_GAP = 0.8f
-        const val UNDER_NOTES = 0.6f
+        const val UNDER_NOTES = 1f
         const val UNDER_STAFF = 1.6f
+        /** Staff spaces kept between the notes of two staves. */
+        const val CLEAR = 1f
         /** Words too many for their system are set this small before they take a second line. */
         const val SMALL_WORDS = 0.85f
         const val CLEF_WIDTH = 3.2f
@@ -358,6 +413,37 @@ class SheetLayout(
 
         /** The key signature's width, in staff spaces. */
         fun keyWidth(fifths: Int): Float = kotlin.math.abs(fifths) * 1.05f
+    }
+}
+
+/** How high and how low ink goes along a line [width] wide, in columns of half a staff space; y goes down. */
+internal class Skyline(width: Float, space: Float) {
+    private val column = space / 2f
+    private val top = FloatArray((width / column).toInt() + 1) { Float.POSITIVE_INFINITY }
+    private val bottom = FloatArray(top.size) { Float.NEGATIVE_INFINITY }
+    val highest: Float get() = top.min()
+    val lowest: Float get() = bottom.max()
+
+    fun add(x0: Float, y0: Float, x1: Float, y1: Float) {
+        for (i in (x0 / column).toInt().coerceIn(top.indices)..(x1 / column).toInt().coerceIn(top.indices)) {
+            top[i] = minOf(top[i], y0)
+            bottom[i] = maxOf(bottom[i], y1)
+        }
+    }
+
+    /** Adds [other], moved down by [by]. */
+    fun add(other: Skyline, by: Float) {
+        for (i in top.indices) {
+            top[i] = minOf(top[i], other.top[i] + by)
+            bottom[i] = maxOf(bottom[i], other.bottom[i] + by)
+        }
+    }
+
+    /** How far [below] must move down to only touch this where they meet, a column to either side counted; negative: it has that much room. */
+    fun overlap(below: Skyline): Float {
+        var most = Float.NEGATIVE_INFINITY
+        for (i in top.indices) for (j in maxOf(0, i - 1)..minOf(top.size - 1, i + 1)) most = maxOf(most, bottom[i] - below.top[j])
+        return most
     }
 }
 

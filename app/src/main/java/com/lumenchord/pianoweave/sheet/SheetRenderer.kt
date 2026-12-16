@@ -105,35 +105,59 @@ class SetLyrics(val lyrics: SheetLyrics, val space: Float, density: Density, tex
     val measured = MeasuredLyrics(lyrics, FloatArray(texts.size) { texts[it].size.width.toFloat() })
 }
 
-/** The y of the highest and the lowest of what is drawn for the notes of bars [bars] of [system]: heads, stems, beams, ties, the marks of notes to play. */
-internal fun verticalReach(layout: SheetLayout, system: SheetLayout.System, bars: IntRange): Pair<Float, Float> {
+/**
+ * The boxes (left, top, right, bottom) that what is drawn of [system] fills, by staff (1 treble, 2 bass): staff lines,
+ * clefs, the bar number, heads with their ledger lines and accidentals, stems, flags, beams and ties. Rests and time
+ * signatures stand on the staff.
+ */
+internal fun systemInk(layout: SheetLayout, system: SheetLayout.System, add: (staff: Int, x0: Float, y0: Float, x1: Float, y1: Float) -> Unit) {
     val s = layout.space
     val score = layout.score
-    var high = layout.trebleTop(system)
-    var low = layout.bassBottom(system)
-    var k = eventsFrom(score, bars.first)
-    while (k < score.events.size && score.events[k].measure <= bars.last) {
+    val left = layout.marginX
+    val right = system.measures.last().let { it.x + it.width }
+    for (staff in 1..2) {
+        val top = if (staff == 1) layout.trebleTop(system) else layout.bassTop(system)
+        add(staff, left, top, right, top + s * 4f)
+    }
+    layout.trebleTop(system).let { add(1, left, it - s * 2.6f, left + s * 3.6f, it + s * 6.4f) }
+    var k = eventsFrom(score, system.firstMeasure)
+    while (k < score.events.size && score.events[k].measure <= system.lastMeasure) {
         val event = score.events[k]
-        if (!event.isRest) {
-            val steps = event.notes.map { layout.stepsAboveBottom(event.staff, it.diatonic) }
-            // A tie bends this far past its notes, more than a head or its halo
-            val around = s * if (event.tieStart || event.tieStop) 1.6f else 1.35f
-            high = minOf(high, layout.yOf(system, event.staff, steps.max()) - around)
-            low = maxOf(low, layout.yOf(system, event.staff, steps.min()) + around)
-            if (event.value.hasStem && layout.beamOf[k] < 0) {
-                val end = naturalStemEnd(layout, system, event.staff, steps.min(), steps.max(), layout.stemUp[k], event.value.flags)
-                high = minOf(high, end)
-                low = maxOf(low, end)
-            }
-            val group = layout.beamOf[k]
-            if (group >= 0 && layout.beams[group][0] == k) {
-                val line = beamLine(layout, system, layout.beams[group])
-                for (x in line.stemX) { high = minOf(high, line.yAt(x) - s * 0.3f); low = maxOf(low, line.yAt(x) + s * 0.3f) }
+        val index = k++
+        if (event.isRest) continue
+        val staff = event.staff
+        val x = layout.xOf(event.measure, event.start.toFloat())
+        val steps = event.notes.map { layout.stepsAboveBottom(staff, it.diatonic) }
+        val high = layout.yOf(system, staff, steps.max())
+        val low = layout.yOf(system, staff, steps.min())
+        // Heads, one to either side of the stem in a second, and the ledger lines from the staff to them
+        add(staff, x - s * (if (layout.stemUp[index]) 0.45f else HEAD_WIDTH), minOf(high - s * 0.5f, layout.yOf(system, staff, 0)), x + s * (HEAD_WIDTH * 2f), maxOf(low + s * 0.5f, layout.yOf(system, staff, 8)))
+        for (note in event.notes) if (note.accidental != null) layout.yOf(system, staff, layout.stepsAboveBottom(staff, note.diatonic)).let {
+            add(staff, x - s * 3.6f, it - s * 2f, x, it + s * 1.4f)
+        }
+        val up = layout.stemUp[index]
+        if (event.value.hasStem && layout.beamOf[index] < 0) {
+            val end = naturalStemEnd(layout, system, staff, steps.min(), steps.max(), up, event.value.flags)
+            val stem = stemXOf(x, up, s)
+            add(staff, stem, minOf(end, high), stem + s * (if (event.value.flags > 0) 1.5f else 0.1f), maxOf(end, low))
+        }
+        val group = layout.beamOf[index]
+        if (group >= 0 && layout.beams[group][0] == index) {
+            val line = beamLine(layout, system, layout.beams[group])
+            for (i in 0 until line.stemX.size - 1) {
+                val y0 = line.yAt(line.stemX[i])
+                val y1 = line.yAt(line.stemX[i + 1])
+                add(staff, line.stemX[i], minOf(y0, y1) - s * (if (up) 0.1f else 1.3f), line.stemX[i + 1], maxOf(y0, y1) + s * (if (up) 1.3f else 0.1f))
             }
         }
-        k++
+        // A tie bends at most this far past its head, to either side of the bar line or the system's end
+        if (event.tieStart || event.tieStop) {
+            val next = layout.nextOnStaff[index]
+            val to = if (!event.tieStart) x else if (next >= 0 && score.events[next].measure <= system.lastMeasure) layout.xOf(score.events[next].measure, score.events[next].start.toFloat()) else right
+            val from = if (event.tieStop) x - s * 1.5f else x
+            if (up) add(staff, from, low, to, low + s * 1.6f) else add(staff, from, high - s * 1.6f, to, high)
+        }
     }
-    return high to low
 }
 
 /**

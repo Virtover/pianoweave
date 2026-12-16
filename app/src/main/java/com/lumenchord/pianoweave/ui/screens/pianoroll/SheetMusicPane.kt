@@ -332,9 +332,7 @@ private fun SheetCanvas(
 private fun timeAt(layout: SheetLayout, x: Float, y: Float, nearest: Boolean = false): Long? {
     val s = layout.space
     // Only on the staves themselves (a little past their outer lines): the room between lines plays or pauses
-    val system = layout.systems.firstOrNull { y >= layout.trebleTop(it) - s * TAP_REACH && y <= layout.bassBottom(it) + s * TAP_REACH }
-        ?: if (nearest) layout.systems.minByOrNull { abs(it.top + it.height / 2f - y) } ?: return null
-        else return null
+    val system = layout.systemAt(y, s * TAP_REACH, nearest) ?: return null
     val measures = system.measures
     val placed = measures.firstOrNull { x < it.x + it.width } ?: measures.last()
     var best = 0
