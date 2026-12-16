@@ -194,6 +194,49 @@ class SongbookPlanTest {
     }
 
     @Test
+    fun noLineStandsAloneAtABreak() {
+        val random = Random(5)
+        repeat(400) {
+            val sections = List(random.nextInt(1, 14)) { random.nextInt(1, 12) }
+            val items = pageItems(sections)
+            for (columns in 1..2) {
+                val parts = Songbook.pages(items, columns, wholeSections = columns == 2, again = { 10f }) { 130f }.flatten().flatMap { c ->
+                    c.items.groupBy { items[it].section }.map { (s, rows) -> s to rows.count { !items[it].isHeading } }
+                }
+                // A section's part has two lines at least, unless it is the whole section
+                for ((s, lines) in parts) assertTrue("$sections: $lines of section $s", lines >= 2 || lines == sections[s])
+            }
+        }
+    }
+
+    @Test
+    fun columnsTakeSmallerTypeBeforeOneIsLeft() {
+        assertEquals(1f, Songbook.columnType(listOf(100f, 100f, 100f), 100f))
+        // Fifteen in a hundred may take two rows
+        assertEquals(1f, Songbook.columnType(List(17) { 90f } + List(3) { 200f }, 100f))
+        assertEquals(0.95f, Songbook.columnType(List(16) { 104f } + List(4) { 80f }, 100f))
+        assertEquals(0.9f, Songbook.columnType(List(16) { 110f } + List(4) { 80f }, 100f))
+        assertEquals(null, Songbook.columnType(List(16) { 120f } + List(4) { 80f }, 100f))
+    }
+
+    @Test
+    fun aBarBeforeTheFirstWordsLeadsTheirLine() {
+        val sung = listOf(LyricLine(2_000, "Morning light is breaking", 3_900), LyricLine(4_000, "Over the hills", 5_900))
+        val one = layout(4, listOf(section("verse", 0, 4)), sung)
+        val lines = SongbookPlan.sections(one, words = true, above = true) { false }.single().lines
+        assertEquals(listOf(listOf(0), listOf(1)), lines.map { it.lyrics })
+        assertEquals(0, lines[0].bars.first())
+        assertEquals(0L, lines[0].startMs)
+        // Two bars stay a line of their own; editing, so does one, for words to be added to it
+        assertTrue(SongbookPlan.sections(one, words = true, above = true, editing = true) { false }.single().lines.first().lyrics.isEmpty())
+        val later = layout(6, listOf(section("verse", 0, 6)), sung.map { LyricLine(it.startMs + 2_000, it.text, it.endMs!! + 2_000) })
+        assertTrue(SongbookPlan.sections(later, words = true, above = true) { false }.single().lines.first().lyrics.isEmpty())
+        // The chord the words begin on is over the first, the one before it ahead of them
+        val words = Songbook.words("Morning light", 2_000, 4_000, listOf(0L, 1_000L))
+        assertEquals(listOf("" to listOf(0), "Morning " to listOf(1), "light" to emptyList<Int>()), words.map { it.text to it.chords })
+    }
+
+    @Test
     fun aLastPageIsBalancedAndSectionsStayWhole() {
         // Two alike: one to a column
         assertEquals(listOf(listOf(Songbook.PageColumn(0..4, false), Songbook.PageColumn(5..9, false))), Songbook.pages(pageItems(listOf(4, 4)), 2, true, { 10f }) { 500f })

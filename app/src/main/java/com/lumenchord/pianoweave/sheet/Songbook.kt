@@ -135,7 +135,7 @@ object Songbook {
      * A lyric line sung from [startMs] to [endMs], word by word, with chords changing at [chordMs] (in order) over them:
      * each where the share of the line sung by then falls, at the start of a word close by that has none yet, else of
      * the syllable it falls in, with a chord already there beside it. One changing as the line starts ([START_MS]) is
-     * over its first word; chords past [endMs] stand after the words.
+     * over its first word; chords past [endMs] stand after the words, those over before it starts ahead of them.
      */
     fun words(text: String, startMs: Long, endMs: Long, chordMs: List<Long>): List<Word> {
         val starts = text.indices.filter { i -> text[i] != ' ' && (i == 0 || text[i - 1] == ' ' || isSign(text[i]) || isSign(text[i - 1]) && text[i].isLetterOrDigit()) }
@@ -146,10 +146,13 @@ object Songbook {
         val chords = List(starts.size) { ArrayList<Int>() }
         val at = List(starts.size) { ArrayList<Int>() }
         val after = ArrayList<Int>()
+        // Of the chords played before the words begin, the last is the one they begin on; the others stand ahead of them
+        val before = chordMs.indices.filter { i -> i + 1 < chordMs.size && chordMs[i + 1] <= startMs }
         var last = -1
         for ((i, ms) in chordMs.withIndex()) {
+            if (i < before.size) continue
             if (ms >= endMs && ms > startMs) { after += i; continue }
-            val wanted = if (i == 0 && ms - startMs <= START_MS) 0.0 else ((ms - startMs).toDouble() / length).coerceIn(0.0, 1.0) * text.length
+            val wanted = if (i == before.size && ms - startMs <= START_MS) 0.0 else ((ms - startMs).toDouble() / length).coerceIn(0.0, 1.0) * text.length
             val near = starts.filter { it > last && kotlin.math.abs(it - wanted) <= NEAR_LETTERS }.minByOrNull { kotlin.math.abs(it - wanted) }
             val place = near ?: places.flatten().last { it <= maxOf(wanted, starts.first().toDouble()) }.coerceAtLeast(last)
             val w = starts.indexOfLast { it <= place }
@@ -157,7 +160,7 @@ object Songbook {
             at[w] += place - starts[w]
             last = place
         }
-        return starts.indices.map { w -> Word(text.substring(starts[w], ends[w]), chords[w], at[w]) } + after.map { Word("", listOf(it), listOf(0)) }
+        return before.map { Word("", listOf(it), listOf(0)) } + starts.indices.map { w -> Word(text.substring(starts[w], ends[w]), chords[w], at[w]) } + after.map { Word("", listOf(it), listOf(0)) }
     }
 
     /** A chord changing this soon after a line's start is the one it starts on. */
@@ -270,7 +273,7 @@ object Songbook {
     /**
      * [items] on pages of [columns] (1 or 2), down the left one, then the right, then on to the next page; a page's
      * columns are [room] high. Nothing is split or lost, only an item taller than a whole column reaches past it. A
-     * section's name keeps two lines under it, or all it has. With [wholeSections] a section that fits a column stays
+     * section broken between columns has two lines at least on either side, where it can. With [wholeSections] a section that fits a column stays
      * in one, unless over a third of the column before would stay empty. A column beginning within a section has its
      * name again, [again] high (0: none). The last page's two columns are about as high as each other.
      */
@@ -289,20 +292,18 @@ object Songbook {
         }
         /** How many lines of music stand from [from] to [until]. */
         fun lines(from: Int, until: Int) = (from until until).count { !items[it].isHeading || items[it].hasMusic }
-        /** Whether a column may end before [at]: not where that leaves a name with a single line of several. */
-        fun mayEnd(at: Int) = !within(at) || !items[starts[at]].isHeading || lines(starts[at], at) >= 2
+        /** Whether a column begun at [from] may end before [at]: not where that leaves a single line of several, on either side. */
+        fun mayEnd(from: Int, at: Int) = !within(at) || lines(maxOf(from, starts[at]), at) >= 2 && lines(at, ends[at]) >= 2
         fun end(from: Int, room: Float, next: Float): Int {
             var most = from + 1
             while (most < n && height(from, most + 1) <= room) most++
             if (most >= n) return n
             var at = most
-            while (at > from && !mayEnd(at)) at--
+            while (at > from && !mayEnd(from, at)) at--
             if (at <= from) return most
             if (wholeSections && within(at)) {
                 val start = starts[at]
                 if (start > from && height(start, ends[at]) <= next && room - height(from, start) <= room / 3) return start
-                // Nor one line alone in the next
-                if (ends[at] - at == 1 && at - 1 > maxOf(from, start) && mayEnd(at - 1)) return at - 1
             }
             return at
         }
@@ -318,7 +319,7 @@ object Songbook {
                 continue
             }
             // All that is left on one page: cut where its two columns come out most alike, rather between sections
-            val middle = (at + 1 until n).filter { mayEnd(it) && height(at, it) <= high && height(it, n) <= high }
+            val middle = (at + 1 until n).filter { mayEnd(at, it) && height(at, it) <= high && height(it, n) <= high }
                 .minByOrNull { maxOf(height(at, it), height(it, n)) + if (within(it)) high * 0.06f else 0f }
             if (middle != null) {
                 out += listOf(column(at, middle), column(middle, n))
@@ -332,8 +333,13 @@ object Songbook {
         return out
     }
 
-    /** Whether lines [widths] wide go in two columns of [half]: but for one in eight, which takes two rows there. */
-    fun fitInColumns(widths: List<Float>, half: Float): Boolean = widths.count { it > half } * 8 <= widths.size
+    /**
+     * How large the type of lines [widths] wide is to be for two columns of [half]: the usual (1), or down to nine tenths
+     * of it, for all but fifteen in a hundred to fit; those take two rows. Null: they go in one column.
+     */
+    fun columnType(widths: List<Float>, half: Float): Float? = COLUMN_TYPES.firstOrNull { type -> widths.count { it * type > half } * 100 <= widths.size * 15 }
+
+    private val COLUMN_TYPES = listOf(1f, 0.95f, 0.9f)
 
     /** Whether two sections are sung to the same words (captions may hear a few differently), or both to none. */
     fun sameWords(a: String, b: String): Boolean {

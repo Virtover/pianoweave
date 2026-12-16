@@ -41,9 +41,17 @@ object SongbookPlan {
         val sections = cut(layout, words, above, folded)
         if (!above && layout.chart.metered || sections.none { it.hasWords }) return sections
         return sections.map { s ->
-            val lines = if (s.hasWords || s.lines.size < 2) s.lines else listOf(joined(s.lines))
+            val lines = if (s.hasWords) if (editing) s.lines else led(s.lines) else if (s.lines.size < 2) s.lines else listOf(joined(s.lines))
             SongbookSection(s.section, lines.map { named(layout, it, editing) }, s.nameOnly, s.onePass)
         }
+    }
+
+    /** [lines] with a bar or less (without bars: a chord) before the first words put at their line's start: alone beside the section's name it would read as part of it. */
+    private fun led(lines: List<SongbookLine>): List<SongbookLine> {
+        val first = lines.first()
+        val sung = lines.getOrNull(1)
+        if (first.lyrics.isNotEmpty() || sung == null || sung.lyrics.isEmpty() || first.bars.size > 1 || first.bars.isEmpty() && first.chords.size > 1) return lines
+        return listOf(SongbookLine(sung.section, first.bars + sung.bars, sung.lyrics, first.chords + sung.chords, first.startMs, sung.endMs)) + lines.drop(2)
     }
 
     /** [lines], none with words, as one: a chord going on from one to the next is written once. */

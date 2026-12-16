@@ -62,13 +62,16 @@ class SongbookSizes(
         val TABLET_WIDE = SongbookSizes(21f, 31f, 18f, 18f, 22f, 31f, 14f, 20f, 15f, 10f, 10f, 12f, 18f, 56f, 26f, 5f, 12f, 14f, 16f, 10f, 12f, 14f, 18f, 34f, 6f, 26f, 10f)
         val PAPER = SongbookSizes(11.5f, 16.5f, 11.5f, 11f, 13.5f, 15.5f, 9.5f, 13f, 9f, 6f, 9f, 9f, 11f, 45f, 13f, 2f, 5f, 11f, 9f, 6f, 8f, 8f, 12f, 21f, 4f, 15f, 7f)
 
-        /** [PAPER] with its lines and sections closer together ([part] of the space), its type as large. */
-        fun paper(part: Float) = PAPER.run {
-            SongbookSizes(words, wordsLine * part, chord, overChord, overChordLine * (1 + part) / 2, overWordsLine * part, label, labelLine, dot, pad, gap, overPad, aloneGap,
-                margin, sectionGap * part * part, rowGap, bleed, wordsGap, boxSide, boxTop * part, boxBottom * part, boxRadius,
-                plainChord, plainLine * part, plainGap * part, plainSectionGap * part, plainLead)
-        }
     }
+
+    /** With the lines and sections closer together ([part] of the space), the type as large. */
+    fun closer(part: Float) = SongbookSizes(words, wordsLine * part, chord, overChord, overChordLine * (1 + part) / 2, overWordsLine * part, label, labelLine, dot, pad, gap, overPad, aloneGap,
+        margin, sectionGap * part * part, rowGap, bleed, wordsGap, boxSide, boxTop * part, boxBottom * part, boxRadius,
+        plainChord, plainLine * part, plainGap * part, plainSectionGap * part, plainLead)
+
+    /** With the words and the chords over them [part] as large ([Songbook.columnType]); the sections' names stay. */
+    fun smaller(part: Float) = if (part == 1f) this else SongbookSizes(words * part, wordsLine * part, chord * part, overChord * part, overChordLine * part, overWordsLine * part, label, labelLine, dot, pad, gap, overPad, aloneGap,
+        margin, sectionGap, rowGap, bleed, wordsGap, boxSide, boxTop, boxBottom, boxRadius, plainChord, plainLine, plainGap, plainSectionGap, plainLead)
 }
 
 /** How a chord is set: in bars beside the words, over them (and in the rows without words among them), or in a song without any. */
@@ -424,6 +427,15 @@ class SongbookPainter(
         return if (sung.isEmpty()) lines.flatMap { l -> l.chords.map { chordText(layout, it, simple, semitones, ChordType.PLAIN).size.width + clear } }.maxOrNull()?.let { listOf(it * 4) }.orEmpty()
             else sung.map { over(layout, it, layout.lyrics[it.lyrics.first()].text, 1e6f, simple, semitones).width }
     }
+
+    /** About how high [sections] stand in one column [room] wide, the chords over the words. */
+    fun heightOver(layout: ChordChartLayout, sections: List<SongbookSection>, room: Float, simple: Boolean, semitones: Int): Float =
+        sections.sumOf { s ->
+            val lines = if (s.nameOnly) emptyList() else s.lines
+            (px(sizes.sectionGap + sizes.boxTop) + spPx(sizes.labelLine) + lines.sumOf { l ->
+                (over(layout, l, l.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, room, simple, semitones).height + px(sizes.rowGap + 3f)).toDouble()
+            }.toFloat()).toDouble()
+        }.toFloat()
 
     /** When the words of [line] are sung out: their own end where the captions say, else the line's, or sooner where that is long after the few words. */
     private fun sungUntil(layout: ChordChartLayout, line: SongbookLine): Long {

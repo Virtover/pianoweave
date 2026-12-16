@@ -40,33 +40,36 @@ class ChordChartPages(
     private val over = !layout.chart.metered || position == ChordPosition.ABOVE && words
     private val room = WIDTH - 2 * INSET
     private val sections = SongbookPlan.sections(layout, words, over) { foldRepeats }
-    /** Chords over the words: two columns to a page, where the lines fit half of it. */
-    private val columns = if (over && painter(1f).lineWidths(layout, sections, simple, semitones).let { Songbook.fitInColumns(it, (room - COLUMN_GAP) / 2) }) 2 else 1
-    private val column = if (columns == 2) (room - COLUMN_GAP) / 2 else room
     private val heading = header.measure(textMeasurer, room)
     private val again = textMeasurer.measure(header.title, TextStyle(fontSize = 9.sp, color = PAPER.quiet), overflow = TextOverflow.Ellipsis,
         constraints = Constraints(maxWidth = (room * 0.75f).toInt()), maxLines = 1)
 
     /** The chart's rows in type and space of [painter], and each page's columns of them. */
-    private class Paged(val painter: SongbookPainter, val rows: List<Row>, val pages: List<List<Songbook.PageColumn>>)
+    private class Paged(val painter: SongbookPainter, val column: Float, val rows: List<Row>, val pages: List<List<Songbook.PageColumn>>)
 
-    private val paged: Paged = paged(1f).let { usual ->
-        if (usual.pages.size < 2) usual else sequenceOf(0.94f, 0.88f).map { paged(it) }.firstOrNull { it.pages.size < usual.pages.size } ?: usual
+    private val paged: Paged = paged(1, SongbookSizes.PAPER).let { one ->
+        if (one.pages.size < 2) return@let one
+        // Chords over the words: two columns to a page, where the lines fit half of it, if need be in smaller type
+        val half = (room - COLUMN_GAP) / 2
+        val type = if (over) Songbook.columnType(one.painter.lineWidths(layout, sections, simple, semitones), half) else null
+        val sizes = SongbookSizes.PAPER.smaller(type ?: 1f)
+        val columns = if (type == null) 1 else 2
+        val usual = if (type == null) one else paged(columns, sizes)
+        if (usual.pages.size < 2) usual else sequenceOf(0.94f, 0.88f).map { paged(columns, sizes.closer(it)) }.firstOrNull { it.pages.size < usual.pages.size } ?: usual
     }
 
     override val count: Int get() = paged.pages.size.coerceIn(1, MAX_PAGES)
 
     private fun top(page: Int) = if (page == 0) MARGIN + heading.height + 10f else MARGIN + again.size.height + 12f
 
-    private fun painter(space: Float) = SongbookPainter(textMeasurer, density, if (space == 1f) SongbookSizes.PAPER else SongbookSizes.paper(space), PAPER, context.getString(R.string.chords_no_chord))
-
-    private fun paged(space: Float): Paged {
-        val painter = painter(space)
-        val rows = rows(painter)
+    private fun paged(columns: Int, sizes: SongbookSizes): Paged {
+        val painter = SongbookPainter(textMeasurer, density, sizes, PAPER, context.getString(R.string.chords_no_chord))
+        val column = if (columns == 2) (room - COLUMN_GAP) / 2 else room
+        val rows = rows(painter, column)
         val items = rows.map { Songbook.PageItem(it.section, it.height, it.gap, it.isHeading, it.hasMusic) }
         val label = painter.label("A").size.height.toFloat()
         val bottom = HEIGHT - MARGIN - 8f
-        return Paged(painter, rows, Songbook.pages(items, columns, wholeSections = over, again = { if (over) label else 0f }) { bottom - top(it) })
+        return Paged(painter, column, rows, Songbook.pages(items, columns, wholeSections = over, again = { label }) { bottom - top(it) })
     }
 
     override fun DrawScope.content(number: Int) {
@@ -75,12 +78,13 @@ class ChordChartPages(
             val page = textMeasurer.measure(context.getString(R.string.export_page_of, number + 1, count).lowercase(), TextStyle(fontSize = 9.sp, color = PAPER.quiet))
             drawText(page, topLeft = Offset(WIDTH - INSET - page.size.width, MARGIN))
         }
-        paged.pages.getOrNull(number)?.forEachIndexed { c, it -> drawColumn(it, Offset(INSET + c * (column + COLUMN_GAP), top(number))) }
+        paged.pages.getOrNull(number)?.forEachIndexed { c, it -> drawColumn(it, Offset(INSET + c * (paged.column + COLUMN_GAP), top(number))) }
         foot(null)
     }
 
     private fun DrawScope.drawColumn(of: Songbook.PageColumn, at: Offset) {
         val painter = paged.painter
+        val column = paged.column
         val rows = paged.rows
         val range = of.items
         var y = at.y
@@ -109,8 +113,7 @@ class ChordChartPages(
         }
     }
 
-    private fun rows(painter: SongbookPainter): List<Row> {
-        val width = column
+    private fun rows(painter: SongbookPainter, width: Float): List<Row> {
         val sizes = painter.sizes
         val song = painter.song(layout, sections, width, simple, semitones, null, over, atEnd = false)
         val plain = song.plain
@@ -160,7 +163,9 @@ class ChordChartPages(
                 // An intro without words stands beside its name: over the words' column, or after the name
                 val x = if (wordsRoom > 0f) 0f else title.size.width + 10f
                 val height = maxOf(title.size.height.toFloat(), inline?.first ?: 0f)
-                out += Row(i, name, true, inline != null, isChorus, sectionGap, height + 1f) { at ->
+                // Repeats by name only are a list of names: one under another, not sections apart
+                val apart = if (!s.nameOnly) sectionGap else if (i > 0 && sections[i - 1].nameOnly) rowGap + 1f else sectionGap * 0.7f
+                out += Row(i, name, true, inline != null, isChorus, apart, height + 1f) { at ->
                     drawText(title, topLeft = Offset(at.x, at.y + (height - title.size.height) / 2))
                     beside?.let { drawText(it, topLeft = Offset(at.x + title.size.width + 10f, at.y + (height - it.size.height) / 2)) }
                     inline?.second?.invoke(this, Offset(at.x + x, at.y))

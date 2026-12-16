@@ -1007,14 +1007,20 @@ private fun ChartContent(
         val heldCell = (selection as? Selection.Beat)?.cell
         val names = sections.map { s -> s.section?.let { nameOf(it) } }
         // Its bars, one column the whole song through, set once; then what stands on each section's name's line
+        // Over the words on a tablet: pages of two columns, as a songbook's, where the lines fit them, if need be in
+        // smaller type; one column where the whole song then stands on one page
+        val isPaged = painter.isTablet && over
+        val columnGap = with(density) { COLUMN_GAP.toPx() }
+        val usual = painter
+        val columnType = remember(usual, layout, sections, simpleNow, semitones, isPaged, most, maxHeight) {
+            if (!isPaged || usual.heightOver(layout, sections, most, simpleNow, semitones) <= with(density) { (maxHeight - ONE_PAGE_LESS).toPx() }) null
+            else Songbook.columnType(usual.lineWidths(layout, sections, simpleNow, semitones), (most - columnGap) / 2)
+        }
+        val columns = if (columnType == null) 1 else 2
+        val painter = if (columnType == null || columnType == 1f) usual else rememberSongbookPainter(remember(usual, columnType) { usual.sizes.smaller(columnType) })
         val song = remember(painter, layout, sections, most, simpleNow, semitones, heldCell?.bar, over, isLandscape) {
             painter.song(layout, sections, most, simpleNow, semitones, heldCell?.bar, over, atEnd = !painter.isTablet && !isLandscape, isWide = isLandscape)
         }
-        // Over the words on a tablet: pages of two columns, as a songbook's, where the lines fit them
-        val isPaged = painter.isTablet && over
-        val columnGap = with(density) { COLUMN_GAP.toPx() }
-        val widths = remember(painter, layout, sections, simpleNow, semitones, over) { if (over) painter.lineWidths(layout, sections, simpleNow, semitones) else emptyList() }
-        val columns = if (isPaged && Songbook.fitInColumns(widths, (most - columnGap) / 2)) 2 else 1
         val room = if (columns == 2) (most - columnGap) / 2 else most
         // What is left of a wide screen on both sides
         val spare = (maxWidth - edgeStart - (if (isPanelBeside) panelWidth + 24.dp else edgeEnd) - widest) / 2
@@ -1024,6 +1030,8 @@ private fun ChartContent(
         val plain = song.plain
         val rowGap = if (plain) sizes.plainGap else sizes.rowGap
         val sectionGap = if (plain) sizes.plainSectionGap else sizes.sectionGap
+        // Repeats by name only are a list of names: one under another, not sections apart
+        fun sectionSpace(i: Int) = if (!sections[i].nameOnly) sectionGap else if (i > 0 && sections[i - 1].nameOnly) sectionGap * 0.3f else sectionGap * 0.7f
         val sets = remember(song, names) {
             sections.mapIndexed { i, s -> sectionSet(painter, layout, s, names[i], song, room, simpleNow, semitones) }
         }
@@ -1253,7 +1261,7 @@ private fun ChartContent(
             val isBoxed = boxed[i]
             val first = (i == range.first || items[i - 1].section != items[i].section) && !(i == range.first && isContinued)
             val last = i == range.last || items[i + 1].section != items[i].section
-            val gap = if (i == range.first && !isContinued) (if (isPaged) 0.dp else 4.dp) else if (first) sectionGap.dp else rowGap.dp
+            val gap = if (i == range.first && !isContinued) (if (isPaged) 0.dp else 4.dp) else if (first) sectionSpace(items[i].section).dp else rowGap.dp
             Box(
                 Modifier
                     .padding(top = if (isBoxed && !first) 0.dp else gap)
@@ -1291,7 +1299,7 @@ private fun ChartContent(
                         // With the little space over and under a line ([Item])
                         val height = if (item is ChartItem.Heading) maxOf(label, if (item.line != null) heightOf(item) else 0f)
                             else heightOf(item) + (if (item.line!!.lyrics.isEmpty()) 1.dp else 3.dp).toPx()
-                        Songbook.PageItem(item.section, height + frame + 1f, (if (isFirst) sectionGap else rowGap).dp.toPx(), item is ChartItem.Heading, item.line != null)
+                        Songbook.PageItem(item.section, height + frame + 1f, (if (isFirst) sectionSpace(item.section) else rowGap).dp.toPx(), item is ChartItem.Heading, item.line != null)
                     }, columns, wholeSections = true, again = { label + sizes.boxTop.dp.toPx() }) { high }
                 }
             },
@@ -1729,6 +1737,8 @@ private fun Problem(message: String, onRetry: (() -> Unit)?) {
 
 /** Between the two columns of a tablet's chart. */
 private val COLUMN_GAP = 56.dp
+/** Of the screen's height, what the bars over and under a page of the chart take. */
+private val ONE_PAGE_LESS = 180.dp
 /** Below this much room over the keyboard, the edit bar steps aside while a field is typed in. */
 private val COMPACT_HEIGHT = 300.dp
 /** The edit panel's width beside the chart, on a phone on its side and on a tablet. */
