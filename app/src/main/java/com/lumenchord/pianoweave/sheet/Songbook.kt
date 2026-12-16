@@ -74,20 +74,20 @@ object Songbook {
     class EvenBar(val xs: FloatArray, val shown: BooleanArray, val end: Float)
 
     /**
-     * A bar [width] wide of [tokens], one a beat, each on its beat's column after [lead]. What follows a chord is at
+     * A bar [width] wide of [tokens], each on its beat's column after [lead] ([part]: how far into the bar it is, of 1). What follows a chord is at
      * least [clear] after it: a chord moves right within its bar for that, a dot too, or it is left out where that
      * would take it to the next beat.
      */
-    fun evenBar(tokens: List<Token>, chordWidth: (Int) -> Float, width: Float, lead: Float, clear: Float): EvenBar {
-        val beat = (width - lead) / tokens.size.coerceAtLeast(1)
+    fun evenBar(tokens: List<Token>, chordWidth: (Int) -> Float, width: Float, lead: Float, clear: Float, part: (Int) -> Float = { it.toFloat() / tokens.size }): EvenBar {
+        fun columnOf(i: Int) = lead + (width - lead) * if (i < tokens.size) part(i) else 1f
         val xs = FloatArray(tokens.size)
         val shown = BooleanArray(tokens.size) { true }
         var end = -clear
         for ((i, t) in tokens.withIndex()) {
-            val column = lead + i * beat
+            val column = columnOf(i)
             xs[i] = maxOf(column, end + clear)
             if (t is Chord) end = xs[i] + chordWidth(i)
-            else shown[i] = xs[i] < column + beat * 0.7f
+            else shown[i] = xs[i] < column + (columnOf(i + 1) - column) * 0.7f && xs[i] + clear * 0.6f <= width
         }
         return EvenBar(xs, shown, maxOf(end, 0f))
     }

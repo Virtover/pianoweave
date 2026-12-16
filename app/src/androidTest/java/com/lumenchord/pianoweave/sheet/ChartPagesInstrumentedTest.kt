@@ -29,7 +29,7 @@ class ChartPagesInstrumentedTest {
     private fun check(rule: String, isKept: Boolean, on: () -> String) { if (!isKept) problems.getOrPut(rule) { ArrayList() } += on() }
     private fun report() = assertTrue(problems.entries.joinToString("\n") { (rule, on) -> "$rule: ${on.size}, e.g. ${on.take(4).joinToString(" | ")}" }, problems.isEmpty())
 
-    private fun songs(seeds: IntRange) = Words.entries.asSequence().flatMap { w -> Music.entries.asSequence().filter { it != Music.HUGE || w in listOf(Words.NONE, Words.CHORUS, Words.FULL) }
+    private fun songs(seeds: IntRange) = Words.entries.asSequence().flatMap { w -> Music.entries.asSequence().filter { it != Music.HUGE && it.meter == null || w in listOf(Words.NONE, Words.CHORUS, Words.FULL) }
         .flatMap { m -> (if (m == Music.HUGE) 0..0 else seeds).asSequence().map { GeneratedSongs.song(w, m, it) } } }
 
     @Test

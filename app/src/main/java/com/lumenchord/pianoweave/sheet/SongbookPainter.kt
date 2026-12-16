@@ -7,13 +7,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -135,10 +138,16 @@ class SongbookPainter(
         lineHeight = chordLine(type).sp
     )
 
-    private fun chordText(parts: ChordSymbols.Parts?, type: ChordType, scale: Float = 1f): TextLayoutResult =
-        chordTexts.getOrPut("${parts ?: ""}|$scale|$type") {
+    /** A chord as set; [meter] before it, small, where its bar says its metre. */
+    private fun chordText(parts: ChordSymbols.Parts?, type: ChordType, scale: Float = 1f, meter: Pair<Int, Int>? = null): TextLayoutResult =
+        chordTexts.getOrPut("${parts ?: ""}|$scale|$type|${meter ?: ""}") {
             val style = chordStyle(type, scale)
-            if (parts != null) measurer.measure(ChordTypeset.annotated(parts, style.fontSize), style, softWrap = false, maxLines = 1)
+            if (meter != null) measurer.measure(buildAnnotatedString {
+                withStyle(SpanStyle(fontSize = style.fontSize * 0.72f, fontWeight = FontWeight.Bold, color = colors.label)) { append("${meter.first}/${meter.second}\u2002") }
+                if (parts != null) append(ChordTypeset.annotated(parts, style.fontSize))
+                else withStyle(SpanStyle(fontSize = style.fontSize * 0.8f, fontWeight = FontWeight.Medium, color = colors.quiet)) { append(noChord) }
+            }, style, softWrap = false, maxLines = 1)
+            else if (parts != null) measurer.measure(ChordTypeset.annotated(parts, style.fontSize), style, softWrap = false, maxLines = 1)
             else measurer.measure(noChord, style.copy(fontSize = style.fontSize * 0.8f, fontWeight = FontWeight.Medium, color = colors.quiet), softWrap = false, maxLines = 1)
         }
 
@@ -151,16 +160,16 @@ class SongbookPainter(
         val index: Int, val tokens: List<Songbook.Token>, val texts: List<TextLayoutResult?>, val xs: FloatArray, val width: Float, private val dot: Float,
         /** A bar too wide for its room is set smaller. */
         val scale: Float = 1f,
-        /** Dots a chord before them leaves no room for aren't shown; in the even grid, a beat's width and where the first starts. */
-        val shown: BooleanArray? = null, private val beatWidth: Float = 0f, private val lead: Float = 0f
+        /** Dots a chord before them leaves no room for aren't shown; where each beat's room starts, where they have columns. */
+        val shown: BooleanArray? = null, private val columns: FloatArray? = null
     ) {
         fun edges(i: Int): ClosedFloatingPointRange<Float> = xs[i]..xs[i] + (texts[i]?.size?.width?.toFloat() ?: dot)
 
         /** The beat at [x]: the token nearest; past a chord held the whole bar, the beats it holds. */
         fun beatAt(x: Float, beats: Int): Int {
-            if (beatWidth > 0f) {
+            if (columns != null) {
                 tokens.indices.firstOrNull { texts[it] != null && x in edges(it) }?.let { return tokens[it].beat }
-                return ((x - lead * 0.5f) / beatWidth).toInt().coerceIn(0, beats - 1)
+                return columns.indices.lastOrNull { columns[it] <= x }?.coerceIn(0, beats - 1) ?: 0
             }
             if (tokens.size == 1 && beats > 1 && x > edges(0).endInclusive + dot * 0.4f) {
                 return (1 + ((x - edges(0).endInclusive) / dot).toInt()).coerceAtMost(beats - 1)
@@ -193,7 +202,7 @@ class SongbookPainter(
         val named = tokens.filterIsInstance<Songbook.Chord>()
         var scale = 1f
         while (true) {
-            val texts = tokens.map { t -> (t as? Songbook.Chord)?.let { chordText(layout.cellParts(it.value, bar.index, simple, semitones), type, scale) } }
+            val texts = tokens.map { t -> (t as? Songbook.Chord)?.let { chordText(layout.cellParts(it.value, bar.index, simple, semitones), type, scale, bar.meter.takeIf { _ -> t.beat == 0 && bar.showsMeter }) } }
             val tight = if (scale < 1f) 0.8f else 1f
             val (xs, width) = Songbook.place(tokens, { c -> texts[tokens.indexOf(c)]!!.size.width.toFloat() }, dotWidth * tight, maxOf(px(sizes.gap) * tight, px(LEAST_GAP)), 0f, px(sizes.pad) * tight)
             if (width <= room || scale <= least + 0.01f) return SetBar(index, tokens, texts, xs, width, dotWidth * tight, scale)
@@ -217,18 +226,21 @@ class SongbookPainter(
         val all = lines.flatten().distinct()
         val slots = Songbook.slots(lines.map { it.size }, all.map { set(it, Float.MAX_VALUE, 1f).width }, all.map { set(it, 0f, SMALL_SCALE).width }, room).let { Songbook.Slots(maxOf(it.width, fill / it.count), it.count) }
         val line = measured("x", chordStyle(type))
-        return Grid(slots, all.associateWith { spread(set(it, slots.width), slots.width, layout.bars[it].cells.size) }, type, spPx(chordLine(type)), px(sizes.rowGap), line.firstBaseline, isEven = false)
+        return Grid(slots, all.associateWith { spread(set(it, slots.width), slots.width, layout.bars[it]) }, type, spPx(chordLine(type)), px(sizes.rowGap), line.firstBaseline, isEven = false)
     }
 
     /** [bar] with its beats an equal way apart across [width], where everything on them has room so; else as it was. */
-    private fun spread(bar: SetBar, width: Float, beats: Int): SetBar {
+    private fun spread(bar: SetBar, width: Float, of: ChordChartLayout.Bar): SetBar {
         if (bar.tokens.size < 2 || bar.shown != null) return bar
         val pad = px(sizes.pad)
-        val even = Songbook.evenBar(bar.tokens, { bar.texts[it]!!.size.width.toFloat() }, width, pad, px(LEAST_GAP))
+        val even = Songbook.evenBar(bar.tokens, { bar.texts[it]!!.size.width.toFloat() }, width, pad, px(LEAST_GAP)) { of.part(bar.tokens[it].beat) }
         if (even.end + px(4f) > width || even.shown.any { !it }) return bar
         val xs = FloatArray(even.xs.size) { if (bar.texts[it] != null) even.xs[it] else even.xs[it] + dotRadius - dotWidth / 2 }
-        return SetBar(bar.index, bar.tokens, bar.texts, xs, width, dotWidth, bar.scale, null, (width - pad) / beats, pad)
+        return SetBar(bar.index, bar.tokens, bar.texts, xs, width, dotWidth, bar.scale, null, columns(of, width, pad))
     }
+
+    /** Where the room of each cell of [bar], [width] wide after [lead], starts. */
+    private fun columns(bar: ChordChartLayout.Bar, width: Float, lead: Float) = FloatArray(bar.cells.size) { if (it == 0) 0f else lead * 0.5f + (width - lead) * bar.part(it) }
 
     /**
      * [bars], all a song has without words, as equal bars across [room]: ([isWide]) eight, four, two or one to a line throughout, as its
@@ -240,9 +252,9 @@ class SongbookPainter(
         val across = room - barLine
         val leastBeat = px(sizes.evenBeat) * density.fontScale.coerceIn(1f, 1.6f)
         val tokens = bars.associateWith { Songbook.tokens(layout.bars[it].cells, everyBeat = it == heldBar) }
-        val most = bars.maxOfOrNull { layout.bars[it].cells.size } ?: 1
-        fun texts(bar: Int, scale: Float) = tokens.getValue(bar).map { (it as? Songbook.Chord)?.let { c -> chordText(layout.cellParts(c.value, bar, simple, semitones), type, scale) } }
-        fun set(bar: Int, width: Float, scale: Float) = texts(bar, scale).let { t -> Songbook.evenBar(tokens.getValue(bar), { t[it]!!.size.width.toFloat() }, width, lead, clear * minOf(1f, scale * scale)) }
+        val most = bars.maxOfOrNull { layout.bars[it].beats } ?: 1
+        fun texts(bar: Int, scale: Float) = tokens.getValue(bar).map { (it as? Songbook.Chord)?.let { c -> chordText(layout.cellParts(c.value, bar, simple, semitones), type, scale, layout.bars[bar].let { b -> b.meter.takeIf { c.beat == 0 && b.showsMeter } }) } }
+        fun set(bar: Int, width: Float, scale: Float) = texts(bar, scale).let { t -> Songbook.evenBar(tokens.getValue(bar), { t[it]!!.size.width.toFloat() }, width, lead, clear * minOf(1f, scale * scale)) { layout.bars[bar].part(tokens.getValue(bar)[it].beat) } }
         fun fits(bar: Int, width: Float, scale: Float) = set(bar, width, scale).end + clear * scale <= width
         fun fits(perLine: Int): Boolean = (across / perLine).let { w ->
             if ((w - lead) / most < leastBeat) return false
@@ -257,7 +269,7 @@ class SongbookPainter(
             val even = set(b, width, scale)
             // A dot's place is its middle
             val xs = FloatArray(t.size) { if (t[it] is Songbook.Chord) even.xs[it] else even.xs[it] + dotRadius - dotWidth / 2 }
-            SetBar(b, t, texts(b, scale), xs, width, dotWidth, scale, even.shown, (width - lead) / layout.bars[b].cells.size.coerceAtLeast(1), lead)
+            SetBar(b, t, texts(b, scale), xs, width, dotWidth, scale, even.shown, columns(layout.bars[b], width, lead))
         }
         return Grid(Songbook.Slots(width, perLine), sets, type, spPx(chordLine(type)), px(sizes.plainGap), measured("x", chordStyle(type)).firstBaseline, isEven = true)
     }
@@ -418,7 +430,8 @@ class SongbookPainter(
     /** [change]'s chord as written over the words or in a row of chords. */
     private fun chordText(layout: ChordChartLayout, change: SongbookLine.Change, simple: Boolean, semitones: Int, type: ChordType): TextLayoutResult {
         val fifths = change.cell?.let { layout.fifthsAt(it.bar) } ?: layout.chart.key.fifths
-        return chordText(if (change.chord < 0) null else ChordSymbols.parts(layout.chart.chords[change.chord], simple, semitones, fifths), type)
+        return chordText(if (change.chord < 0) null else ChordSymbols.parts(layout.chart.chords[change.chord], simple, semitones, fifths), type,
+            meter = change.cell?.takeIf { it.beat == 0 }?.let { layout.bars[it.bar] }?.takeIf { it.showsMeter }?.meter)
     }
 
     /**

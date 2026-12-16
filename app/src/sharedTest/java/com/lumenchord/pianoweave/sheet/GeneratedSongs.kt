@@ -8,7 +8,15 @@ import kotlin.random.Random
  */
 object GeneratedSongs {
     enum class Words { NONE, ONE, CHORUS, GAPS, START, END, FULL, DENSE, LONG_LINES, NO_ENDS, BAD_TIMES, SCRIPTS }
-    enum class Music { STEADY, FREE, ODD_METRES, TINY, HUGE, ONE_CHORD, BUSY, LONG_NAMES, NO_SECTIONS, MANY_SECTIONS }
+    enum class Music { STEADY, FREE, ODD_METRES, TINY, HUGE, ONE_CHORD, BUSY, LONG_NAMES, NO_SECTIONS, MANY_SECTIONS,
+        THREE_FOUR, TWO_FOUR, SIX_EIGHT, TWELVE_EIGHT, FIVE_FOUR, SEVEN_EIGHT;
+
+        /** The metre of the whole song, for those that are in one other than 4/4. */
+        val meter: Pair<Int, Int>? get() = when (this) {
+            THREE_FOUR -> 3 to 4; TWO_FOUR -> 2 to 4; SIX_EIGHT -> 6 to 8; TWELVE_EIGHT -> 12 to 8; FIVE_FOUR -> 5 to 4; SEVEN_EIGHT -> 7 to 8
+            else -> null
+        }
+    }
 
     class Song(val name: String, val score: SheetScore, val chart: ChordChart, val lyrics: List<LyricLine>) {
         val layout by lazy { ChordChartLayout(score, chart, chart.sections, lyrics) }
@@ -51,7 +59,8 @@ object GeneratedSongs {
         // Bars of four beats, or of two to seven that change on the way
         val measures = ArrayList<SheetMeasure>()
         var at = 0
-        var meter = 4 to 4
+        val usual = music.meter ?: (4 to 4)
+        var meter = usual
         for (b in 0 until bars) {
             val next = if (music == Music.ODD_METRES && random.nextInt(5) == 0) listOf(7 to 8, 5 to 4, 3 to 4, 6 to 8, 12 to 8, 2 to 4).random(random) else meter
             val length = next.first * QUARTER * 4 / next.second
@@ -68,19 +77,20 @@ object GeneratedSongs {
         }
         val changes = ArrayList<ChartChange>()
         for (m in measures) {
-            val beats = m.length / QUARTER
-            for (beat in 0 until beats.coerceAtLeast(1)) {
+            // On the metre's own beats; where it changes on the way, on quarters, so between beats too
+            val beats = music.meter?.let { of -> Meters.starts(Meters.groups(of)).map { it * QUARTER * 4 / of.second } } ?: (0 until (m.length / QUARTER).coerceAtLeast(1)).map { it * QUARTER }
+            for ((beat, step) in beats.withIndex()) {
                 val isOn = changes.isEmpty() || if (music == Music.ONE_CHORD) false else if (music == Music.BUSY) random.nextInt(5) > 0 else if (beat == 0) random.nextInt(4) > 0 else random.nextInt(7) == 0
                 if (!isOn) continue
                 val chord = if (music != Music.ONE_CHORD && random.nextInt(40) == 0) null else chords.indices.random(random)
                 if (changes.lastOrNull()?.chord == chord && changes.isNotEmpty()) continue
-                changes += ChartChange(m.number - 1, m.start + beat * QUARTER, m.timeMs + beat * BEAT_MS, chord)
+                changes += ChartChange(m.number - 1, m.start + step, m.timeMs + step * BEAT_MS / QUARTER, chord)
             }
         }
         val metered = music != Music.FREE
         val units = if (metered) bars else changes.size
         val sections = if (music == Music.NO_SECTIONS) emptyList() else sections(units, if (music == Music.MANY_SECTIONS) 1..4 else if (metered) 4..16 else 6..20, random)
-        val chart = ChordChart(metered, ChartKey("C", 0, false, 0), null, if (metered) ChartTempo(120, 118, 122, true) else null, if (metered) 4 to 4 else null, chords, changes, sections, unitIsBars = metered)
+        val chart = ChordChart(metered, ChartKey("C", 0, false, 0), null, if (metered) ChartTempo(120, 118, 122, true) else null, if (metered) usual else null, chords, changes, sections, unitIsBars = metered)
         val score = SheetScore("Generated", 0, false, QUARTER, measures, emptyList(), endMs)
         fun msOf(unit: Int) = if (metered) measures.getOrNull(unit)?.timeMs ?: endMs else changes.getOrNull(unit)?.ms ?: endMs
         val choruses = sections.filter { it.name == "chorus" }.map { msOf(it.start)..msOf(it.end) }

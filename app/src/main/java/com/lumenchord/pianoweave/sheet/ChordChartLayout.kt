@@ -56,9 +56,10 @@ class ChordChartLayout(
 ) {
 
     /**
-     * A bar: [cells] one per beat, each a chord index, [NO_CHORD], or [HOLD] (a dot: no change); [changed] where a
-     * change of the chart stands (beat 1 names what sounds even without one). It starts at grid step [start], a beat
-     * being [beat] steps: beat k is the song's place `start + k * beat`, where an edit of that cell is anchored.
+     * A bar: [cells] one per beat of its [meter] as a player counts them ([Meters]: 6/8 has two), each a chord index,
+     * [NO_CHORD], or [HOLD] (a dot: no change), and one more for a chord that changes between two beats ([onBeat] says
+     * which); [changed] where a change of the chart stands (beat 1 names what sounds even without one). It starts at
+     * grid step [start] and is [length] long; cell k starts [starts] k steps into it, where an edit of it is anchored.
      */
     class Bar(
         val index: Int,
@@ -66,18 +67,38 @@ class ChordChartLayout(
         val cells: IntArray,
         val startMs: Long,
         val endMs: Long,
-        val start: Int = 0,
-        val beat: Int = 1,
-        val changed: BooleanArray = BooleanArray(cells.size)
+        val start: Int,
+        val length: Int,
+        val starts: IntArray,
+        val onBeat: BooleanArray,
+        val changed: BooleanArray,
+        val meter: Pair<Int, Int>,
+        /** Whether the bar says its metre: where it changes, in a song where it does. */
+        val showsMeter: Boolean = false
     ) {
-        /** The grid step of beat [k]. */
-        fun stepOf(k: Int): Int = start + k * beat
+        /** The grid step of cell [k]. */
+        fun stepOf(k: Int): Int = start + starts[k]
+
+        /** How far into the bar cell [k] starts, of 1. */
+        fun part(k: Int): Float = starts[k].toFloat() / length.coerceAtLeast(1)
+
+        /** The song time cell [k] starts. */
+        fun msOf(k: Int): Long = startMs + (endMs - startMs) * starts[k] / length.coerceAtLeast(1)
+
+        /** The cell playing at [ms] (the first before the bar, the last after it). */
+        fun cellAt(ms: Long): Int = cells.indices.lastOrNull { msOf(it) <= ms } ?: 0
+
+        /** The beat cell [k] is in, counted from 1. */
+        fun beatNumber(k: Int): Int = (0..k.coerceIn(cells.indices)).count { onBeat[it] }.coerceAtLeast(1)
+
+        /** How many beats the bar has. */
+        val beats: Int get() = onBeat.count { it }
     }
 
     /** Whether a section comes back, or is played several times in a row: what writing repeats short changes. */
     val hasRepeats: Boolean get() = sections.any { it.repeatOf != null || it.times > 1 }
 
-    /** A beat of a bar, as the editor selects it. */
+    /** A beat of a bar (one of its [Bar.cells]), as the editor selects it. */
     data class Cell(val bar: Int, val beat: Int)
 
     /** The beat [beats] after (or before, negative) [cell], across bars; null past either end. */
@@ -201,14 +222,8 @@ class ChordChartLayout(
         val i = bars.indexOfLast { this.bars[it].startMs <= ms }
         if (i < 0) return 0 to 0
         val bar = this.bars[bars[i]]
-        val beats = bar.cells.size
-        val length = (bar.endMs - bar.startMs).coerceAtLeast(1)
-        val beat = (((ms - bar.startMs) * beats + length / 2) / length).toInt()
-        return when {
-            beat < beats -> i to beat
-            i + 1 < bars.size -> i + 1 to 0
-            else -> i to beats - 1
-        }
+        val beat = bar.cells.indices.minByOrNull { kotlin.math.abs(bar.msOf(it) - ms) } ?: 0
+        return if (i + 1 < bars.size && bar.endMs - ms < kotlin.math.abs(bar.msOf(beat) - ms)) i + 1 to 0 else i to beat
     }
 
     /** The bar playing at [ms] of the song. */
@@ -286,25 +301,42 @@ class ChordChartLayout(
         var meter = chart.meter ?: (4 to 4)
         // The first bar's own meter, if it has one, wins over the song's most common
         measures.firstOrNull()?.time?.let { meter = it }
+        val meters = measures.map { m -> m.time?.let { meter = it }; meter }
+        fun unitOf(meter: Pair<Int, Int>) = (score.divisions * 4 / meter.second).coerceAtLeast(1)
+        // The changes of each bar, and from them how an odd metre is counted
         var next = 0
+        val ofBar = measures.map { m ->
+            val from = next
+            while (next < changes.size && changes[next].start < m.start + m.length) next++
+            changes.subList(from, next)
+        }
+        val groups = meters.distinct().associateWith { of ->
+            Meters.grouping(of, measures.indices.filter { meters[it] == of }.flatMap { i -> ofBar[i].map { ((it.start - measures[i].start).coerceAtLeast(0)) / unitOf(of) } })
+        }
+        // A metre is said where it changes, and after a section that is (or may be) written short
+        val isMixed = meters.distinct().size > 1
+        val afterRepeat = if (!chart.unitIsBars) emptySet() else sections.zipWithNext().filter { (a, _) -> a.repeatOf != null || a.times > 1 }.map { it.second.start }.toSet()
         var sounding = NO_CHORD
         return measures.mapIndexed { index, m ->
-            m.time?.let { meter = it }
-            val beat = (score.divisions * 4 / meter.second).coerceAtLeast(1)
-            val count = ((m.length + beat - 1) / beat).coerceIn(1, MAX_BEATS)
-            val cells = IntArray(count) { HOLD }
-            val changed = BooleanArray(count)
+            val unit = unitOf(meters[index])
+            val beats = Meters.starts(groups.getValue(meters[index])).map { it * unit }.filter { it == 0 || it < m.length }
+            // On its beat, or, changing between two, at a place of its own
+            val at = ofBar[index].map { c -> (c.start - m.start).coerceIn(0, maxOf(0, m.length - 1)).let { it - it % unit } }
+            val starts = (beats + at).distinct().sorted().take(MAX_BEATS)
+            val cells = IntArray(starts.size) { HOLD }
+            val changed = BooleanArray(starts.size)
             val atStart = sounding
-            while (next < changes.size && changes[next].start < m.start + m.length) {
-                val change = changes[next++]
-                val at = ((change.start - m.start).coerceAtLeast(0) / beat).coerceIn(0, count - 1)
-                cells[at] = change.chord ?: NO_CHORD
-                changed[at] = true
-                sounding = cells[at]
+            for ((i, change) in ofBar[index].withIndex()) {
+                val k = starts.indexOfLast { it <= at[i] }
+                cells[k] = change.chord ?: NO_CHORD
+                changed[k] = true
+                sounding = cells[k]
             }
             // Every bar names what sounds at its start, so a bar is read on its own
             if (cells[0] == HOLD) cells[0] = atStart
-            Bar(index, m.number, cells, m.timeMs, measures.getOrNull(index + 1)?.timeMs ?: score.endMs, m.start, beat, changed)
+            Bar(index, m.number, cells, m.timeMs, measures.getOrNull(index + 1)?.timeMs ?: score.endMs, m.start, m.length, starts.toIntArray(),
+                BooleanArray(starts.size) { starts[it] in beats }, changed, meters[index],
+                showsMeter = isMixed && (index == 0 || meters[index - 1] != meters[index] || index in afterRepeat))
         }
     }
 

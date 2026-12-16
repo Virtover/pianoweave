@@ -114,7 +114,7 @@ object ChartText {
         parts += context.getString(R.string.header_key, key)
         if (chart != null && chart.metered) {
             tempo(context, chart.tempo)?.let { parts += it }
-            chart.meter?.let { (beats, type) -> parts += context.getString(R.string.header_meter, beats, type) }
+            meters(score, chart)?.let { parts += context.getString(R.string.header_meter, it) }
         }
         level?.let { parts += context.getString(R.string.header_level, it) }
         parts += context.getString(R.string.header_length, ChordChartLayout.clock(score.endMs))
@@ -123,16 +123,22 @@ object ChartText {
     }
 
     /** The line under a chord chart's title, as the chart's own first line: "D major · 70 BPM · 4/4", and a transposition. */
-    fun chartFacts(context: Context, chart: ChordChart, semitones: Int): String {
+    fun chartFacts(context: Context, score: SheetScore, chart: ChordChart, semitones: Int): String {
         val parts = ArrayList<String>()
         parts += songKey(context, chart, semitones)
         if (!chart.metered) parts += context.getString(R.string.header_no_bars)
         else {
             tempo(context, chart.tempo)?.let { parts += it }
-            chart.meter?.let { (beats, type) -> parts += context.getString(R.string.header_meter_short, beats, type) }
+            meters(score, chart)?.let { parts += it }
         }
         if (semitones != 0) parts += context.getString(R.string.header_transposed, signed(semitones))
         return parts.joinToString(context.getString(R.string.header_separator))
+    }
+
+    /** "4/4", or, in a song that changes metre, each, the one it is mostly in first ("4/4, 3/4"); an ellipsis after three. */
+    fun meters(score: SheetScore, chart: ChordChart): String? {
+        val all = Meters.of(score, chart.meter ?: return null)
+        return all.take(3).joinToString(", ") { (beats, type) -> "$beats/$type" } + if (all.size > 3) "…" else ""
     }
 
     /** "Piano Weave · 15 Dec 2026", for a PDF's top right. */

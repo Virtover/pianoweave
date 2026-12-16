@@ -91,9 +91,12 @@ object SongbookPlan {
         val at = start + 1
         val change = if (layout.chart.metered) {
             val bar = layout.bars[layout.barAt(at).coerceIn(0, layout.bars.size - 1)]
-            val beat = ((at - bar.startMs) * bar.cells.size / (bar.endMs - bar.startMs).coerceAtLeast(1)).toInt().coerceIn(0, bar.cells.size - 1)
-            val cell = ChordChartLayout.Cell(bar.index, beat)
-            SongbookLine.Change(start, layout.chordAt(cell), cell, -1)
+            val cell = ChordChartLayout.Cell(bar.index, bar.cellAt(at))
+            val sounding = layout.chordAt(cell)
+            // Nothing sounds under a pickup: the chord its line's bar starts on
+            val own = line.bars.firstOrNull()?.let { ChordChartLayout.Cell(it, 0) }
+            if (sounding < 0 && first == null && own != null && own != cell) SongbookLine.Change(layout.bars[own.bar].startMs, layout.chordAt(own), own, -1)
+            else SongbookLine.Change(start, sounding, cell, -1)
         } else {
             val index = layout.changeAt(at)
             SongbookLine.Change(start, layout.chart.changes.getOrNull(index)?.chord ?: -1, null, index)
@@ -143,8 +146,9 @@ object SongbookPlan {
     internal fun line(layout: ChordChartLayout, section: Int?, bars: List<Int>, lyrics: List<Int>, inBars: Boolean = false): SongbookLine {
         val chords = bars.flatMap { b ->
             val bar = layout.bars[b]
-            bar.cells.indices.filter { bar.changed[it] }.map { k ->
-                SongbookLine.Change(bar.startMs + (bar.endMs - bar.startMs) * k / bar.cells.size, bar.cells[k], ChordChartLayout.Cell(b, k), -1)
+            // A bar that says its metre names its chord again, for the metre to stand by
+            bar.cells.indices.filter { bar.changed[it] || it == 0 && bar.showsMeter && bar.cells[0] >= 0 }.map { k ->
+                SongbookLine.Change(bar.msOf(k), bar.cells[k], ChordChartLayout.Cell(b, k), -1)
             }
         }
         return SongbookLine(section, bars, lyrics, chords, layout.bars[bars.first()].startMs, layout.bars[bars.last()].endMs, inBars)

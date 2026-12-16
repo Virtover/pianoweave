@@ -898,7 +898,7 @@ private fun ChartContent(
         val from = bar.stepOf(s.cell.beat)
         val to = base.bars[target.bar].stepOf(target.beat)
         val hadChange = s.chord != null || current != null
-        edit("move chord", context.getString(R.string.status_chord_moved, base.bars[target.bar].number, target.beat + 1)) { e, now ->
+        edit("move chord", context.getString(R.string.status_chord_moved, base.bars[target.bar].number, base.bars[target.bar].beatNumber(target.beat))) { e, now ->
             e.copy(chords = if (hadChange) ChordEditing.move(e.chords, true, from, to, chord, now, chartHasFrom = chart.changes.any { it.start == from })
                 else ChordEditing.write(e.chords, true, to, chord, now))
         }
@@ -956,7 +956,7 @@ private fun ChartContent(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val painter = rememberSongbookPainter(if (!isSongbookWide()) SongbookSizes.PHONE else if (isLandscape && over) SongbookSizes.TABLET_WIDE else SongbookSizes.TABLET)
     // On a wide screen the chart's facts and its pencil are in the bar over it, not on a line of their own
-    val facts = chartFactsLine(chart, semitones)
+    val facts = chartFactsLine(score, chart, semitones)
     SideEffect {
         bar.facts = facts
         bar.onEdit = { startEditing(null) }
@@ -1094,8 +1094,7 @@ private fun ChartContent(
                 if (!metered || layout.bars.isEmpty()) return@derivedStateOf null
                 val ms = shownMs(headMs())
                 val bar = layout.bars[layout.barAt(ms).coerceIn(0, layout.bars.size - 1)]
-                val length = (bar.endMs - bar.startMs).coerceAtLeast(1)
-                ChordChartLayout.Cell(bar.index, ((ms - bar.startMs) * bar.cells.size / length).toInt().coerceIn(0, bar.cells.size - 1))
+                ChordChartLayout.Cell(bar.index, bar.cellAt(ms))
             }
         }
         val currentChord by remember(items, layout) {
@@ -1530,8 +1529,8 @@ private fun ChartContent(
                         val placeName = when (s) {
                             is Selection.Beat -> when {
                                 bar == null -> ""
-                                section != null -> stringResource(R.string.edit_place_in_section, sectionName.orEmpty(), bar.index - section.start + 1, s.cell.beat + 1)
-                                else -> stringResource(R.string.edit_selected_beat, bar.number, s.cell.beat + 1)
+                                section != null -> stringResource(R.string.edit_place_in_section, sectionName.orEmpty(), bar.index - section.start + 1, bar.beatNumber(s.cell.beat))
+                                else -> stringResource(R.string.edit_selected_beat, bar.number, bar.beatNumber(s.cell.beat))
                             }
                             is Selection.Change -> listOfNotNull(sectionName, ChordChartLayout.clock(s.ms)).joinToString(", ")
                         }
@@ -1750,8 +1749,8 @@ private fun Problem(message: String, onRetry: (() -> Unit)?) {
     }
 }
 
-/** Between the two columns of a tablet's chart. */
-private val COLUMN_GAP = 56.dp
+/** Between the two columns of a tablet's chart: the frames of two choruses side by side stay well clear of each other and of the line between. */
+private val COLUMN_GAP = 84.dp
 /** Of the screen's height, what the bars over and under a page of the chart take. */
 private val ONE_PAGE_LESS = 180.dp
 /** Below this much room over the keyboard, the edit bar steps aside while a field is typed in. */

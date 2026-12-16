@@ -224,7 +224,7 @@ private fun Modifier.barGestures(
                 onClick(editLabel) { onSelect(ChordChartLayout.Cell(set.index, 0)); true }
                 // Every beat a way in, for TalkBack
                 customActions = (0 until beats).map { k ->
-                    CustomAccessibilityAction(context.getString(R.string.edit_beat_action, k + 1)) { onSelect(ChordChartLayout.Cell(set.index, k)); true }
+                    CustomAccessibilityAction(context.getString(R.string.edit_beat_action, bar.beatNumber(k))) { onSelect(ChordChartLayout.Cell(set.index, k)); true }
                 }
             } else {
                 onClick(null) { onSeek(bar.startMs); true }

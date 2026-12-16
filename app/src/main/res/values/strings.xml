@@ -193,8 +193,7 @@
     <string name="header_key">Key: %1$s</string>
     <string name="header_bpm">%1$d BPM</string>
     <string name="header_bpm_range">≈ %1$d BPM (%2$d–%3$d)</string>
-    <string name="header_meter">%1$d/%2$d time</string>
-    <string name="header_meter_short" translatable="false">%1$d/%2$d</string>
+    <string name="header_meter">%1$s time</string>
     <string name="header_no_bars">tempo varies, no bars</string>
     <string name="header_level">Level: %1$s</string>
     <string name="header_length">Length: %1$s</string>

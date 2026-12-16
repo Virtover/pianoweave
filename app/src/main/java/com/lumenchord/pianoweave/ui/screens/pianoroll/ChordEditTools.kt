@@ -112,6 +112,7 @@ import com.lumenchord.pianoweave.sheet.ChordEditing
 import com.lumenchord.pianoweave.sheet.ChordTypeset
 import com.lumenchord.pianoweave.sheet.SectionEdits
 import com.lumenchord.pianoweave.sheet.SectionLayout
+import com.lumenchord.pianoweave.sheet.SheetScore
 import com.lumenchord.pianoweave.sheet.SongbookPainter
 import com.lumenchord.pianoweave.sheet.SongbookSizes
 import com.lumenchord.pianoweave.ui.components.AppDropdownMenu
@@ -150,7 +151,7 @@ internal fun Pager(bar: ChartBar) {
 
 /** The chart's key, tempo and time (or that there are no bars), with quiet dots between. */
 @Composable
-internal fun chartFactsLine(chart: ChordChart, semitones: Int): AnnotatedString {
+internal fun chartFactsLine(score: SheetScore, chart: ChordChart, semitones: Int): AnnotatedString {
     val context = LocalContext.current
     val noBars = stringResource(R.string.header_no_bars)
     val facts = buildList {
@@ -158,7 +159,7 @@ internal fun chartFactsLine(chart: ChordChart, semitones: Int): AnnotatedString 
         if (!chart.metered) add(noBars)
         else {
             ChartText.tempo(context, chart.tempo)?.let { add(it) }
-            chart.meter?.let { (beats, type) -> add(context.getString(R.string.header_meter_short, beats, type)) }
+            ChartText.meters(score, chart)?.let { add(it) }
         }
         if (semitones != 0) add(context.getString(R.string.header_transposed, ChartText.signed(semitones)))
     }

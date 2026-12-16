@@ -80,9 +80,19 @@ class ChordChartPages(
             val page = textMeasurer.measure(context.getString(R.string.export_page_of, number + 1, count).lowercase(), TextStyle(fontSize = 9.sp, color = PAPER.quiet))
             drawText(page, topLeft = Offset(WIDTH - INSET - page.size.width, MARGIN))
         }
-        paged.pages.getOrNull(number)?.forEachIndexed { c, it -> drawColumn(it, Offset(INSET + c * (paged.column + COLUMN_GAP), top(number))) }
+        val columns = paged.pages.getOrNull(number).orEmpty()
+        columns.forEachIndexed { c, it -> drawColumn(it, Offset(INSET + c * (paged.column + COLUMN_GAP), top(number))) }
+        if (columns.size > 1) {
+            val x = INSET + paged.column + COLUMN_GAP / 2
+            drawLine(HAIRLINE, Offset(x, top(number)), Offset(x, top(number) + columns.maxOf(::heightOf)), 0.5f)
+        }
         foot(null)
     }
+
+    private fun heightOf(column: Songbook.PageColumn): Float = column.items.sumOf { i ->
+        val label = if (i == column.items.first && column.isContinued) paged.painter.label("A").size.height.toFloat() else 0f
+        (label + (if (i == column.items.first && label == 0f) 0f else paged.rows[i].gap) + paged.rows[i].height).toDouble()
+    }.toFloat()
 
     private fun DrawScope.drawColumn(of: Songbook.PageColumn, at: Offset) {
         val painter = paged.painter
@@ -187,7 +197,9 @@ class ChordChartPages(
     private class Row(val section: Int, val name: String, val isHeading: Boolean, val hasMusic: Boolean, val isChorus: Boolean, val gap: Float, val height: Float, val draw: DrawScope.(Offset) -> Unit)
 
     private companion object {
-        const val COLUMN_GAP = 26f
+        /** The frames of two choruses side by side stay well clear of each other, and of the hairline between the columns. */
+        const val COLUMN_GAP = 44f
+        val HAIRLINE = Color(0xFFD0D0D0)
         /** From the paper's sides: a chorus's frame, which stands a little out, keeps the margin too. */
         const val INSET = 53f
         const val MAX_PAGES = 60

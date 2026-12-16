@@ -354,7 +354,7 @@ internal class SongForExport(
         val header = PdfHeader(
             title = song.metadata.title,
             artist = song.metadata.author.takeIf { it.isNotBlank() && it !in PLACEHOLDER_ARTISTS },
-            facts = if (format == SheetExportFormat.CHORDS && chart != null) ChartText.chartFacts(context, chart, semitones)
+            facts = if (format == SheetExportFormat.CHORDS && chart != null) ChartText.chartFacts(context, score, chart, semitones)
                 else ChartText.facts(context, score, chart, semitones, level),
             link = ChartText.sourceLink(song.videoUrl),
             madeBy = ChartText.madeBy(context)
