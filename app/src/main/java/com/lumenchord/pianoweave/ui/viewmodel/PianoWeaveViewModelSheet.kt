@@ -328,6 +328,8 @@ internal class SongForExport(
     val hasLyrics: Boolean get() = lyrics.isNotEmpty()
     /** The lyrics on the sheet music's notes. */
     val sheetLyrics: SheetLyrics? by lazy { if (hasLyrics) SheetLyrics.of(score, lyrics) else null }
+    /** Whether [format] writes the lyrics without having matched them all to its notes. */
+    fun isApproximate(format: SheetExportFormat): Boolean = format == SheetExportFormat.PDF && sheetLyrics?.isMatched == false
     val isMetered: Boolean get() = chart?.metered == true
     private val shownSections by lazy { chart?.let { shown(it, false).sections }.orEmpty() }
     /** Whether a section comes back, or is played more than once. */
