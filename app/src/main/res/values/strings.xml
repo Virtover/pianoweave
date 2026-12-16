@@ -81,7 +81,12 @@
     <string name="reset_done">Back to the generated chart</string>
     <string name="edit_chart">Edit</string>
     <string name="edit_chart_description">Edit chords and sections</string>
-    <string name="edit_long_press_tip">Long-press a chord or a section to edit it</string>
+    <string name="chart_more">More</string>
+    <string name="chart_full_screen">Full screen</string>
+    <string name="chart_show_bars">Show the toolbars</string>
+    <string name="edit_more">More editing</string>
+    <string name="edit_reset_item">Reset: %1$s</string>
+    <string name="edit_paste_lyrics_menu">Paste lyrics</string>
     <string name="edit_tip">Tap a beat to write a chord there, or a section\'s name to rename it and change its bars.</string>
     <string name="edit_tip_unmetered">Tap a chord to change it, or a section\'s name to rename it.</string>
     <string name="edit_mode_on">Editing the chart. Playback is paused.</string>
@@ -138,7 +143,7 @@
     <string name="export_lyrics_help">Where the song has them: its captions, or the words you wrote</string>
     <string name="reset_lyrics">Lyrics</string>
     <string name="edit_tip_lyrics">Tap a chord, a section\'s name or a line\'s words to edit it.</string>
-    <string name="edit_tip_add_lyrics">Tap “Add words” beside a line to write its lyrics, or paste the whole lyrics: one line each, then move them where needed.</string>
+    <string name="edit_tip_add_lyrics">Tap “Add words” under a line to write its lyrics, or paste the whole lyrics: one line each, then move them where needed.</string>
     <string name="edit_selected_lyric">Words at %1$s</string>
     <string name="lyric_field">Lyrics</string>
     <string name="lyric_add">Add words</string>

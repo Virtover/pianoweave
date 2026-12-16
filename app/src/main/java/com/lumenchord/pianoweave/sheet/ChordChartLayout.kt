@@ -190,6 +190,24 @@ class ChordChartLayout(
     fun fifthsAt(measure: Int): Int =
         sectionOfBar.getOrNull(measure)?.takeIf { it >= 0 }?.let { sections[it].key?.fifths } ?: chart.key.fifths
 
+    /**
+     * Where words sung from [ms] stand on a line of [bars]: the bar (its place in [bars]) and the beat nearest; the
+     * first beat for words sung before the line (a pickup), the last for words after it.
+     */
+    fun wordsPlace(bars: List<Int>, ms: Long): Pair<Int, Int> {
+        val i = bars.indexOfLast { this.bars[it].startMs <= ms }
+        if (i < 0) return 0 to 0
+        val bar = this.bars[bars[i]]
+        val beats = bar.cells.size
+        val length = (bar.endMs - bar.startMs).coerceAtLeast(1)
+        val beat = (((ms - bar.startMs) * beats + length / 2) / length).toInt()
+        return when {
+            beat < beats -> i to beat
+            i + 1 < bars.size -> i + 1 to 0
+            else -> i to beats - 1
+        }
+    }
+
     /** The bar playing at [ms] of the song. */
     fun barAt(ms: Long): Int = score.measureAt(score.positionAt(ms))
 

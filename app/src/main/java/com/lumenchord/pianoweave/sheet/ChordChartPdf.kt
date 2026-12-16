@@ -200,27 +200,26 @@ object ChordChartPdf {
             val left = start + i * barWidth
             drawLine(Color.Black, Offset(left, top + 2f), Offset(left, top + ROW_HEIGHT - 4f), strokeWidth = 0.8f)
             val cell = (barWidth - 8f) / bar.cells.size
-            var textEnd = Float.NEGATIVE_INFINITY
-            for ((beat, value) in bar.cells.withIndex()) {
-                val parts = layout.cellParts(value, bar.index, simple, semitones)
-                fun set(style: TextStyle) = if (parts != null) textMeasurer.measure(ChordTypeset.annotated(parts, style.fontSize), style)
-                    else textMeasurer.measure(layout.cellText(value, bar.index, simple, semitones, noChord), if (value == ChordChartLayout.HOLD) DOT else style)
-                var measured = set(CHORD)
-                // A long chord in a busy bar: smaller, a little at a time, so it never runs into the next chord
-                if (value != ChordChartLayout.HOLD) {
-                    var span = 1
-                    while (beat + span < bar.cells.size && bar.cells[beat + span] == ChordChartLayout.HOLD) span++
-                    val room = span * cell - 2f
-                    var size = CHORD.fontSize.value
-                    while (measured.size.width > room && size > MIN_CHORD_SIZE) {
-                        size -= 0.75f
-                        measured = set(CHORD.copy(fontSize = size.sp))
-                    }
+            // As the chord view sets them: one size for the bar's chords, each at its beat or just after the one before,
+            // never over it, on one baseline; a dot where a beat holds and no chord stands over it
+            fun set(k: Int, size: Float) = layout.cellParts(bar.cells[k], bar.index, simple, semitones)
+                ?.let { textMeasurer.measure(ChordTypeset.annotated(it, size.sp), CHORD.copy(fontSize = size.sp)) }
+                ?: textMeasurer.measure(layout.cellText(bar.cells[k], bar.index, simple, semitones, noChord), CHORD.copy(fontSize = size.sp))
+            val chords = bar.cells.indices.filter { bar.cells[it] != ChordChartLayout.HOLD }
+            var texts = bar.cells.indices.map { k -> if (k in chords) set(k, CHORD.fontSize.value) else null }
+            val scale = BarFit.scale(texts.map { it?.size?.width?.toFloat() }, barWidth, 6f, 3f, MIN_CHORD_SIZE / CHORD.fontSize.value)
+            if (scale < 1f) texts = bar.cells.indices.map { k -> if (k in chords) set(k, CHORD.fontSize.value * scale) else null }
+            val xs = BarFit.place(texts.map { it?.size?.width?.toFloat() }, cell, 6f, 3f, limit = barWidth - 2f)
+            val baseline = top + (ROW_HEIGHT - 4f) * 0.68f
+            val taken = chords.map { k -> left + xs[k] - 3f to left + xs[k] + texts[k]!!.size.width + 3f }
+            for (k in bar.cells.indices) {
+                val text = texts[k]
+                if (text != null) drawText(text, topLeft = Offset(left + xs[k], baseline - text.firstBaseline))
+                else {
+                    val dot = textMeasurer.measure(layout.cellText(bar.cells[k], bar.index, simple, semitones, noChord), DOT)
+                    val x = left + 6f + k * cell
+                    if (taken.none { (from, to) -> x + dot.size.width > from && x < to }) drawText(dot, topLeft = Offset(x, baseline - dot.firstBaseline))
                 }
-                // A chord after a wide one starts where that ends
-                if (value == ChordChartLayout.HOLD && left + 6f + beat * cell < textEnd) continue
-                textEnd = left + 6f + beat * cell + measured.size.width
-                drawText(measured, topLeft = Offset(left + 6f + beat * cell, top + (ROW_HEIGHT - 4f - measured.size.height) / 2f))
             }
         }
         val end = start + bars.size * barWidth

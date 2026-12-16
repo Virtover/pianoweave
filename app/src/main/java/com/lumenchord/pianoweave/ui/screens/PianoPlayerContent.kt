@@ -1074,6 +1074,7 @@ internal fun ModernPianoPlayerContent(
                     foldRepeats = viewModel.isChordChartFoldingRepeats,
                     showLyrics = viewModel.showLyricsInChords,
                     topPadding = if (isUiHidden) 8.dp else 64.dp,
+                    barsHidden = isUiHidden,
                     actions = remember(song, viewModel) {
                         ChartActions(
                             onSimpleChange = { viewModel.setChordChartSimple(context, it) },
@@ -1335,8 +1336,8 @@ internal fun ModernPianoPlayerContent(
                 )
             }
 
-            // Not over the chord chart's edit bar while it is open (full screen has nothing to offer while editing)
-            if (!isEditingChart) DraggableVisibilityButton(
+            // Not over the chord chart: it offers full screen in its own menu (and on a double tap), and keeps its top clear
+            if (rollView != RollView.CHORDS) DraggableVisibilityButton(
                 isUiHidden = isUiHidden,
                 onToggleVisibility = { isUiHidden = !isUiHidden },
                 containerSize = containerSize,

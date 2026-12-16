@@ -116,4 +116,18 @@ class LyricsTest {
         assertEquals(listOf(0..15), bare.lyricRows.map { it.bars })
         assertEquals(listOf(0..3, 4..7, 8..11, 12..15), ChordChartLayout(score, ChordChartParser.parse(ChordChartTest.CHART, 16)!!, emptyList()).lyricRows.map { it.bars })
     }
+    @Test
+    fun wordsStandUnderTheBeatTheyAreSungOn() {
+        // Bars of four beats, two seconds each: a beat is half a second
+        val layout = layout(emptyList())
+        val line = listOf(4, 5, 6, 7)
+        assertEquals(0 to 0, layout.wordsPlace(line, 8_000))
+        assertEquals(0 to 2, layout.wordsPlace(line, 9_000))
+        // Sung a little ahead of a beat: that beat; ahead of the next bar: its first
+        assertEquals(1 to 1, layout.wordsPlace(line, 10_400))
+        assertEquals(1 to 0, layout.wordsPlace(line, 9_900))
+        // A pickup before the line, and words after it
+        assertEquals(0 to 0, layout.wordsPlace(line, 7_800))
+        assertEquals(3 to 3, layout.wordsPlace(line, 15_900))
+    }
 }
