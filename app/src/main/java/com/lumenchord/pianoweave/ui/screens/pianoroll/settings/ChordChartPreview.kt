@@ -68,8 +68,8 @@ internal fun ChordChartPreview(position: ChordPosition, simple: Boolean, lyrics:
     val theme = LocalAppTheme.current
     val density = LocalDensity.current
     val painter = rememberSongbookPainter(SongbookSizes.PHONE)
-    val lines = listOf(stringResource(R.string.chords_preview_line_1), stringResource(R.string.chords_preview_line_2), stringResource(R.string.chords_preview_line_3))
-    val layout = remember(lines) { previewLayout(lines) }
+    val words = listOf(stringResource(R.string.chords_preview_line_1), stringResource(R.string.chords_preview_line_2), stringResource(R.string.chords_preview_line_3))
+    val layout = remember(words) { previewLayout(words) }
     val over = position == ChordPosition.ABOVE && lyrics
     val name = stringResource(R.string.section_numbered, stringResource(R.string.section_verse), 1)
     val description = stringResource(R.string.chords_preview)
@@ -88,14 +88,19 @@ internal fun ChordChartPreview(position: ChordPosition, simple: Boolean, lyrics:
         contentAlignment = Alignment.CenterStart
     ) {
         val room = with(density) { maxWidth.toPx() }
-        val section = remember(layout, lyrics, over) { SongbookPlan.sections(layout, lyrics, over) { false }.first() }
-        val grid = remember(painter, section, room, simple) {
-            painter.grid(layout, section.lines.map { it.bars }, if (lyrics) room * 0.6f else room, simple, 0)
+        // A line to each lyric line and its bar; without words, the rows of equal bars they come in
+        val grid = remember(painter, room, simple, lyrics) {
+            if (lyrics) painter.grid(layout, layout.bars.map { listOf(it.index) }, room * 0.6f, simple, 0)
+            else painter.evenGrid(layout, layout.bars.map { it.index }, room, simple, 0, plain = true)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(if (over) 4.dp else 3.dp)) {
+        val lines = remember(layout, grid, lyrics) {
+            if (lyrics) layout.lyrics.indices.map { SongbookPlan.line(layout, 0, listOf(it), listOf(it)) }
+            else SongbookPlan.rows(layout, SongbookPlan.line(layout, 0, layout.bars.map { it.index }, emptyList()), grid.perLine)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(if (over) 4.dp else if (lyrics) 3.dp else 6.dp)) {
             SectionLabel(painter, name)
             if (over) {
-                val sets = remember(painter, section, room, simple) { section.lines.map { it to painter.over(layout, it, layout.lyrics[it.lyrics.first()].text, room, simple, 0) } }
+                val sets = remember(painter, lines, room, simple) { lines.map { it to painter.over(layout, it, layout.lyrics[it.lyrics.first()].text, room, simple, 0) } }
                 val free = with(density) { (this@BoxWithConstraints.maxHeight - painter.sizes.labelLine.sp.toDp()).toPx() }
                 var used = 0f
                 for ((line, set) in sets) {
@@ -103,7 +108,7 @@ internal fun ChordChartPreview(position: ChordPosition, simple: Boolean, lyrics:
                     if (used > free) break
                     OverLine(painter, layout, line, set, simple, 0, Modifier.fillMaxWidth())
                 }
-            } else for (line in section.lines) Row(Modifier.fillMaxWidth()) {
+            } else for (line in lines) Row(Modifier.fillMaxWidth()) {
                 if (lyrics) WordsColumn(painter, layout.lyrics, line.lyrics, isCurrent = false, modifier = Modifier.weight(1f).padding(end = 10.dp))
                 BarsBlock(painter, layout, grid, line.bars, simple, 0)
             }

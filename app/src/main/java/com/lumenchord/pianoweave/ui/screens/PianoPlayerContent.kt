@@ -70,6 +70,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.font.FontWeight
@@ -667,6 +668,9 @@ internal fun ModernPianoPlayerContent(
     }
     var seekInfo by remember { mutableStateOf<SeekInfo?>(null) }
     var isUiHidden by remember { mutableStateOf(false) }
+    // Where the button that hides and shows the bars was dragged to, from where it starts (elsewhere over the chords)
+    val rollButtonOffset = remember { mutableStateOf(Offset.Zero) }
+    val chartButtonOffset = remember { mutableStateOf(Offset.Zero) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -1063,6 +1067,8 @@ internal fun ModernPianoPlayerContent(
                         if (on) {
                             viewModel.isPlaying = false
                             PianoPlayer.stopAllNotes()
+                            // The edit bar stands in the toolbar's place
+                            isUiHidden = false
                         }
                         isEditingChart = on
                     },
@@ -1072,8 +1078,8 @@ internal fun ModernPianoPlayerContent(
                     position = viewModel.chordPosition,
                     foldRepeats = viewModel.isChordChartFoldingRepeats,
                     showLyrics = viewModel.showLyricsInChords,
-                    // The edit bar stands in the toolbar's place, in full screen too
-                    topPadding = if (isUiHidden && !isEditingChart) 8.dp else 64.dp,
+                    topPadding = if (isUiHidden) 8.dp else 64.dp,
+                    showHeader = !isUiHidden,
                     actions = remember(song, viewModel) {
                         ChartActions(
                             onFoldRepeats = { viewModel.setChordChartFoldingRepeats(context, it) },
@@ -1331,11 +1337,27 @@ internal fun ModernPianoPlayerContent(
                 )
             }
 
-            // Not over the chord chart, which keeps its top clear (a double tap is full screen there)
-            if (rollView != RollView.CHORDS) DraggableVisibilityButton(
+            // Over the chord chart it starts in the bottom corner: at the top stand the chart's first line and its pencil.
+            // Not while editing, when the edit bar must stay
+            if (rollView == RollView.CHORDS) {
+                if (!isEditingChart) DraggableVisibilityButton(
+                    isUiHidden = isUiHidden,
+                    onToggleVisibility = { isUiHidden = !isUiHidden },
+                    containerSize = containerSize,
+                    offset = chartButtonOffset,
+                    margin = 12.dp,
+                    fromBottom = true,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom))
+                        .padding(end = 12.dp, bottom = 12.dp)
+                )
+            } else DraggableVisibilityButton(
                 isUiHidden = isUiHidden,
                 onToggleVisibility = { isUiHidden = !isUiHidden },
                 containerSize = containerSize,
+                offset = rollButtonOffset,
+                margin = if (isUiHidden) 12.dp else 58.dp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(end = 12.dp, top = if (isUiHidden) 12.dp else 58.dp)
@@ -1491,9 +1513,13 @@ private fun DraggableVisibilityButton(
     isUiHidden: Boolean,
     onToggleVisibility: () -> Unit,
     containerSize: IntSize,
-    modifier: Modifier = Modifier
+    offset: MutableState<Offset>,
+    /** Its start's distance from the top, or with [fromBottom] from the bottom. */
+    margin: Dp,
+    modifier: Modifier = Modifier,
+    fromBottom: Boolean = false
 ) {
-    var buttonOffset by remember { mutableStateOf(Offset.Zero) }
+    var buttonOffset by offset
     val viewConfiguration = LocalViewConfiguration.current
     val density = LocalDensity.current
     val touchSlop = viewConfiguration.touchSlop
@@ -1504,7 +1530,7 @@ private fun DraggableVisibilityButton(
             .size(38.dp)
             .background(Color.Black.copy(alpha = 0.5f), CircleShape)
             .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
-            .pointerInput(containerSize, isUiHidden) {
+            .pointerInput(containerSize, margin) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
@@ -1528,12 +1554,13 @@ private fun DraggableVisibilityButton(
                                 if (containerSize != IntSize.Zero) {
                                     val buttonSizePx = with(density) { 38.dp.toPx() }
                                     val marginEndPx = with(density) { 12.dp.toPx() }
-                                    val marginTopPx = with(density) { (if (isUiHidden) 12.dp else 58.dp).toPx() }
+                                    val marginPx = with(density) { margin.toPx() }
+                                    val travel = (containerSize.height - buttonSizePx - marginPx).coerceAtLeast(0f)
 
                                     val minX = -(containerSize.width - buttonSizePx - marginEndPx).coerceAtLeast(0f)
                                     val maxX = marginEndPx
-                                    val minY = -marginTopPx
-                                    val maxY = (containerSize.height - buttonSizePx - marginTopPx).coerceAtLeast(0f)
+                                    val minY = if (fromBottom) -travel else -marginPx
+                                    val maxY = if (fromBottom) marginPx else travel
 
                                     val newX = (buttonOffset.x + dragDelta.x).coerceIn(minX, maxX)
                                     val newY = (buttonOffset.y + dragDelta.y).coerceIn(minY, maxY)

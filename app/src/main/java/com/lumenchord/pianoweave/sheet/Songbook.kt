@@ -8,6 +8,9 @@ package com.lumenchord.pianoweave.sheet
  *   section's bars are as wide as its widest bar in that place ([columns]), so their lines stand one under another,
  *   as many to a line as fit ([barsPerLine]).
  * - Above the syllables: each chord over the word (or the part of it) where it changes ([pieces]), placed by time.
+ *
+ * Music without words is neither: with a steady tempo, equal bars across the whole width, every chord on its beat's
+ * column ([evenBar], [evenPerLine]); without one, its chords four to a line in columns ([fourColumns]).
  */
 object Songbook {
 
@@ -59,16 +62,58 @@ object Songbook {
         return 1
     }
 
-    /** [barsPerLine], but four bars cut two and two rather than three and one, as phrases go. */
+    /** [barsPerLine], but bars cut into lines of two, four, eight and so on rather than of three or nine, as phrases go. */
     fun evenBarsPerLine(rows: List<List<Float>>, room: Float): Int {
         val most = rows.maxOfOrNull { it.size } ?: 1
         val fit = barsPerLine(rows, room)
         return when {
             fit >= most -> fit
             fit == 3 -> 2
-            fit in 5..7 -> 4
+            fit > 4 -> fit / 4 * 4
             else -> fit
         }
+    }
+
+    /** A bar of the even grid: each beat's left edge ([xs]: a chord's, or a dot's centre), [shown] where it has room, and where its last chord ends. */
+    class EvenBar(val xs: FloatArray, val shown: BooleanArray, val end: Float)
+
+    /**
+     * A bar [width] wide of [tokens], one a beat, each on its beat's column after [lead]. What follows a chord is at
+     * least [clear] after it: a chord moves right within its bar for that, a dot too, or it is left out where that
+     * would take it to the next beat.
+     */
+    fun evenBar(tokens: List<Token>, chordWidth: (Int) -> Float, width: Float, lead: Float, clear: Float): EvenBar {
+        val beat = (width - lead) / tokens.size.coerceAtLeast(1)
+        val xs = FloatArray(tokens.size)
+        val shown = BooleanArray(tokens.size) { true }
+        var end = -clear
+        for ((i, t) in tokens.withIndex()) {
+            val column = lead + i * beat
+            xs[i] = maxOf(column, end + clear)
+            if (t is Chord) end = xs[i] + chordWidth(i)
+            else shown[i] = xs[i] < column + beat * 0.7f
+        }
+        return EvenBar(xs, shown, maxOf(end, 0f))
+    }
+
+    /** How many equal bars a line of a whole song takes: four where [fits] (the bars' width for that many), else two, else one. */
+    fun evenPerLine(fits: (Int) -> Boolean): Int = if (fits(4)) 4 else if (fits(2)) 2 else 1
+
+    /** Chords [widths] wide in four columns of [room], a wide one moving those after it right by [clear], or to the next row. */
+    fun fourColumns(widths: List<Float>, room: Float, clear: Float): Flow {
+        val row = IntArray(widths.size)
+        val x = FloatArray(widths.size)
+        var line = 0
+        var column = 0
+        var end = -clear
+        for ((i, w) in widths.withIndex()) {
+            x[i] = maxOf(room / 4 * column, end + clear)
+            if (column == 4 || column > 0 && x[i] + w > room) { line++; column = 0; x[i] = 0f }
+            row[i] = line
+            end = x[i] + w
+            column++
+        }
+        return Flow(row, x, if (widths.isEmpty()) 0 else line + 1)
     }
 
     /** A piece of a lyric line: its words ([text], a trailing space kept) and the chord ([chord], an index) standing over its start. */

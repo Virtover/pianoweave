@@ -214,6 +214,8 @@ internal fun ChordChartPane(
     foldRepeats: Boolean,
     showLyrics: Boolean,
     topPadding: Dp,
+    /** The chart's first line and its pencil: hidden with the screen's bars. */
+    showHeader: Boolean,
     actions: ChartActions,
     onRetry: () -> Unit,
     onSeek: (Long) -> Unit,
@@ -245,6 +247,7 @@ internal fun ChordChartPane(
                 foldRepeats = foldRepeats,
                 showLyrics = showLyrics,
                 topPadding = topPadding,
+                showHeader = showHeader,
                 actions = actions,
                 onSeek = onSeek,
                 onTap = onTap,
@@ -289,6 +292,8 @@ private fun ChartContent(
     foldRepeats: Boolean,
     showLyrics: Boolean,
     topPadding: Dp,
+    /** The chart's first line and its pencil: hidden with the screen's bars. */
+    showHeader: Boolean,
     actions: ChartActions,
     onSeek: (Long) -> Unit,
     onTap: () -> Unit,
@@ -936,24 +941,34 @@ private fun ChartContent(
         val sections = remember(layout, lyricsMode, over, foldRepeats, toggled.toMap()) { SongbookPlan.sections(layout, lyricsMode, over) { !isOpen(it) } }
         val heldCell = (selection as? Selection.Beat)?.cell
         val names = sections.map { s -> s.section?.let { nameOf(it) } }
+        // No words anywhere: equal bars, or columns of chords, in larger type
+        val plain = sections.none { it.hasWords }
+        val rowGap = if (plain) sizes.plainGap else sizes.rowGap
+        val sectionGap = if (plain) sizes.plainSectionGap else sizes.sectionGap
         // Each section's bars, or whether its chords share its name's line, set once
         val sets = remember(painter, layout, sections, names, room, simpleNow, semitones, heldCell?.bar, over) {
-            sections.mapIndexed { i, s -> sectionSet(painter, layout, s, names[i], room, simpleNow, semitones, heldCell?.bar, over) }
+            sections.mapIndexed { i, s -> sectionSet(painter, layout, s, names[i], room, simpleNow, semitones, heldCell?.bar, over, plain) }
         }
-        val items = remember(sections, sets) { chartItems(sections, sets) }
+        // The bars without words, the same throughout the song
+        val evenGrid = remember(painter, layout, sections, sets, room, simpleNow, semitones) {
+            sections.indices.filter { !sets[it].isInline }.flatMap { i -> sections[i].lines.filter { it.lyrics.isEmpty() }.flatMap { it.bars } }.distinct().sorted()
+                .takeIf { it.isNotEmpty() }?.let { painter.evenGrid(layout, it, room, simpleNow, semitones, plain) }
+        }
+        val items = remember(sections, sets, evenGrid) { chartItems(layout, sections, sets, evenGrid?.perLine ?: 1) }
         val overSets = remember(painter, layout, sections, sets, room, simpleNow, semitones) { HashMap<SongbookLine, SongbookPainter.SetLine>() }
         fun overSet(item: ChartItem): SongbookPainter.SetLine = item.line!!.let { line ->
             overSets.getOrPut(line) {
-                painter.over(layout, line, line.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, if (item is ChartItem.Heading) sets[item.section].inlineRoom else room, simpleNow, semitones)
+                painter.over(layout, line, line.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, if (item is ChartItem.Heading) sets[item.section].inlineRoom else room, simpleNow, semitones, columns = item is ChartItem.Row, plain = plain)
             }
         }
+        fun heightOf(item: ChartItem): Float = gridOf(sets[item.section], evenGrid, item.line!!)?.let { g -> g.rows(item.line!!.bars.size) * (g.lineHeight + g.rowGap) } ?: overSet(item).height
         // In two columns the list shows a pair of columns at a time, each pair as high as the screen at most
-        val spreads = remember(items, overSets, twoColumns, paneHeight) {
+        val spreads = remember(items, overSets, evenGrid, twoColumns, paneHeight) {
             if (!twoColumns) null else with(density) {
                 val heights = items.map { item ->
                     when (item) {
-                        is ChartItem.Heading -> (sizes.sectionGap + sizes.boxTop + 2).dp.toPx() + maxOf(sizes.labelLine.sp.toPx(), if (item.line != null) overSet(item).height else 0f)
-                        is ChartItem.Row -> overSet(item).height + (sizes.rowGap + 3).dp.toPx()
+                        is ChartItem.Heading -> (sectionGap + sizes.boxTop + 2).dp.toPx() + maxOf(sizes.labelLine.sp.toPx(), if (item.line != null) heightOf(item) else 0f)
+                        is ChartItem.Row -> heightOf(item) + (rowGap + 3).dp.toPx()
                     }
                 }
                 Songbook.spreads(heights, items.indices.filter { items[it] is ChartItem.Heading }.toSet(), (paneHeight - HEADER_ROOM).toPx())
@@ -1013,7 +1028,7 @@ private fun ChartContent(
         val lyricHeld = selection as? Selection.Lyric
         val heldItem = when (val s = selection) {
             is Selection.Name -> items.indexOfFirst { it is ChartItem.Heading && sections[it.section].section?.let { i -> layout.sections[i].start } == s.start }
-            is Selection.Beat -> items.indexOfFirst { i -> i.line?.let { s.cell.bar in it.bars && (!over || it.chords.any { c -> c.cell == s.cell }) } == true }
+            is Selection.Beat -> items.indexOfFirst { i -> i.line?.let { s.cell.bar in it.bars && (!over || it.lyrics.isEmpty() || it.chords.any { c -> c.cell == s.cell }) } == true }
             is Selection.Change -> changeIndex(s.ms).let { index -> items.indexOfFirst { i -> i.line?.chords?.any { it.change == index } == true } }
             is Selection.Lyric -> Lyrics.indexAt(lyricLines, s.startMs).let { index ->
                 items.indexOfFirst { i -> i.line?.let { if (index >= 0) index in it.lyrics else it.startMs == s.startMs } == true }
@@ -1104,7 +1119,7 @@ private fun ChartContent(
                     editing = editing,
                     isSelected = isSelected,
                     field = if (isSelected) fieldState else null,
-                    nameWidth = if (set.grid != null && painter.isTablet) with(density) { set.wordsRoom.toDp() } else null,
+                    nameWidth = if (set.grid != null && painter.isTablet && !over) with(density) { set.wordsRoom.toDp() } else null,
                     // An intro or interlude without words: its name and its music on one line
                     inline = line?.let { l ->
                         {
@@ -1123,24 +1138,23 @@ private fun ChartContent(
         fun Item(i: Int) {
             val item = items[i]
             val isCurrent = !editing && i == currentItem
-            val modifier = (if (i == heldItem) Modifier.bringIntoViewRequester(bring) else Modifier).fillMaxWidth().lineBand(isCurrent && item.line != null, painter)
+            val modifier = (if (i == heldItem) Modifier.bringIntoViewRequester(bring) else Modifier).fillMaxWidth().lineBand(isCurrent && item.line != null && (item is ChartItem.Heading || item.line?.lyrics?.isNotEmpty() == true || evenGrid == null), painter)
             if (item is ChartItem.Heading) return Heading(i, item, modifier)
             val line = item.line ?: return
             val set = sets[item.section]
-            val grid = set.grid
+            val grid = gridOf(set, evenGrid, line)
             when {
                 grid == null -> Column(modifier.padding(top = if (line.lyrics.isEmpty()) 0.dp else 2.dp, bottom = 1.dp)) {
                     Over(i, line, Modifier.fillMaxWidth())
                     AddWords(line, i == heldItem)
                 }
-                !sections[item.section].hasWords -> Column(modifier) {
+                line.lyrics.isEmpty() -> Column(modifier) {
                     Bars(line, grid)
                     AddWords(line, i == heldItem)
                 }
                 else -> Row(modifier) {
                     Box(if (painter.isTablet) Modifier.width(with(density) { set.wordsRoom.toDp() }).padding(end = 12.dp) else Modifier.weight(1f).padding(end = 10.dp)) {
-                        if (line.lyrics.isEmpty()) AddWords(line, i == heldItem)
-                        else WordsColumn(
+                        WordsColumn(
                             painter, lyricLines, line.lyrics, isCurrent, Modifier.fillMaxWidth(), editing,
                             held = lyricHeld?.takeIf { !it.isNew }?.startMs, field = fieldState.takeIf { lyricHeld != null },
                             onSeek = onSeek, onSelect = { startEditing(Selection.Lyric(it)) }
@@ -1157,7 +1171,7 @@ private fun ChartContent(
             val isBoxed = boxed[i]
             val first = i == range.first || items[i - 1].section != items[i].section
             val last = i == range.last || items[i + 1].section != items[i].section
-            val gap = if (i == range.first) 4.dp else if (first) sizes.sectionGap.dp else sizes.rowGap.dp
+            val gap = if (i == range.first) 4.dp else if (first) sectionGap.dp else rowGap.dp
             Box(
                 Modifier
                     .padding(top = if (isBoxed && !first) 0.dp else gap)
@@ -1177,7 +1191,7 @@ private fun ChartContent(
                 .clipToBounds(),
             contentPadding = PaddingValues(start = margin, end = margin, bottom = if (editing) 24.dp else 96.dp + with(density) { imeBottom.toDp() })
         ) {
-            item(key = "top") { ChartTop(chart, semitones, painter.isTablet, showEdit = !editing, onEdit = { startEditing(null) }) }
+            item(key = "top") { if (showHeader || editing) ChartTop(chart, semitones, painter.isTablet, showEdit = !editing, onEdit = { startEditing(null) }) }
             if (spreads != null) items(spreads.size, key = { "s$it" }) { n ->
                 val (left, right) = spreads[n]
                 Row(Modifier.fillMaxWidth().padding(top = if (n == 0) 0.dp else 24.dp), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
@@ -1462,21 +1476,25 @@ private sealed interface ChartItem {
     data class Row(override val section: Int, override val line: SongbookLine) : ChartItem { override val key get() = "l$section/${line.key}" }
 }
 
-private fun chartItems(sections: List<SongbookSection>, sets: List<SongbookPainter.SectionSet>): List<ChartItem> = sections.flatMapIndexed { i, s ->
+private fun chartItems(layout: ChordChartLayout, sections: List<SongbookSection>, sets: List<SongbookPainter.SectionSet>, perLine: Int): List<ChartItem> = sections.flatMapIndexed { i, s ->
     val inline = sets[i].isInline
     buildList {
         if (s.section != null) add(ChartItem.Heading(i, if (inline) s.lines.single() else null))
-        if (!inline && !s.nameOnly) s.lines.forEach { add(ChartItem.Row(i, it)) }
+        if (!inline && !s.nameOnly) s.lines.flatMap { SongbookPlan.rows(layout, it, perLine) }.forEach { add(ChartItem.Row(i, it)) }
     }
 }
+
+/** The bars [line] is drawn in: beside its words, or the song's [even] ones; null where its chords stand over words or in columns. */
+private fun gridOf(set: SongbookPainter.SectionSet, even: SongbookPainter.Grid?, line: SongbookLine): SongbookPainter.Grid? =
+    if (line.lyrics.isNotEmpty() || set.isInline) set.grid else if (line.bars.isEmpty()) null else even
 
 /** Section [section] of the chart set for the screen: [SongbookPainter.section] with its name's width. */
 private fun sectionSet(
     painter: SongbookPainter, layout: ChordChartLayout, section: SongbookSection, name: String?, room: Float,
-    simple: Boolean, semitones: Int, heldBar: Int?, over: Boolean
+    simple: Boolean, semitones: Int, heldBar: Int?, over: Boolean, plain: Boolean
 ): SongbookPainter.SectionSet = painter.section(
     layout, section, name?.let { n -> layout.sections[section.section!!].let { if (it.times > 1) "$n ×${it.times}" else n } }, room, simple, semitones, heldBar, over,
-    wordsRoom = if (painter.isTablet) minOf(painter.px(380f), room * 0.55f) else null
+    wordsRoom = if (painter.isTablet) minOf(painter.px(380f), room * 0.55f) else null, plain = plain
 )
 
 /** A thin rounded frame around a chorus, drawn a little out into the list's margin, one item's part at a time. */

@@ -56,7 +56,16 @@ object SongbookPlan {
         }
     }
 
-    private fun line(layout: ChordChartLayout, section: Int?, bars: List<Int>, lyrics: List<Int>): SongbookLine {
+    /** A line without words as its rows: [perLine] bars to each, or four chords without bars. A line with words is itself. */
+    fun rows(layout: ChordChartLayout, line: SongbookLine, perLine: Int): List<SongbookLine> = when {
+        line.lyrics.isNotEmpty() -> listOf(line)
+        line.bars.isNotEmpty() -> line.bars.chunked(perLine).map { line(layout, line.section, it, emptyList()) }
+        else -> line.chords.chunked(4).let { rows ->
+            rows.mapIndexed { i, c -> SongbookLine(line.section, emptyList(), emptyList(), c, if (i == 0) line.startMs else c.first().ms, rows.getOrNull(i + 1)?.first()?.ms ?: line.endMs) }
+        }
+    }
+
+    internal fun line(layout: ChordChartLayout, section: Int?, bars: List<Int>, lyrics: List<Int>): SongbookLine {
         val chords = bars.flatMap { b ->
             val bar = layout.bars[b]
             bar.cells.indices.filter { bar.changed[it] }.map { k ->
@@ -71,8 +80,14 @@ object SongbookPlan {
         val out = ArrayList<Pair<Int?, MutableList<SongbookLine>>>()
         for (row in layout.lyricRows) {
             if (out.isEmpty() || out.last().first != row.section) out += row.section to ArrayList()
+            val lines = out.last().second
+            // Bars without words one after another are one stretch of music, across the whole width
+            if (row.lyrics.isEmpty() && lines.lastOrNull()?.lyrics?.isEmpty() == true) {
+                lines += line(layout, row.section, lines.removeAt(lines.lastIndex).bars + row.bars, emptyList())
+                continue
+            }
             val line = line(layout, row.section, row.bars.toList(), row.lyrics)
-            out.last().second += if (above) split(layout, line) else listOf(line)
+            lines += if (above) split(layout, line) else listOf(line)
         }
         return out.map { (section, lines) -> SongbookSection(section, lines) }
     }

@@ -119,6 +119,7 @@ class SongbookPlanTest {
         assertEquals(4, Songbook.evenBarsPerLine(row, 200f))
         assertEquals(2, Songbook.evenBarsPerLine(row, 190f))
         assertEquals(1, Songbook.evenBarsPerLine(row, 60f))
+        assertEquals(8, Songbook.evenBarsPerLine(listOf(List(25) { 10f }), 95f))
     }
 
     @Test
@@ -127,5 +128,75 @@ class SongbookPlanTest {
         assertTrue(!Songbook.sameWords("Sing it with me", "Morning light is breaking"))
         assertTrue(!Songbook.sameWords("", "Sing"))
         assertTrue(Songbook.sameWords("", ""))
+    }
+
+    @Test
+    fun evenBarsPutEachBeatInItsColumn() {
+        // 4/4, 3/4 and 6/8: as many columns as beats
+        for (beats in listOf(4, 3, 6)) {
+            val tokens = List(beats) { if (it == 0) Songbook.Chord(0, 0) else Songbook.Dot(it) }
+            val bar = Songbook.evenBar(tokens, { 12f }, 10f + beats * 30f, 10f, 9f)
+            assertEquals(List(beats) { 10f + it * 30f }, bar.xs.toList())
+            assertTrue(bar.shown.all { it })
+        }
+    }
+
+    @Test
+    fun inAnEvenBarWhatFollowsAChordKeepsClearOfIt() {
+        val random = Random(3)
+        repeat(400) {
+            val beats = random.nextInt(2, 7)
+            val tokens = List(beats) { if (it == 0 || random.nextBoolean()) Songbook.Chord(it, 0) else Songbook.Dot(it) }
+            val widths = List(beats) { random.nextFloat() * 70f + 8f }
+            val bar = Songbook.evenBar(tokens, { widths[it] }, 170f, 10f, 9f)
+            var end = -9f
+            for (i in tokens.indices) if (bar.shown[i]) {
+                assertTrue(bar.xs[i] >= end + 9f - 0.01f && bar.xs[i] >= 10f + i * 160f / beats - 0.01f)
+                if (tokens[i] is Songbook.Chord) end = bar.xs[i] + widths[i]
+            }
+            assertEquals(end, bar.end, 0.01f)
+        }
+        // A dot a chord reaches over, or nearly, is left out; the chord after it stands on its beat
+        val long = Songbook.evenBar(listOf(Songbook.Chord(0, 0), Songbook.Dot(1), Songbook.Chord(2, 0), Songbook.Chord(3, 0)), { 62f }, 170f, 10f, 9f)
+        assertEquals(listOf(true, false, true, true), long.shown.toList())
+        assertEquals(listOf(10f, 90f, 161f), listOf(long.xs[0], long.xs[2], long.xs[3]))
+    }
+
+    @Test
+    fun aSongTakesFourTwoOrOneBarsToALine() {
+        assertEquals(listOf(4, 2, 1, 1), listOf(80f, 120f, 200f, 900f).map { bar -> Songbook.evenPerLine { it * bar <= 340f } })
+    }
+
+    @Test
+    fun chordsWithoutBarsStandInFourColumns() {
+        val plain = Songbook.fourColumns(List(6) { 20f }, 320f, 9f)
+        assertEquals(listOf(0f, 80f, 160f, 240f, 0f, 80f), plain.x.toList())
+        assertEquals(listOf(0, 0, 0, 0, 1, 1), plain.row.toList())
+        // A wide one moves the next one right, or down where there is no room
+        val wide = Songbook.fourColumns(listOf(100f, 20f, 100f, 100f), 320f, 9f)
+        assertEquals(listOf(0f, 109f, 160f, 0f), wide.x.toList())
+        assertEquals(1, wide.row[3])
+    }
+
+    @Test
+    fun barsWithoutWordsAreOneStretchCutInRows() {
+        val layout = layout(12, listOf(section("verse", 0, 12)), listOf(LyricLine(16_000, "Morning light is breaking", 18_000)))
+        for (above in listOf(false, true)) {
+            val lines = SongbookPlan.sections(layout, words = true, above = above) { false }.single().lines
+            assertTrue(lines.zipWithNext().none { (a, b) -> a.lyrics.isEmpty() && b.lyrics.isEmpty() })
+            assertEquals((0 until 12).toList(), lines.flatMap { it.bars })
+            val rows = SongbookPlan.rows(layout, lines.first(), 4)
+            assertTrue(rows.all { it.bars.size <= 4 && it.lyrics.isEmpty() })
+            assertEquals(lines.first().bars, rows.flatMap { it.bars })
+            assertEquals(lines.first().chords.map { it.ms }, rows.flatMap { r -> r.chords.map { it.ms } })
+        }
+    }
+
+    @Test
+    fun withoutBarsRowsHoldFourChords() {
+        val layout = layout(7, emptyList(), metered = false)
+        val rows = SongbookPlan.sections(layout, words = false, above = true) { false }.flatMap { s -> s.lines.flatMap { SongbookPlan.rows(layout, it, 1) } }
+        assertEquals(listOf(4, 4), rows.map { it.chords.size })
+        assertEquals(rows[1].startMs, rows[0].endMs)
     }
 }
