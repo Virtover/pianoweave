@@ -248,12 +248,20 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   level has one is a file check. A score kept before charts existed is asked again when the chord view opens and by the
   prefetch (background budget), the answer replacing the score; an answer without a chart is remembered
   (`Kind.NO_CHART`, 14 days, never synced). It syncs as the sidecar kind `sheet-chart` (older versions leave it in Drive).
-  Bars are a cell per beat (`| D . . F#m7 |`, beat 1 always names the chord; drawn per bar in a Canvas, quality set
-  small and raised by `ChordTypeset`), 4 a row (8 from 720 dp); a repeated section (`repeat_of`) shows its name only,
-  one played several times in a row (`times`) shows one pass, "×2"; not metered (`metered: false`) shows chord lines
-  (the server's `lines` over change indices with `section_unit: changes`, else 4 a line). Full/simple chords
-  (`IS_CHORD_CHART_SIMPLE`); transposition respells by pitch class (`ChordSymbols`). TalkBack reads chords as words
-  (`ChartText.spoken`).
+  **How it is drawn** (the view, the settings' preview and the PDF alike): `SongbookPlan` puts the chart in sections and
+  lines, `Songbook` holds the pure layout rules, `SongbookPainter` measures and draws them (`SongbookSizes` PHONE, TABLET,
+  TABLET_WIDE, PAPER). `ChordPosition`: *beside lyrics* (default) has the words in a column and equal bars beside them
+  (`Songbook.slots`: one bar width and one number of bars a row for the whole song, the chord column widened first, then
+  one bar's chords set down to 75 %, then a bar fewer a row); *above lyrics* has each chord over its syllable
+  (`Songbook.words`/`flow`: a chord wider than its word takes no room from the words unless the next chord would meet
+  it). A song without words (or with lyrics off) is an even grid of 1, 2, 4 or 8 bars a row; without bars, chord lines.
+  A bar with one chord shows no beats, one with more a dot for each held beat. *Simple* chords are simplified and equal
+  neighbours merged (`ChordChartLayout.merged`) before any of that is worked out; editing always shows the real ones.
+  Above lyrics on a tablet is **pages** of one or two columns, as tall as the chart's room (`Songbook.pages`, also the
+  PDF's page breaks; `ChartPages`, a `VerticalPager` turned by a drag, the arrows in the top bar (`ChartBar`), Page
+  Up/Down, or by playing); everything else is one scrolling column. In landscape there is one bar (title, key, pages,
+  full screen, pencil) and the edit panel stands at the right. Transposition respells by pitch class (`ChordSymbols`).
+  TalkBack reads chords as words (`ChartText.spoken`). `SongbookTest` and `SongbookPlanTest` cover the rules.
   **What the user makes of a chart** is theirs, apart from the chart, per song (by the song MIDI's SHA-256,
   `SongFileStore`, atomic writes) and synced as user-written sidecar kinds (`UserSidecars`): `section-layout`
   (`SectionLayout`: the whole section list once edited, replacing the server's; fitted and flagged when a chart made
@@ -264,7 +272,7 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   state given back as a new edit (`restore` in `PianoWeaveViewModelChords`; edits kept one at a time, `chartEditLock`).
   **The editor** (Edit, or a long press on a chord or section): playback pauses, taps only edit (no seek, no play, no
   swipe to another view, no following playback), and an edit bar stays pinned above the chart (Done, undo, redo, reset
-  and what can be done to the thing in hand; status line with Undo after resets and big changes; Ctrl+Z,
+  and what can be done to the thing in hand; what was just done is said in the bar; a paste with its own Undo, gone with any other edit (`EditHistory.last`); Ctrl+Z,
   Ctrl+Shift+Z/Ctrl+Y, Escape, Alt+arrows). A tap on a beat puts a field in place of its chord (typed as people write
   them, `ChordInput`; shown at once in the chart), with the key's chords and kinds of chord one tap away, move a beat
   earlier/later (never over a neighbouring change), remove, give back to the chart, new section here; a tap on a
@@ -286,14 +294,14 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   device's standing, reset as a tombstone; never replaced by captions. The chord view writes the chart in lines by the
   words (`ChordChartLayout.lyricRows`, app-side, as the server's rule: a line at the bar line nearest a lyric line, at
   sections, a lyric line within a bar of the one that began a line joins it, wordless stretches over 8 bars in fours;
-  not metered: `lineLyrics`, each chord line takes the lyric lines from its first change on), words above the bars
-  below 840 dp, beside them from there; every pass written out. Sheet music writes each line under the bass staff
-  (`SheetLayout.withLyrics`, `drawLyrics`). Settings `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`; both PDFs have "Include
-  lyrics" in the song card's export. Editing in the same edit mode: words in place, split at the cursor, join, start a
+  not metered: `lineLyrics`, each chord line takes the lyric lines from its first change on). Sheet music writes each line under the bass staff
+  (`SheetLayout.withLyrics`, `drawLyrics`). Settings `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`. Editing in the same edit mode: words in place, split at the cursor, join, start a
   beat or bar line earlier/later, remove, "Add words" on a line without, "Paste lyrics" (the clipboard, one line per
   existing line's timing, or per chart line; extras join the last), Reset → Lyrics; all in undo/redo and drafts
-  (`ChartDraft` kind `l`). Automatic captions say so. `LyricsTest` and `ChartEditsRestoreTest` cover it. Lyrics come next (settings exist: `SHOW_LYRICS_SHEET`/`SHOW_LYRICS_CHORDS`).
-  Exports (sheet PDF, MusicXML, chord chart PDF) are only in the song card's menu, never the piano roll.
+  (`ChartDraft` kind `l`). Automatic captions say so. `LyricsTest` and `ChartEditsRestoreTest` cover it.
+  Exports (sheet PDF, MusicXML, chord chart PDF) are only in the song card's menu, never the piano roll. A PDF opens
+  `SongExportScreen`: its settings start as the view's and change only this export, and its preview draws the pages with
+  the code that writes the file (`PdfPages`). The chord PDF is A4 portrait, the same from every device.
   Deleting a song removes its files. PDFs (`SheetPdf`, `ChordChartPdf`)
   share `PdfHeader`: title, key/BPM (a range "≈ 72 BPM (64–80)" when not steady)/meter/level/length/transposition, the
   source link, app and date; the chord PDF is the chart as shown (user sections and edits). New UI words are in

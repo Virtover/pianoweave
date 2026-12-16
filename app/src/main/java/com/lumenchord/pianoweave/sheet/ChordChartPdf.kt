@@ -22,8 +22,8 @@ import com.lumenchord.pianoweave.R
  * A chord chart on paper, laid out as a tablet shows it ([SongbookPlan], [SongbookPainter]) whatever device makes it:
  * the header ([PdfHeader]), then each section's lines, the chords beside the words in one column of bars, or over the
  * words ([ChordPosition]) in two columns, as a songbook's page; a song without a steady tempo always over them, one
- * without words in equal bars. A chorus is kept on one page where it fits; lines a little closer together save a page
- * that would hold only the song's last ones.
+ * without words in equal bars. Pages are broken as the tablet's are ([Songbook.pages]); lines a little closer together
+ * save a page that would hold only the song's last ones.
  */
 class ChordChartPages(
     private val context: Context,
@@ -56,7 +56,7 @@ class ChordChartPages(
 
     override val count: Int get() = paged.pages.size.coerceIn(1, MAX_PAGES)
 
-    private fun top(page: Int) = if (page == 0) MARGIN + heading.height + 4f else MARGIN + again.size.height + 8f
+    private fun top(page: Int) = if (page == 0) MARGIN + heading.height + 10f else MARGIN + again.size.height + 8f
 
     private fun painter(space: Float) = SongbookPainter(textMeasurer, density, if (space == 1f) SongbookSizes.PAPER else SongbookSizes.paper(space), PAPER, context.getString(R.string.chords_no_chord))
 
@@ -97,7 +97,7 @@ class ChordChartPages(
                 val r = painter.px(painter.sizes.boxRadius)
                 val from = y + if (!first) 0f else if (label != null) -5f else gap - 5f
                 val to = y + above + gap + row.height + if (last) 5f else 0f
-                clipRect(at.x - out - 1f, from - 1f, at.x + column + out + 1f, to + 1f) {
+                clipRect(at.x - out - 1f, if (first) from - 1f else from, at.x + column + out + 1f, if (last) to + 1f else to) {
                     val top = if (first) from else from - 40f
                     val end = if (last) to else to + 40f
                     drawRoundRect(painter.colors.box, Offset(at.x - out, top), Size(column + out * 2, end - top), CornerRadius(r), style = Stroke(0.8f))

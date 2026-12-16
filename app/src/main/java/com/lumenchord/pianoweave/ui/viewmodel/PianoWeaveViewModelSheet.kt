@@ -3,6 +3,7 @@ package com.lumenchord.pianoweave.ui.viewmodel
 import android.content.Context
 import android.net.ConnectivityManager
 import android.util.Log
+import com.lumenchord.pianoweave.ui.components.PLACEHOLDER_ARTISTS
 import com.lumenchord.pianoweave.api.PianoApiFactory
 import com.lumenchord.pianoweave.api.isEnsembleKey
 import com.lumenchord.pianoweave.api.ServerErrors
@@ -342,7 +343,7 @@ internal class SongForExport(
         // Key, tempo and the rest under the title, where a player looks for them
         val header = PdfHeader(
             title = song.metadata.title,
-            artist = song.metadata.author.takeIf { it.isNotBlank() && it != "Unknown" },
+            artist = song.metadata.author.takeIf { it.isNotBlank() && it !in PLACEHOLDER_ARTISTS },
             facts = if (format == SheetExportFormat.CHORDS && chart != null) ChartText.chartFacts(context, chart, semitones)
                 else ChartText.facts(context, score, chart, semitones, level),
             link = ChartText.sourceLink(song.videoUrl),

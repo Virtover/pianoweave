@@ -30,7 +30,7 @@ import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 
 private const val MAX_TITLE_LENGTH = 120
 private const val MAX_ARTIST_LENGTH = 80
-private val PLACEHOLDER_ARTISTS = setOf("Unknown", "Device Storage")
+internal val PLACEHOLDER_ARTISTS = setOf("Unknown", "Device Storage")
 
 /** Title and artist of a song that has no source link to take them from. */
 @Composable
