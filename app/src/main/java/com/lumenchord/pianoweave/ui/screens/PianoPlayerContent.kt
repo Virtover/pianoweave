@@ -674,6 +674,7 @@ internal fun ModernPianoPlayerContent(
     val rollButtonOffset = remember { mutableStateOf(Offset.Zero) }
     val chartButtonOffset = remember { mutableStateOf(Offset.Zero) }
     val safeArea = WindowInsets.safeDrawing.asPaddingValues()
+    val chartBar = remember { ChartBar() }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -1074,6 +1075,7 @@ internal fun ModernPianoPlayerContent(
                         isEditingChart = on
                     },
                     headMs = { viewModel.playheadMs },
+                    isPlaying = viewModel.isPlaying,
                     transposeOffset = viewModel.transposeOffset,
                     simple = viewModel.isChordChartSimple,
                     position = viewModel.chordPosition,
@@ -1082,6 +1084,7 @@ internal fun ModernPianoPlayerContent(
                     // The edit bar stands in the toolbar's place, in full screen too (which is back once it is done)
                     topPadding = if (isUiHidden && !isEditingChart) maxOf(8.dp, safeArea.calculateTopPadding()) else 64.dp,
                     showHeader = !isUiHidden,
+                    bar = chartBar,
                     actions = remember(song, viewModel) {
                         ChartActions(
                             onFoldRepeats = { viewModel.setChordChartFoldingRepeats(context, it) },
@@ -1248,6 +1251,8 @@ internal fun ModernPianoPlayerContent(
                     viewModel = viewModel,
                     onBack = onBack,
                     isReading = rollView == RollView.CHORDS,
+                    chart = chartBar.takeIf { rollView == RollView.CHORDS },
+                    onHide = { isUiHidden = true },
                     // Landscape: the invite in the title's place while paused; the title is back while the song plays
                     invite = if (showInvite && !isPortraitScreen) toolbarInvite else null,
                     onSetClick = {
@@ -1342,7 +1347,8 @@ internal fun ModernPianoPlayerContent(
             // Over the chord chart it starts in the bottom corner: at the top stand the chart's first line and its pencil.
             // Not while editing, when the edit bar must stay
             if (rollView == RollView.CHORDS) {
-                if (!isEditingChart) DraggableVisibilityButton(
+                // (on a wide screen the bar has the way into full screen, this the way out)
+                if (!isEditingChart && (isPortraitScreen || isUiHidden)) DraggableVisibilityButton(
                     isUiHidden = isUiHidden,
                     onToggleVisibility = { isUiHidden = !isUiHidden },
                     containerSize = containerSize,

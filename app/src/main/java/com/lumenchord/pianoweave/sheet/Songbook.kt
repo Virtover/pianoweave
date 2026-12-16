@@ -5,8 +5,8 @@ package com.lumenchord.pianoweave.sheet
  * PDF draw by it). Two styles ([ChordPosition]):
  *
  * - Beside the lyrics: each line's words, then its bars `| D · · F#m7 |`, a chord or a dot a beat ([tokens]), all in
- *   one column of equal slots the whole song through ([Slots]), so every bar line stands under another.
- * - Above the syllables: each chord over the word (or the part of it) where it changes ([pieces]), placed by time.
+ *   one column of equal bars the whole song through ([Slots]), so every bar line stands under another.
+ * - Above the syllables: each chord over the word (or its syllable) where it changes ([words]), placed by time.
  *
  * Music without words is neither: with a steady tempo, equal bars across the whole width, every chord on its beat's
  * column ([evenBar], [evenPerLine]); without one, its chords four to a line in columns ([fourColumns]).
@@ -47,57 +47,28 @@ object Songbook {
         return xs to (x + pad)
     }
 
-    /**
-     * The column a song's bars stand in: [count] slots, each [width] wide. A normal bar takes one, a wider one as many
-     * whole ones as it needs, so every bar line of the song falls on a slot's edge.
-     */
+    /** The column a song's bars stand in: [count] to a row, every one [width] wide. */
     class Slots(val width: Float, val count: Int) {
         val room: Float get() = width * count
-        fun span(bar: Float): Int = kotlin.math.ceil((bar - 0.5f) / width).toInt().coerceIn(1, count)
-
-        /**
-         * A line's bars ([bars], their widths) as the rows it takes: as many bars to each as it has slots for; bars of
-         * one slot each in twos or fours rather than three and one, as phrases go, where that takes no more than a row more.
-         */
-        fun rows(bars: List<Float>): List<IntRange> {
-            if (bars.all { span(it) == 1 } && bars.size > count) {
-                val phrase = if (count >= 4) count / 4 * 4 else if (count == 3) 2 else count
-                fun rows(n: Int) = (bars.size + n - 1) / n
-                val even = bars.size % count != 0 && (rows(phrase) == rows(count) || bars.size % phrase == 0 && rows(phrase) == rows(count) + 1)
-                val n = if (even) phrase else count
-                return (bars.indices step n).map { it until minOf(it + n, bars.size) }
-            }
-            val out = ArrayList<IntRange>()
-            var from = 0
-            var used = 0
-            for ((i, w) in bars.withIndex()) {
-                val span = span(w)
-                if (i > from && used + span > count) { out += from until i; from = i; used = 0 }
-                used += span
-            }
-            if (bars.isNotEmpty()) out += from until bars.size
-            return out
-        }
+        /** The rows [bars] bars of a line take: each filled before the next. */
+        fun rows(bars: Int): List<IntRange> = (0 until bars step count).map { it until minOf(it + count, bars) }
     }
 
     /**
-     * The slots for a song of [lines] (their bars' widths) in [room] at most, which no bar is wider than: at least half
-     * of its bars take one slot each; then the fewest rows, and the narrowest column,
-     * which leaves the words more.
+     * The column for a song whose lines have [lines] bars each, within [room]: two bars to a row throughout (four where
+     * all fit as they are), or, where one doesn't fit half of it even set [small], one. [natural] and [small] are the
+     * bars' widths as usual and as small as they may be set. As narrow as the widest bar lets it be, the words have the rest.
      */
-    fun slots(lines: List<List<Float>>, room: Float): Slots {
-        val widths = lines.flatten().sorted()
-        if (widths.isEmpty()) return Slots(room, 1)
-        val widest = widths.last()
-        return widths.drop(widths.size / 2).distinctBy { it.toInt() }.map { w ->
-            val count = (room / w).toInt().coerceIn(1, 16)
-            Slots(maxOf(w, widest / count), count)
-        }.minWith(compareBy<Slots>({ s -> lines.sumOf { s.rows(it).size } }, { s -> slotsUsed(s, lines) * s.width }, { s -> widths.count { s.span(it) > 1 } }))
+    fun slots(lines: List<Int>, natural: List<Float>, small: List<Float>, room: Float): Slots {
+        val longest = lines.maxOrNull() ?: 1
+        val widest = natural.maxOrNull() ?: room
+        val count = when {
+            longest > 2 && widest * 4 <= room -> 4
+            longest > 1 && (small.maxOrNull() ?: 0f) * 2 <= room -> 2
+            else -> 1
+        }
+        return Slots(minOf(widest, room / count), minOf(count, longest.coerceAtLeast(1)))
     }
-
-    /** The most slots any row of [lines] takes: the rest of the column is the words'. */
-    fun slotsUsed(slots: Slots, lines: List<List<Float>>): Int =
-        lines.maxOfOrNull { bars -> slots.rows(bars).maxOfOrNull { r -> r.sumOf { slots.span(bars[it]) } } ?: 0 }?.coerceAtLeast(1) ?: 1
 
     /** A bar of the even grid: each beat's left edge ([xs]: a chord's, or a dot's centre), [shown] where it has room, and where its last chord ends. */
     class EvenBar(val xs: FloatArray, val shown: BooleanArray, val end: Float)
@@ -138,145 +109,231 @@ object Songbook {
             end = x[i] + w
             column++
         }
-        return Flow(row, x, if (widths.isEmpty()) 0 else line + 1)
+        return Flow(IntArray(0), FloatArray(0), row, x, if (widths.isEmpty()) 0 else line + 1)
     }
 
-    /** A piece of a lyric line: its words ([text], a trailing space kept) and the chord ([chord], an index) standing over its start. */
-    data class Piece(val chord: Int?, val text: String)
+    /** Chords [widths] wide one after another, [gap] apart, in rows: the first [first] wide, the others [room]. */
+    fun chordRows(widths: List<Float>, gap: Float, first: Float, room: Float): List<IntRange> {
+        val out = ArrayList<IntRange>()
+        var start = 0
+        var end = 0f
+        for ((i, w) in widths.withIndex()) {
+            if (i > start && end + gap + w > (if (out.isEmpty()) first else room)) { out += start until i; start = i }
+            end = if (i == start) w else end + gap + w
+        }
+        if (widths.isNotEmpty()) out += start..widths.lastIndex
+        return out
+    }
 
     /**
-     * A lyric line sung from [startMs] to [endMs], in pieces with chords changing at [chordMs] (in order) over them: each
-     * chord over the start of the word sung nearest its time (by the share of the line sung by then), or within the word
-     * where a chord before already has its start, or after the words where they are sung out. Then a piece a word, so a
-     * line wraps between words.
+     * A word of a lyric line ([text], a trailing space kept), never broken, and the chords that change on it ([chords]:
+     * their indices), each over the letter [at] of it: its start, or a syllable's. Empty: a chord after the words.
      */
-    fun pieces(text: String, startMs: Long, endMs: Long, chordMs: List<Long>): List<Piece> {
-        val n = text.length
-        val wordStarts = text.indices.filter { text[it] != ' ' && (it == 0 || text[it - 1] == ' ') }
+    data class Word(val text: String, val chords: List<Int> = emptyList(), val at: List<Int> = emptyList())
+
+    /**
+     * A lyric line sung from [startMs] to [endMs], word by word, with chords changing at [chordMs] (in order) over them:
+     * each where the share of the line sung by then falls, at the start of a word close by that has none yet, else of
+     * the syllable it falls in, with a chord already there beside it. One changing as the line starts ([START_MS]) is
+     * over its first word; chords past [endMs] stand after the words.
+     */
+    fun words(text: String, startMs: Long, endMs: Long, chordMs: List<Long>): List<Word> {
+        val starts = text.indices.filter { i -> text[i] != ' ' && (i == 0 || text[i - 1] == ' ' || isSign(text[i]) || isSign(text[i - 1]) && text[i].isLetterOrDigit()) }
+        if (starts.isEmpty()) return chordMs.indices.map { Word("", listOf(it), listOf(0)) }
+        val ends = starts.drop(1) + text.length
+        val places = starts.indices.map { w -> syllables(text.substring(starts[w], ends[w]).trimEnd()).map { starts[w] + it } }
         val length = (endMs - startMs).coerceAtLeast(1)
-        val at = IntArray(chordMs.size)
+        val chords = List(starts.size) { ArrayList<Int>() }
+        val at = List(starts.size) { ArrayList<Int>() }
+        val after = ArrayList<Int>()
         var last = -1
         for ((i, ms) in chordMs.withIndex()) {
-            val share = ((ms - startMs).toDouble() / length).coerceIn(0.0, 1.0)
-            val wanted = Math.round(share * n).toInt()
-            val free = wordStarts.filter { it > last }
-            val word = free.minByOrNull { kotlin.math.abs(it - wanted) }
-            at[i] = when {
-                n == 0 -> 0
-                word != null -> word
-                last + 1 < n -> maxOf(wanted, last + 1).coerceAtMost(n - 1).let { p -> if (text[p] == ' ') minOf(p + 1, n) else p }
-                else -> n
-            }
-            if (at[i] < n) last = at[i]
+            if (ms >= endMs && ms > startMs) { after += i; continue }
+            val wanted = if (i == 0 && ms - startMs <= START_MS) 0.0 else ((ms - startMs).toDouble() / length).coerceIn(0.0, 1.0) * text.length
+            val near = starts.filter { it > last && kotlin.math.abs(it - wanted) <= NEAR_LETTERS }.minByOrNull { kotlin.math.abs(it - wanted) }
+            val place = near ?: places.flatten().last { it <= maxOf(wanted, starts.first().toDouble()) }.coerceAtLeast(last)
+            val w = starts.indexOfLast { it <= place }
+            chords[w] += i
+            at[w] += place - starts[w]
+            last = place
         }
-        // Cut at each chord, and at each word's start
-        val cuts = (listOf(0, n) + at.filter { it < n } + wordStarts).filter { it in 0..n }.toSortedSet().toList()
-        val out = ArrayList<Piece>()
-        for (i in 0 until cuts.size - 1) out += Piece(null, text.substring(cuts[i], cuts[i + 1]))
-        // Each chord on the piece starting where it stands; those after the words, pieces of their own
-        val starts = HashMap<Int, Int>()
-        var pos = 0
-        for ((i, p) in out.withIndex()) {
-            starts[pos] = i
-            pos += p.text.length
-        }
-        val result = out.toMutableList()
-        for ((i, a) in at.withIndex()) {
-            val piece = if (a < n) starts[a] else null
-            if (piece != null && result[piece].chord == null) result[piece] = result[piece].copy(chord = i)
-            else result += Piece(i, "")
-        }
-        return result
+        return starts.indices.map { w -> Word(text.substring(starts[w], ends[w]), chords[w], at[w]) } + after.map { Word("", listOf(it), listOf(0)) }
     }
 
-    /** Where each piece of a line stands: its row of the wrapped line ([row], of [rows]) and its left edge ([x]). */
-    class Flow(val row: IntArray, val x: FloatArray, val rows: Int)
+    /** A chord changing this soon after a line's start is the one it starts on. */
+    const val START_MS = 400L
+
+    /** A chord this many letters from a word's start is taken to change on it: where in a line a word is sung is a guess. */
+    private const val NEAR_LETTERS = 3
+
+    /** A letter that is a syllable of its own, of a script that writes no spaces. */
+    private fun isSign(c: Char): Boolean = c in '\u3040'..'\u30FF' || c in '\u3400'..'\u9FFF' || c in '\uAC00'..'\uD7AF'
+
+    private val VOWELS = "aeiouy\u00F8\u00E6\u0153\u0131".toSet()
+    /** Letters written together for one sound, and those that begin a syllable together. */
+    private val TOGETHER = ("ch sh th ph wh gh ck qu cz sz rz dz " +
+        "bl br cl cr dr fl fr gl gr kl kr pl pr tr vr wr sk sl sm sn sp st sw tw").split(' ').toSet()
 
     /**
-     * The [pieces] of a line set one after another within [room]: each as wide as its words or, where its chord is
-     * wider, as the chord and [pad] after it, so chords never meet; wrapped between words, a word never broken.
+     * Where the syllables of [word] start, its own start first. Each holds a vowel (of any Latin script, neighbouring
+     * vowels one); a consonant, or two sounded together, go with the vowel after them. Where the spelling doesn't say
+     * (a last "e" that may be silent, other scripts), no syllable.
      */
-    fun flow(pieces: List<Piece>, textWidth: (Int) -> Float, chordWidth: (Int) -> Float, pad: Float, room: Float): Flow {
-        val row = IntArray(pieces.size)
-        val x = FloatArray(pieces.size)
+    fun syllables(word: String): List<Int> {
+        val letters = word.map { c -> java.text.Normalizer.normalize(c.toString(), java.text.Normalizer.Form.NFD).first().lowercaseChar() }
+        fun isVowel(i: Int): Boolean = letters[i] in VOWELS &&
+            !(letters[i] == 'y' && i + 1 < letters.size && letters[i + 1] in VOWELS && (i == 0 || letters[i - 1] !in VOWELS)) && !(letters[i] == 'u' && i > 0 && letters[i - 1] == 'q')
+        // The last letters a "silent e" may be in: "time", "times", "loved"
+        val end = word.indexOfLast { it.isLetter() } + 1
+        val mute = when {
+            end >= 2 && word[end - 1] == 'e' -> end - 1
+            end >= 3 && word[end - 2] == 'e' && word[end - 1] in "sd" -> end - 2
+            else -> -1
+        }.takeIf { it > 0 && !isVowel(it - 1) } ?: -1
+        val out = arrayListOf(0)
+        var vowel = -1
+        for (i in letters.indices) {
+            if (!isVowel(i) || i == mute) continue
+            if (vowel >= 0 && i > vowel + 1) {
+                val apart = (vowel + 1 until i).lastOrNull { !word[it].isLetter() && word[it] != '\'' && word[it] != '\u2019' }
+                out += when {
+                    apart != null -> apart + 1
+                    i - vowel == 2 -> i - 1
+                    "${letters[i - 2]}${letters[i - 1]}" in TOGETHER -> i - 2
+                    else -> i - 1
+                }
+            }
+            vowel = i
+        }
+        return out
+    }
+
+    /** Where each word and each chord of a line stands: its row of the wrapped line (of [rows]) and its left edge. */
+    class Flow(val wordRow: IntArray, val wordX: FloatArray, val chordRow: IntArray, val chordX: FloatArray, val rows: Int)
+
+    /**
+     * The [words] of a line one after another within [room], wrapped between them: each chord over its letter
+     * ([letterX]: how far into the word), or [pad] after the chord before it. A word with a chord of its own comes past
+     * the chords before and [pad], so chords never meet, and so does any word after one with several, so each is seen to
+     * be that word's; a single chord may reach over the words after it. No word is pulled apart. [wordWidth] counts the space after the word when asked to.
+     */
+    fun flow(words: List<Word>, wordWidth: (word: Int, spaced: Boolean) -> Float, letterX: (word: Int, letter: Int) -> Float, chordWidth: (Int) -> Float, pad: Float, room: Float): Flow {
+        val row = IntArray(words.size)
+        val x = FloatArray(words.size)
+        val chords = words.sumOf { it.chords.size }
+        val chordRow = IntArray(chords)
+        val chordX = FloatArray(chords)
         var line = 0
         var at = 0f
-        var i = 0
-        while (i < pieces.size) {
-            // A word: its pieces up to the one that ends with a space (a chord after the words stands by itself)
-            var end = i
-            while (end + 1 < pieces.size && pieces[end].text.isNotEmpty() && !pieces[end].text.endsWith(' ') && pieces[end + 1].text.isNotEmpty()) end++
-            val widths = (i..end).map { k -> maxOf(textWidth(k), if (pieces[k].chord != null) chordWidth(k) + pad else 0f) }
-            // What must fit: the last piece without the pad after its chord
-            val needed = widths.dropLast(1).sum() + maxOf(textWidth(end), if (pieces[end].chord != null) chordWidth(end) else 0f)
-            if (at > 0f && at + needed > room) { line++; at = 0f }
-            for (k in i..end) {
-                row[k] = line
-                x[k] = at
-                at += widths[k - i]
-            }
-            i = end + 1
+        /** Where the last chord of the row ends. */
+        var taken = -pad
+        for ((w, word) in words.withIndex()) {
+            if (word.chords.isNotEmpty() || w > 0 && words[w - 1].chords.size > 1) at = maxOf(at, taken + pad)
+            var end = -pad
+            val xs = word.chords.indices.map { k -> maxOf(letterX(w, word.at[k]), end + pad).also { end = it + chordWidth(word.chords[k]) } }
+            if (at > 0f && at + maxOf(wordWidth(w, false), end) > room) { line++; at = 0f; taken = -pad }
+            row[w] = line
+            x[w] = at
+            for ((k, c) in word.chords.withIndex()) { chordRow[c] = line; chordX[c] = at + xs[k] }
+            if (word.chords.isNotEmpty()) taken = at + end
+            at += wordWidth(w, true)
         }
-        return Flow(row, x, if (pieces.isEmpty()) 0 else line + 1)
+        return Flow(row, x, chordRow, chordX, if (words.isEmpty()) 0 else line + 1)
     }
 
     /** [flow], its rows about as long as each other where it takes more than one: no word is left alone on the last. */
-    fun balancedFlow(pieces: List<Piece>, textWidth: (Int) -> Float, chordWidth: (Int) -> Float, pad: Float, room: Float): Flow {
-        val full = flow(pieces, textWidth, chordWidth, pad, room)
+    fun balancedFlow(words: List<Word>, wordWidth: (word: Int, spaced: Boolean) -> Float, letterX: (word: Int, letter: Int) -> Float, chordWidth: (Int) -> Float, pad: Float, room: Float): Flow {
+        val full = flow(words, wordWidth, letterX, chordWidth, pad, room)
         if (full.rows < 2) return full
         var best = full
         var low = room / full.rows * 0.5f
         var high = room
         repeat(8) {
             val middle = (low + high) / 2
-            val set = flow(pieces, textWidth, chordWidth, pad, middle)
+            val set = flow(words, wordWidth, letterX, chordWidth, pad, middle)
             if (set.rows == full.rows) { best = set; high = middle } else low = middle
         }
         return best
     }
 
-    /**
-     * Items of heights [heights] in two columns at most [room] high, read down the left one, then the right, then on to
-     * the next pair: the end of the left column is a section's start ([headings]) where one is near enough, and never
-     * right after one; a last pair that isn't full is shared out evenly. Ranges may be empty.
-     */
-    fun spreads(heights: List<Float>, headings: Set<Int>, room: Float): List<Pair<IntRange, IntRange>> = spreads(heights, headings) { room }
+    // -- Pages -------------------------------------------------------------------------------------------------------
 
-    /** [spreads] on pages of their own heights: [rooms] of each pair, from 0 (the first has a header). */
-    fun spreads(heights: List<Float>, headings: Set<Int>, rooms: (Int) -> Float): List<Pair<IntRange, IntRange>> {
-        val out = ArrayList<Pair<IntRange, IntRange>>()
-        fun height(from: Int, until: Int): Float { var h = 0f; for (k in from until until) h += heights[k]; return h }
-        /** Where a column from [from] ends: full, at a section's start if that leaves it over half full. */
-        fun cut(from: Int, room: Float): Int {
-            var until = from
-            var h = 0f
-            while (until < heights.size && (until == from || h + heights[until] <= room)) h += heights[until++]
-            if (until >= heights.size) return until
-            (until downTo from + 1).firstOrNull { it in headings }?.let { if (height(from, it) >= room * 0.5f) return it }
-            while (until - 1 > from && until - 1 in headings) until--
-            return until
+    /**
+     * A row of the chart to be put on a page: [height] high with [gap] over it (none at the top of a column); the name
+     * of section [section] ([isHeading], with its first music beside it: [hasMusic]), or a line of it.
+     */
+    class PageItem(val section: Int, val height: Float, val gap: Float, val isHeading: Boolean = false, val hasMusic: Boolean = false)
+
+    /** The items [items] down one column; [isContinued]: the section they begin in started before, its name stands over them again. */
+    data class PageColumn(val items: IntRange, val isContinued: Boolean)
+
+    /**
+     * [items] on pages of [columns] (1 or 2), down the left one, then the right, then on to the next page; a page's
+     * columns are [room] high. Nothing is split or lost, only an item taller than a whole column reaches past it. A
+     * section's name keeps two lines under it, or all it has. With [wholeSections] a section that fits a column stays
+     * in one, unless over a third of the column before would stay empty. A column beginning within a section has its
+     * name again, [again] high (0: none). The last page's two columns are about as high as each other.
+     */
+    fun pages(items: List<PageItem>, columns: Int, wholeSections: Boolean, again: (section: Int) -> Float, room: (page: Int) -> Float): List<List<PageColumn>> {
+        val n = items.size
+        val starts = IntArray(n)
+        val ends = IntArray(n)
+        for (i in 0 until n) starts[i] = if (i > 0 && items[i].section == items[i - 1].section) starts[i - 1] else i
+        for (i in n - 1 downTo 0) ends[i] = if (i + 1 < n && items[i + 1].section == items[i].section) ends[i + 1] else i + 1
+        fun within(at: Int) = at in 1 until n && starts[at] < at
+        fun isContinued(at: Int) = within(at) && items[starts[at]].isHeading && again(items[at].section) > 0f
+        fun height(from: Int, until: Int): Float {
+            var h = if (isContinued(from)) again(items[from].section) + items[from].gap else 0f
+            for (i in from until until) h += items[i].height + if (i > from) items[i].gap else 0f
+            return h
         }
-        var at = 0
-        while (at < heights.size) {
-            val room = rooms(out.size)
-            val total = height(at, heights.size)
-            // The rest fits one pair: cut at the section's start nearest its middle, if both sides fit
-            if (total <= room * 2) {
-                val middle = headings.filter { it > at && height(at, it) <= room && height(it, heights.size) <= room }
-                    .minByOrNull { kotlin.math.abs(height(at, it) - total / 2) }
-                if (middle != null || total <= room) {
-                    val end = middle ?: heights.size
-                    out += (at until end) to (end until heights.size)
-                    return out
-                }
+        /** How many lines of music stand from [from] to [until]. */
+        fun lines(from: Int, until: Int) = (from until until).count { !items[it].isHeading || items[it].hasMusic }
+        /** Whether a column may end before [at]: not where that leaves a name with a single line of several. */
+        fun mayEnd(at: Int) = !within(at) || !items[starts[at]].isHeading || lines(starts[at], at) >= 2
+        fun end(from: Int, room: Float, next: Float): Int {
+            var most = from + 1
+            while (most < n && height(from, most + 1) <= room) most++
+            if (most >= n) return n
+            var at = most
+            while (at > from && !mayEnd(at)) at--
+            if (at <= from) return most
+            if (wholeSections && within(at)) {
+                val start = starts[at]
+                if (start > from && height(start, ends[at]) <= next && room - height(from, start) <= room / 3) return start
+                // Nor one line alone in the next
+                if (ends[at] - at == 1 && at - 1 > maxOf(from, start) && mayEnd(at - 1)) return at - 1
             }
-            val left = cut(at, room)
-            val right = if (left < heights.size) cut(left, room) else left
-            out += (at until left) to (left until right)
+            return at
+        }
+        val out = ArrayList<List<PageColumn>>()
+        fun column(from: Int, until: Int) = PageColumn(from until until, isContinued(from))
+        var at = 0
+        while (at < n) {
+            val high = room(out.size)
+            if (columns < 2) {
+                val until = end(at, high, room(out.size + 1))
+                out += listOf(column(at, until))
+                at = until
+                continue
+            }
+            // All that is left on one page: cut where its two columns come out most alike, rather between sections
+            val middle = (at + 1 until n).filter { mayEnd(it) && height(at, it) <= high && height(it, n) <= high }
+                .minByOrNull { maxOf(height(at, it), height(it, n)) + if (within(it)) high * 0.06f else 0f }
+            if (middle != null) {
+                out += listOf(column(at, middle), column(middle, n))
+                break
+            }
+            val left = end(at, high, high)
+            val right = if (left < n) end(left, high, room(out.size + 1)) else n
+            out += if (left < n) listOf(column(at, left), column(left, right)) else listOf(column(at, left))
             at = right
         }
         return out
     }
+
+    /** Whether lines [widths] wide go in two columns of [half]: but for one in eight, which takes two rows there. */
+    fun fitInColumns(widths: List<Float>, half: Float): Boolean = widths.count { it > half } * 8 <= widths.size
 
     /** Whether two sections are sung to the same words (captions may hear a few differently), or both to none. */
     fun sameWords(a: String, b: String): Boolean {

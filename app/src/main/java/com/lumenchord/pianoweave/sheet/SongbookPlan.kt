@@ -17,7 +17,7 @@ class SongbookLine(
     class Change(val ms: Long, val chord: Int, val cell: ChordChartLayout.Cell?, val change: Int)
 
     /** Stays with the line as others come and go. */
-    val key: String get() = "${bars.firstOrNull() ?: chords.firstOrNull()?.change ?: 0}/${lyrics.firstOrNull() ?: -1}"
+    val key: String get() = "${bars.firstOrNull() ?: chords.firstOrNull()?.change ?: 0}/${lyrics.firstOrNull() ?: -1}" + if (lyrics.isEmpty()) "/$startMs" else ""
 }
 
 /** A section of the chart ([section], or none) and its lines; [nameOnly]: a repeat written by its name; [onePass]: one pass of several. */
@@ -33,9 +33,47 @@ object SongbookPlan {
     /**
      * [words]: a line to each lyric line or so, else a section's bars together; [above]: for chords over the words,
      * every lyric line a line of its own. [folded] sections are written by their name when they repeat another's bars
-     * (and its words, where the words are shown), or as one pass of the several played in a row.
+     * (and its words, where the words are shown), or as one pass of the several played in a row. With chords over the
+     * words a line names the chord it starts on, as it is read by itself; not while [editing], where each chord shown is
+     * one that can be changed.
      */
-    fun sections(layout: ChordChartLayout, words: Boolean, above: Boolean, folded: (Int) -> Boolean): List<SongbookSection> {
+    fun sections(layout: ChordChartLayout, words: Boolean, above: Boolean, editing: Boolean = false, folded: (Int) -> Boolean): List<SongbookSection> {
+        val sections = cut(layout, words, above, folded)
+        if (!above && layout.chart.metered || sections.none { it.hasWords }) return sections
+        return sections.map { s ->
+            val lines = if (s.hasWords || s.lines.size < 2) s.lines else listOf(joined(s.lines))
+            SongbookSection(s.section, lines.map { named(layout, it, editing) }, s.nameOnly, s.onePass)
+        }
+    }
+
+    /** [lines], none with words, as one: a chord going on from one to the next is written once. */
+    private fun joined(lines: List<SongbookLine>): SongbookLine {
+        val chords = ArrayList<SongbookLine.Change>()
+        for (c in lines.flatMap { it.chords }) if (chords.lastOrNull()?.chord != c.chord || c.change < 0) chords += c
+        return SongbookLine(lines.first().section, lines.flatMap { it.bars }, emptyList(), chords, lines.first().startMs, lines.last().endMs)
+    }
+
+    /** [line], beginning with the chord that sounds as it starts, unless one changes right then. */
+    private fun named(layout: ChordChartLayout, line: SongbookLine, editing: Boolean): SongbookLine {
+        val first = line.chords.firstOrNull()
+        // Words sung from a little after the bar line, or before it, start on what sounds then
+        val start = line.lyrics.firstOrNull()?.let { layout.lyrics[it].startMs } ?: line.startMs
+        if (first != null && (editing || first.ms - start <= Songbook.START_MS)) return line
+        val at = start + 1
+        val change = if (layout.chart.metered) {
+            val bar = layout.bars[layout.barAt(at).coerceIn(0, layout.bars.size - 1)]
+            val beat = ((at - bar.startMs) * bar.cells.size / (bar.endMs - bar.startMs).coerceAtLeast(1)).toInt().coerceIn(0, bar.cells.size - 1)
+            val cell = ChordChartLayout.Cell(bar.index, beat)
+            SongbookLine.Change(start, layout.chordAt(cell), cell, -1)
+        } else {
+            val index = layout.changeAt(at)
+            SongbookLine.Change(start, layout.chart.changes.getOrNull(index)?.chord ?: -1, null, index)
+        }
+        if (change.chord < 0 || editing && change.cell == null) return line
+        return SongbookLine(line.section, line.bars, line.lyrics, listOf(change) + line.chords, line.startMs, line.endMs)
+    }
+
+    private fun cut(layout: ChordChartLayout, words: Boolean, above: Boolean, folded: (Int) -> Boolean): List<SongbookSection> {
         val all = if (!layout.chart.metered) unmetered(layout, words) else metered(layout, words, above)
         return all.map { s ->
             val section = s.section?.let { layout.sections.getOrNull(it) } ?: return@map s
@@ -63,6 +101,14 @@ object SongbookPlan {
         else -> line.chords.chunked(4).let { rows ->
             rows.mapIndexed { i, c -> SongbookLine(line.section, emptyList(), emptyList(), c, if (i == 0) line.startMs else c.first().ms, rows.getOrNull(i + 1)?.first()?.ms ?: line.endMs) }
         }
+    }
+
+    /** [line], of chords alone, cut in [rows] of them. */
+    fun rows(line: SongbookLine, rows: List<IntRange>): List<SongbookLine> = if (rows.size < 2) listOf(line) else rows.mapIndexed { i, r ->
+        val chords = line.chords.subList(r.first, r.last + 1)
+        val next = rows.getOrNull(i + 1)?.let { line.chords[it.first] }
+        val bars = line.bars.filter { b -> (i == 0 || b >= chords.first().cell!!.bar) && (next == null || b < next.cell!!.bar || b == chords.first().cell!!.bar) }
+        SongbookLine(line.section, bars, emptyList(), chords, if (i == 0) line.startMs else chords.first().ms, next?.ms ?: line.endMs)
     }
 
     internal fun line(layout: ChordChartLayout, section: Int?, bars: List<Int>, lyrics: List<Int>): SongbookLine {

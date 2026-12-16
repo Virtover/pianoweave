@@ -16,14 +16,18 @@ import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.sheet.ChartLookup
 import com.lumenchord.pianoweave.sheet.ChartText
 import com.lumenchord.pianoweave.sheet.ChordChartLayout
-import com.lumenchord.pianoweave.sheet.ChordChartPdf
+import com.lumenchord.pianoweave.sheet.ChordChartPages
+import com.lumenchord.pianoweave.sheet.ChordPosition
+import com.lumenchord.pianoweave.sheet.LyricLine
+import com.lumenchord.pianoweave.sheet.PdfPages
+import com.lumenchord.pianoweave.sheet.SheetPages
+import kotlinx.coroutines.ensureActive
 import com.lumenchord.pianoweave.sheet.PdfHeader
 import com.lumenchord.pianoweave.sheet.ChordChart
 import com.lumenchord.pianoweave.sheet.ChordChartParser
 import com.lumenchord.pianoweave.sheet.ChordCharts
 import com.lumenchord.pianoweave.sheet.SheetMusicStore
 import com.lumenchord.pianoweave.sheet.SheetParse
-import com.lumenchord.pianoweave.sheet.SheetPdf
 import com.lumenchord.pianoweave.sheet.SheetScore
 import com.lumenchord.pianoweave.sheet.SheetScoreParser
 import com.lumenchord.pianoweave.sheet.SheetSidecars
@@ -299,10 +303,94 @@ fun transpositionWords(semitones: Int): String = when {
     else -> "${if (semitones > 0) "up" else "down"} ${kotlin.math.abs(semitones)} semitone${if (kotlin.math.abs(semitones) == 1) "" else "s"}"
 }
 
+/** What an export of a song's sheet music or chord chart is made with: its own, never the views' settings. */
+data class SongExportOptions(
+    val semitones: Int = 0,
+    /** With the song's lyrics, where it has them (the user's own, else its captions'). */
+    val lyrics: Boolean = true,
+    val position: ChordPosition = ChordPosition.BESIDE,
+    val simple: Boolean = false,
+    val foldRepeats: Boolean = false
+)
+
+/** A song ready to be put on paper: its score and chart as this device has them, read once. */
+internal class SongForExport(
+    private val song: StoredMidi,
+    private val score: SheetScore,
+    private val chart: ChordChart?,
+    private val edits: SongChartEdits?,
+    private val lyrics: List<LyricLine>,
+    private val level: String?
+) {
+    val hasLyrics: Boolean get() = lyrics.isNotEmpty()
+    val isMetered: Boolean get() = chart?.metered == true
+    private val shownSections by lazy { chart?.let { shown(it, false).sections }.orEmpty() }
+    /** Whether a section comes back, or is played more than once. */
+    val hasRepeats: Boolean get() = shownSections.any { it.repeatOf != null || it.times > 1 }
+
+    /** The chart as the chord view shows it: with the user's sections and chords. */
+    private fun shown(chart: ChordChart, withLyrics: Boolean) =
+        ChordChartLayout.shown(score, chart, edits?.layout, edits?.chords, if (withLyrics) lyrics else emptyList()).first
+
+    /** The song's key moved [semitones]. */
+    fun key(context: Context, semitones: Int): String =
+        if (chart != null) ChartText.songKey(context, chart, semitones) else ChartText.scoreKey(context, score, semitones)
+
+    /** Its pages: the PDF's, and its preview's. Off the main thread. */
+    fun pages(context: Context, format: SheetExportFormat, options: SongExportOptions): PdfPages {
+        val semitones = options.semitones
+        // Key, tempo and the rest under the title, where a player looks for them
+        val header = PdfHeader(
+            title = song.metadata.title,
+            artist = song.metadata.author.takeIf { it.isNotBlank() && it != "Unknown" },
+            facts = if (format == SheetExportFormat.CHORDS && chart != null) ChartText.chartFacts(context, chart, semitones)
+                else ChartText.facts(context, score, chart, semitones, level),
+            link = ChartText.sourceLink(song.videoUrl),
+            madeBy = ChartText.madeBy(context)
+        )
+        return if (format == SheetExportFormat.CHORDS) ChordChartPages(context, shown(chart!!, options.lyrics), options.simple, options.foldRepeats, options.position, semitones, header)
+            else SheetPages(context, score.transposed(semitones), header, if (options.lyrics && format == SheetExportFormat.PDF) lyrics else emptyList())
+    }
+}
+
+internal sealed interface SongToExport {
+    class Ready(val song: SongForExport) : SongToExport
+    class Problem(val message: String) : SongToExport
+}
+
+/** [variant] of [song] (null: its primary level) read for an export as [format]; its [level]'s name goes on the pages. */
+internal suspend fun PianoWeaveViewModel.songToExportImpl(context: Context, song: StoredMidi, variant: String?, format: SheetExportFormat, level: String?): SongToExport =
+    withContext(Dispatchers.IO) {
+        try {
+            val loaded = when (val loaded = loadSheetMusicImpl(context, song, variant, needChart = format != SheetExportFormat.MUSICXML)) {
+                is SheetMusicState.Ready -> loaded
+                is SheetMusicState.Failed -> return@withContext SongToExport.Problem(loaded.message)
+                SheetMusicState.Loading -> return@withContext SongToExport.Problem("The sheet music isn't ready yet.")
+            }
+            val chart = (loaded.chart as? ChartStatus.Found)?.chart
+            if (format == SheetExportFormat.CHORDS && chart == null) return@withContext SongToExport.Problem(
+                (loaded.chart as? ChartStatus.Failed)?.message ?: context.getString(R.string.chords_none))
+            SongToExport.Ready(SongForExport(song, loaded.score, chart, if (chart != null) chartEditsOf(context, song) else null, songLyricsOf(context, song), level))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SongToExport.Problem("The sheet music couldn't be prepared: ${e.javaClass.simpleName}")
+        } catch (e: OutOfMemoryError) {
+            SongToExport.Problem("This song's sheet music is too large to export on this device.")
+        }
+    }
+
+/** The levels an export of [song]'s sheet music makes a file of, in order, each with the name its pages give it. */
+internal fun exportLevels(song: StoredMidi): List<Pair<String?, String?>> {
+    val variants = MidiVariants.ordered(MidiVariants.read(song.file).keys)
+    if (variants.isEmpty()) return listOf(null to null)
+    return variants.map { v -> v to v.takeIf { variants.size > 1 }?.let { MidiVariants.label(it, song.videoUrl.isEnsembleKey) } }
+}
+
 /**
- * The file of [variant] of [song]'s sheet music as [format], [semitones] from the song's key: PDF drawn on the
- * device from the score (moved on the device), MusicXML from the device's copy or, the first time, from the server
- * (of the MIDI file moved first, so it is kept by that file's hash as any other).
+ * The file of [variant] of [song]'s sheet music as [format], as [options] say: PDF drawn on the device from the score
+ * (moved on the device), MusicXML from the device's copy or, the first time, from the server (of the MIDI file moved
+ * first, so it is kept by that file's hash as any other).
  */
 private suspend fun PianoWeaveViewModel.sheetFile(
     context: Context,
@@ -310,55 +398,39 @@ private suspend fun PianoWeaveViewModel.sheetFile(
     variant: String?,
     format: SheetExportFormat,
     level: String?,
-    semitones: Int,
-    /** With the song's lyrics, where it has them (the user's own, else its captions'). */
-    lyrics: Boolean = false
+    options: SongExportOptions
 ): SheetFile = withContext(Dispatchers.IO) {
     try {
-        val loaded = when (val loaded = loadSheetMusicImpl(context, song, variant, needChart = format != SheetExportFormat.MUSICXML)) {
-            is SheetMusicState.Ready -> loaded
+        if (format != SheetExportFormat.MUSICXML) return@withContext when (val read = songToExportImpl(context, song, variant, format, level)) {
+            is SongToExport.Problem -> SheetFile.Problem(read.message)
+            is SongToExport.Ready -> SheetFile.Ok(read.song.pages(context, format, options).write { ensureActive() })
+        }
+        when (val loaded = loadSheetMusicImpl(context, song, variant)) {
+            is SheetMusicState.Ready -> Unit
             is SheetMusicState.Failed -> return@withContext SheetFile.Problem(loaded.message)
             SheetMusicState.Loading -> return@withContext SheetFile.Problem("The sheet music isn't ready yet.")
         }
-        val score = loaded.score
-        val chart = (loaded.chart as? ChartStatus.Found)?.chart
-        when (format) {
-            // Key, tempo and the rest under the title, where a player looks for them; a chart's facts when it has one
-            SheetExportFormat.PDF -> SheetFile.Ok(SheetPdf.render(context, score.transposed(semitones),
-                pdfHeader(context, song, score, chart, semitones, level), if (lyrics) songLyricsOf(context, song) else emptyList()))
-            SheetExportFormat.CHORDS -> {
-                chart ?: return@withContext SheetFile.Problem(
-                    (loaded.chart as? ChartStatus.Failed)?.message ?: context.getString(R.string.chords_none))
-                // As the chord view shows it: the user's sections and chord edits on the chart
-                val edits = chartEditsOf(context, song)
-                val shown = ChordChartLayout.shown(score, chart, edits.layout, edits.chords,
-                    if (lyrics) songLyricsOf(context, song) else emptyList()).first
-                SheetFile.Ok(ChordChartPdf.render(context, shown, isChordChartSimple, isChordChartFoldingRepeats, chordPosition, semitones,
-                    pdfHeader(context, song, score, chart, semitones, level)))
+        val semitones = options.semitones
+        val original = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes
+            ?: return@withContext SheetFile.Problem("This song's MIDI file can't be read.")
+        val midi = MidiTranspose.transpose(original, semitones)
+            ?: return@withContext SheetFile.Problem("This song's MIDI file can't be transposed.")
+        val key = SheetMusicStore.keyFor(midi)
+        val store = sheetStore(context)
+        store.read(key, SheetMusicStore.Kind.MUSICXML)?.let { return@withContext SheetFile.Ok(it) }
+        if (semitones == 0 && takeSidecarsFromDriveImpl(context, song)) {
+            store.read(key, SheetMusicStore.Kind.MUSICXML)?.let { return@withContext SheetFile.Ok(it) }
+        }
+        val title = if (semitones == 0) song.metadata.title else "${song.metadata.title} (${transpositionWords(semitones)})"
+        when (val fetched = fetch(context, midi, title, "musicxml")) {
+            is Fetched.Bytes -> {
+                // In the song's key it goes to Drive with the song; a transposed one stays here
+                val kept = runCatching { store.write(key, SheetMusicStore.Kind.MUSICXML, fetched.bytes) }.isSuccess
+                if (kept && semitones == 0) keptSheetMusic(context)
+                SheetFile.Ok(fetched.bytes)
             }
-            SheetExportFormat.MUSICXML -> {
-                val original = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes
-                    ?: return@withContext SheetFile.Problem("This song's MIDI file can't be read.")
-                val midi = MidiTranspose.transpose(original, semitones)
-                    ?: return@withContext SheetFile.Problem("This song's MIDI file can't be transposed.")
-                val key = SheetMusicStore.keyFor(midi)
-                val store = sheetStore(context)
-                store.read(key, SheetMusicStore.Kind.MUSICXML)?.let { return@withContext SheetFile.Ok(it) }
-                if (semitones == 0 && takeSidecarsFromDriveImpl(context, song)) {
-                    store.read(key, SheetMusicStore.Kind.MUSICXML)?.let { return@withContext SheetFile.Ok(it) }
-                }
-                val title = if (semitones == 0) song.metadata.title else "${song.metadata.title} (${transpositionWords(semitones)})"
-                when (val fetched = fetch(context, midi, title, "musicxml")) {
-                    is Fetched.Bytes -> {
-                        // In the song's key it goes to Drive with the song; a transposed one stays here
-                        val kept = runCatching { store.write(key, SheetMusicStore.Kind.MUSICXML, fetched.bytes) }.isSuccess
-                        if (kept && semitones == 0) keptSheetMusic(context)
-                        SheetFile.Ok(fetched.bytes)
-                    }
-                    is Fetched.Refused -> SheetFile.Problem(fetched.message)
-                    is Fetched.Wait -> SheetFile.Problem(fetched.refused.message)
-                }
-            }
+            is Fetched.Refused -> SheetFile.Problem(fetched.message)
+            is Fetched.Wait -> SheetFile.Problem(fetched.refused.message)
         }
     } catch (e: CancellationException) {
         throw e
@@ -369,24 +441,28 @@ private suspend fun PianoWeaveViewModel.sheetFile(
     }
 }
 
-/** The head of a PDF of [song]: its title, the facts of [score] and [chart] moved [semitones], [level], its link. */
-private fun pdfHeader(context: Context, song: StoredMidi, score: SheetScore, chart: ChordChart?, semitones: Int, level: String?) =
-    PdfHeader(
-        title = song.metadata.title,
-        facts = ChartText.facts(context, score, chart, semitones, level),
-        link = ChartText.sourceLink(song.videoUrl),
-        madeBy = ChartText.madeBy(context)
-    )
+/** [song]'s title in a file's name: short enough that the level and key after it fit too (a name holds 255 bytes). */
+private fun fileTitle(song: StoredMidi): String = shortFileTitle(song.metadata.title)
 
-/**
- * The chord chart of [variant] of [song] (the level shown; null: its primary), [semitones] from its key, as a PDF in
- * Downloads ("Song - chords.pdf"): from the library's menu (the song card), never the piano roll.
- */
-internal fun PianoWeaveViewModel.exportChordChartToDownloadsImpl(context: Context, song: StoredMidi, variant: String?, semitones: Int, lyrics: Boolean = false) {
-    val moved = transpositionWords(semitones)
-    val name = context.getString(R.string.export_chord_chart_file, song.metadata.title)
-    launchExport(context, "${song.file.absolutePath}#chords$semitones", song.metadata.title) {
-        when (val file = sheetFile(context, song, variant, SheetExportFormat.CHORDS, null, semitones, lyrics)) {
+internal fun shortFileTitle(title: String, most: Int = 150): String {
+    if (title.toByteArray().size <= most) return title
+    var end = 0
+    var bytes = 0
+    while (end < title.length) {
+        val next = title.offsetByCodePoints(end, 1)
+        bytes += title.substring(end, next).toByteArray().size
+        if (bytes > most) break
+        end = next
+    }
+    return title.substring(0, end).trimEnd()
+}
+
+/** The chord chart of [song]'s primary level, as [options] say, as a PDF in Downloads ("Song - chords.pdf"). */
+private fun PianoWeaveViewModel.exportChordChartToDownloadsImpl(context: Context, song: StoredMidi, options: SongExportOptions) {
+    val moved = transpositionWords(options.semitones)
+    val name = context.getString(R.string.export_chord_chart_file, fileTitle(song))
+    launchExport(context, "${song.file.absolutePath}#chords${options.hashCode()}", song.metadata.title) {
+        when (val file = sheetFile(context, song, null, SheetExportFormat.CHORDS, null, options)) {
             is SheetFile.Ok -> MidiExporter.exportToDownloads(context, if (moved.isEmpty()) name else "$name ($moved)", "pdf",
                 SheetExportFormat.CHORDS.mimeType) { file.bytes.inputStream() }
             is SheetFile.Problem -> Result.failure(IOException(file.message))
@@ -402,24 +478,20 @@ internal fun PianoWeaveViewModel.exportSongSheetMusicToDownloadsImpl(
     context: Context,
     song: StoredMidi,
     format: SheetExportFormat,
-    semitones: Int = 0,
-    /** The song's lyrics in the PDF, where it has them. */
-    lyrics: Boolean = false
+    options: SongExportOptions
 ) {
-    if (format == SheetExportFormat.CHORDS) return exportChordChartToDownloadsImpl(context, song, null, semitones, lyrics)
-    val moved = transpositionWords(semitones)
-    launchExport(context, "${song.file.absolutePath}#sheet$semitones.${format.extension}", song.metadata.title) {
+    if (format == SheetExportFormat.CHORDS) return exportChordChartToDownloadsImpl(context, song, options)
+    val moved = transpositionWords(options.semitones)
+    launchExport(context, "${song.file.absolutePath}#sheet${options.semitones}${options.lyrics}.${format.extension}", song.metadata.title) {
         val isEnsemble = song.videoUrl.isEnsembleKey
-        val variants = withContext(Dispatchers.IO) { MidiVariants.ordered(MidiVariants.read(song.file).keys) }
-        val levels = variants.ifEmpty { listOf<String?>(null) }
+        val levels = withContext(Dispatchers.IO) { exportLevels(song) }
         val saved = mutableListOf<String>()
         val failed = mutableListOf<String>()
-        for (variant in levels) {
-            val level = if (variant == null) song.metadata.title else MidiVariants.exportTitle(song.metadata.title, variant, isEnsemble)
+        for ((variant, levelName) in levels) {
+            val level = if (variant == null) fileTitle(song) else MidiVariants.exportTitle(fileTitle(song), variant, isEnsemble)
             // "Song - easy (up 2 semitones)": never mistaken for the song's own key
             val title = if (moved.isEmpty()) level else "$level ($moved)"
-            val levelName = variant?.takeIf { variants.size > 1 }?.let { MidiVariants.label(it, isEnsemble) }
-            when (val file = sheetFile(context, song, variant, format, levelName, semitones, lyrics)) {
+            when (val file = sheetFile(context, song, variant, format, levelName, options)) {
                 is SheetFile.Ok -> MidiExporter.exportToDownloads(context, title, format.extension, format.mimeType) { file.bytes.inputStream() }
                     .onSuccess { saved += it }
                     .onFailure { failed += variant?.let { v -> MidiVariants.label(v, isEnsemble) } ?: title }

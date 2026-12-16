@@ -41,38 +41,57 @@ class SongbookTest {
     @Test
     fun chordsStandOverTheWordSungAtTheirTime() {
         // Four words over four seconds: a chord at the start, one about half way
-        val pieces = Songbook.pieces("Morning light is breaking", 0, 4_000, listOf(0, 2_600))
-        assertEquals("Morning light is breaking", pieces.joinToString("") { it.text })
-        assertEquals(0, pieces.first { it.text.startsWith("Morning") }.chord)
-        assertEquals(1, pieces.first { it.text.startsWith("breaking") }.chord)
-        // A word a piece, so a line wraps between words
-        assertEquals(listOf("Morning ", "light ", "is ", "breaking"), pieces.map { it.text })
+        val words = Songbook.words("Morning light is breaking", 0, 4_000, listOf(0, 2_600))
+        assertEquals(listOf("Morning ", "light ", "is ", "breaking"), words.map { it.text })
+        assertEquals(Songbook.Word("Morning ", listOf(0), listOf(0)), words[0])
+        assertEquals(Songbook.Word("breaking", listOf(1), listOf(0)), words[3])
     }
 
     @Test
-    fun twoChordsOnOneWordSplitItAndLateOnesStandAfterTheWords() {
-        val pieces = Songbook.pieces("Everywhere", 0, 1_000, listOf(0, 500))
-        assertEquals("Everywhere", pieces.joinToString("") { it.text })
-        assertEquals(listOf(0, 1), pieces.mapNotNull { it.chord })
-        assertTrue(pieces.size == 2 && pieces.all { it.text.isNotEmpty() })
-        // More chords than places: the rest after the words, never on one place
-        val crowded = Songbook.pieces("A b", 0, 1_000, listOf(0, 100, 200, 900))
-        assertEquals(listOf(0, 1, 2, 3), crowded.mapNotNull { it.chord }.sorted())
-        assertEquals("A b", crowded.joinToString("") { it.text })
-        // No words: the chords alone
-        assertEquals(listOf(Songbook.Piece(0, ""), Songbook.Piece(1, "")), Songbook.pieces("", 0, 1_000, listOf(0, 500)))
+    fun aChordWithinAWordStandsOverItsSyllable() {
+        fun at(text: String, vararg ms: Long) = Songbook.words(text, 0, 1_000, ms.toList())
+        assertEquals(listOf(Songbook.Word("Everywhere", listOf(0, 1), listOf(0, 5))), at("Everywhere", 0, 550))
+        // One syllable: side by side over it, the word never parted
+        assertEquals(listOf(Songbook.Word("down", listOf(0, 1), listOf(0, 0))), at("down", 0, 800))
+        assertEquals(listOf(Songbook.Word("strength", listOf(0, 1, 2), listOf(0, 0, 0))), at("strength", 0, 500, 900))
+        // Changing once the words are sung: after them
+        assertEquals(listOf(Songbook.Word("down", listOf(0), listOf(0)), Songbook.Word("", listOf(1), listOf(0))), at("down", 0, 1_000))
+        assertEquals(listOf(0, 1), at("", 0, 500).flatMap { it.chords })
     }
 
     @Test
-    fun piecesNeverLoseTextOrChords() {
+    fun syllablesHoldAVowelEach() {
+        fun parts(word: String) = Songbook.syllables(word).let { s -> s.mapIndexed { i, a -> word.substring(a, s.getOrNull(i + 1) ?: word.length) }.joinToString("-") }
+        for (word in listOf("down", "strength", "through", "time", "times", "loved", "the", "I'm", "Bóg", "źdźbło".dropLast(1), "pięść", "hmm", "любовь", "42")) assertEquals(word, parts(word))
+        assertEquals("mor-ning", parts("morning"))
+        assertEquals("a-round", parts("around"))
+        assertEquals("to-ge-ther,", parts("together,"))
+        assertEquals("well--known", parts("well-known"))
+        assertEquals("wie-czór", parts("wieczór"))
+        assertEquals("ser-decz-ną", parts("serdeczną"))
+        assertEquals("mi-łość", parts("miłość"))
+        assertEquals("ma-ña-na", parts("mañana"))
+        assertEquals("beyond", parts("beyond"))
+    }
+
+    @Test
+    fun wordsNeverLoseTextOrChords() {
         val random = Random(11)
-        val words = listOf("a", "bb", "ccc", "dddd", "Zażółć", "tak")
+        val some = listOf("a", "bb", "ccc", "dddd", "Zażółć", "tak", "everywhere", "歌")
         repeat(500) {
-            val text = List(random.nextInt(0, 7)) { words.random(random) }.joinToString(" ")
+            val text = List(random.nextInt(0, 7)) { some.random(random) }.joinToString(" ")
             val chords = List(random.nextInt(0, 6)) { random.nextLong(-500, 5_000) }.sorted()
-            val pieces = Songbook.pieces(text, 0, 4_000, chords)
-            assertEquals(text, pieces.joinToString("") { it.text })
-            assertEquals(chords.indices.toList(), pieces.mapNotNull { it.chord }.sorted())
+            val words = Songbook.words(text, 0, 4_000, chords)
+            assertEquals(text, words.joinToString("") { it.text })
+            assertEquals(chords.indices.toList(), words.flatMap { it.chords })
+            for (w in words) for (at in w.at) assertTrue(at == 0 || at in Songbook.syllables(w.text.trim()))
         }
+    }
+
+    @Test
+    fun chordsInARowWrapToTheLeftEdge() {
+        assertEquals(listOf(0..1, 2..4, 5..5), Songbook.chordRows(List(6) { 20f }, 10f, 60f, 80f))
+        assertEquals(listOf(0..0), Songbook.chordRows(listOf(500f), 10f, 60f, 80f))
+        assertEquals(emptyList<IntRange>(), Songbook.chordRows(emptyList(), 10f, 60f, 80f))
     }
 }

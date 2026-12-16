@@ -167,7 +167,7 @@ internal fun BarsBlock(
         for (row in grid.rows(bars)) Row(Modifier.height(dp(grid.lineHeight))) {
             for (index in row) {
                 val set = grid.bars.getValue(index)
-                val width = grid.width(index)
+                val width = grid.width
                 val beat = held?.takeIf { it.bar == index }?.beat
                 Box(Modifier.width(dp(width))
                     .then(if (onSeek == null) Modifier else Modifier.barGestures(layout, set, editing, beat != null, simple, semitones, onSeek, onSelect))

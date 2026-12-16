@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -66,6 +68,19 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.positionInWindow
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -213,6 +228,7 @@ internal fun ChordChartPane(
     onEditingChange: (Boolean) -> Unit,
     savedDraft: String?,
     headMs: () -> Long,
+    isPlaying: Boolean,
     transposeOffset: Int,
     simple: Boolean,
     position: ChordPosition,
@@ -221,6 +237,8 @@ internal fun ChordChartPane(
     topPadding: Dp,
     /** The chart's first line; hidden with the screen's bars, when its pencil stands in the corner. */
     showHeader: Boolean,
+    /** What the bar over the chart shows of it. */
+    bar: ChartBar,
     actions: ChartActions,
     onRetry: () -> Unit,
     onSeek: (Long) -> Unit,
@@ -246,6 +264,7 @@ internal fun ChordChartPane(
                 onEditingChange = onEditingChange,
                 savedDraft = savedDraft,
                 headMs = headMs,
+                isPlaying = isPlaying,
                 semitones = transposeOffset,
                 simple = simple,
                 position = position,
@@ -253,6 +272,7 @@ internal fun ChordChartPane(
                 showLyrics = showLyrics,
                 topPadding = topPadding,
                 showHeader = showHeader,
+                bar = bar,
                 actions = actions,
                 onSeek = onSeek,
                 onTap = onTap,
@@ -291,6 +311,7 @@ private fun ChartContent(
     onEditingChange: (Boolean) -> Unit,
     savedDraft: String?,
     headMs: () -> Long,
+    isPlaying: Boolean,
     semitones: Int,
     simple: Boolean,
     position: ChordPosition,
@@ -299,6 +320,7 @@ private fun ChartContent(
     topPadding: Dp,
     /** The chart's first line; hidden with the screen's bars, when its pencil stands in the corner. */
     showHeader: Boolean,
+    bar: ChartBar,
     actions: ChartActions,
     onSeek: (Long) -> Unit,
     onTap: () -> Unit,
@@ -348,7 +370,7 @@ private fun ChartContent(
     val layout = remember(base, typed, previewPlace) {
         if (typed == null || previewPlace == null) base
         else ChordChartLayout.shown(score, chart, edits.layout, ChordEditing.write(edits.chords, metered, previewPlace, typed, Long.MAX_VALUE / 2), chartLyrics).first
-    }
+    }.let { shown -> remember(shown, simple, editing) { if (editing) shown else shown.merged(simple) } }
 
     /** The chord at a beat, written out in full as the field starts with it (moved as shown); empty on a dot. */
     fun beatText(cell: ChordChartLayout.Cell): String {
@@ -896,7 +918,18 @@ private fun ChartContent(
     var dockHeight by remember { mutableIntStateOf(0) }
     val tapFree by rememberUpdatedState { if (editing) select(null) else onTap() }
     var paneBottom by remember { mutableStateOf(0f) }
-    val painter = rememberSongbookPainter(if (isSongbookWide()) SongbookSizes.TABLET else SongbookSizes.PHONE)
+    // Chords go over words; with none shown, a song with bars has its bars only
+    val over = !metered || position == ChordPosition.ABOVE && lyricsMode && lyricLines.isNotEmpty()
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val painter = rememberSongbookPainter(if (!isSongbookWide()) SongbookSizes.PHONE else if (isLandscape && over) SongbookSizes.TABLET_WIDE else SongbookSizes.TABLET)
+    // On a wide screen the chart's facts and its pencil are in the bar over it, not on a line of their own
+    val facts = chartFactsLine(chart, semitones)
+    SideEffect {
+        bar.facts = facts
+        bar.onEdit = { startEditing(null) }
+    }
+    val hasTop = (showHeader || editing) && !isLandscape
     val sizes = painter.sizes
     val imeBottom = WindowInsets.ime.getBottom(density)
     val windowHeight = LocalWindowInfo.current.containerSize.height
@@ -915,6 +948,10 @@ private fun ChartContent(
             }
             // A keyboard: undo and redo as anywhere else, Escape puts down, Alt+arrows move a chord
             .onPreviewKeyEvent { event ->
+                if (bar.pages > 1 && event.type == KeyEventType.KeyDown && (event.key == Key.PageUp || event.key == Key.PageDown)) {
+                    bar.onTurn(if (event.key == Key.PageDown) 1 else -1)
+                    return@onPreviewKeyEvent true
+                }
                 if (!editing || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when {
                     event.isCtrlPressed && (event.key == Key.Z && event.isShiftPressed || event.key == Key.Y) -> { redo(); true }
@@ -933,23 +970,40 @@ private fun ChartContent(
         // typed in, and comes back with the room
         val compactTyping = editing && fieldOpen && imeBottom > 0 && maxHeight - with(density) { coveredPx.toDp() } < COMPACT_HEIGHT
         val top = if (compactTyping) 8.dp else topPadding
-        val paneHeight = maxHeight - topPadding
 
-        // Chords go over words; with none shown, a song with bars has its bars only
-        val over = !metered || position == ChordPosition.ABOVE && lyricsMode && lyricLines.isNotEmpty()
-        val twoColumns = painter.isTablet && over
-        val margin = sizes.margin.dp
-        val lineWidth = if (twoColumns) (maxWidth - margin * 2 - COLUMN_GAP) / 2 else maxWidth - margin * 2
-        val room = with(density) { lineWidth.toPx() }
+        // Clear of a cutout or the system's bars on either side
+        val direction = LocalLayoutDirection.current
+        val sides = WindowInsets.safeDrawing.asPaddingValues()
+        val edgeStart = maxOf(sizes.margin.dp, sides.calculateStartPadding(direction) + 12.dp)
+        val edgeEnd = maxOf(sizes.margin.dp, sides.calculateEndPadding(direction) + 12.dp)
+        // A screen on its side: what is in hand has its panel beside the chart, its room kept while editing
+        val isPanelBeside = editing && isLandscape
+        val panelWidth = if (isPanelBeside) (if (painter.isTablet) PANEL_WIDTH_TABLET else PANEL_WIDTH) + maxOf(12.dp, sides.calculateEndPadding(direction)) else 0.dp
+        val widest = (maxWidth - edgeStart - (if (isPanelBeside) panelWidth + 24.dp else edgeEnd)).let {
+            // Not stretched: words stay near their chords
+            if (!isLandscape || over && painter.isTablet || !lyricsMode || lyricLines.isEmpty()) it
+            else it.coerceAtMost(if (over) 540.dp else if (painter.isTablet) 860.dp else 700.dp)
+        }
+        val most = with(density) { widest.toPx() }
         val simpleNow = simple && !editing
 
-        val sections = remember(layout, lyricsMode, over, foldRepeats, toggled.toMap()) { SongbookPlan.sections(layout, lyricsMode, over) { !isOpen(it) } }
+        val sections = remember(layout, lyricsMode, over, editing, foldRepeats, toggled.toMap()) { SongbookPlan.sections(layout, lyricsMode, over, editing) { !isOpen(it) } }
         val heldCell = (selection as? Selection.Beat)?.cell
         val names = sections.map { s -> s.section?.let { nameOf(it) } }
         // Its bars, one column the whole song through, set once; then what stands on each section's name's line
-        val song = remember(painter, layout, sections, room, simpleNow, semitones, heldCell?.bar, over) {
-            painter.song(layout, sections, room, simpleNow, semitones, heldCell?.bar, over, atEnd = !painter.isTablet)
+        val song = remember(painter, layout, sections, most, simpleNow, semitones, heldCell?.bar, over, isLandscape) {
+            painter.song(layout, sections, most, simpleNow, semitones, heldCell?.bar, over, atEnd = !painter.isTablet && !isLandscape, isWide = isLandscape)
         }
+        // Over the words on a tablet: pages of two columns, as a songbook's, where the lines fit them
+        val isPaged = painter.isTablet && over
+        val columnGap = with(density) { COLUMN_GAP.toPx() }
+        val widths = remember(painter, layout, sections, simpleNow, semitones, over) { if (over) painter.lineWidths(layout, sections, simpleNow, semitones) else emptyList() }
+        val columns = if (isPaged && Songbook.fitInColumns(widths, (most - columnGap) / 2)) 2 else 1
+        val room = if (columns == 2) (most - columnGap) / 2 else most
+        // What is left of a wide screen on both sides
+        val spare = (maxWidth - edgeStart - (if (isPanelBeside) panelWidth + 24.dp else edgeEnd) - widest) / 2
+        val start = edgeStart + spare
+        val end = (if (isPanelBeside) panelWidth + 24.dp else edgeEnd) + spare
         // No words anywhere: equal bars, or columns of chords, in larger type
         val plain = song.plain
         val rowGap = if (plain) sizes.plainGap else sizes.rowGap
@@ -957,26 +1011,14 @@ private fun ChartContent(
         val sets = remember(song, names) {
             sections.mapIndexed { i, s -> sectionSet(painter, layout, s, names[i], song, room, simpleNow, semitones) }
         }
-        val items = remember(sections, sets) { chartItems(painter, layout, sections, song, sets) }
+        val items = remember(sections, sets) { chartItems(painter, layout, sections, song, sets, room, simpleNow, semitones) }
         val overSets = remember(painter, layout, sections, sets, room, simpleNow, semitones) { HashMap<SongbookLine, SongbookPainter.SetLine>() }
         fun overSet(item: ChartItem): SongbookPainter.SetLine = item.line!!.let { line ->
             overSets.getOrPut(line) {
-                painter.over(layout, line, line.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, if (item is ChartItem.Heading) sets[item.section].inlineRoom else room, simpleNow, semitones, columns = item is ChartItem.Row, plain = plain)
+                painter.over(layout, line, line.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, if (item is ChartItem.Heading) sets[item.section].inlineRoom else room, simpleNow, semitones, plain = plain)
             }
         }
         fun heightOf(item: ChartItem): Float = gridOf(song, item.line!!)?.height(item.line!!.bars) ?: overSet(item).height
-        // In two columns the list shows a pair of columns at a time, each pair as high as the screen at most
-        val spreads = remember(items, overSets, twoColumns, paneHeight) {
-            if (!twoColumns) null else with(density) {
-                val heights = items.map { item ->
-                    when (item) {
-                        is ChartItem.Heading -> (sectionGap + sizes.boxTop + 2).dp.toPx() + maxOf(sizes.labelLine.sp.toPx(), if (item.line != null) heightOf(item) else 0f)
-                        is ChartItem.Row -> heightOf(item) + (rowGap + 3).dp.toPx()
-                    }
-                }
-                Songbook.spreads(heights, items.indices.filter { items[it] is ChartItem.Heading }.toSet(), (paneHeight - HEADER_ROOM).toPx())
-            }
-        }
         // A chorus by the name it shows: the user's, else the chart's guess
         val chorusWord = stringResource(R.string.section_chorus)
         val boxed = remember(items, names, chorusWord) {
@@ -1024,19 +1066,32 @@ private fun ChartContent(
         val listState = rememberLazyListState()
         val pencilGround = LocalAppTheme.current.palette.surface.copy(alpha = 0.9f)
         /** The list's row showing item [item] (the first is the line at the top). */
-        fun rowOf(item: Int): Int = if (item < 0) -1 else 1 + (spreads?.indexOfFirst { item in it.first || item in it.second } ?: item)
+        fun rowOf(item: Int): Int = if (item < 0) -1 else 1 + item
         // Shown again, the chart's first line is in view where the chart stood at its top
         LaunchedEffect(showHeader) {
             if (showHeader && listState.firstVisibleItemIndex == 1 && listState.firstVisibleItemScrollOffset == 0) listState.scrollToItem(0)
         }
-        FollowPlayback(listState, rowOf(currentItem), maxHeight, enabled = !editing)
+        // Set another way (other names, style or repeats), the chart stays at the place in the song that was at its top
+        var topMs by remember { mutableLongStateOf(-1L) }
+        if (!isPaged) LaunchedEffect(items) {
+            fun firstOf(row: Int): Int = row - 1
+            val at = items.indices.lastOrNull { i -> items[i].line?.let { it.startMs <= topMs } == true }
+            if (topMs >= 0 && at != null) rowOf(at).let { row ->
+                val now = listState.firstVisibleItemIndex
+                if (row != now && firstOf(now).let { items.getOrNull(it)?.line?.startMs } != topMs) listState.scrollToItem(row)
+            }
+            snapshotFlow { listState.firstVisibleItemIndex }.collect { row ->
+                topMs = if (row < 1) -1L else (firstOf(row) until items.size).firstNotNullOfOrNull { items[it].line?.startMs } ?: -1L
+            }
+        }
+        if (!isPaged) FollowPlayback(listState, rowOf(currentItem), maxHeight, enabled = !editing)
 
         // -- The thing in hand, kept in view under the edit bar and above the panel and the keyboard as they open
 
         val lyricHeld = selection as? Selection.Lyric
         val heldItem = when (val s = selection) {
             is Selection.Name -> items.indexOfFirst { it is ChartItem.Heading && sections[it.section].section?.let { i -> layout.sections[i].start } == s.start }
-            is Selection.Beat -> items.indexOfFirst { i -> i.line?.let { s.cell.bar in it.bars && (!over || it.lyrics.isEmpty() || it.chords.any { c -> c.cell == s.cell }) } == true }
+            is Selection.Beat -> items.indexOfFirst { i -> i.line?.let { l -> if (over) l.chords.any { it.cell == s.cell } else s.cell.bar in l.bars } == true }
             is Selection.Change -> changeIndex(s.ms).let { index -> items.indexOfFirst { i -> i.line?.chords?.any { it.change == index } == true } }
             is Selection.Lyric -> Lyrics.indexAt(lyricLines, s.startMs).let { index ->
                 items.indexOfFirst { i -> i.line?.let { if (index >= 0) index in it.lyrics else it.startMs == s.startMs } == true }
@@ -1044,10 +1099,12 @@ private fun ChartContent(
             null -> -1
         }
         val bring = remember { BringIntoViewRequester() }
+        val heldBottom = remember { mutableFloatStateOf(0f) }
+        val lift = remember { mutableFloatStateOf(0f) }
         val dockShown = editing && selection != null
-        val dockSpace = if (dockShown) dockHeight else 0
+        val dockSpace = if (dockShown && !isPanelBeside) dockHeight else 0
         LaunchedEffect(heldItem, imeBottom, dockSpace, fieldOpen) {
-            if (heldItem < 0) return@LaunchedEffect
+            if (heldItem < 0 || isPaged) return@LaunchedEffect
             val row = rowOf(heldItem)
             if (listState.layoutInfo.visibleItemsInfo.none { it.index == row }) listState.animateScrollToItem(row)
             // A frame on, when the list has its new room
@@ -1147,7 +1204,7 @@ private fun ChartContent(
         fun Item(i: Int) {
             val item = items[i]
             val isCurrent = !editing && i == currentItem
-            val modifier = (if (i == heldItem) Modifier.bringIntoViewRequester(bring) else Modifier).fillMaxWidth().lineBand(isCurrent && item.line != null && song.grid?.isEven != true, painter)
+            val modifier = (if (i == heldItem) Modifier.bringIntoViewRequester(bring).onGloballyPositioned { heldBottom.floatValue = it.positionInWindow().y + it.size.height + lift.floatValue } else Modifier).fillMaxWidth().lineBand(isCurrent && item.line != null && song.grid?.isEven != true, painter)
             if (item is ChartItem.Heading) return Heading(i, item, modifier)
             val line = item.line ?: return
             val grid = gridOf(song, line)
@@ -1176,11 +1233,11 @@ private fun ChartContent(
 
         /** Item [i] of those one under another in [range]: its space above it, its chorus's frame around it. */
         @Composable
-        fun Framed(i: Int, range: IntRange) {
+        fun Framed(i: Int, range: IntRange, isContinued: Boolean = false) {
             val isBoxed = boxed[i]
-            val first = i == range.first || items[i - 1].section != items[i].section
+            val first = (i == range.first || items[i - 1].section != items[i].section) && !(i == range.first && isContinued)
             val last = i == range.last || items[i + 1].section != items[i].section
-            val gap = if (i == range.first) 4.dp else if (first) sectionGap.dp else rowGap.dp
+            val gap = if (i == range.first && !isContinued) (if (isPaged) 0.dp else 4.dp) else if (first) sectionGap.dp else rowGap.dp
             Box(
                 Modifier
                     .padding(top = if (isBoxed && !first) 0.dp else gap)
@@ -1190,32 +1247,76 @@ private fun ChartContent(
             ) { Item(i) }
         }
 
+        fun chartNotes(): List<Int> = listOfNotNull(
+            R.string.sections_from_earlier_chart.takeIf { fitted },
+            R.string.lyrics_automatic.takeIf { showLyrics && lyricLines.isNotEmpty() && Lyrics.isCaptions(edits.lyrics) && captions?.automatic == true }
+        )
+
+        /** A page's column: the rows [of] it, under their section's name again where it began before. */
+        @Composable
+        fun PageColumn(of: Songbook.PageColumn, modifier: Modifier) = Column(modifier) {
+            val first = of.items.first
+            if (of.isContinued) Box(Modifier.chorusBox(boxed[first], first = true, last = false, painter).padding(top = if (boxed[first]) sizes.boxTop.dp else 0.dp).fillMaxWidth()) {
+                SectionLabel(painter, stringResource(R.string.section_continued, names[items[first].section].orEmpty()))
+            }
+            for (i in of.items) Framed(i, of.items, of.isContinued)
+        }
+
         // The chart starts under the screen's toolbar (editing, the edit bar) and is clipped there, so nothing scrolls
         // beneath its buttons; editing, it ends above the panel and the keyboard
-        LazyColumn(
+        if (isPaged) ChartPages(
+            pagesIn = { high ->
+                with(density) {
+                    val label = sizes.labelLine.sp.toPx()
+                    Songbook.pages(items.mapIndexed { i, item ->
+                        val isFirst = i == 0 || items[i - 1].section != item.section
+                        val isLast = i == items.lastIndex || items[i + 1].section != item.section
+                        val frame = if (!boxed[i]) 0f else (if (isFirst) sizes.boxTop.dp.toPx() else 0f) + if (isLast) sizes.boxBottom.dp.toPx() else 0f
+                        // With the little space over and under a line ([Item])
+                        val height = if (item is ChartItem.Heading) maxOf(label, if (item.line != null) heightOf(item) else 0f)
+                            else heightOf(item) + (if (item.line!!.lyrics.isEmpty()) 1.dp else 3.dp).toPx()
+                        Songbook.PageItem(item.section, height + frame + 1f, (if (isFirst) sectionGap else rowGap).dp.toPx(), item is ChartItem.Heading, item.line != null)
+                    }, columns, wholeSections = true, again = { label + sizes.boxTop.dp.toPx() }) { high }
+                }
+            },
+            key = listOf(items, columns, boxed),
+            startOf = { i -> (i until items.size).firstNotNullOfOrNull { items[it].line?.startMs } ?: Long.MAX_VALUE },
+            itemAt = { ms -> items.indices.lastOrNull { i -> items[i].line?.let { it.startMs <= ms } == true } ?: 0 },
+            current = { currentItem },
+            headMs = { shownMs(headMs()) },
+            isPlaying = isPlaying && !editing,
+            held = if (editing) heldItem else -1,
+            heldBottom = heldBottom,
+            lift = lift,
+            // What hides the foot of the page while something is in hand
+            hidden = with(density) { (coveredPx + dockSpace).toDp() },
+            note = chartNotes(),
+            bar = bar,
+            hasTurner = !showHeader && !editing,
+            top = { if (hasTop) ChartTop(facts, isTablet = true, showEdit = !editing, onEdit = { startEditing(null) }) },
+            padding = PaddingValues(start = start, end = end),
+            modifier = Modifier.fillMaxSize().padding(top = top)
+        ) { page ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
+                for (column in page) PageColumn(column, Modifier.weight(1f))
+                if (page.size < columns) Spacer(Modifier.weight(1f))
+            }
+        } else LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = top, bottom = if (editing) with(density) { (coveredPx + dockSpace).toDp() } else 0.dp)
                 .clipToBounds(),
-            contentPadding = PaddingValues(start = margin, end = margin, bottom = if (editing) 24.dp else 96.dp + with(density) { imeBottom.toDp() })
+            contentPadding = PaddingValues(start = start, end = end, bottom = if (editing) 24.dp else 96.dp + with(density) { imeBottom.toDp() })
         ) {
             item(key = "top") {
-                if (showHeader || editing) ChartTop(chart, semitones, painter.isTablet, showEdit = !editing, onEdit = { startEditing(null) })
+                if (hasTop) ChartTop(facts, painter.isTablet, showEdit = !editing, onEdit = { startEditing(null) })
                 // In full screen the pencil's room: a tablet's margin holds it, and a name stands short of it
+                else if (isLandscape) Spacer(Modifier.height(4.dp))
                 else if (!painter.isTablet) Spacer(Modifier.height(if ((items.firstOrNull() as? ChartItem.Heading)?.line == null && items.firstOrNull() is ChartItem.Heading) 24.dp else 42.dp))
             }
-            if (spreads != null) items(spreads.size, key = { "s$it" }) { n ->
-                val (left, right) = spreads[n]
-                Row(Modifier.fillMaxWidth().padding(top = if (n == 0) 0.dp else 24.dp), horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP)) {
-                    Column(Modifier.weight(1f)) { for (i in left) Framed(i, left) }
-                    Column(Modifier.weight(1f)) { for (i in right) Framed(i, right) }
-                }
-            } else items(items.size, key = { items[it].key }) { i -> Framed(i, items.indices) }
-            val notes = listOfNotNull(
-                R.string.sections_from_earlier_chart.takeIf { fitted },
-                R.string.lyrics_automatic.takeIf { showLyrics && lyricLines.isNotEmpty() && Lyrics.isCaptions(edits.lyrics) && captions?.automatic == true }
-            )
+            items(items.size, key = { items[it].key }) { i -> Framed(i, items.indices) }
+            val notes = chartNotes()
             if (notes.isNotEmpty()) item(key = "notes") {
                 Column(Modifier.padding(top = 20.dp)) {
                     notes.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -1243,7 +1344,9 @@ private fun ChartContent(
             onDone = { finishEditing() },
             onUndo = { undo() },
             onRedo = { redo() },
-            modifier = Modifier.align(Alignment.TopCenter)
+            modifier = Modifier.align(Alignment.TopCenter).then(if (isLandscape) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)) else Modifier),
+            facts = facts.takeIf { isLandscape },
+            pager = if (isPaged) { { Pager(bar) } } else null
         ) { close ->
             AppMenuItem(
                 text = stringResource(if (foldRepeats) R.string.edit_expand_repeats else R.string.edit_collapse_repeats),
@@ -1281,16 +1384,8 @@ private fun ChartContent(
         }
 
         // The panel for what is in hand, at the foot or on the keyboard
-        AnimatedVisibility(
-            visible = dockShown,
-            enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
-            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = with(density) { coveredPx.toDp() })
-                .zIndex(2f)
-        ) {
-            EditPanel(modifier = Modifier.onSizeChanged { dockHeight = it.height }, isOnKeyboard = imeBottom > 0) {
+        @Composable
+        fun Panel() {
                 when (val s = selection) {
                     is Selection.Name -> {
                         val section = base.sections.firstOrNull { it.start == s.start }
@@ -1465,9 +1560,32 @@ private fun ChartContent(
                             EditIcon(Icons.Outlined.DeleteOutline, stringResource(R.string.chord_remove_description), enabled = hasChange) { removeChord() }
                         }
                     }
-                    null -> {}
+                    null -> if (isPanelBeside) Text(stringResource(R.string.edit_panel_hint), color = painter.colors.quiet, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(12.dp))
                 }
+        }
+        if (isPanelBeside) Column(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = top, bottom = with(density) { coveredPx.toDp() })
+                .width(panelWidth)
+                .fillMaxHeight()
+                .zIndex(2f)
+                .verticalScroll(rememberScrollState())
+        ) {
+            CompositionLocalProvider(LocalPanelIsBeside provides true) {
+                EditPanel(Modifier.padding(top = 8.dp, end = maxOf(12.dp, sides.calculateEndPadding(direction)), bottom = 12.dp), isOnKeyboard = imeBottom > 0) { Panel() }
             }
+        }
+        else AnimatedVisibility(
+            visible = dockShown,
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = with(density) { coveredPx.toDp() })
+                .zIndex(2f)
+        ) {
+            EditPanel(Modifier.onSizeChanged { dockHeight = it.height }, isOnKeyboard = imeBottom > 0) { Panel() }
         }
     }
 }
@@ -1502,9 +1620,10 @@ private sealed interface ChartItem {
 }
 
 private fun chartItems(
-    painter: SongbookPainter, layout: ChordChartLayout, sections: List<SongbookSection>, song: SongbookPainter.SongSet, sets: List<SongbookPainter.SectionSet>
+    painter: SongbookPainter, layout: ChordChartLayout, sections: List<SongbookSection>, song: SongbookPainter.SongSet, sets: List<SongbookPainter.SectionSet>,
+    room: Float, simple: Boolean, semitones: Int
 ): List<ChartItem> = sections.flatMapIndexed { i, s ->
-    val rows = painter.rows(layout, s, song, sets[i])
+    val rows = painter.rows(layout, s, song, sets[i], room, simple, semitones)
     val inline = sets[i].isInline
     buildList {
         if (s.section != null) add(ChartItem.Heading(i, if (inline) rows.first() else null))
@@ -1512,9 +1631,9 @@ private fun chartItems(
     }
 }
 
-/** The bars [line] is drawn in; null where its chords stand over words, or without bars. */
+/** The bars [line] is drawn in; null where its chords are written without bars. */
 private fun gridOf(song: SongbookPainter.SongSet, line: SongbookLine): SongbookPainter.Grid? =
-    song.grid.takeIf { line.bars.isNotEmpty() && (!song.over || line.lyrics.isEmpty()) }
+    song.grid.takeIf { line.bars.isNotEmpty() }
 
 /** Section [section] of the chart set for the screen: [SongbookPainter.section] with its name's width. */
 private fun sectionSet(
@@ -1538,8 +1657,7 @@ private fun Modifier.chorusBox(boxed: Boolean, first: Boolean, last: Boolean, pa
 /**
  * Keeps the line playing in view: it rests in a band from the top to about two thirds down, and once it leaves it, the
  * line glides (never jumps) to about a quarter of the way down, so what comes next is there to read ahead. A hand
- * scrolling the chart is never fought; the next line brings the chart back. Opened, it is simply there. A pair of
- * columns, about as high as the screen, goes to its top. Not while editing: the chart stays where the user put it.
+ * scrolling the chart is never fought; the next line brings the chart back. Opened, it is simply there. Not while editing: the chart stays where the user put it.
  */
 @Composable
 private fun FollowPlayback(listState: LazyListState, target: Int, height: Dp, enabled: Boolean) {
@@ -1595,5 +1713,6 @@ private fun Problem(message: String, onRetry: (() -> Unit)?) {
 private val COLUMN_GAP = 56.dp
 /** Below this much room over the keyboard, the edit bar steps aside while a field is typed in. */
 private val COMPACT_HEIGHT = 300.dp
-/** What the chart's first line takes of a pair of columns' height. */
-private val HEADER_ROOM = 60.dp
+/** The edit panel's width beside the chart, on a phone on its side and on a tablet. */
+private val PANEL_WIDTH = 240.dp
+private val PANEL_WIDTH_TABLET = 300.dp

@@ -1,9 +1,5 @@
 package com.lumenchord.pianoweave.ui.components
 
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.BorderStroke
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import androidx.compose.foundation.background
@@ -40,31 +36,24 @@ import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.PictureAsPdf
 import com.lumenchord.pianoweave.ui.viewmodel.SheetExportFormat
 import com.lumenchord.pianoweave.R
 import androidx.compose.ui.res.stringResource
-import com.lumenchord.pianoweave.ui.viewmodel.transpositionWords
-import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.StepSlider
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -99,14 +88,9 @@ fun StoredSongCard(
     /** Null for songs whose details come from their source link. */
     onEditDetails: (() -> Unit)? = null,
     /**
-     * Exports the song's sheet music as a format, moved some semitones from its key; null hides it (a server that
-     * can't make sheet music).
+     * Opens the export of the song's sheet music as a format; null hides it (a server that can't make sheet music).
      */
-    onExportSheet: ((SheetExportFormat, Int, Boolean) -> Unit)? = null,
-    /** The transposition an export starts at: the one the songs are played in. */
-    sheetTranspose: Int = 0,
-    lyricsInSheet: Boolean = true,
-    lyricsInChords: Boolean = true
+    onExportSheet: ((SheetExportFormat) -> Unit)? = null
 ) {
     val room = rememberWindowRoom()
     val isShort = room.isShort
@@ -172,10 +156,7 @@ fun StoredSongCard(
                     onExport = onExport,
                     onDelete = onDelete,
                     onEditDetails = onEditDetails,
-                    onExportSheet = onExportSheet,
-                    sheetTranspose = sheetTranspose,
-                    lyricsInSheet = lyricsInSheet,
-                    lyricsInChords = lyricsInChords
+                    onExportSheet = onExportSheet
                 )
             }
         }
@@ -316,14 +297,10 @@ private fun SongMenu(
     onExport: () -> Unit,
     onDelete: () -> Unit,
     onEditDetails: (() -> Unit)?,
-    onExportSheet: ((SheetExportFormat, Int, Boolean) -> Unit)?,
-    sheetTranspose: Int,
-    lyricsInSheet: Boolean,
-    lyricsInChords: Boolean
+    onExportSheet: ((SheetExportFormat) -> Unit)?
 ) {
     var expanded by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
-    var sheetFormat by remember { mutableStateOf<SheetExportFormat?>(null) }
 
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -373,7 +350,7 @@ private fun SongMenu(
                         tint = accent,
                         onClick = {
                             expanded = false
-                            sheetFormat = format
+                            onExportSheet(format)
                         }
                     )
                 }
@@ -391,21 +368,6 @@ private fun SongMenu(
                 }
             )
         }
-    }
-
-    val format = sheetFormat
-    if (format != null && onExportSheet != null) {
-        SheetExportDialog(
-            songTitle = songTitle,
-            format = format,
-            initialTranspose = sheetTranspose,
-            initialLyrics = if (format == SheetExportFormat.CHORDS) lyricsInChords else lyricsInSheet,
-            onConfirm = { semitones, lyrics ->
-                sheetFormat = null
-                onExportSheet(format, semitones, lyrics)
-            },
-            onDismiss = { sheetFormat = null }
-        )
     }
 
     if (showExportDialog) {
@@ -522,139 +484,6 @@ fun ExportConfirmationDialog(
                                 maxLines = 1,
                                 textAlign = TextAlign.Center
                             )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** The furthest an export moves the music: an octave each way, as the piano roll's transposition. */
-private const val MAX_SHEET_TRANSPOSE = 12
-
-/**
- * Asks which key to export [songTitle]'s sheet music in ([format]): the song's own, or moved up to an octave each
- * way. Starts at [initialTranspose], the key the songs are played in.
- */
-@Composable
-private fun SheetExportDialog(
-    songTitle: String,
-    format: SheetExportFormat,
-    initialTranspose: Int,
-    initialLyrics: Boolean,
-    onConfirm: (semitones: Int, lyrics: Boolean) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val appTheme = LocalAppTheme.current
-    val colorSurface = MaterialTheme.colorScheme.surface
-    val colorPrimary = appTheme.primaryColor
-    val colorSlate = MaterialTheme.colorScheme.tertiaryContainer
-    var semitones by remember { mutableStateOf(initialTranspose.coerceIn(-MAX_SHEET_TRANSPOSE, MAX_SHEET_TRANSPOSE)) }
-    var lyrics by remember { mutableStateOf(initialLyrics) }
-    val keyText = if (semitones == 0) "Original key" else transpositionWords(semitones).replaceFirstChar { it.uppercase() }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            DialogSurface(
-                light = colorPrimary,
-                modifier = Modifier
-                    .fillMaxWidth(0.98f)
-                    .wrapContentHeight(),
-                shape = RoundedCornerShape(20.dp),
-                color = colorSurface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, colorSlate)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    DialogHeader(
-                        title = if (format == SheetExportFormat.CHORDS) stringResource(R.string.export_chord_chart_title)
-                            else "Export sheet music (${format.title})",
-                        icon = if (format == SheetExportFormat.MUSICXML) Icons.Default.LibraryMusic else Icons.Default.PictureAsPdf,
-                        onClose = onDismiss,
-                        titleColor = colorPrimary
-                    )
-                    Text(
-                        text = if (format == SheetExportFormat.CHORDS) stringResource(R.string.export_chord_chart_body, songTitle)
-                            else "\"$songTitle\", every difficulty, to your device's Downloads folder. ${format.hint}.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 20.sp
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Key", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text(keyText, style = MaterialTheme.typography.titleSmall, color = colorPrimary)
-                        }
-                        StepSlider(
-                            stepCount = 2 * MAX_SHEET_TRANSPOSE + 1,
-                            index = semitones + MAX_SHEET_TRANSPOSE,
-                            onIndexChange = { semitones = it - MAX_SHEET_TRANSPOSE },
-                            originIndex = MAX_SHEET_TRANSPOSE,
-                            labels = listOf(-12, -6, 0, 6, 12).associate { it + MAX_SHEET_TRANSPOSE to if (it > 0) "+$it" else "$it" },
-                            accent = colorPrimary,
-                            valueDescription = "Key of the sheet music, $keyText"
-                        )
-                    }
-                    // The PDFs only (MusicXML has none): the song's lyrics, where it has them
-                    if (format != SheetExportFormat.MUSICXML) Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .toggleable(value = lyrics, role = Role.Switch, onValueChange = { lyrics = it }),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.export_lyrics), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.export_lyrics_help), style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(checked = lyrics, onCheckedChange = null,
-                            colors = SwitchDefaults.colors(checkedTrackColor = colorPrimary))
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .heightIn(min = 46.dp),
-                            shape = PillShape,
-                            border = BorderStroke(1.dp, colorSlate),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
-                        ) {
-                            Text("Cancel", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, textAlign = TextAlign.Center)
-                        }
-                        AccentButton(
-                            onClick = { onConfirm(semitones, lyrics && format != SheetExportFormat.MUSICXML) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .heightIn(min = 46.dp),
-                            shape = PillShape,
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colorPrimary,
-                                contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            Text("Export", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, textAlign = TextAlign.Center)
                         }
                     }
                 }

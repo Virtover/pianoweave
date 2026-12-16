@@ -120,6 +120,19 @@ object ChartText {
         return parts.joinToString(context.getString(R.string.header_separator))
     }
 
+    /** The line under a chord chart's title, as the chart's own first line: "D major · 70 BPM · 4/4", and a transposition. */
+    fun chartFacts(context: Context, chart: ChordChart, semitones: Int): String {
+        val parts = ArrayList<String>()
+        parts += songKey(context, chart, semitones)
+        if (!chart.metered) parts += context.getString(R.string.header_no_bars)
+        else {
+            tempo(context, chart.tempo)?.let { parts += it }
+            chart.meter?.let { (beats, type) -> parts += context.getString(R.string.header_meter_short, beats, type) }
+        }
+        if (semitones != 0) parts += context.getString(R.string.header_transposed, signed(semitones))
+        return parts.joinToString(context.getString(R.string.header_separator))
+    }
+
     /** "Piano Weave · 15 Dec 2026", for a PDF's top right. */
     fun madeBy(context: Context, now: Date = Date()): String =
         context.getString(R.string.header_made_by, context.getString(R.string.app_name), DateFormat.getDateInstance(DateFormat.MEDIUM).format(now))

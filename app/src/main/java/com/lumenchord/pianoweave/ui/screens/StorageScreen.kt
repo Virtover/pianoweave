@@ -65,6 +65,8 @@ import com.lumenchord.pianoweave.ui.components.PillButton
 import com.lumenchord.pianoweave.ui.components.StoredSongCard
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import com.lumenchord.pianoweave.ui.screens.export.SongExportScreen
+import com.lumenchord.pianoweave.ui.viewmodel.SheetExportFormat
 import com.lumenchord.pianoweave.ui.viewmodel.exportSongSheetMusicToDownloadsImpl
 import kotlinx.coroutines.launch
 
@@ -96,6 +98,7 @@ fun StorageScreen(
     var searchQuery by remember { mutableStateOf("") }
     var songPendingDelete by remember { mutableStateOf<StoredMidi?>(null) }
     var songBeingEdited by remember { mutableStateOf<StoredMidi?>(null) }
+    var songBeingExported by remember { mutableStateOf<Pair<StoredMidi, SheetExportFormat>?>(null) }
 
     songBeingEdited?.let { song ->
         EditSongDetailsDialog(
@@ -117,6 +120,20 @@ fun StorageScreen(
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    songBeingExported?.let { (song, format) ->
+        SongExportScreen(
+            viewModel = viewModel,
+            song = song,
+            format = format,
+            onExport = { options ->
+                songBeingExported = null
+                askNotificationPermissionIfNeeded()
+                viewModel.exportSongSheetMusicToDownloadsImpl(context, song, format, options)
+            },
+            onClose = { songBeingExported = null }
+        )
     }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
@@ -684,15 +701,7 @@ fun StorageScreen(
                         onEditDetails = if (song.hasEditableDetails) {
                             { songBeingEdited = song }
                         } else null,
-                        onExportSheet = { format, semitones, lyrics ->
-                            // To Downloads, one file per difficulty, as the MIDI export
-                            askNotificationPermissionIfNeeded()
-                            viewModel.exportSongSheetMusicToDownloadsImpl(context, song, format, semitones, lyrics)
-                        },
-                        sheetTranspose = viewModel.transposeOffset,
-                        // As each view shows them, to begin with
-                        lyricsInSheet = viewModel.showLyricsInSheet,
-                        lyricsInChords = viewModel.showLyricsInChords
+                        onExportSheet = { format -> songBeingExported = song to format }
                     )
                 }
             }

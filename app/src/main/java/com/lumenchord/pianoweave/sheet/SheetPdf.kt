@@ -1,34 +1,23 @@
 package com.lumenchord.pianoweave.sheet
 
 import android.content.Context
-import android.graphics.pdf.PdfDocument
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
-import java.io.ByteArrayOutputStream
 
-/** Sheet music as a PDF to print or share: A4 pages, ink on white whatever the app's theme. */
+/** Sheet music on paper. */
 object SheetPdf {
-    private const val PAGE_WIDTH = 595
-    private const val PAGE_HEIGHT = 842
-    private const val MARGIN = 40f
-    private const val SPACE = 5.5f
+    internal const val SPACE = 5.5f
     /** Below the heading (title, facts, link), before the first staff's top. */
-    private const val TITLE_GAP = 22f
+    internal const val TITLE_GAP = 22f
     /** About 200 bars a page at most: a song longer than this many pages is cut off with a note. */
     const val MAX_PAGES = 120
     /** At the foot of every page, as the server credits its MusicXML files. */
@@ -43,58 +32,35 @@ object SheetPdf {
         playing = Color.Black
     )
 
-    /**
-     * The PDF's bytes, under [header] (title, key and the other facts, the song's link). Runs off the main thread; a
-     * page is drawn and finished before the next is started.
-     */
-    /** [lyrics]: written under each system from where each line is sung (none: no room made for them). */
-    fun render(context: Context, score: SheetScore, header: PdfHeader, lyrics: List<LyricLine> = emptyList()): ByteArray {
-        val density = Density(1f)
-        val textMeasurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
-        val heading = header.measure(textMeasurer, PAGE_WIDTH - 2 * MARGIN)
-        val headingHeight = heading.height
-        val layout = SheetLayout(score, PAGE_WIDTH.toFloat(), SPACE, marginX = MARGIN + SPACE * 2f, firstTop = MARGIN + headingHeight + TITLE_GAP,
-            withLyrics = lyrics.isNotEmpty())
-        val pages = paginate(layout)
-        val document = PdfDocument()
-        try {
-            for ((number, systems) in pages.withIndex()) {
-                val page = document.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, number + 1).create())
-                val offset = if (number == 0) 0f else systems.first().top - MARGIN
-                CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(page.canvas), Size(PAGE_WIDTH.toFloat(), PAGE_HEIGHT.toFloat())) {
-                    drawRect(Color.White, size = size)
-                    if (number == 0) heading.draw(this, MARGIN, MARGIN, PAGE_WIDTH - MARGIN)
-                    drawSheet(layout, systems, PRINT, textMeasurer, scrollY = offset, lyrics = lyrics)
-                    val footer = textMeasurer.measure(
-                        if (number == pages.size - 1 && pages.size == MAX_PAGES && systems.last().lastMeasure < score.measures.size - 1)
-                            "${number + 1} · continued beyond the last page" else "${number + 1}",
-                        TextStyle(fontSize = 9.sp, color = Color.DarkGray)
-                    )
-                    drawText(footer, topLeft = Offset(PAGE_WIDTH / 2f - footer.size.width / 2f, PAGE_HEIGHT - MARGIN / 2f - footer.size.height))
-                    // What made it, quietly, at the foot of every page
-                    val credit = textMeasurer.measure(CREDIT, TextStyle(fontSize = 7.sp, color = Color.Gray))
-                    drawText(credit, topLeft = Offset(PAGE_WIDTH - MARGIN - credit.size.width, PAGE_HEIGHT - MARGIN / 2f - credit.size.height))
-                }
-                document.finishPage(page)
-            }
-            val out = ByteArrayOutputStream()
-            document.writeTo(out)
-            return out.toByteArray()
-        } finally {
-            document.close()
-        }
+}
+
+/** [score] as pages under [header]; [lyrics] are written under each system from where each line is sung (none: no room made for them). */
+class SheetPages(context: Context, private val score: SheetScore, private val header: PdfHeader, private val lyrics: List<LyricLine> = emptyList()) : PdfPages(context) {
+    private val heading = header.measure(textMeasurer, WIDTH - 2 * MARGIN)
+    private val layout = SheetLayout(score, WIDTH.toFloat(), SheetPdf.SPACE, marginX = MARGIN + SheetPdf.SPACE * 2f,
+        firstTop = MARGIN + heading.height + SheetPdf.TITLE_GAP, withLyrics = lyrics.isNotEmpty())
+    private val pages = paginate()
+
+    override val count: Int get() = pages.size.coerceAtLeast(1)
+
+    override fun DrawScope.content(number: Int) {
+        if (number == 0) heading.draw(this, MARGIN, MARGIN, WIDTH - MARGIN)
+        val systems = pages.getOrNull(number) ?: return
+        drawSheet(layout, systems, SheetPdf.PRINT, textMeasurer, scrollY = if (number == 0) 0f else systems.first().top - MARGIN, lyrics = lyrics)
+        val isCut = number == SheetPdf.MAX_PAGES - 1 && systems.last().lastMeasure < score.measures.size - 1
+        foot(number, "continued beyond the last page".takeIf { isCut })
     }
 
     /** The systems of each page, as many as fit between the margins. */
-    private fun paginate(layout: SheetLayout): List<List<SheetLayout.System>> {
+    private fun paginate(): List<List<SheetLayout.System>> {
         val pages = ArrayList<List<SheetLayout.System>>()
         var current = ArrayList<SheetLayout.System>()
         var pageTop = 0f
         for (system in layout.systems) {
             val bottom = system.top + layout.systemHeight - pageTop + (if (pages.isEmpty()) 0f else MARGIN)
-            if (current.isNotEmpty() && bottom > PAGE_HEIGHT - MARGIN) {
+            if (current.isNotEmpty() && bottom > HEIGHT - MARGIN) {
                 pages += current
-                if (pages.size == MAX_PAGES) return pages
+                if (pages.size == SheetPdf.MAX_PAGES) return pages
                 current = ArrayList()
                 pageTop = system.top
             }
@@ -107,25 +73,30 @@ object SheetPdf {
 
 /**
  * The head of a sheet music or chord chart PDF, as a printed chord sheet has it: the [title] large (two lines at
- * most), under it the [facts] (key, tempo, meter, level, length, a transposition), then the song's [link] when it came
+ * most), its [artist], under it the [facts] (key, tempo, meter, level, length, a transposition), then the song's [link] when it came
  * from one; the app and the date ([madeBy]) quietly at the top right, in the margin.
  */
-class PdfHeader(val title: String, val facts: String, val link: String?, val madeBy: String) {
+class PdfHeader(val title: String, val artist: String?, val facts: String, val link: String?, val madeBy: String) {
 
     class Measured internal constructor(
         private val title: TextLayoutResult,
+        private val artist: TextLayoutResult?,
         private val facts: TextLayoutResult,
         private val link: TextLayoutResult?,
         private val madeBy: TextLayoutResult
     ) {
         /** From the title's top to below the rule under the header. */
-        val height: Float = title.size.height + GAP + facts.size.height + (link?.let { GAP + it.size.height } ?: 0f) + RULE_GAP
+        val height: Float = title.size.height + (artist?.let { GAP + it.size.height } ?: 0f) + GAP + facts.size.height + (link?.let { GAP + it.size.height } ?: 0f) + RULE_GAP
 
         fun draw(scope: DrawScope, left: Float, top: Float, right: Float) = with(scope) {
             drawText(madeBy, topLeft = Offset(right - madeBy.size.width, top - madeBy.size.height - 10f))
             var y = top
             drawText(title, topLeft = Offset(left, y))
             y += title.size.height + GAP
+            artist?.let {
+                drawText(it, topLeft = Offset(left, y))
+                y += it.size.height + GAP
+            }
             drawText(facts, topLeft = Offset(left, y))
             y += facts.size.height
             link?.let {
@@ -143,14 +114,16 @@ class PdfHeader(val title: String, val facts: String, val link: String?, val mad
             textMeasurer.measure(text, style, overflow = TextOverflow.Ellipsis, constraints = constraints, maxLines = lines)
         return Measured(
             title = line(title.ifBlank { "Piano" }, TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.Black), lines = 2),
+            artist = artist?.let { line(it, TextStyle(fontSize = 12.sp, color = Color.Black)) },
             facts = line(facts, TextStyle(fontSize = 10.5.sp, color = Color(0xFF333333)), lines = 2),
-            link = link?.let { line(it, TextStyle(fontSize = 8.sp, color = Color.Gray)) },
-            madeBy = textMeasurer.measure(madeBy, TextStyle(fontSize = 8.sp, color = Color.Gray))
+            link = link?.let { line(it, TextStyle(fontSize = 9.sp, color = QUIET)) },
+            madeBy = textMeasurer.measure(madeBy, TextStyle(fontSize = 9.sp, color = QUIET))
         )
     }
 
     private companion object {
         const val GAP = 3f
+        val QUIET = Color(0xFF555555)
         const val RULE_GAP = 8f
     }
 }

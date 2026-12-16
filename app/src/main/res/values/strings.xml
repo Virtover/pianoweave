@@ -30,7 +30,6 @@
     <string name="chords_preview_line_1">Morning light is breaking</string>
     <string name="chords_preview_line_2">Over the hills</string>
     <string name="chords_preview_line_3">Sing it with me</string>
-    <string name="export_include_lyrics">Include lyrics</string>
     <string name="hint_views_swipe">Swipe left or right for sheet music and chords</string>
     <string name="sheet_failed_other_views">The falling notes still work: swipe left or right to switch.</string>
     <string name="chords_failed_other_views">The falling notes and sheet music still work: swipe left or right to switch.</string>
@@ -159,8 +158,6 @@
     <string name="status_section_times">%1$s: played %2$d times in a row</string>
     <string name="status_undone">Undone</string>
     <string name="status_redone">Redone</string>
-    <string name="export_lyrics">Include lyrics</string>
-    <string name="export_lyrics_help">Where the song has them: its captions, or the words you wrote</string>
     <string name="reset_lyrics">Lyrics</string>
     <string name="edit_selected_lyric">Words at %1$s</string>
     <string name="lyric_field">Lyrics</string>
@@ -219,6 +216,30 @@
     <!-- Exports -->
     <string name="export_chord_chart">Export chord chart (PDF)</string>
     <string name="export_chord_chart_title">Export chord chart</string>
-    <string name="export_chord_chart_body">“%1$s”, the full chart, to your device\'s Downloads folder. To print or play from.</string>
+    <string name="section_continued">%1$s (cont.)</string>
+    <string name="chart_page">%1$d / %2$d</string>
+    <string name="chart_page_description">Page %1$d of %2$d</string>
+    <string name="chord_replace_with">Replace with</string>
+    <string name="chart_hide_bars">Full screen</string>
+    <string name="chart_page_previous">Previous page</string>
+    <string name="chart_page_next">Next page</string>
+    <string name="edit_panel_hint">Tap a chord, a line of words or a section\'s name to change it</string>
+    <string name="export_sheet_title">Export sheet music</string>
+    <string name="export_back">Back</string>
+    <string name="export_save_pdf">Save PDF to Downloads</string>
+    <string name="export_save_musicxml">Save MusicXML to Downloads</string>
+    <string name="export_page_of">Page %1$d of %2$d</string>
+    <string name="export_page_preview">Preview of page %1$d of %2$d</string>
+    <string name="export_enlarge">Show larger</string>
+    <string name="export_close_page">Close the page</string>
+    <string name="export_retry">Try again</string>
+    <string name="export_transpose">Transpose</string>
+    <string name="export_transpose_down">Down a semitone</string>
+    <string name="export_transpose_up">Up a semitone</string>
+    <string name="export_key_change">%1$s → %2$s</string>
+    <string name="export_key_original">Original key</string>
+    <string name="export_key_back">Back to the original key</string>
+    <string name="export_levels_note">Saves %1$d files, one for each difficulty. Shown here: %2$s.</string>
+    <string name="export_musicxml_note">For MuseScore, Sibelius or Finale, which lay out the pages their own way.</string>
     <string name="export_chord_chart_file">%1$s - chords</string>
 </resources>

@@ -69,7 +69,7 @@ internal fun ChordChartPreview(position: ChordPosition, simple: Boolean, lyrics:
     val density = LocalDensity.current
     val painter = rememberSongbookPainter(SongbookSizes.PHONE)
     val words = listOf(stringResource(R.string.chords_preview_line_1), stringResource(R.string.chords_preview_line_2), stringResource(R.string.chords_preview_line_3))
-    val layout = remember(words) { previewLayout(words) }
+    val layout = remember(words, simple) { previewLayout(words).merged(simple) }
     val over = position == ChordPosition.ABOVE && lyrics
     val name = stringResource(R.string.section_numbered, stringResource(R.string.section_verse), 1)
     val description = stringResource(R.string.chords_preview)

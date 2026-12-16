@@ -1,5 +1,12 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.Stable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,13 +32,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CallMerge
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -113,9 +120,34 @@ import com.lumenchord.pianoweave.ui.theme.litColor
 
 // What stands around the chord chart's lines: its first line, the sections' names, and the editor's bar and panel.
 
-/** The one quiet line over the chart: the key, the tempo and the time (or that there are no bars), and a small pencil. */
+/** What the chart has in the bars over it: its facts and, on pages, where it stands and how to turn them; and its editor. */
+@Stable
+internal class ChartBar {
+    var facts by mutableStateOf<AnnotatedString?>(null)
+    var page by mutableIntStateOf(0)
+    var pages by mutableIntStateOf(1)
+    var onTurn: (Int) -> Unit = {}
+    var onEdit: () -> Unit = {}
+}
+
+/** The arrows that turn a chart's pages, about "2 / 5"; nothing with a single page. */
 @Composable
-internal fun ChartTop(chart: ChordChart, semitones: Int, isTablet: Boolean, showEdit: Boolean, onEdit: () -> Unit) {
+internal fun Pager(bar: ChartBar) {
+    if (bar.pages < 2) return
+    val said = stringResource(R.string.chart_page_description, bar.page + 1, bar.pages)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        EditIcon(Icons.Default.KeyboardArrowUp, stringResource(R.string.chart_page_previous), enabled = bar.page > 0) { bar.onTurn(-1) }
+        Text(
+            stringResource(R.string.chart_page, bar.page + 1, bar.pages), color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = DisplayFontFamily, fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 44.dp).semantics { contentDescription = said }
+        )
+        EditIcon(Icons.Default.KeyboardArrowDown, stringResource(R.string.chart_page_next), enabled = bar.page < bar.pages - 1) { bar.onTurn(1) }
+    }
+}
+
+/** The chart's key, tempo and time (or that there are no bars), with quiet dots between. */
+@Composable
+internal fun chartFactsLine(chart: ChordChart, semitones: Int): AnnotatedString {
     val context = LocalContext.current
     val noBars = stringResource(R.string.header_no_bars)
     val facts = buildList {
@@ -129,6 +161,18 @@ internal fun ChartTop(chart: ChordChart, semitones: Int, isTablet: Boolean, show
     }
     val separator = stringResource(R.string.header_separator)
     val dot = songbookColors().dot
+    return buildAnnotatedString {
+        facts.forEachIndexed { i, fact ->
+            if (i > 0) withStyle(SpanStyle(color = dot)) { append(separator) }
+            // Each fact kept whole on a line
+            append(fact.replace(' ', '\u00A0'))
+        }
+    }
+}
+
+/** The one quiet line over the chart, its [facts], and a small pencil. */
+@Composable
+internal fun ChartTop(facts: AnnotatedString, isTablet: Boolean, showEdit: Boolean, onEdit: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -137,13 +181,7 @@ internal fun ChartTop(chart: ChordChart, semitones: Int, isTablet: Boolean, show
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            buildAnnotatedString {
-                facts.forEachIndexed { i, fact ->
-                    if (i > 0) withStyle(SpanStyle(color = dot)) { append(separator) }
-                    // Each fact kept whole on a line
-                    append(fact.replace(' ', ' '))
-                }
-            },
+            facts,
             modifier = Modifier.weight(1f).semantics { heading() },
             fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Medium,
@@ -186,6 +224,9 @@ internal fun EditBar(
     onUndo: () -> Unit,
     onRedo: () -> Unit,
     modifier: Modifier = Modifier,
+    /** On a wide screen the chart's facts stand here too; and its pages' arrows. */
+    facts: AnnotatedString? = null,
+    pager: (@Composable () -> Unit)? = null,
     menu: @Composable ColumnScope.(close: () -> Unit) -> Unit
 ) {
     val theme = LocalAppTheme.current
@@ -214,17 +255,21 @@ internal fun EditBar(
             Text(stringResource(R.string.edit_sections_done), color = theme.primaryColor, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
         }
         Text(
-            status ?: stringResource(R.string.edit_title),
+            status?.let { AnnotatedString(it) } ?: buildAnnotatedString {
+                append(stringResource(R.string.edit_title))
+                facts?.let { append(stringResource(R.string.header_separator)); append(it) }
+            },
             modifier = Modifier.weight(1f).padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontFamily = DisplayFontFamily,
             fontWeight = FontWeight.Medium,
             fontSize = 13.sp,
             lineHeight = 16.sp,
-            textAlign = TextAlign.Center,
+            textAlign = if (facts != null) TextAlign.Start else TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
+        pager?.invoke()
         EditIcon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.edit_undo_shortcut), enabled = canUndo, onClick = onUndo)
         EditIcon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.edit_redo_shortcut), enabled = canRedo, onClick = onRedo)
         Box {
@@ -235,11 +280,24 @@ internal fun EditBar(
     }
 }
 
-/** The one slim panel at the chart's foot for what is in hand, on the keyboard when it is up. */
+/** Whether the panel stands beside the chart, its tools in rows one under another. */
+internal val LocalPanelIsBeside = staticCompositionLocalOf { false }
+
+/** The one slim panel at the chart's foot for what is in hand, on the keyboard when it is up; on a wide screen a card beside it. */
 @Composable
 internal fun EditPanel(modifier: Modifier, isOnKeyboard: Boolean, content: @Composable ColumnScope.() -> Unit) {
     val theme = LocalAppTheme.current
     val edge = theme.litColor.copy(alpha = 0.35f)
+    if (LocalPanelIsBeside.current) return Column(
+        modifier
+            .fillMaxWidth()
+            .background(if (theme.isLight) theme.palette.stageTop else ColorSurface, RoundedCornerShape(16.dp))
+            .border(1.dp, songbookColors().box, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .pointerInput(Unit) { detectTapGestures { } }
+            .padding(10.dp),
+        content = content
+    )
     Column(
         modifier
             .fillMaxWidth()
@@ -281,6 +339,7 @@ internal fun PanelTitle(name: AnnotatedString, place: String, menu: (@Composable
 /** A row of tools that scrolls sideways when the screen is narrow. */
 @Composable
 internal fun ToolRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    if (LocalPanelIsBeside.current) return FlowRow(modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, content = { content() })
     Row(
         modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -344,10 +403,21 @@ internal fun ChordTools(
             Text(stringResource(R.string.chord_discard), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        tools()
-        ToolDivider()
-        ToolRow(Modifier.weight(1f)) {
+    @Composable
+    fun Tools(content: @Composable (Modifier) -> Unit) {
+        if (LocalPanelIsBeside.current) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { tools() }
+            HorizontalDivider(Modifier.padding(vertical = 6.dp), color = songbookColors().box)
+            Text(stringResource(R.string.chord_replace_with), color = songbookColors().quiet, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(start = 8.dp, bottom = 4.dp))
+            content(Modifier)
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
+            tools()
+            ToolDivider()
+            content(Modifier.weight(1f))
+        }
+    }
+    Tools { modifier ->
+        ToolRow(modifier) {
             val isMinor = Regex("^[A-G][#b]?m(?!aj)").containsMatchIn(current)
             val plain = root + if (isMinor) "m" else ""
             val kinds = listOf("", "m", "7", "maj7", "m7", "sus4", "sus2", "dim", "add9", "madd9").map { root + it }
@@ -507,11 +577,11 @@ internal fun SectionHeading(
         when {
             inline == null -> Name(gestures.fillMaxWidth())
             nameWidth != null -> Name(gestures.width(nameWidth).padding(end = 8.dp))
-            else -> Name(gestures.weight(1f).padding(end = 10.dp))
+            else -> Name(gestures.weight(1f, fill = false).padding(end = SongbookPainter.AFTER_NAME.dp))
         }
         inline?.invoke()
     }
 }
 
-/** Whether the chart is set for a tablet ([SongbookSizes.TABLET]). */
-internal val SongbookPainter.isTablet: Boolean get() = sizes === SongbookSizes.TABLET
+/** Whether the chart is set for a tablet ([SongbookSizes.TABLET] or wider). */
+internal val SongbookPainter.isTablet: Boolean get() = sizes !== SongbookSizes.PHONE

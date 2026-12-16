@@ -1,143 +1,116 @@
 package com.lumenchord.pianoweave.sheet
 
 import android.content.Context
-import android.graphics.pdf.PdfDocument
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.font.createFontFamilyResolver
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.lumenchord.pianoweave.R
-import java.io.ByteArrayOutputStream
 
 /**
- * A chord chart as a PDF, as the chord view writes it ([SongbookPlan], [SongbookPainter]): the header ([PdfHeader]),
- * then each section's lines, the chords beside the words in bars, or over the words ([ChordPosition]) in two columns,
- * as a songbook's page; a song without a steady tempo always over them, one without words in bars only. A4, ink on
- * white whatever the app's theme.
+ * A chord chart on paper, laid out as a tablet shows it ([SongbookPlan], [SongbookPainter]) whatever device makes it:
+ * the header ([PdfHeader]), then each section's lines, the chords beside the words in one column of bars, or over the
+ * words ([ChordPosition]) in two columns, as a songbook's page; a song without a steady tempo always over them, one
+ * without words in equal bars. A chorus is kept on one page where it fits; lines a little closer together save a page
+ * that would hold only the song's last ones.
  */
-object ChordChartPdf {
-    private const val PAGE_WIDTH = 595
-    private const val PAGE_HEIGHT = 842
-    private const val MARGIN = 40f
-    private const val COLUMN_GAP = 28f
-    const val MAX_PAGES = 60
+class ChordChartPages(
+    private val context: Context,
+    chart: ChordChartLayout,
+    private val simple: Boolean,
+    /** A repeated section by its name only, and a section played several times as one pass (as the view's setting). */
+    foldRepeats: Boolean,
+    position: ChordPosition,
+    private val semitones: Int,
+    private val header: PdfHeader
+) : PdfPages(context) {
+    private val layout = chart.merged(simple)
+    private val words = layout.lyrics.isNotEmpty()
+    private val over = !layout.chart.metered || position == ChordPosition.ABOVE && words
+    private val room = WIDTH - 2 * INSET
+    private val sections = SongbookPlan.sections(layout, words, over) { foldRepeats }
+    /** Chords over the words: two columns to a page, where the lines fit half of it. */
+    private val columns = if (over && painter(1f).lineWidths(layout, sections, simple, semitones).let { Songbook.fitInColumns(it, (room - COLUMN_GAP) / 2) }) 2 else 1
+    private val column = if (columns == 2) (room - COLUMN_GAP) / 2 else room
+    private val heading = header.measure(textMeasurer, room)
+    private val again = textMeasurer.measure(header.title, TextStyle(fontSize = 9.sp, color = PAPER.quiet), overflow = TextOverflow.Ellipsis,
+        constraints = Constraints(maxWidth = (room * 0.75f).toInt()), maxLines = 1)
 
-    private val PAPER = SongbookColors(words = Color.Black, chord = Color.Black, label = Color(0xFF444444), line = Color(0xFF8A8A8A), dot = Color(0xFF8A8A8A),
-        band = Color.Transparent, mark = Color.Transparent, box = Color(0xFFB0B0B0), quiet = Color(0xFF555555), edge = Color.Black, held = Color.White)
+    /** The chart's rows in type and space of [painter], and each page's columns of them. */
+    private class Paged(val painter: SongbookPainter, val rows: List<Row>, val pages: List<List<Songbook.PageColumn>>)
 
-    /** A row of the page: of section [section], [height] high with the space above it ([gap]); [draw] puts it at a place. */
-    private class Row(val section: Int, val isHeading: Boolean, val isChorus: Boolean, val gap: Float, val height: Float, val draw: DrawScope.(Offset) -> Unit)
-
-    fun render(
-        context: Context,
-        layout: ChordChartLayout,
-        simple: Boolean,
-        /** A repeated section by its name only, and a section played several times as one pass (as the view's setting). */
-        foldRepeats: Boolean,
-        position: ChordPosition,
-        semitones: Int,
-        header: PdfHeader
-    ): ByteArray {
-        val density = Density(1f)
-        val textMeasurer = TextMeasurer(createFontFamilyResolver(context), density, LayoutDirection.Ltr)
-        val width = PAGE_WIDTH - 2 * MARGIN
-        val painter = SongbookPainter(textMeasurer, density, SongbookSizes.PAPER, PAPER, context.getString(R.string.chords_no_chord))
-        val words = layout.lyrics.isNotEmpty()
-        val over = !layout.chart.metered || position == ChordPosition.ABOVE && words
-        val column = if (over) (width - COLUMN_GAP) / 2 else width
-        val rows = rows(context, painter, layout, SongbookPlan.sections(layout, words, over) { foldRepeats }, over, column, simple, semitones)
-
-        val heading = header.measure(textMeasurer, width)
-        val bottom = PAGE_HEIGHT - MARGIN - 14f
-        val noBars = if (layout.chart.metered) null else textMeasurer.measure(context.getString(R.string.header_no_bars), TextStyle(fontSize = 9.sp, color = PAPER.quiet))
-        val first = MARGIN + heading.height + 10f + (noBars?.let { it.size.height + 4f } ?: 0f)
-        fun top(page: Int) = if (page == 0) first else MARGIN
-        val heights = rows.map { it.gap + it.height }
-        // Each page's columns: two, or one after another down the page
-        val headings = rows.indices.filter { rows[it].isHeading }.toSet()
-        val pages: List<List<IntRange>> = if (over) Songbook.spreads(heights, headings) { bottom - top(it) }.map { listOf(it.first, it.second) }
-            else onePerPage(heights, headings) { bottom - top(it) }.map { listOf(it) }
-
-        val document = PdfDocument()
-        try {
-            for ((n, columns) in pages.ifEmpty { listOf(emptyList()) }.take(MAX_PAGES).withIndex()) {
-                val page = document.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, n + 1).create())
-                draw(page) {
-                    drawRect(Color.White, size = size)
-                    if (n == 0) {
-                        heading.draw(this, MARGIN, MARGIN, PAGE_WIDTH - MARGIN)
-                        noBars?.let { drawText(it, topLeft = Offset(MARGIN, MARGIN + heading.height + 4f)) }
-                    }
-                    for ((c, range) in columns.withIndex()) drawColumn(painter, rows, range, Offset(MARGIN + c * (column + COLUMN_GAP), top(n)), column)
-                }
-                finish(document, page, n + 1, textMeasurer)
-            }
-            val out = ByteArrayOutputStream()
-            document.writeTo(out)
-            return out.toByteArray()
-        } finally {
-            document.close()
-        }
+    private val paged: Paged = paged(1f).let { usual ->
+        if (usual.pages.size < 2) usual else sequenceOf(0.94f, 0.88f).map { paged(it) }.firstOrNull { it.pages.size < usual.pages.size } ?: usual
     }
 
-    /** Rows shared out on pages of one column: never a section's name alone at a page's foot. */
-    private fun onePerPage(heights: List<Float>, headings: Set<Int>, rooms: (Int) -> Float): List<IntRange> {
-        val out = ArrayList<IntRange>()
-        var at = 0
-        while (at < heights.size) {
-            val room = rooms(out.size)
-            var until = at
-            var h = 0f
-            while (until < heights.size && (until == at || h + heights[until] <= room)) h += heights[until++]
-            while (until < heights.size && until - 1 > at && until - 1 in headings) until--
-            out += at until until
-            at = until
-        }
-        return out
+    override val count: Int get() = paged.pages.size.coerceIn(1, MAX_PAGES)
+
+    private fun top(page: Int) = if (page == 0) MARGIN + heading.height + 4f else MARGIN + again.size.height + 8f
+
+    private fun painter(space: Float) = SongbookPainter(textMeasurer, density, if (space == 1f) SongbookSizes.PAPER else SongbookSizes.paper(space), PAPER, context.getString(R.string.chords_no_chord))
+
+    private fun paged(space: Float): Paged {
+        val painter = painter(space)
+        val rows = rows(painter)
+        val items = rows.map { Songbook.PageItem(it.section, it.height, it.gap, it.isHeading, it.hasMusic) }
+        val label = painter.label("A").size.height.toFloat()
+        val bottom = HEIGHT - MARGIN - 8f
+        return Paged(painter, rows, Songbook.pages(items, columns, wholeSections = over, again = { if (over) label else 0f }) { bottom - top(it) })
     }
 
-    private fun DrawScope.drawColumn(painter: SongbookPainter, rows: List<Row>, range: IntRange, at: Offset, width: Float) {
+    override fun DrawScope.content(number: Int) {
+        if (number == 0) heading.draw(this, INSET, MARGIN, WIDTH - INSET) else {
+            drawText(again, topLeft = Offset(INSET, MARGIN))
+            val page = textMeasurer.measure(context.getString(R.string.export_page_of, number + 1, count).lowercase(), TextStyle(fontSize = 9.sp, color = PAPER.quiet))
+            drawText(page, topLeft = Offset(WIDTH - INSET - page.size.width, MARGIN))
+        }
+        paged.pages.getOrNull(number)?.forEachIndexed { c, it -> drawColumn(it, Offset(INSET + c * (column + COLUMN_GAP), top(number))) }
+        foot(null)
+    }
+
+    private fun DrawScope.drawColumn(of: Songbook.PageColumn, at: Offset) {
+        val painter = paged.painter
+        val rows = paged.rows
+        val range = of.items
         var y = at.y
         for (i in range) {
             val row = rows[i]
             val first = i == range.first || rows[i - 1].section != row.section
             val last = i == range.last || rows[i + 1].section != row.section
+            val label = if (i == range.first && of.isContinued) painter.label(context.getString(R.string.section_continued, row.name)) else null
+            val gap = if (i == range.first && label == null) 0f else row.gap
+            val above = label?.size?.height?.toFloat() ?: 0f
             // A chorus's frame, its part beside this row
             if (row.isChorus) {
                 val out = painter.px(painter.sizes.boxSide)
                 val r = painter.px(painter.sizes.boxRadius)
-                val from = y + if (first) row.gap - 5f else 0f
-                val to = y + row.gap + row.height + if (last) 5f else 0f
-                clipRect(at.x - out - 1f, from - 1f, at.x + width + out + 1f, to + 1f) {
+                val from = y + if (!first) 0f else if (label != null) -5f else gap - 5f
+                val to = y + above + gap + row.height + if (last) 5f else 0f
+                clipRect(at.x - out - 1f, from - 1f, at.x + column + out + 1f, to + 1f) {
                     val top = if (first) from else from - 40f
                     val end = if (last) to else to + 40f
-                    drawRoundRect(painter.colors.box, Offset(at.x - out, top), Size(width + out * 2, end - top), CornerRadius(r), style = Stroke(0.8f))
+                    drawRoundRect(painter.colors.box, Offset(at.x - out, top), Size(column + out * 2, end - top), CornerRadius(r), style = Stroke(0.8f))
                 }
             }
-            row.draw(this, Offset(at.x, y + row.gap))
-            y += row.gap + row.height
+            label?.let { drawText(it, topLeft = Offset(at.x, y)) }
+            row.draw(this, Offset(at.x, y + above + gap))
+            y += above + gap + row.height
         }
     }
 
-    private fun rows(
-        context: Context, painter: SongbookPainter, layout: ChordChartLayout, sections: List<SongbookSection>, over: Boolean, width: Float, simple: Boolean, semitones: Int
-    ): List<Row> {
+    private fun rows(painter: SongbookPainter): List<Row> {
+        val width = column
         val sizes = painter.sizes
         val song = painter.song(layout, sections, width, simple, semitones, null, over, atEnd = false)
         val plain = song.plain
@@ -153,12 +126,12 @@ object ChordChartPdf {
             val section = s.section?.let { layout.sections[it] }
             val name = names[i]
             val set = sets[i]
-            val drawn = painter.rows(layout, s, song, set)
+            val drawn = painter.rows(layout, s, song, set, width, simple, semitones)
             val isChorus = section != null && !s.nameOnly && ChartText.sectionName(context, section).startsWith(chorus, ignoreCase = true)
             fun line(line: SongbookLine, room: Float): Pair<Float, DrawScope.(Offset) -> Unit> {
-                val grid = song.grid.takeIf { line.bars.isNotEmpty() && (!song.over || line.lyrics.isEmpty()) }
+                val grid = song.grid.takeIf { line.bars.isNotEmpty() }
                 if (grid == null) {
-                    val one = painter.over(layout, line, line.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, room, simple, semitones, columns = !set.isInline, plain = plain)
+                    val one = painter.over(layout, line, line.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, room, simple, semitones, plain = plain)
                     return one.height to { at -> with(painter) { drawOver(one, at) } }
                 }
                 val texts = line.lyrics.map { painter.wrapped(layout.lyrics[it].text, (wordsRoom - sizes.wordsGap).toInt()) }
@@ -169,7 +142,7 @@ object ChordChartPdf {
                     for ((r, row) in barRows.withIndex()) {
                         var left = at.x + wordsRoom
                         for (bar in row) {
-                            val w = grid.width(bar)
+                            val w = grid.width
                             with(painter) { drawBar(grid, grid.bars.getValue(bar), left, at.y + r * (grid.lineHeight + grid.rowGap), w, bar == row.last()) }
                             left += w
                         }
@@ -185,9 +158,9 @@ object ChordChartPdf {
                 val beside: TextLayoutResult? = extra.takeIf { it.isNotEmpty() }?.let { painter.measured(it, quiet) }
                 val inline = if (set.isInline) line(drawn.first(), set.inlineRoom) else null
                 // An intro without words stands beside its name: over the words' column, or after the name
-                val x = if (wordsRoom > 0f) 0f else width - set.inlineRoom
+                val x = if (wordsRoom > 0f) 0f else title.size.width + 10f
                 val height = maxOf(title.size.height.toFloat(), inline?.first ?: 0f)
-                out += Row(i, true, isChorus, if (out.isEmpty()) 4f else sectionGap, height + 1f) { at ->
+                out += Row(i, name, true, inline != null, isChorus, sectionGap, height + 1f) { at ->
                     drawText(title, topLeft = Offset(at.x, at.y + (height - title.size.height) / 2))
                     beside?.let { drawText(it, topLeft = Offset(at.x + title.size.width + 10f, at.y + (height - it.size.height) / 2)) }
                     inline?.second?.invoke(this, Offset(at.x + x, at.y))
@@ -195,23 +168,22 @@ object ChordChartPdf {
             }
             for ((n, l) in drawn.drop(if (set.isInline) 1 else 0).withIndex()) {
                 val (height, paint) = line(l, width)
-                out += Row(i, false, isChorus, if (section == null && n == 0 && out.isNotEmpty()) sectionGap else rowGap + if (over) 1.5f else 0f, height, paint)
+                out += Row(i, name.orEmpty(), false, true, isChorus, if (section == null && n == 0 && out.isNotEmpty()) sectionGap else rowGap + if (over) 1.5f else 0f, height, paint)
             }
         }
         return out
     }
 
-    private fun draw(page: PdfDocument.Page, block: DrawScope.() -> Unit) {
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(page.canvas), Size(PAGE_WIDTH.toFloat(), PAGE_HEIGHT.toFloat()), block)
-    }
+    /** A row of the page: of section [section] (named [name]), [height] high with the space above it ([gap]); [draw] puts it at a place. */
+    private class Row(val section: Int, val name: String, val isHeading: Boolean, val hasMusic: Boolean, val isChorus: Boolean, val gap: Float, val height: Float, val draw: DrawScope.(Offset) -> Unit)
 
-    private fun finish(document: PdfDocument, page: PdfDocument.Page, number: Int, textMeasurer: TextMeasurer) {
-        draw(page) {
-            val footer = textMeasurer.measure("$number", TextStyle(fontSize = 9.sp, color = Color.DarkGray))
-            drawText(footer, topLeft = Offset(PAGE_WIDTH / 2f - footer.size.width / 2f, PAGE_HEIGHT - MARGIN / 2f - footer.size.height))
-            val credit = textMeasurer.measure(SheetPdf.CREDIT, TextStyle(fontSize = 7.sp, color = Color.Gray))
-            drawText(credit, topLeft = Offset(PAGE_WIDTH - MARGIN - credit.size.width, PAGE_HEIGHT - MARGIN / 2f - credit.size.height))
-        }
-        document.finishPage(page)
+    private companion object {
+        const val COLUMN_GAP = 30f
+        /** From the paper's sides: a chorus's frame, which stands a little out, keeps the margin too. */
+        const val INSET = 53f
+        const val MAX_PAGES = 60
+        /** Ink that stays clear in black and white. */
+        val PAPER = SongbookColors(words = Color.Black, chord = Color.Black, label = Color(0xFF333333), line = Color(0xFF6E6E6E), dot = Color(0xFF777777),
+            band = Color.Transparent, mark = Color.Transparent, box = Color(0xFF8E8E8E), quiet = Color(0xFF444444), edge = Color.Black, held = Color.White)
     }
 }

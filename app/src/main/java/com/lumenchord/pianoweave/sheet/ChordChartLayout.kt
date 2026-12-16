@@ -249,6 +249,34 @@ class ChordChartLayout(
     fun barText(bar: Bar, simple: Boolean, semitones: Int, noChord: String): String =
         bar.cells.joinToString(" ", prefix = "| ", postfix = " |") { cellText(it, bar.index, simple, semitones, noChord) }
 
+    /**
+     * This chart as it is read with [simple] names or full ones: changes to a chord written the same as the one before
+     * are no changes (but for the first of a line or section without bars). Edits are made on the chart itself.
+     */
+    fun merged(simple: Boolean): ChordChartLayout {
+        fun name(c: ChartChord) = if (simple) listOf(c.root, c.simple) else listOf(c.root, c.quality, c.bass)
+        val firsts = HashMap<List<String?>, Int>()
+        val same = chart.chords.mapIndexed { i, c -> firsts.getOrPut(name(c)) { i } }
+        val changes = chart.changes
+        val starts = HashSet<Int>()
+        for (l in chart.lines) starts += l.first
+        if (!chart.unitIsBars) for (s in sections) { starts += s.start; starts += s.end }
+        val kept = ArrayList<ChartChange>()
+        /** Where each change is now: the number kept before it. */
+        val place = IntArray(changes.size + 1)
+        for ((i, c) in changes.withIndex()) {
+            place[i] = kept.size
+            val chord = c.chord?.let { same[it] }
+            if (kept.isEmpty() || i in starts || kept.last().chord != chord) kept += c.copy(chord = chord)
+        }
+        place[changes.size] = kept.size
+        if (kept.size == changes.size) return this
+        fun at(i: Int) = place[i.coerceIn(0, changes.size)]
+        fun moved(s: ChartSection) = if (chart.unitIsBars) s else s.copy(start = at(s.start), end = at(s.end))
+        return ChordChartLayout(score, ChordChart(chart.metered, chart.key, chart.relative, chart.tempo, chart.meter, chart.chords, kept,
+            chart.sections.map(::moved), chart.unitIsBars, chart.lines.map { at(it.first) until at(it.last + 1) }), sections.map(::moved), lyrics)
+    }
+
     private fun makeBars(): List<Bar> {
         val measures = score.measures
         val changes = chart.changes

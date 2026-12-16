@@ -1,5 +1,15 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import com.lumenchord.pianoweave.ui.theme.DisplayFontFamily
+import com.lumenchord.pianoweave.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.BoxWithConstraints
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import androidx.compose.ui.geometry.Size
@@ -160,7 +170,10 @@ internal fun ModernToolbar(
     /** Over the chords, which are read: just the song, its speed and the settings, and what is on (to turn it off). */
     isReading: Boolean = false,
     /** Landscape: while set, the walkthrough's invite takes the title's place (crossfading back when it's null). */
-    invite: ToolbarInvite? = null
+    invite: ToolbarInvite? = null,
+    /** Over the chords: what the chart has in the bar (on a wide screen its facts, its pencil and [onHide] too). */
+    chart: ChartBar? = null,
+    onHide: () -> Unit = {}
 ) {
     val appTheme = LocalAppTheme.current
     val ColorGold = appTheme.litColor
@@ -195,10 +208,12 @@ internal fun ModernToolbar(
 
     // Portrait: a floating pill over the notes, as the design has it (a soft warm glow around it by day);
     // landscape: the see-through bar fading into the notes
+    val isPill = isPortrait || chart != null
     val pillBorder = ColorGold.copy(alpha = if (appTheme.isLight) 0.3f else 0.22f)
     Row(
-        modifier = if (isPortrait) Modifier
+        modifier = if (isPill) Modifier
             .fillMaxWidth()
+            .then(if (isPortrait) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)))
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 6.dp)
             .height(52.dp)
             .then(
@@ -275,6 +290,11 @@ internal fun ModernToolbar(
             ) { showInvite ->
                 val shown = lastInvite
                 if (showInvite && shown != null) PianoRollInvite(shown, onStage = false)
+                else if (chart != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(song?.title ?: "", Modifier.weight(1f, fill = false), color = Ink, style = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp),
+                        fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    chart.facts?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1) }
+                }
                 else Column(verticalArrangement = Arrangement.Center) {
                     Text(
                         text = song?.title ?: "",
@@ -298,8 +318,9 @@ internal fun ModernToolbar(
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(if (isPortrait) 2.dp else 12.dp)
+            horizontalArrangement = Arrangement.spacedBy(if (isPortrait) 2.dp else if (chart != null) 6.dp else 12.dp)
         ) {
+            chart?.let { Pager(it) }
             SpeedChip(
                 speed = viewModel.speedMultiplier,
                 onSelect = { viewModel.selectPlaybackSpeed(current, it) },
@@ -392,6 +413,7 @@ internal fun ModernToolbar(
                 }
             }
             if (!isReading || viewModel.isVoiceCommandsEnabled) VoiceCommandButton(viewModel = viewModel, onToggle = rememberVoiceCommandsToggle(viewModel))
+            if (chart != null && !isPortrait) EditIcon(Icons.Outlined.VisibilityOff, stringResource(R.string.chart_hide_bars), onClick = onHide)
             Box {
                 RollButton(
                     onClick = {
@@ -408,6 +430,7 @@ internal fun ModernToolbar(
                 }
                 HintAnchor(PianoRollHint.DIFFICULTY, below = true)
             }
+            if (chart != null && !isPortrait) EditIcon(Icons.Outlined.Edit, stringResource(R.string.edit_chart_description)) { chart.onEdit() }
         }
     }
 }

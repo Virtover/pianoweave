@@ -75,91 +75,249 @@ class SongbookPlanTest {
     fun flowKeepsChordsApartAndWordsWhole() {
         val random = Random(5)
         repeat(400) {
-            val words = List(random.nextInt(1, 9)) { "abcdefghij".take(random.nextInt(1, 10)) }.joinToString(" ")
-            val chords = List(random.nextInt(0, 7)) { random.nextLong(0, 4_000) }.sorted()
-            val pieces = Songbook.pieces(words, 0, 4_000, chords)
-            val room = 120f
-            val flow = Songbook.flow(pieces, { pieces[it].text.length * 7f }, { 24f }, 10f, room)
-            for (i in 1 until pieces.size) {
-                val before = i - 1
-                if (flow.row[i] == flow.row[before]) {
-                    assertTrue(flow.x[i] >= flow.x[before] + pieces[before].text.length * 7f - 0.01f)
-                    if (pieces[before].chord != null) assertTrue(flow.x[i] >= flow.x[before] + 34f - 0.01f)
-                } else {
-                    assertEquals(flow.row[before] + 1, flow.row[i])
-                    assertEquals(0f, flow.x[i])
-                    // Never in the middle of a word
-                    assertTrue(pieces[before].text.isEmpty() || pieces[before].text.endsWith(' ') || pieces[i].text.isEmpty())
+            val text = List(random.nextInt(1, 9)) { "abecedifog".take(random.nextInt(1, 10)) }.joinToString(" ")
+            val chords = List(random.nextInt(0, 7)) { random.nextLong(0, 4_500) }.sorted()
+            val words = Songbook.words(text, 0, 4_000, chords)
+            fun wide(w: Int) = words[w].text.trim().length * 7f
+            val flow = Songbook.flow(words, { w, spaced -> wide(w) + if (spaced && words[w].text.endsWith(' ')) 7f else 0f }, { _, letter -> letter * 7f }, { 24f }, 10f, 120f)
+            for (w in 1 until words.size) {
+                if (flow.wordRow[w] == flow.wordRow[w - 1]) assertTrue(flow.wordX[w] >= flow.wordX[w - 1] + wide(w - 1) - 0.01f)
+                else { assertEquals(flow.wordRow[w - 1] + 1, flow.wordRow[w]); assertEquals(0f, flow.wordX[w]) }
+            }
+            for (c in 1 until chords.size) if (flow.chordRow[c] == flow.chordRow[c - 1]) assertTrue(flow.chordX[c] >= flow.chordX[c - 1] + 34f - 0.01f)
+            for ((w, word) in words.withIndex()) for ((k, c) in word.chords.withIndex()) {
+                assertEquals(flow.wordRow[w], flow.chordRow[c])
+                assertTrue(flow.chordX[c] >= flow.wordX[w] + word.at[k] * 7f - 0.01f)
+            }
+        }
+    }
+
+    @Test
+    fun aChordReachesOverTheNextWordButTwoPushIt() {
+        fun xs(vararg ms: Long) = Songbook.words("I just", 0, 1_000, ms.toList()).let { words ->
+            Songbook.flow(words, { w, spaced -> words[w].text.trim().length * 7f + if (spaced) 7f else 0f }, { _, letter -> letter * 7f }, { 30f }, 10f, 400f)
+        }
+        assertEquals(listOf(0f, 14f), xs(0).wordX.toList())
+        // The next word has its own chord: both clear
+        assertEquals(listOf(0f, 40f), xs(0, 400).wordX.toList())
+        // Two over one word, and the next starts after them
+        val two = Songbook.Word("I ", listOf(0, 1), listOf(0, 0))
+        assertEquals(listOf(0f, 80f), Songbook.flow(listOf(two, Songbook.Word("just")), { _, _ -> 14f }, { _, _ -> 0f }, { 30f }, 10f, 400f).wordX.toList())
+    }
+
+    /** A song with [chords] (indices) changing at their ms. */
+    private fun named(bars: Int, changes: List<Pair<Long, Int>>, chords: List<ChartChord>, sections: List<ChartSection>, lyrics: List<LyricLine>, metered: Boolean = true): ChordChartLayout {
+        val measures = (0 until bars).map { SheetMeasure(it + 1, it * 16, 16, it * 2_000L, if (it == 0) 4 to 4 else null) }
+        val chart = ChordChart(metered, ChartKey("C", 0, false, 0), null, null, 4 to 4, chords, changes.map { (ms, c) -> ChartChange((ms / 2_000).toInt(), (ms / 125).toInt(), ms, c) }, sections,
+            unitIsBars = metered, lines = if (metered) emptyList() else listOf(0 until changes.size))
+        return ChordChartLayout(SheetScore("", 0, false, 4, measures, emptyList(), bars * 2_000L), chart, sections, lyrics)
+    }
+
+    private val minors = listOf(ChartChord("Bb", 10, "m", "m", null, null), ChartChord("Bb", 10, "m7", "m", "Ab", 8), ChartChord("Eb", 3, "m7", "m", null, null))
+
+    @Test
+    fun chordsThatReadTheSameAreOne() {
+        val full = named(4, listOf(0L to 0, 500L to 1, 1_500L to 1, 4_000L to 2), minors, listOf(section("verse", 0, 4)), emptyList())
+        val simple = full.merged(true)
+        assertEquals(listOf(0L, 4_000L), simple.chart.changes.map { it.ms })
+        // Its beats hold the chord, and the next bar still names it
+        assertEquals(listOf(0, ChordChartLayout.HOLD, ChordChartLayout.HOLD, ChordChartLayout.HOLD), simple.bars[0].cells.toList())
+        assertEquals(0, simple.bars[1].cells[0])
+        assertEquals(listOf(0L, 500L, 4_000L), full.merged(false).chart.changes.map { it.ms })
+        // Without bars the sections and lines follow the changes that are left, each with its first
+        val free = named(4, listOf(0L to 0, 500L to 1, 2_000L to 1, 3_000L to 0, 4_000L to 2), minors, listOf(section("verse", 0, 2), section("chorus", 2, 5)), emptyList(), metered = false).merged(true)
+        assertEquals(listOf(0L, 2_000L, 4_000L), free.chart.changes.map { it.ms })
+        assertEquals(listOf(0 to 1, 1 to 3), free.sections.map { it.start to it.end })
+        assertEquals(listOf(listOf(listOf(0)), listOf(listOf(1, 2))), free.lineBlocks.map { it.lines })
+    }
+
+    @Test
+    fun aLineOfWordsBeginsWithTheChordItStartsOn() {
+        val lyrics = listOf(LyricLine(0, "Morning light is breaking", 3_900), LyricLine(4_000, "Over the hills", 7_900))
+        val layout = named(8, listOf(0L to 0, 6_000L to 2), minors, listOf(section("verse", 0, 4), section("outro", 4, 8)), lyrics)
+        val plan = SongbookPlan.sections(layout, words = true, above = true) { false }
+        assertEquals(listOf(listOf(0L to 0), listOf(4_000L to 0, 6_000L to 2)), plan[0].lines.map { l -> l.chords.map { it.ms to it.chord } })
+        // Bars without words too: the chord they go on with
+        assertEquals(listOf(8_000L to 2), plan[1].lines.single().chords.map { it.ms to it.chord })
+        // In hand, the changes alone; a line without any keeps the beat it can be changed at
+        val editing = SongbookPlan.sections(layout, words = true, above = true, editing = true) { false }
+        assertEquals(listOf(listOf(0L), listOf(6_000L)), editing[0].lines.map { l -> l.chords.map { it.ms } })
+        assertEquals(ChordChartLayout.Cell(4, 0), editing[1].lines.single().chords.single().cell)
+        // Beside the words the bars say it
+        assertEquals(1, SongbookPlan.sections(layout, words = true, above = false) { false }[0].lines[1].chords.size)
+    }
+
+    @Test
+    fun aRowOfChordsIsCutWithItsTimes() {
+        val layout = layout(4, listOf(section("intro", 0, 4)))
+        val line = SongbookPlan.sections(layout, words = false, above = false) { false }.single().lines.single()
+        val rows = SongbookPlan.rows(line, listOf(0..1, 2..4))
+        assertEquals(listOf(0L to 2_000L, 2_000L to 8_000L), rows.map { it.startMs to it.endMs })
+        assertEquals(listOf(listOf(0), listOf(1, 2, 3)), rows.map { it.bars })
+        assertEquals(2, rows.map { it.key }.toSet().size)
+    }
+
+    /** Sections of [lines] lines each, under a name each, every row [height] high. */
+    private fun pageItems(lines: List<Int>, height: (Int) -> Float = { 10f }): List<Songbook.PageItem> {
+        val out = ArrayList<Songbook.PageItem>()
+        for ((s, n) in lines.withIndex()) {
+            out += Songbook.PageItem(s, 8f, 6f, isHeading = true)
+            repeat(n) { out += Songbook.PageItem(s, height(out.size), 2f) }
+        }
+        return out
+    }
+
+    private fun heightOf(items: List<Songbook.PageItem>, c: Songbook.PageColumn) =
+        (if (c.isContinued) 10f + items[c.items.first].gap else 0f) + c.items.sumOf { (items[it].height + if (it > c.items.first) items[it].gap else 0f).toDouble() }.toFloat()
+
+    @Test
+    fun pagesHoldEveryLineOnceInOrder() {
+        val random = Random(8)
+        repeat(400) {
+            val sections = List(random.nextInt(0, 14)) { random.nextInt(1, 12) }
+            val items = pageItems(sections) { random.nextInt(5, 30).toFloat() }
+            for (columns in 1..2) {
+                val pages = Songbook.pages(items, columns, wholeSections = columns == 2, again = { 10f }) { if (it == 0) 130f else 150f }
+                assertEquals(items.indices.toList(), pages.flatten().flatMap { c -> c.items.toList() })
+                for ((p, page) in pages.withIndex()) for (c in page) {
+                    assertTrue(page.size <= columns && !c.items.isEmpty())
+                    assertTrue(heightOf(items, c) <= (if (p == 0) 130f else 150f) + 0.01f)
+                    // The name over a section's lines again, and never with fewer than two under it, or all
+                    val first = items[c.items.first]
+                    assertEquals(c.items.first > 0 && !first.isHeading, c.isContinued)
+                    val name = c.items.lastOrNull { i -> items[i].isHeading }
+                    if (name != null && name >= c.items.last - 1) assertEquals(sections[items[name].section], c.items.last - name)
                 }
             }
         }
+        assertTrue(Songbook.pages(emptyList(), 2, true, { 10f }) { 100f }.isEmpty())
     }
 
     @Test
-    fun columnsHoldEveryItemInOrderAndNeverEndWithAName() {
-        val random = Random(8)
-        repeat(400) {
-            val heights = List(random.nextInt(1, 60)) { random.nextFloat() * 40f + 10f }
-            val headings = heights.indices.filter { it == 0 || random.nextInt(6) == 0 }.toSet()
-            val spreads = Songbook.spreads(heights, headings, 300f)
-            val columns = spreads.flatMap { listOf(it.first, it.second) }
-            assertEquals(heights.indices.toList(), columns.flatMap { it.toList() })
-            for (c in columns) if (!c.isEmpty()) {
-                assertTrue(c.sumOf { heights[it].toDouble() } <= 300.01)
-                if (c.last < heights.lastIndex && c.first != c.last) assertTrue(c.last !in headings || c.last + 1 in headings)
-            }
-        }
-        // A short song shared out at a section's start
-        assertEquals(listOf((0 until 3) to (3 until 6)), Songbook.spreads(List(6) { 10f }, setOf(0, 3), 300f))
+    fun aLastPageIsBalancedAndSectionsStayWhole() {
+        // Two alike: one to a column
+        assertEquals(listOf(listOf(Songbook.PageColumn(0..4, false), Songbook.PageColumn(5..9, false))), Songbook.pages(pageItems(listOf(4, 4)), 2, true, { 10f }) { 500f })
+        // The second would be cut near the column's end: it starts the next one
+        val whole = Songbook.pages(pageItems(listOf(6, 6, 8, 8)), 2, true, { 10f }) { 110f }
+        assertEquals(listOf(0..6, 7..13), whole.first().map { it.items })
+        // But not where half the column would stay empty
+        assertTrue(Songbook.pages(pageItems(listOf(2, 8, 8, 8)), 2, true, { 10f }) { 110f }.first()[0].items.last > 2)
+        // One long section: its name again over every column
+        val long = Songbook.pages(pageItems(listOf(60)), 2, true, { 10f }) { 130f }
+        assertEquals(1, long.flatten().count { !it.isContinued })
+        long.last().map { heightOf(pageItems(listOf(60)), it) }.let { (a, b) -> assertTrue(kotlin.math.abs(a - b) <= 24f) }
+        // A line taller than a column stands by itself rather than nowhere
+        val tall = pageItems(listOf(5)) { if (it == 3) 300f else 10f }
+        assertEquals(tall.indices.toList(), Songbook.pages(tall, 2, true, { 10f }) { 100f }.flatten().flatMap { it.items.toList() })
     }
 
+    /** A busy chart: up to three long chords a bar, lines of one to three bars, as a server that hears every passing note made it. */
+    private val busy = listOf(
+        listOf("N.C.", "Ebm7 Ab . ."), listOf("Fm7 Bbm . .", "Ebm7 Ab . .", "Fm Bbm7/Ab . .", "Ebm . Ab ."), listOf("Bbm", "Eb7 Ab . .", "Fm Fsus4/Bb Db/Ab ."),
+        listOf("Ebm/Bb Bbmadd9/C Bbm7/Ab ."), listOf("Bbm7/Ab Bbmadd9/C Bbmaj7 ."), listOf("Bbm7/Ab Bbmadd9/C Bbm7 .", "Ab/Eb . Fm ."), listOf("Bbm . Bbm7/Ab .")
+    )
+
+    /** The widths of [chart]'s bars in type [size] wide a letter. */
+    private fun widths(chart: List<List<String>>, size: Float) = chart.flatten().map { bar -> 16f + bar.split(" ").sumOf { if (it == ".") 10.0 else it.length * size + 8.0 }.toFloat() }
+
     @Test
-    fun everyBarLineFallsOnASlotsEdge() {
+    fun everyBarOfASongIsAsWideAndEveryRowFilled() {
         val random = Random(11)
         repeat(400) {
-            val lines = List(random.nextInt(1, 14)) { List(random.nextInt(1, 7)) { random.nextFloat() * 200f + 30f } }
-            val slots = Songbook.slots(lines, 250f)
-            assertTrue(slots.room <= 250.01f)
+            val lines = if (it == 0) busy.map { l -> l.size } else List(random.nextInt(1, 14)) { random.nextInt(1, 7) }
+            val natural = if (it == 0) widths(busy, 9f) else List(lines.sum()) { random.nextFloat() * 200f + 30f }
+            val room = random.nextInt(150, 900).toFloat()
+            val slots = Songbook.slots(lines, natural, natural.map { w -> w * 0.75f }, room)
+            // One width, one number to a row: whole columns in the room, and as small as they may be every bar fits
+            assertTrue(slots.room <= room + 0.01f)
+            if (slots.count > 1) assertTrue(natural.all { w -> w * 0.75f <= slots.width + 0.01f })
+            if (slots.count > 2) assertTrue(natural.all { w -> w <= slots.width + 0.01f })
             for (bars in lines) {
                 val rows = slots.rows(bars)
-                assertEquals(bars.indices.toList(), rows.flatMap { it.toList() })
-                // No bar is wider than its slots, no row than the column
-                for (w in bars) assertTrue(slots.span(w) * slots.width >= w - 0.6f)
-                for (r in rows) assertTrue(r.sumOf { slots.span(bars[it]) } <= slots.count)
+                assertEquals((0 until bars).toList(), rows.flatMap { r -> r.toList() })
+                // Only a line's last row may be short
+                assertTrue(rows.dropLast(1).all { r -> r.count() == slots.count })
             }
-            // A normal bar takes one slot
-            val widths = lines.flatten()
-            assertTrue(widths.count { slots.span(it) == 1 } * 2 >= widths.size)
-            assertTrue(Songbook.slotsUsed(slots, lines) in 1..slots.count)
+        }
+    }
+
+    /** [busy] as a chart of the server's: its chords in B flat minor's spelling, two lines of words at its end. */
+    private fun busyChart(): ChordChartLayout {
+        val pcs = mapOf("C" to 0, "Db" to 1, "Eb" to 3, "F" to 5, "Gb" to 6, "Ab" to 8, "Bb" to 10)
+        val chords = ArrayList<ChartChord>()
+        val changes = busy.flatten().flatMapIndexed { bar, text ->
+            text.split(" ").mapIndexedNotNull { beat, name ->
+                val match = Regex("([A-G]b?)([^/]*)(?:/(.*))?").matchEntire(name)
+                if (name == ".") return@mapIndexedNotNull null
+                val chord = match?.destructured?.let { (root, quality, bass) ->
+                    ChartChord(root, pcs.getValue(root), quality, if (quality.startsWith("m") && !quality.startsWith("maj")) "m" else "", bass.ifEmpty { null }, pcs[bass])
+                }
+                ChartChange(bar, bar * 16 + beat * 4, (bar * 4 + beat) * 500L, chord?.let { c -> chords.indexOf(c).takeIf { it >= 0 } ?: chords.size.also { chords += c } })
+            }
+        }
+        val bars = busy.flatten().size
+        val measures = (0 until bars).map { SheetMeasure(it + 1, it * 16, 16, it * 2_000L, if (it == 0) 4 to 4 else null) }
+        val chart = ChordChart(true, ChartKey("Bb", 10, true, -5), null, null, 4 to 4, chords, changes, listOf(section("verse", 0, bars)))
+        return ChordChartLayout(SheetScore("", -5, true, 4, measures, emptyList(), bars * 2_000L), chart, chart.sections, emptyList())
+    }
+
+    @Test
+    fun aBusyChartIsSetWellWithFullAndWithSimpleNames() {
+        val own = busyChart()
+        for (simple in listOf(false, true)) for (semitones in listOf(0, 1, 3)) {
+            val layout = own.merged(simple)
+            fun name(chord: Int) = if (chord < 0) "N.C." else ChordSymbols.symbol(layout.chart.chords[chord], simple, semitones, -5)
+            /** A bar's chords in type [size] of its usual: each one's edges, and the bar's width. */
+            fun set(bar: Int, size: Float): Pair<List<ClosedFloatingPointRange<Float>>, Float> {
+                val tokens = Songbook.tokens(layout.bars[bar].cells)
+                val (xs, width) = Songbook.place(tokens, { name(it.value).length * 9f * size }, 13f * size, 9f, 0f, 8f)
+                return tokens.mapIndexedNotNull { i, t -> (t as? Songbook.Chord)?.let { xs[i]..xs[i] + name(it.value).length * 9f * size } } to width
+            }
+            val bars = layout.bars.indices.toList()
+            val slots = Songbook.slots(busy.map { it.size }, bars.map { set(it, 1f).second }, bars.map { set(it, 0.75f).second }, 330f)
+            for (bar in bars) {
+                val size = generateSequence(1f) { it - 0.05f }.first { set(bar, it).second <= slots.width }
+                if (slots.count > 1) assertTrue(size >= 0.74f)
+                for ((a, b) in set(bar, size).first.zipWithNext()) assertTrue(b.start >= a.endInclusive + 9f - 0.01f)
+                // No chord twice running, and every beat sounds what it did
+                val named = layout.bars[bar].cells.filter { it != ChordChartLayout.HOLD }.map(::name)
+                assertTrue(named.zipWithNext().all { (a, b) -> a != b })
+                for (beat in 0..3) {
+                    val cell = ChordChartLayout.Cell(bar, beat)
+                    val was = own.chordAt(cell).let { if (it < 0) "N.C." else ChordSymbols.symbol(own.chart.chords[it], simple, semitones, -5) }
+                    assertEquals(was, name(layout.chordAt(cell)))
+                }
+            }
+            // Short names leave room for two bars to a row where the full ones don't
+            assertEquals(if (simple) 2 else 1, slots.count)
         }
     }
 
     @Test
-    fun aWideBarTakesWholeSlotsAndTheColumnIsNoWiderThanItsRows() {
-        val lines = listOf(listOf(60f, 60f), listOf(50f, 60f), listOf(110f), listOf(40f))
-        val slots = Songbook.slots(lines, 250f)
-        assertEquals(60f, slots.width, 0.01f)
-        assertEquals(listOf(1, 2, 1), listOf(60f, 110f, 40f).map { slots.span(it) })
-        assertEquals(2, Songbook.slotsUsed(slots, lines))
-    }
-
-    @Test
-    fun fourBarsCutInTwos() {
-        assertEquals(listOf(0..1, 2..3), Songbook.Slots(50f, 3).rows(List(4) { 50f }))
-        assertEquals(listOf(0..3), Songbook.Slots(50f, 4).rows(List(4) { 50f }))
-        assertEquals(listOf(0..3, 4..7), Songbook.Slots(50f, 6).rows(List(8) { 50f }))
-        assertEquals(listOf(0..2, 3..4), Songbook.Slots(50f, 3).rows(List(5) { 50f }))
-        assertEquals(listOf(0..0, 1..2), Songbook.Slots(50f, 3).rows(listOf(140f, 50f, 50f)))
+    fun barsToARowAreChosenOnceForTheSong() {
+        val lines = busy.map { it.size }
+        fun count(room: Float, size: Float = 9f) = widths(busy, size).let { w -> Songbook.slots(lines, w, w.map { it * 0.75f }, room) }
+        // A tablet: two, its widest bar set a little smaller; wide enough: four; a phone: one
+        val widest = widths(busy, 9f).max()
+        assertEquals(2, count(widest * 1.6f).count)
+        assertEquals(widest * 0.8f, count(widest * 1.6f).width, 0.01f)
+        assertEquals(4, count(widest * 4f).count)
+        assertEquals(1, count(widest * 1.4f).count)
+        // Two fit as they are: no wider than they need
+        assertEquals(widest, count(widest * 3f).width, 0.01f)
+        // Lines of one bar leave no empty column
+        assertEquals(1, Songbook.slots(listOf(1, 1), listOf(50f, 60f), listOf(40f, 45f), 500f).count)
+        assertEquals(listOf(0..1, 2..2), Songbook.Slots(50f, 2).rows(3))
     }
 
     @Test
     fun aLineOverTwoRowsLeavesNoWordAlone() {
         val words = "Over the hills and far away we sing it all day long to"
-        val pieces = Songbook.pieces(words, 0, 4_000, listOf(0, 2_000))
-        val width = { i: Int -> pieces[i].text.length * 7f }
-        val flow = Songbook.balancedFlow(pieces, width, { 20f }, 10f, 350f)
+        val set = Songbook.words(words, 0, 4_000, listOf(0, 2_000))
+        val width = { i: Int -> set[i].text.length * 7f }
+        val flow = Songbook.balancedFlow(set, { i, _ -> width(i) }, { _, letter -> letter * 7f }, { 20f }, 10f, 350f)
         assertEquals(2, flow.rows)
-        val ends = (0..1).map { r -> pieces.indices.filter { flow.row[it] == r }.maxOf { flow.x[it] + width(it) } }
+        val ends = (0..1).map { r -> set.indices.filter { flow.wordRow[it] == r }.maxOf { flow.wordX[it] + width(it) } }
         assertTrue(ends[1] > ends[0] * 0.6f)
     }
 
@@ -211,12 +369,12 @@ class SongbookPlanTest {
     @Test
     fun chordsWithoutBarsStandInFourColumns() {
         val plain = Songbook.fourColumns(List(6) { 20f }, 320f, 9f)
-        assertEquals(listOf(0f, 80f, 160f, 240f, 0f, 80f), plain.x.toList())
-        assertEquals(listOf(0, 0, 0, 0, 1, 1), plain.row.toList())
+        assertEquals(listOf(0f, 80f, 160f, 240f, 0f, 80f), plain.chordX.toList())
+        assertEquals(listOf(0, 0, 0, 0, 1, 1), plain.chordRow.toList())
         // A wide one moves the next one right, or down where there is no room
         val wide = Songbook.fourColumns(listOf(100f, 20f, 100f, 100f), 320f, 9f)
-        assertEquals(listOf(0f, 109f, 160f, 0f), wide.x.toList())
-        assertEquals(1, wide.row[3])
+        assertEquals(listOf(0f, 109f, 160f, 0f), wide.chordX.toList())
+        assertEquals(1, wide.chordRow[3])
     }
 
     @Test

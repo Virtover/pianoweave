@@ -130,7 +130,7 @@ fun KeysAndNotesSection(viewModel: PianoWeaveViewModel, context: Context) {
 
 /** A setting: its name, its choice, and, under it, a word of help. */
 @Composable
-private fun Setting(title: String, help: String? = null, content: @Composable () -> Unit) {
+internal fun Setting(title: String, help: String? = null, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp)
         content()
@@ -243,7 +243,7 @@ private fun rangeHelp(range: KeyboardRange): String = when (range) {
 
 /** A few choices as a recessed well with the chosen one lifted, like Link / File / Mic. */
 @Composable
-private fun <T> PillChoice(
+internal fun <T> PillChoice(
     options: List<T>,
     selected: T,
     label: @Composable (T) -> String,
