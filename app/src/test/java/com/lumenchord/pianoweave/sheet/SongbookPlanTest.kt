@@ -194,6 +194,22 @@ class SongbookPlanTest {
     }
 
     @Test
+    fun musicLongAfterTheWordsIsAStretchOfItsOwn() {
+        // Words on the first two of sixteen bars: they keep a line of four, the rest is music without words
+        val layout = layout(16, listOf(section("verse", 0, 16)), listOf(LyricLine(0, "Morning light is breaking", 3_900)))
+        for (above in listOf(true, false)) {
+            val lines = SongbookPlan.sections(layout, words = true, above = above) { false }.single().lines
+            assertEquals(listOf(4, 12), lines.map { it.bars.size })
+            assertEquals(listOf(listOf(0), emptyList<Int>()), lines.map { it.lyrics })
+            assertEquals(listOf(false, true), lines.map(SongbookPlan::isLong))
+            assertTrue(SongbookPlan.rows(layout, lines[1], inBars = true) { it.chunked(8) }.let { rows -> rows.map { it.bars.size } == listOf(8, 4) && rows.all { it.inBars } })
+        }
+        // A few bars more stay with their words
+        val short = layout(7, listOf(section("verse", 0, 7)), listOf(LyricLine(0, "Morning light is breaking", 3_900)))
+        assertEquals(7, SongbookPlan.sections(short, words = true, above = false) { false }.single().lines.first().bars.size)
+    }
+
+    @Test
     fun noLineStandsAloneAtABreak() {
         val random = Random(5)
         repeat(400) {
@@ -212,8 +228,8 @@ class SongbookPlanTest {
     @Test
     fun columnsTakeSmallerTypeBeforeOneIsLeft() {
         assertEquals(1f, Songbook.columnType(listOf(100f, 100f, 100f), 100f))
-        // Fifteen in a hundred may take two rows
-        assertEquals(1f, Songbook.columnType(List(17) { 90f } + List(3) { 200f }, 100f))
+        // One in five may take two rows
+        assertEquals(1f, Songbook.columnType(List(16) { 90f } + List(4) { 200f }, 100f))
         assertEquals(0.95f, Songbook.columnType(List(16) { 104f } + List(4) { 80f }, 100f))
         assertEquals(0.9f, Songbook.columnType(List(16) { 110f } + List(4) { 80f }, 100f))
         assertEquals(null, Songbook.columnType(List(16) { 120f } + List(4) { 80f }, 100f))

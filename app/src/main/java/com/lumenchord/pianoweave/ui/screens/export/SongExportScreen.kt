@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -204,19 +203,26 @@ fun SongExportScreen(
             Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val from = ready
                 if (from != null) {
-                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), itemVerticalAlignment = Alignment.CenterVertically) {
-                        // Without lyrics there is nothing to stand beside: the choice stays in its place, unused
-                        if (isChords && from.hasLyrics && from.isMetered) Segments(ChordPosition.entries, position, stringResource(R.string.chords_position), isEnabled = lyrics,
-                            label = { stringResource(if (it == ChordPosition.BESIDE) R.string.export_beside else R.string.export_above) },
-                            spoken = { stringResource(if (it == ChordPosition.BESIDE) R.string.chords_beside else R.string.chords_above) }) { position = it }
-                        if (isChords) Segments(listOf(false, true), simple, stringResource(R.string.chords_names),
-                            label = { stringResource(if (it) R.string.chords_names_simple else R.string.chords_names_full) }) { simple = it }
-                        if (from.hasLyrics && format != SheetExportFormat.MUSICXML) ToggleChip(stringResource(R.string.lyrics_setting), isOn = lyrics) {
-                            lyrics = it
-                            if (it && from.isApproximate(format)) Toast.makeText(context, R.string.lyrics_approximate, Toast.LENGTH_LONG).show()
+                    val hasLyrics = from.hasLyrics && format != SheetExportFormat.MUSICXML
+                    // The lyrics and where the chords stand by them, one choice; without lyrics, nothing to choose
+                    val lyricsControl: @Composable () -> Unit = {
+                        val places = if (isChords && from.isMetered) ChordPosition.entries else listOf(null)
+                        Segments(listOf(false to null) + places.map { true to it }, if (lyrics) true to position.takeIf { places.size > 1 } else false to null, stringResource(R.string.lyrics_setting),
+                            label = { (isOn, place) -> stringResource(if (!isOn) R.string.export_no_lyrics else when (place) { null -> R.string.lyrics_setting; ChordPosition.BESIDE -> R.string.export_beside; ChordPosition.ABOVE -> R.string.export_above }) },
+                            spoken = { (isOn, place) -> stringResource(if (!isOn) R.string.export_no_lyrics else when (place) { null -> R.string.lyrics_setting; ChordPosition.BESIDE -> R.string.chords_beside; ChordPosition.ABOVE -> R.string.chords_above }) }) { (isOn, place) ->
+                            if (isOn && !lyrics && from.isApproximate(format)) Toast.makeText(context, R.string.lyrics_approximate, Toast.LENGTH_LONG).show()
+                            lyrics = isOn
+                            place?.let { position = it }
                         }
-                        if (isChords && from.hasRepeats) ToggleChip(stringResource(R.string.export_repeats), isOn = !foldRepeats, spoken = stringResource(R.string.export_repeats_spoken)) { foldRepeats = !it }
-                        TransposeStepper(semitones, MAX_TRANSPOSE, from.key(context, semitones)) { semitones = it }
+                    }
+                    JustifiedRows(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth(), gap = 8.dp) {
+                        if (hasLyrics) lyricsControl()
+                        if (isChords && !hasLyrics) ChordNames(simple) { simple = it }
+                        TransposeStepper(semitones, MAX_TRANSPOSE, from.shortKey(semitones), from.key(context, semitones)) { semitones = it }
+                        if (isChords && hasLyrics) ChordNames(simple) { simple = it }
+                        if (isChords && from.hasRepeats) Segments(listOf(false, true), foldRepeats, stringResource(R.string.chords_repeats),
+                            label = { stringResource(if (it) R.string.export_repeats_short else R.string.export_repeats_all) },
+                            spoken = { stringResource(if (it) R.string.chords_repeats_name else R.string.chords_repeats_full) }) { foldRepeats = it }
                     }
                     // Its line is kept while it has nothing to say, so the page above stays as it is
                     if (from.isApproximate(format)) Note(stringResource(R.string.lyrics_approximate), isShown = lyrics)
@@ -256,6 +262,10 @@ fun SongExportScreen(
         }
     }
 }
+
+@Composable
+private fun ChordNames(simple: Boolean, onChange: (Boolean) -> Unit) = Segments(listOf(false, true), simple, stringResource(R.string.chords_names),
+    label = { stringResource(if (it) R.string.chords_names_simple else R.string.chords_names_full) }, onSelect = onChange)
 
 @Composable
 private fun BackButton(onClose: () -> Unit, modifier: Modifier = Modifier) = IconButton(onClick = onClose, modifier = modifier) {

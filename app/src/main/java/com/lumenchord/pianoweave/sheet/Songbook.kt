@@ -335,9 +335,9 @@ object Songbook {
 
     /**
      * How large the type of lines [widths] wide is to be for two columns of [half]: the usual (1), or down to nine tenths
-     * of it, for all but fifteen in a hundred to fit; those take two rows. Null: they go in one column.
+     * of it, for all but one in five to fit; those take two rows. Null: they go in one column.
      */
-    fun columnType(widths: List<Float>, half: Float): Float? = COLUMN_TYPES.firstOrNull { type -> widths.count { it * type > half } * 100 <= widths.size * 15 }
+    fun columnType(widths: List<Float>, half: Float): Float? = COLUMN_TYPES.firstOrNull { type -> widths.count { it * type > half } * 100 <= widths.size * 20 }
 
     private val COLUMN_TYPES = listOf(1f, 0.95f, 0.9f)
 

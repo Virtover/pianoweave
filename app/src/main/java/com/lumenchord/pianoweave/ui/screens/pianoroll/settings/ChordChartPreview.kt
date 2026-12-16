@@ -95,7 +95,7 @@ internal fun ChordChartPreview(position: ChordPosition, simple: Boolean, lyrics:
         }
         val lines = remember(layout, grid, lyrics) {
             if (lyrics) layout.lyrics.indices.map { SongbookPlan.line(layout, 0, listOf(it), listOf(it)) }
-            else SongbookPlan.rows(layout, SongbookPlan.line(layout, 0, layout.bars.map { it.index }, emptyList()), grid::rows)
+            else SongbookPlan.rows(layout, SongbookPlan.line(layout, 0, layout.bars.map { it.index }, emptyList()), cut = grid::rows)
         }
         Column(verticalArrangement = Arrangement.spacedBy(if (over) 4.dp else if (lyrics) 3.dp else 6.dp)) {
             SectionLabel(painter, name)

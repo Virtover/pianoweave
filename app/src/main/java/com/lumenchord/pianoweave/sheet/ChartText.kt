@@ -52,11 +52,13 @@ object ChartText {
     }
 
     /** The score's own key (its signature and mode) when there is no chart, moved [semitones]. */
-    fun scoreKey(context: Context, score: SheetScore, semitones: Int): String {
+    fun scoreKey(context: Context, score: SheetScore, semitones: Int): String = keyName(context, scoreKey(score, semitones))
+
+    fun scoreKey(score: SheetScore, semitones: Int): ChartKey {
         val fifths = SheetTranspose.fifths(score.fifths, semitones)
         val major = Math.floorMod(fifths * 7, 12)
         val pc = if (score.isMinor) (major + 9) % 12 else major
-        return keyName(context, ChartKey(ChordSymbols.pitchName(pc, fifths), pc, score.isMinor, fifths))
+        return ChartKey(ChordSymbols.pitchName(pc, fifths), pc, score.isMinor, fifths)
     }
 
     /** "72 BPM", or "≈ 72 BPM (64–80)" for a tempo that moves; null when the chart has none (not metered). */

@@ -11,7 +11,9 @@ class SongbookLine(
     val lyrics: List<Int>,
     val chords: List<Change>,
     val startMs: Long,
-    val endMs: Long
+    val endMs: Long,
+    /** A row of a longer stretch without words, written in bars whatever the rest is ([SongbookPlan.isLong]). */
+    val inBars: Boolean = false
 ) {
     /** A chord changing at [ms]: at [cell] of the bars, or the chart's change [change] without bars; [chord] as a cell names it. */
     class Change(val ms: Long, val chord: Int, val cell: ChordChartLayout.Cell?, val change: Int)
@@ -29,6 +31,19 @@ class SongbookSection(val section: Int?, val lines: List<SongbookLine>, val name
 object SongbookPlan {
     /** A chord changing this close before a line is sung belongs to it. */
     private const val SLACK_MS = 250L
+    /** So many bars without words may be written as chords alone; more are written in bars, to be counted. */
+    private const val FEW_BARS = 4
+    private const val FEW_CHORDS = 8
+    /** Words without an end of their own are sung at least this long, or this long a letter where that is longer. */
+    private const val SUNG_MS = 8_000L
+    private const val SUNG_LETTER_MS = 450L
+
+    /** Whether [line] is music without words too long to be read as a row of chords. */
+    fun isLong(line: SongbookLine): Boolean = line.lyrics.isEmpty() && line.bars.size > FEW_BARS
+
+    /** When lyric line [lyric] is sung out, by [endMs] at the latest: its own end where the captions say, else sooner where that is long after the few words. */
+    fun sungUntil(lyric: LyricLine, endMs: Long): Long =
+        (lyric.endMs ?: minOf(endMs, lyric.startMs + maxOf(SUNG_MS, lyric.text.length * SUNG_LETTER_MS))).coerceIn(minOf(lyric.startMs + 1, endMs), maxOf(endMs, lyric.startMs + 1))
 
     /**
      * [words]: a line to each lyric line or so, else a section's bars together; [above]: for chords over the words,
@@ -41,7 +56,12 @@ object SongbookPlan {
         val sections = cut(layout, words, above, folded)
         if (!above && layout.chart.metered || sections.none { it.hasWords }) return sections
         return sections.map { s ->
-            val lines = if (s.hasWords) if (editing) s.lines else led(s.lines) else if (s.lines.size < 2) s.lines else listOf(joined(s.lines))
+            val lines = when {
+                s.hasWords -> if (editing) s.lines else led(s.lines)
+                // Without bars, a long one keeps its lines: they are its phrases
+                s.lines.size < 2 || !layout.chart.metered && s.lines.sumOf { it.chords.size } > FEW_CHORDS -> s.lines
+                else -> listOf(joined(s.lines))
+            }
             SongbookSection(s.section, lines.map { named(layout, it, editing) }, s.nameOnly, s.onePass)
         }
     }
@@ -103,9 +123,9 @@ object SongbookPlan {
     }
 
     /** A line without words as its rows: its bars as [cut] cuts them, or four chords without bars. A line with words is itself. */
-    fun rows(layout: ChordChartLayout, line: SongbookLine, cut: (List<Int>) -> List<List<Int>>): List<SongbookLine> = when {
+    fun rows(layout: ChordChartLayout, line: SongbookLine, inBars: Boolean = false, cut: (List<Int>) -> List<List<Int>>): List<SongbookLine> = when {
         line.lyrics.isNotEmpty() -> listOf(line)
-        line.bars.isNotEmpty() -> cut(line.bars).map { line(layout, line.section, it, emptyList()) }
+        line.bars.isNotEmpty() -> cut(line.bars).map { line(layout, line.section, it, emptyList(), inBars) }
         else -> line.chords.chunked(4).let { rows ->
             rows.mapIndexed { i, c -> SongbookLine(line.section, emptyList(), emptyList(), c, if (i == 0) line.startMs else c.first().ms, rows.getOrNull(i + 1)?.first()?.ms ?: line.endMs) }
         }
@@ -119,14 +139,22 @@ object SongbookPlan {
         SongbookLine(line.section, bars, emptyList(), chords, if (i == 0) line.startMs else chords.first().ms, next?.ms ?: line.endMs)
     }
 
-    internal fun line(layout: ChordChartLayout, section: Int?, bars: List<Int>, lyrics: List<Int>): SongbookLine {
+    internal fun line(layout: ChordChartLayout, section: Int?, bars: List<Int>, lyrics: List<Int>, inBars: Boolean = false): SongbookLine {
         val chords = bars.flatMap { b ->
             val bar = layout.bars[b]
             bar.cells.indices.filter { bar.changed[it] }.map { k ->
                 SongbookLine.Change(bar.startMs + (bar.endMs - bar.startMs) * k / bar.cells.size, bar.cells[k], ChordChartLayout.Cell(b, k), -1)
             }
         }
-        return SongbookLine(section, bars, lyrics, chords, layout.bars[bars.first()].startMs, layout.bars[bars.last()].endMs)
+        return SongbookLine(section, bars, lyrics, chords, layout.bars[bars.first()].startMs, layout.bars[bars.last()].endMs, inBars)
+    }
+
+    /** How many of [bars] belong to the words [lyrics] sung on them: whole fours, till they are sung out; all, unless four more at least are left. */
+    private fun sungBars(layout: ChordChartLayout, bars: List<Int>, lyrics: List<Int>): Int {
+        val until = sungUntil(layout.lyrics[lyrics.last()], layout.bars[bars.last()].endMs)
+        val sung = bars.count { layout.bars[it].startMs < until }
+        val kept = ((sung + 3) / 4 * 4).coerceAtLeast(4)
+        return if (bars.size - kept >= 4) kept else bars.size
     }
 
     private fun metered(layout: ChordChartLayout, words: Boolean, above: Boolean): List<SongbookSection> {
@@ -140,8 +168,12 @@ object SongbookPlan {
                 lines += line(layout, row.section, lines.removeAt(lines.lastIndex).bars + row.bars, emptyList())
                 continue
             }
-            val line = line(layout, row.section, row.bars.toList(), row.lyrics)
+            // What is played on long after the words is music without words of its own
+            val bars = row.bars.toList()
+            val sung = if (row.lyrics.isEmpty()) bars.size else sungBars(layout, bars, row.lyrics)
+            val line = line(layout, row.section, bars.take(sung), row.lyrics)
             lines += if (above) split(layout, line) else listOf(line)
+            if (sung < bars.size) lines += line(layout, row.section, bars.drop(sung), emptyList())
         }
         return out.map { (section, lines) -> SongbookSection(section, lines) }
     }

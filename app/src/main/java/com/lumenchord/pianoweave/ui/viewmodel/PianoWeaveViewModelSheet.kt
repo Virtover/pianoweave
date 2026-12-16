@@ -20,6 +20,7 @@ import com.lumenchord.pianoweave.sheet.ChartText
 import com.lumenchord.pianoweave.sheet.ChordChartLayout
 import com.lumenchord.pianoweave.sheet.ChordChartPages
 import com.lumenchord.pianoweave.sheet.ChordPosition
+import com.lumenchord.pianoweave.sheet.ChordSymbols
 import com.lumenchord.pianoweave.sheet.SheetLyrics
 import com.lumenchord.pianoweave.sheet.LyricLine
 import com.lumenchord.pianoweave.sheet.PdfPages
@@ -342,6 +343,10 @@ internal class SongForExport(
     /** The song's key moved [semitones]. */
     fun key(context: Context, semitones: Int): String =
         if (chart != null) ChartText.songKey(context, chart, semitones) else ChartText.scoreKey(context, score, semitones)
+
+    /** That key as its chord is written: "C", "F♯m". */
+    fun shortKey(semitones: Int): String =
+        (chart?.let { ChordSymbols.key(it.key, semitones) } ?: ChartText.scoreKey(score, semitones)).let { it.tonic + if (it.isMinor) "m" else "" }
 
     /** Its pages: the PDF's, and its preview's. Off the main thread. */
     fun pages(context: Context, format: SheetExportFormat, options: SongExportOptions): PdfPages {

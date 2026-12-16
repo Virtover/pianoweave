@@ -1008,20 +1008,21 @@ private fun ChartContent(
         val names = sections.map { s -> s.section?.let { nameOf(it) } }
         // Its bars, one column the whole song through, set once; then what stands on each section's name's line
         // Over the words on a tablet: pages of two columns, as a songbook's, where the lines fit them, if need be in
-        // smaller type; one column where the whole song then stands on one page
-        val isPaged = painter.isTablet && over
+        // smaller type, and so are the bars of a song without any; one column where all the words then stand on one page
+        val isPlain = sections.none { it.hasWords }
+        val isPaged = painter.isTablet && (over || isPlain)
         val columnGap = with(density) { COLUMN_GAP.toPx() }
         val usual = painter
         val columnType = remember(usual, layout, sections, simpleNow, semitones, isPaged, most, maxHeight) {
-            if (!isPaged || usual.heightOver(layout, sections, most, simpleNow, semitones) <= with(density) { (maxHeight - ONE_PAGE_LESS).toPx() }) null
-            else Songbook.columnType(usual.lineWidths(layout, sections, simpleNow, semitones), (most - columnGap) / 2)
+            if (!isPaged || !isPlain && usual.heightOver(layout, sections, most, simpleNow, semitones) <= with(density) { (maxHeight - ONE_PAGE_LESS).toPx() }) null
+            else usual.columnType(layout, sections, (most - columnGap) / 2, simpleNow, semitones)
         }
         val columns = if (columnType == null) 1 else 2
         val painter = if (columnType == null || columnType == 1f) usual else rememberSongbookPainter(remember(usual, columnType) { usual.sizes.smaller(columnType) })
-        val song = remember(painter, layout, sections, most, simpleNow, semitones, heldCell?.bar, over, isLandscape) {
-            painter.song(layout, sections, most, simpleNow, semitones, heldCell?.bar, over, atEnd = !painter.isTablet && !isLandscape, isWide = isLandscape)
-        }
         val room = if (columns == 2) (most - columnGap) / 2 else most
+        val song = remember(painter, layout, sections, room, simpleNow, semitones, heldCell?.bar, over, isLandscape) {
+            painter.song(layout, sections, room, simpleNow, semitones, heldCell?.bar, over, atEnd = !painter.isTablet && !isLandscape, isWide = if (isPaged) columns == 1 else isLandscape)
+        }
         // What is left of a wide screen on both sides
         val spare = (maxWidth - edgeStart - (if (isPanelBeside) panelWidth + 24.dp else edgeEnd) - widest) / 2
         val start = edgeStart + spare
@@ -1042,7 +1043,7 @@ private fun ChartContent(
                 painter.over(layout, line, line.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, if (item is ChartItem.Heading) sets[item.section].inlineRoom else room, simpleNow, semitones, plain = plain)
             }
         }
-        fun heightOf(item: ChartItem): Float = gridOf(song, item.line!!)?.height(item.line!!.bars) ?: overSet(item).height
+        fun heightOf(item: ChartItem): Float = song.gridOf(item.line!!)?.height(item.line!!.bars) ?: overSet(item).height
         // A chorus by the name it shows: the user's, else the chart's guess
         val chorusWord = stringResource(R.string.section_chorus)
         val boxed = remember(items, names, chorusWord) {
@@ -1212,7 +1213,7 @@ private fun ChartContent(
                     // An intro or interlude without words: its name and its music on one line
                     inline = line?.let { l ->
                         {
-                            val grid = gridOf(song, l)
+                            val grid = song.gridOf(l)
                             if (grid != null) Bars(l, grid)
                             else Over(i, l, Modifier.width(with(density) { set.inlineRoom.toDp() }))
                         }
@@ -1228,16 +1229,16 @@ private fun ChartContent(
         fun Item(i: Int) {
             val item = items[i]
             val isCurrent = !editing && i == currentItem
-            val modifier = (if (i == heldItem) Modifier.bringIntoViewRequester(bring).onGloballyPositioned { heldBottom.floatValue = it.positionInWindow().y + it.size.height + lift.floatValue } else Modifier).fillMaxWidth().lineBand(isCurrent && item.line != null && song.grid?.isEven != true, painter)
+            val modifier = (if (i == heldItem) Modifier.bringIntoViewRequester(bring).onGloballyPositioned { heldBottom.floatValue = it.positionInWindow().y + it.size.height + lift.floatValue } else Modifier).fillMaxWidth().lineBand(isCurrent && item.line?.let { song.gridOf(it)?.isEven } == false || isCurrent && item.line != null && song.gridOf(item.line!!) == null, painter)
             if (item is ChartItem.Heading) return Heading(i, item, modifier)
             val line = item.line ?: return
-            val grid = gridOf(song, line)
+            val grid = song.gridOf(line)
             when {
                 grid == null -> Column(modifier.padding(top = if (line.lyrics.isEmpty()) 0.dp else 2.dp, bottom = 1.dp)) {
                     Over(i, line, Modifier.fillMaxWidth())
                     AddWords(line, i == heldItem)
                 }
-                song.over || plain -> Column(modifier) {
+                song.over || plain || song.isBare(line) -> Column(modifier) {
                     Bars(line, grid)
                     AddWords(line, i == heldItem)
                 }
@@ -1656,10 +1657,6 @@ private fun chartItems(
         rows.drop(if (inline) 1 else 0).forEach { add(ChartItem.Row(i, it)) }
     }
 }
-
-/** The bars [line] is drawn in; null where its chords are written without bars. */
-private fun gridOf(song: SongbookPainter.SongSet, line: SongbookLine): SongbookPainter.Grid? =
-    song.grid.takeIf { line.bars.isNotEmpty() }
 
 /** Section [section] of the chart set for the screen: [SongbookPainter.section] with its name's width. */
 private fun sectionSet(

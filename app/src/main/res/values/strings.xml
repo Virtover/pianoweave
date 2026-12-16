@@ -236,8 +236,10 @@
     <string name="export_save_short_musicxml">Save file</string>
     <string name="export_beside">Beside</string>
     <string name="export_above">Above</string>
-    <string name="export_repeats">Repeats</string>
-    <string name="export_repeats_spoken">Repeated sections written in full</string>
+    <string name="export_no_lyrics">No lyrics</string>
+    <string name="export_repeats_all">All repeats</string>
+    <string name="export_repeats_short">Short</string>
+    <string name="export_key_label">key</string>
     <string name="export_save_musicxml">Save MusicXML to Downloads</string>
     <string name="export_page_of">Page %1$d of %2$d</string>
     <string name="export_page_preview">Preview of page %1$d of %2$d</string>

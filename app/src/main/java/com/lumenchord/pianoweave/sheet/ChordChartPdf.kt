@@ -48,10 +48,12 @@ class ChordChartPages(
     private class Paged(val painter: SongbookPainter, val column: Float, val rows: List<Row>, val pages: List<List<Songbook.PageColumn>>)
 
     private val paged: Paged = paged(1, SongbookSizes.PAPER).let { one ->
-        if (one.pages.size < 2) return@let one
-        // Chords over the words: two columns to a page, where the lines fit half of it, if need be in smaller type
+        val plain = sections.none { it.hasWords }
+        if (one.pages.size < 2 && !plain) return@let one
+        // Chords over the words, or no words: two columns to a page, where the lines fit half of it, if need be in
+        // smaller type. A song without words in one would be a table with more space than chords
         val half = (room - COLUMN_GAP) / 2
-        val type = if (over) Songbook.columnType(one.painter.lineWidths(layout, sections, simple, semitones), half) else null
+        val type = if (over || plain) one.painter.columnType(layout, sections, half, simple, semitones) else null
         val sizes = SongbookSizes.PAPER.smaller(type ?: 1f)
         val columns = if (type == null) 1 else 2
         val usual = if (type == null) one else paged(columns, sizes)
@@ -65,11 +67,11 @@ class ChordChartPages(
     private fun paged(columns: Int, sizes: SongbookSizes): Paged {
         val painter = SongbookPainter(textMeasurer, density, sizes, PAPER, context.getString(R.string.chords_no_chord))
         val column = if (columns == 2) (room - COLUMN_GAP) / 2 else room
-        val rows = rows(painter, column)
+        val rows = rows(painter, column, isWide = columns == 1)
         val items = rows.map { Songbook.PageItem(it.section, it.height, it.gap, it.isHeading, it.hasMusic) }
         val label = painter.label("A").size.height.toFloat()
         val bottom = HEIGHT - MARGIN - 8f
-        return Paged(painter, column, rows, Songbook.pages(items, columns, wholeSections = over, again = { label }) { bottom - top(it) })
+        return Paged(painter, column, rows, Songbook.pages(items, columns, wholeSections = columns == 2 || over, again = { label }) { bottom - top(it) })
     }
 
     override fun DrawScope.content(number: Int) {
@@ -113,9 +115,9 @@ class ChordChartPages(
         }
     }
 
-    private fun rows(painter: SongbookPainter, width: Float): List<Row> {
+    private fun rows(painter: SongbookPainter, width: Float, isWide: Boolean): List<Row> {
         val sizes = painter.sizes
-        val song = painter.song(layout, sections, width, simple, semitones, null, over, atEnd = false)
+        val song = painter.song(layout, sections, width, simple, semitones, null, over, atEnd = false, isWide = isWide)
         val plain = song.plain
         val rowGap = if (plain) sizes.plainGap else sizes.rowGap
         val sectionGap = if (plain) sizes.plainSectionGap else sizes.sectionGap
@@ -132,7 +134,8 @@ class ChordChartPages(
             val drawn = painter.rows(layout, s, song, set, width, simple, semitones)
             val isChorus = section != null && !s.nameOnly && ChartText.sectionName(context, section).startsWith(chorus, ignoreCase = true)
             fun line(line: SongbookLine, room: Float): Pair<Float, DrawScope.(Offset) -> Unit> {
-                val grid = song.grid.takeIf { line.bars.isNotEmpty() }
+                val grid = song.gridOf(line)
+                val before = if (song.isBare(line)) 0f else wordsRoom
                 if (grid == null) {
                     val one = painter.over(layout, line, line.lyrics.firstOrNull()?.let { layout.lyrics[it].text }, room, simple, semitones, plain = plain)
                     return one.height to { at -> with(painter) { drawOver(one, at) } }
@@ -143,7 +146,7 @@ class ChordChartPages(
                     var y = at.y
                     for (t in texts) { drawText(t, topLeft = Offset(at.x, y)); y += t.size.height }
                     for ((r, row) in barRows.withIndex()) {
-                        var left = at.x + wordsRoom
+                        var left = at.x + before
                         for (bar in row) {
                             val w = grid.width
                             with(painter) { drawBar(grid, grid.bars.getValue(bar), left, at.y + r * (grid.lineHeight + grid.rowGap), w, bar == row.last()) }
@@ -183,7 +186,7 @@ class ChordChartPages(
     private class Row(val section: Int, val name: String, val isHeading: Boolean, val hasMusic: Boolean, val isChorus: Boolean, val gap: Float, val height: Float, val draw: DrawScope.(Offset) -> Unit)
 
     private companion object {
-        const val COLUMN_GAP = 30f
+        const val COLUMN_GAP = 26f
         /** From the paper's sides: a chorus's frame, which stands a little out, keeps the margin too. */
         const val INSET = 53f
         const val MAX_PAGES = 60
