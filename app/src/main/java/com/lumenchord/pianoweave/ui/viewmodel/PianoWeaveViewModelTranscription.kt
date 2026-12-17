@@ -344,7 +344,8 @@ internal fun formatWait(seconds: Long): String {
 }
 /** Unix seconds as a clock time in the user's format, e.g. "15:30" or "3:30 PM". */
 internal fun formatClockTime(context: Context, epochSec: Long): String =
-    android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(epochSec * 1000))
+    java.text.SimpleDateFormat(if (com.lumenchord.pianoweave.AppLanguage.is24Hour(context)) "HH:mm" else "h:mm a", com.lumenchord.pianoweave.billing.APP_LOCALE)
+        .format(java.util.Date(epochSec * 1000))
 /**
  * Downloads [stableUrl]'s song into the library if the cloud library (as of the last sync) has it, linked
  * to that cloud copy. Only with sync on and signed in: otherwise the list may be another account's, and

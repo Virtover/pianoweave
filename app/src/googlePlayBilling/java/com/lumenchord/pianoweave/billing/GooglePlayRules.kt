@@ -44,7 +44,7 @@ fun replacementModeFor(action: PlanAction): Int? = when (action) {
 }
 
 /** "19.99 PLN / month"; the price alone when the period is unknown; null without a price. */
-fun planPriceText(offer: PlanOffer?, locale: Locale = Locale.getDefault()): String? {
+fun planPriceText(offer: PlanOffer?, locale: Locale = APP_LOCALE): String? {
     offer ?: return null
     val price = offer.priceMicros?.let { micros -> offer.currencyCode?.let { formatMoney(micros, it, locale) } }
         ?: offer.formattedPrice?.takeIf { it.isNotBlank() }

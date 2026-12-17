@@ -99,7 +99,7 @@ internal const val RENEWAL_FAILED = "Payment issue — update it where you bough
 
 /** [periodEndPhrase] from now, in the device's clock format. */
 internal fun shopEndPhrase(context: Context): (Long) -> String {
-    val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
+    val is24Hour = com.lumenchord.pianoweave.AppLanguage.is24Hour(context)
     return { periodEndPhrase(it, System.currentTimeMillis(), is24Hour) }
 }
 

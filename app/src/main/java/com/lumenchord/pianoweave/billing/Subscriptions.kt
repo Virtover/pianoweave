@@ -66,7 +66,7 @@ fun billingPeriodText(period: String?): String? {
  * and currency rather than a store's own text, which can mix decimal commas and dots between products. Null if the
  * currency is unknown, so the caller falls back to such a text.
  */
-fun formatMoney(amountMicros: Long, currencyCode: String, locale: Locale = Locale.getDefault()): String? = try {
+fun formatMoney(amountMicros: Long, currencyCode: String, locale: Locale = APP_LOCALE): String? = try {
     val currency = Currency.getInstance(currencyCode)
     val digits = currency.defaultFractionDigits.coerceAtLeast(0)
     val amount = NumberFormat.getNumberInstance(locale).apply {
@@ -104,7 +104,7 @@ val ActiveSubscription.subscriptionState: SubscriptionState
     }
 
 /**
- * The app's language for dates and times. The app ships English only, so a phone set to another language must
+ * The app's language, for dates, times and numbers too. The app ships English only, so a phone set to another language must
  * not get "17 lis 2026" between English words.
  */
 val APP_LOCALE: Locale = Locale.ENGLISH

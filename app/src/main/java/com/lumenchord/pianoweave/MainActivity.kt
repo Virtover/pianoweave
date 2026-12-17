@@ -84,6 +84,11 @@ import androidx.compose.ui.unit.dp
 
 open class MainActivity : ComponentActivity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(newBase)
+        applyOverrideConfiguration(AppLanguage.override())
+    }
+
     private val viewModel: PianoWeaveViewModel by viewModels()
 
     // One request for all of them: Android shows one permission request at a time and drops a second

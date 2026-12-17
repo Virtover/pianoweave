@@ -109,7 +109,7 @@ internal fun PlayShopDialog(
     fun confirmScheduledChange(newPlan: String) {
         val current = viewModel.activeSubscription
         val end = current?.periodEndsAt?.takeIf { it > 0 }?.let {
-            periodEndPhrase(it, System.currentTimeMillis(), android.text.format.DateFormat.is24HourFormat(context))
+            periodEndPhrase(it, System.currentTimeMillis(), com.lumenchord.pianoweave.AppLanguage.is24Hour(context))
         }
         val keep = current?.name?.takeIf { current.productId != null && it.isNotBlank() && it != newPlan }
         message = ShopMessage("Plan change scheduled", scheduledChangeMessage(newPlan, keep, end))

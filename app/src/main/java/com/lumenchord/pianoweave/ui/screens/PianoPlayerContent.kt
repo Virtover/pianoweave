@@ -1246,6 +1246,7 @@ internal fun ModernPianoPlayerContent(
                 offer = MusicOffer(musicUpdates, musicNote?.first, musicNote?.second.orEmpty()),
                 part = if (rollView == RollView.CHORDS) MusicPart.CHART else MusicPart.SCORE,
                 isPlaying = viewModel.isPlaying,
+                isCovered = showSettingsDialog,
                 onAnswer = answerMusic,
                 onNoteDone = { musicNote = null },
                 modifier = Modifier

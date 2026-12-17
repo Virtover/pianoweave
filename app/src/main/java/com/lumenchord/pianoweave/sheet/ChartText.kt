@@ -2,6 +2,7 @@ package com.lumenchord.pianoweave.sheet
 
 import android.content.Context
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 import java.text.DateFormat
 import java.util.Date
 
@@ -143,7 +144,7 @@ object ChartText {
 
     /** "Piano Weave · 15 Dec 2026", for a PDF's top right. */
     fun madeBy(context: Context, now: Date = Date()): String =
-        context.getString(R.string.header_made_by, context.getString(R.string.app_name), DateFormat.getDateInstance(DateFormat.MEDIUM).format(now))
+        context.getString(R.string.header_made_by, context.getString(R.string.app_name), DateFormat.getDateInstance(DateFormat.MEDIUM, APP_LOCALE).format(now))
 
     /** The song's link, shown on its PDFs, when it came from one (not an upload): the link alone, no app key. */
     fun sourceLink(videoUrl: String): String? =

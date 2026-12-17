@@ -7,10 +7,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -61,17 +60,16 @@ private const val UNDO_NOTE_MS = 10_000L
  * place, what was done, with its undo. It takes its own room (the music moves down by it), so it never covers any. It
  * comes while nothing plays, and stays until it is answered.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun MusicOfferBar(offer: MusicOffer, part: MusicPart, isPlaying: Boolean, onAnswer: (MusicAnswer, Set<MusicPart>) -> Unit, onNoteDone: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MusicOfferBar(offer: MusicOffer, part: MusicPart, isPlaying: Boolean, /** Under a dialog: what it says waits. */ isCovered: Boolean, onAnswer: (MusicAnswer, Set<MusicPart>) -> Unit, onNoteDone: () -> Unit, modifier: Modifier = Modifier) {
     val asked = offer.updates.askedIn(part)
     // Not from under a player: once there, though, it doesn't leave by itself
     var isDue by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(asked.isEmpty(), isPlaying) { if (asked.isEmpty()) isDue = false else if (!isPlaying) { delay(600); isDue = true } }
     val note = offer.note
     val accessibility = LocalAccessibilityManager.current
-    LaunchedEffect(offer.note, offer.noteOf) {
-        if (note == null) return@LaunchedEffect
+    LaunchedEffect(offer.note, offer.noteOf, isCovered) {
+        if (note == null || isCovered) return@LaunchedEffect
         val hasUndo = note == MusicNote.UPDATED
         val usual = if (hasUndo) UNDO_NOTE_MS else NOTE_MS
         delay(accessibility?.calculateRecommendedTimeoutMillis(usual, containsIcons = false, containsText = true, containsControls = hasUndo) ?: usual)
@@ -84,17 +82,17 @@ internal fun MusicOfferBar(offer: MusicOffer, part: MusicPart, isPlaying: Boolea
     AnimatedVisibility(now != null, modifier, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
         val (said, parts) = now ?: last ?: return@AnimatedVisibility
         val name = stringResource(nameOf(parts))
-        FlowRow(
+        Row(
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 4.dp)
-                .widthIn(max = 720.dp)
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
                 .padding(start = 14.dp, end = 4.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 when (said) {
@@ -104,7 +102,7 @@ internal fun MusicOfferBar(offer: MusicOffer, part: MusicPart, isPlaying: Boolea
                     MusicNote.UNDONE -> stringResource(R.string.music_undone)
                     MusicNote.FAILED -> stringResource(R.string.music_not_kept)
                 },
-                modifier = Modifier.padding(vertical = 8.dp).padding(end = 10.dp),
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 18.sp
             )
             Row {
@@ -123,7 +121,7 @@ internal fun MusicOfferBar(offer: MusicOffer, part: MusicPart, isPlaying: Boolea
 
 @Composable
 private fun OfferButton(text: String, isMain: Boolean, onClick: () -> Unit) {
-    androidx.compose.material3.TextButton(onClick, Modifier.heightIn(min = 44.dp)) {
+    androidx.compose.material3.TextButton(onClick, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
         Text(text, color = if (isMain) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Bold, fontSize = 13.sp)
     }
 }

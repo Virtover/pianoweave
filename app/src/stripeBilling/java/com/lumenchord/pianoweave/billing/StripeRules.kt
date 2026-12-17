@@ -36,7 +36,7 @@ private val THREE_DECIMAL = setOf("BHD", "JOD", "KWD", "OMR", "TND")
  * A price from the smallest unit Stripe counts [currency] in ("18.99 PLN" for 1899 "pln", in [locale]'s number
  * format). Null without a price or with a currency the device doesn't know.
  */
-fun minorPrice(priceMinor: Long?, currency: String?, locale: Locale = Locale.getDefault()): String? {
+fun minorPrice(priceMinor: Long?, currency: String?, locale: Locale = APP_LOCALE): String? {
     if (priceMinor == null || priceMinor < 0 || currency == null) return null
     val code = currency.trim().uppercase(Locale.ROOT)
     val unitMicros = when (code) {
@@ -80,13 +80,13 @@ fun shownPrice(prices: JsonElement?, priceMinor: Long?, currency: String?, regio
     return ShownPrice(priceMinor, own, own.takeIf { it in all })
 }
 
-fun ShownPrice.text(locale: Locale = Locale.getDefault()): String? = minorPrice(minor, currency, locale)
+fun ShownPrice.text(locale: Locale = APP_LOCALE): String? = minorPrice(minor, currency, locale)
 
 fun ServerOffer.shownPrice(region: String? = regionCurrency()): ShownPrice? = shownPrice(prices, priceMinor, currency, region)
 
 fun ServerSubscriptionPlan.shownPrice(region: String? = regionCurrency()): ShownPrice? = shownPrice(prices, priceMinor, currency, region)
 
-fun ServerOffer.priceText(locale: Locale = Locale.getDefault(), region: String? = regionCurrency(locale)): String? =
+fun ServerOffer.priceText(locale: Locale = APP_LOCALE, region: String? = regionCurrency()): String? =
     shownPrice(region)?.text(locale)
 
 /** The plan's period as ISO 8601 ("P1M"); null if it can't be read. */
@@ -102,7 +102,7 @@ val ServerSubscriptionPlan.billingPeriod: String?
         return "P${intervalCount?.takeIf { it > 0 } ?: 1}$unit"
     }
 
-fun ServerSubscriptionPlan.priceText(locale: Locale = Locale.getDefault(), region: String? = regionCurrency(locale)): String? =
+fun ServerSubscriptionPlan.priceText(locale: Locale = APP_LOCALE, region: String? = regionCurrency()): String? =
     pricePerPeriod(shownPrice(region)?.text(locale), billingPeriod)
 
 /** The credit packs worth showing: with a product, minutes and a price. */
