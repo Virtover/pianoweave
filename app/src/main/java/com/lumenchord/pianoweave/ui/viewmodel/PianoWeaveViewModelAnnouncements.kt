@@ -102,7 +102,7 @@ private suspend fun fetchAnnouncements(context: Context, server: String) {
  * that can make the tag longer than the server accepts.
  */
 private fun languageTag(): String =
-    runCatching { Locale.Builder().setLocale(Locale.getDefault()).clearExtensions().build().toLanguageTag() }
+    runCatching { Locale.Builder().setLocale(com.lumenchord.pianoweave.AppLanguage.phone()).clearExtensions().build().toLanguageTag() }
         .getOrDefault("en")
 
 private fun appVersionCode(context: Context): Long? = runCatching {

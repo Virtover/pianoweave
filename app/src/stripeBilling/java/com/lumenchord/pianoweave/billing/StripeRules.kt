@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.AppLanguage
 import com.google.gson.JsonElement
 import com.lumenchord.pianoweave.api.ServerErrors
 import com.lumenchord.pianoweave.api.ServerOffer
@@ -63,7 +64,7 @@ fun readPrices(prices: JsonElement?): Map<String, Long> {
 data class ShownPrice(val minor: Long, val currency: String, val requestCurrency: String?)
 
 /** The device's region's currency, lowercase; null where it has none the device knows. */
-fun regionCurrency(locale: Locale = Locale.getDefault()): String? =
+fun regionCurrency(locale: Locale = AppLanguage.phone()): String? =
     runCatching { Currency.getInstance(Locale.Builder().setRegion(locale.country).build()).currencyCode.lowercase(Locale.ROOT) }.getOrNull()
 
 /**
