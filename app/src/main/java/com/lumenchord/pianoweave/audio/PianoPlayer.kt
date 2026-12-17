@@ -19,7 +19,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * High-quality Grand Piano player using FluidSynth and SoundFonts.
  * Optimized for pristine audio fidelity, low-latency playback, and acoustic realism.
  */
-object PianoPlayer : AutoCloseable {
+object PianoPlayer : AutoCloseable, PianoSynth {
+
+    // The on-screen keyboard's sound, which shared code plays through PianoSynth
+    init { PianoSynth.current = this }
 
     private const val TAG = "PianoPlayer"
     private const val SOUND_FONT = "Full Grand Piano.sf2"
@@ -225,7 +228,7 @@ object PianoPlayer : AutoCloseable {
     }
 
     @Synchronized
-    fun noteOn(pitch: Int, velocity: Int = 80) {
+    override fun noteOn(pitch: Int, velocity: Int) {
         if (pitch !in 0..127) return
         if (player == null || !isInitialized.get()) {
             appContext?.let { initialize(it) }
@@ -253,7 +256,7 @@ object PianoPlayer : AutoCloseable {
     }
 
     @Synchronized
-    fun noteOff(pitch: Int) {
+    override fun noteOff(pitch: Int) {
         if (pitch !in 0..127) return
         try {
             player?.noteOff(CHANNEL, pitch)
@@ -266,7 +269,7 @@ object PianoPlayer : AutoCloseable {
      * Stop all notes instantly.
      */
     @Synchronized
-    fun stopAllNotes() {
+    override fun stopAllNotes() {
         // The song's notes mirrored to a connected MIDI device stop with it
         MidiInputManager.sendAllNotesOff()
         for (pitch in 0..127) {

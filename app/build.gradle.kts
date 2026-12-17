@@ -118,8 +118,10 @@ android {
         }
     }
 
+    // Without keystore.properties (a fresh clone, such as the Mac that builds the iOS app) builds keep the debug key
+    val hasReleaseKey = keystorePropertiesFile.exists()
     signingConfigs {
-        create("release") {
+        if (hasReleaseKey) create("release") {
             storeFile = file(keystoreProperties["storeFile"] as String)
             storePassword = keystoreProperties["storePassword"] as String
             keyAlias = keystoreProperties["keyAlias"] as String
@@ -139,11 +141,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
 
         debug {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -181,6 +183,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":shared"))
+
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

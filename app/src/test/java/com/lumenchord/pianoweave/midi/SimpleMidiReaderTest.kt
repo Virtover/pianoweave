@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.midi
 
+import com.lumenchord.pianoweave.midi.parseSong
+import com.lumenchord.pianoweave.midi.parse
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.ByteArrayOutputStream

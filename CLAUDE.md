@@ -6,7 +6,8 @@ Quick orientation for Claude Code sessions in this repo. Read this first; README
 
 **Piano Weave** (brand: Lumenchord, package `com.lumenchord.pianoweave`): an Android app that turns songs from
 online videos into MIDI (the piano part or the whole song) and lets you practice them on an interactive falling-notes piano roll.
-Kotlin + Jetpack Compose (Material 3), single module `:app`, minSdk 26, targetSdk 37. Owner/author: Krzysztof
+Kotlin + Jetpack Compose (Material 3): `:app` (Android, minSdk 26, targetSdk 37) and `:shared` (Kotlin Multiplatform,
+Compose Multiplatform 1.12: code Android and the iOS app in `iosApp/` share; see "Shared code and iOS" below). Owner/author: Krzysztof
 Olszak (GitHub `Virtover`). Source is PolyForm Noncommercial (see `LICENSE`, `COMMERCIAL.MD`).
 
 Transcription runs on a separate FastAPI server ([piano-transcription-server](https://github.com/Virtover/piano-transcription-server));
@@ -30,6 +31,31 @@ the app talks to it via Retrofit. Audio is FluidSynth (bundled SoundFont) throug
 
 Assets (`app/src/main/assets/`): SoundFont, TFLite models, `bible_verses.json`, `config/config.txt` (gitignored;
 copy from `config.example.txt`), `licenses/` (OFL texts for bundled fonts).
+
+## Shared code and iOS
+
+`shared/src/commonMain` holds what runs on both, in the app's own packages (so `:app` imports nothing new): `midi/`
+(`SimpleMidiReader`, `MidiVariants`, `MidiModels`, `SongVoices`, `KeyboardCues`, `PlayedKeys`), `sheet/` (score,
+layout, renderer, transpose), `ui/theme/` (themes, fonts), `ui/screens/pianoroll/` (falling notes, keyboard, key
+window, song map, metronome, utils), `audio/PianoSynth`, `playback/SongPlayer` (the iOS player). Rules there:
+
+- No `java.*`/`android.*`: platform needs go through `expect`/`actual` (`util/Clock` for `System.currentTimeMillis`
+  and `nanoTime`, `ui/graphics/LabelPaint` for text drawn on a canvas, `ui/theme/Hsv`, `playback/Lock`, fonts in
+  `Type.kt`). Android's actuals call exactly what the code called before, so Android looks and sounds the same.
+- Files and streams stay Android's: `SimpleMidiReader.parseSong(File)` and `MidiVariants.read(File)` are extensions in
+  `shared/src/androidMain/.../midi/MidiFiles.android.kt` (import them outside `midi`).
+- The drawing reads the keys played and plays the on-screen keyboard through `PlayedKeys.current` and
+  `PianoSynth.current`: `MidiInputManager` and `PianoPlayer` set themselves in their `init`; iOS sets `IosKeys`/`IosSynth`.
+- `:app` sees only public declarations of `:shared` (no `internal` across modules). The fonts live in
+  `shared/src/androidMain/res/font` (Android) and are copied into the iOS bundle by the Xcode project.
+- Compose Multiplatform stays on the version whose androidx Compose the app already uses (1.12 ↔ the BOM's 1.12),
+  so adding it changed nothing on Android; 1.13 would need compileSdk 37.1.
+
+`shared/src/iosMain/.../ios/` is the iOS app (library in Documents/Songs, Files picker, player, `IosSynth`: AVAudioUnitSampler
+with the same SoundFont). `iosApp/` is the Xcode project (hand-written `project.pbxproj`, synchronized `iosApp/` folder,
+its "Compile Kotlin Framework" phase runs `:shared:embedAndSignAppleFrameworkForXcode`). On Windows,
+`./gradlew :shared:compileKotlinIosSimulatorArm64` compiles every iOS Kotlin file (cross-compiled klibs); only linking
+and Swift need a Mac. `./gradlew :shared:testAndroidHostTest` runs `shared/src/commonTest` on the JVM.
 
 ## Build & test
 

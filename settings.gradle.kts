@@ -30,3 +30,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Piano Weave"
 include(":app")
+include(":shared")

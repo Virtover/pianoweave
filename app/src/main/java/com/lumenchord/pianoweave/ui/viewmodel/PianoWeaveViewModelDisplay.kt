@@ -39,10 +39,6 @@ internal fun PianoWeaveViewModel.cycleHeaderPillImpl(context: Context) {
     AppPrefs.get(context).edit().putString(AppPrefs.DEBUG_HEADER_PILL, headerPillOverride.name).apply()
 }
 
-/** The lowest and highest keys of the piano (A0, C8). */
-const val PIANO_LOWEST = 21
-const val PIANO_HIGHEST = 108
-
 internal fun PianoWeaveViewModel.loadDisplayPreferences(context: Context) {
     val prefs = AppPrefs.get(context)
     isNoteNamesEnabled = prefs.getBoolean(AppPrefs.IS_NOTE_NAMES_ENABLED, true)

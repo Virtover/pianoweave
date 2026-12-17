@@ -207,8 +207,38 @@ For the page to work:
 
 </details>
 
+### iPhone and iPad (iOS)
+
+The iOS app is in `iosApp/` and shares the `shared` module (Kotlin Multiplatform, Compose Multiplatform) with
+Android: MIDI reading, difficulty levels, sheet music, the falling notes, the keyboard and the themes. So far it plays
+MIDI files: a library (also shown in the Files app), files added from Files, AirDrop or Mail, the falling notes over a
+keyboard you can play, the same grand piano SoundFont, speed, the timeline and the difficulty levels of songs from the
+Android app's library. Sign-in, transcription and sheet music come next.
+
+It is built on a Mac with:
+
+* **Xcode** 26 or newer, opened once (it installs its command line tools);
+* **Android Studio** (or a JDK 17+ and the Android SDK): Gradle builds the Kotlin framework, and the shared module's
+  Android half needs the SDK. Open the project in Android Studio once, which writes `local.properties`.
+
+```bash
+git clone https://github.com/Virtover/pianoweave.git && cd pianoweave
+./gradlew :shared:compileKotlinIosSimulatorArm64   # the first run downloads Kotlin/Native; a check that the Mac is ready
+open iosApp/iosApp.xcodeproj
+```
+
+In Xcode choose an iPhone simulator and press Run: the **Compile Kotlin Framework** step runs Gradle and builds the
+`Shared` framework first. For a real iPhone, choose your team under *Signing & Capabilities* (a free Apple ID works
+for your own device). `keystore.properties` and `config.txt` are not needed for iOS.
+
+The shared code is checked on any computer: `./gradlew :shared:testAndroidHostTest` runs its tests, and
+`./gradlew :shared:compileKotlinIosSimulatorArm64` compiles the iOS side (linking the app needs the Mac).
+
 ## Project structure
 
+* **`shared`:** Code Android and iOS share, in the same packages as the app's: MIDI reading and difficulty levels,
+  sheet music, the piano roll's falling notes and keyboard, the themes; `iosMain` holds the iOS app itself.
+* **`iosApp`:** The Xcode project: the SwiftUI entry point that shows the shared Compose UI.
 * **`audio`:** Real-time FluidSynth integration for grand piano synthesis, plus microphone note detection for wait mode and on-device voice commands.
 * **`midi`:** Binary MIDI parsing, the song library and hardware input management.
 * **`api`:** Retrofit-based communication with the transcription backend.

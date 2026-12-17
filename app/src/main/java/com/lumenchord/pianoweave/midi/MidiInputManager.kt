@@ -19,12 +19,19 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-object MidiInputManager {
+object MidiInputManager : PlayedKeys {
     private const val TAG = "MidiInputManager"
 
-    val pressedKeys = mutableStateListOf<Int>()
+    // The keys the shared piano roll drawing lights, read through PlayedKeys
+    init { PlayedKeys.current = this }
+
+    override val pressedKeys = mutableStateListOf<Int>()
     val lastPressTimestamps = ConcurrentHashMap<Int, Long>()
     val consumedPressTimestamps = ConcurrentHashMap<Int, Long>()
+
+    override fun lastPressAt(pitch: Int): Long = lastPressTimestamps[pitch] ?: 0L
+
+    override fun consumedPressAt(pitch: Int): Long = consumedPressTimestamps[pitch] ?: 0L
 
     private val virtualPresses = ConcurrentHashMap.newKeySet<Int>()
     private val externalPresses = ConcurrentHashMap.newKeySet<Int>()
@@ -335,13 +342,13 @@ object MidiInputManager {
         syncPressedKeys()
     }
 
-    fun simulateNoteOn(pitch: Int) {
+    override fun simulateNoteOn(pitch: Int) {
         lastPressTimestamps[pitch] = System.currentTimeMillis()
         virtualPresses.add(pitch)
         syncPressedKeys()
     }
 
-    fun simulateNoteOff(pitch: Int) {
+    override fun simulateNoteOff(pitch: Int) {
         virtualPresses.remove(pitch)
         syncPressedKeys()
     }
