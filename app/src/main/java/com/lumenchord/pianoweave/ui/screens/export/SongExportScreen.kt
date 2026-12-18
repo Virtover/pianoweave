@@ -28,6 +28,8 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -232,15 +234,19 @@ fun SongExportScreen(
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            // On a low screen (a small phone on its side, large type) the choices get the room that is only air elsewhere
+            val air = if (maxHeight < 360.dp) 3.dp else 10.dp
+            // Where the page would reach under the arrow and the page number, it stands clear of them
+            val clear = if (maxWidth < 720.dp) 52.dp else 0.dp
             if (maxWidth > maxHeight) Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    Preview(pages, pager, problem, isWide = true, onRetry = { tries++ }, onEnlarge = { isEnlarged = true }, modifier = Modifier.fillMaxSize().padding(vertical = 4.dp))
+                    Preview(pages, pager, problem, isWide = true, onRetry = { tries++ }, onEnlarge = { isEnlarged = true }, modifier = Modifier.fillMaxSize().padding(vertical = 4.dp), clear = clear)
                     BackButton(onClose, Modifier.padding(4.dp))
                 }
-                Column(Modifier.width(SIDE_WIDTH).fillMaxHeight().padding(end = 12.dp, bottom = 10.dp)) {
-                    Titles(title, song.metadata.title, Modifier.fillMaxWidth().padding(vertical = 10.dp))
+                Column(Modifier.width(SIDE_WIDTH).fillMaxHeight().padding(end = 12.dp, bottom = air)) {
+                    Titles(title, song.metadata.title, Modifier.fillMaxWidth().padding(vertical = air))
                     settings(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()))
-                    save(Modifier.fillMaxWidth().padding(top = 8.dp))
+                    save(Modifier.fillMaxWidth().padding(top = minOf(air, 8.dp)))
                 }
             } else {
                 val most = maxHeight * 0.3f
@@ -268,8 +274,10 @@ private fun BackButton(onClose: () -> Unit, modifier: Modifier = Modifier) = Ico
 
 @Composable
 private fun Titles(title: String, song: String, modifier: Modifier) = Column(modifier) {
-    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground,
-        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+    // On a small phone, or in large type, smaller rather than cut off
+    val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+    BasicText(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
+        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp))
     Text(song, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
@@ -282,7 +290,7 @@ private fun Note(text: String, isShown: Boolean = true) = Text(
 
 /** The pages as they will be printed, one at a time, each whole and as large as fits, with its number; or why there are none. */
 @Composable
-private fun Preview(pages: PdfPages?, pager: PagerState, problem: String?, isWide: Boolean, onRetry: () -> Unit, onEnlarge: () -> Unit, modifier: Modifier) {
+private fun Preview(pages: PdfPages?, pager: PagerState, problem: String?, isWide: Boolean, onRetry: () -> Unit, onEnlarge: () -> Unit, modifier: Modifier, clear: Dp = 0.dp) {
     Box(modifier, contentAlignment = Alignment.Center) {
         when {
             problem != null -> Column(Modifier.widthIn(max = 420.dp).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -294,7 +302,7 @@ private fun Preview(pages: PdfPages?, pager: PagerState, problem: String?, isWid
                 // The number beside the page where there is room, else on a line of its own under it
                 val ink = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f)
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ZoomablePages(pages, pager, margin = 8.dp, onTap = onEnlarge, modifier = Modifier.weight(1f).fillMaxWidth(), tapLabel = stringResource(R.string.export_enlarge))
+                    ZoomablePages(pages, pager, margin = 8.dp, onTap = onEnlarge, modifier = Modifier.weight(1f).fillMaxWidth().padding(start = clear), tapLabel = stringResource(R.string.export_enlarge))
                     if (!isWide) PageNumber(pager.currentPage + 1, pages.count, ink, Modifier.padding(top = 2.dp))
                 }
                 if (isWide) PageNumber(pager.currentPage + 1, pages.count, ink, Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 8.dp))

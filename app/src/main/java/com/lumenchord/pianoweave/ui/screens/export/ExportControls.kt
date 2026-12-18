@@ -135,7 +135,7 @@ internal fun TransposeStepper(semitones: Int, most: Int, key: String, spokenKey:
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     @Composable
     fun Step(icon: ImageVector, name: Int, to: Int) = Box(
-        Modifier.size(42.dp, TOUCH).clip(PillShape).clickable(enabled = to in -most..most, role = Role.Button) { onChange(to) }, contentAlignment = Alignment.Center
+        Modifier.size(TOUCH).clip(PillShape).clickable(enabled = to in -most..most, role = Role.Button) { onChange(to) }, contentAlignment = Alignment.Center
     ) {
         Icon(icon, stringResource(name), Modifier.size(18.dp), tint = ink.copy(alpha = if (to in -most..most) 1f else 0.3f))
     }
