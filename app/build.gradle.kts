@@ -100,7 +100,7 @@ android {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 76
+        versionCode = 77
         versionName = "1.4.0"
 
         buildConfigField("String", "UPDATE_SOURCE", "\"$updateSource\"")
