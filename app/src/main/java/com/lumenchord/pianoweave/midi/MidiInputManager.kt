@@ -298,8 +298,12 @@ object MidiInputManager {
     /** Whether the Bluetooth keyboard is the one that plays: its notes count only then (it stays connected meanwhile). */
     private val isBluetoothPlaying: Boolean get() = activeKey == BLUETOOTH_KEY
 
+    /** Notes heard from keyboards this run, said in the log every hundred: what a test (or a bug report) counts. */
+    private val notesHeard = java.util.concurrent.atomic.AtomicLong()
+
     /** A note from a keyboard or a connected computer: sounded (if on) and shown as pressed. */
     internal fun receiveNoteOn(pitch: Int, velocity: Int) {
+        notesHeard.incrementAndGet().let { if (it % 100 == 0L) Log.d(TAG, "notes heard: $it, held now: ${soundingPitches.size}") }
         sustain.noteOn(pitch)
         if (isSoundEnabled) {
             PianoPlayer.noteOn(pitch, velocity)
@@ -455,6 +459,9 @@ object MidiInputManager {
             if (soundingPitches.remove(pitch)) PianoPlayer.noteOff(pitch)
         }
     }
+
+    /** The keys held now, read whole (they change on MIDI threads). */
+    fun pressedNow(): Set<Int> = pressedKeysMutex.withLock { pressedKeys.toSet() }
 
     private fun syncPressedKeys() {
         pressedKeysMutex.withLock {

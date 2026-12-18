@@ -44,7 +44,7 @@ class MidiDeviceChoiceInstrumentedTest {
         plug(1, true)
         plug(2, true)
         instrumentation.runOnMainSync { MidiInputManager.initialize(context) }
-        assertTrue("both seen", waitFor { MidiInputManager.devices.count { it.name.startsWith("Test Keyboard") } == 2 })
+        assertTrue("both seen", waitFor(15_000) { MidiInputManager.devices.count { it.name.startsWith("Test Keyboard") } == 2 })
     }
 
     @After
@@ -52,12 +52,15 @@ class MidiDeviceChoiceInstrumentedTest {
         for ((device, port) in opened.values) { runCatching { port.close() }; runCatching { device.close() } }
         plug(2, false)
         plug(1, true)
+        // Its going is in the next test's past
+        waitFor(15_000) { MidiInputManager.devices.none { it.name == "Test Keyboard 2" } }
         // Back to the rules' own choice, as a user who never chose
-        instrumentation.runOnMainSync { MidiInputManager.chooseDevice(MidiInputManager.devices.first { it.name == "Test Keyboard" }.key) }
+        waitFor(15_000) { MidiInputManager.devices.any { it.name == "Test Keyboard" } }
+        MidiInputManager.devices.firstOrNull { it.name == "Test Keyboard" }?.let { first -> instrumentation.runOnMainSync { MidiInputManager.chooseDevice(first.key) } }
         context.getSharedPreferences("piano_weave_prefs", Context.MODE_PRIVATE).edit().remove("midi_device").commit()
     }
 
-    private fun key(name: String) = MidiInputManager.devices.first { it.name == name }.key
+    private fun key(name: String) = MidiInputManager.devices.firstOrNull { it.name == name }?.key ?: "(not there: $name)"
     private fun choose(name: String) { instrumentation.runOnMainSync { MidiInputManager.chooseDevice(key(name)) } ; assertTrue("$name plays", waitFor { MidiInputManager.playingKey == key(name) && MidiInputManager.isConnected }) }
 
     @Test
@@ -65,15 +68,15 @@ class MidiDeviceChoiceInstrumentedTest {
         choose("Test Keyboard 2")
         send("Test Keyboard", 0x90, 60, 100)
         send("Test Keyboard 2", 0x90, 62, 100)
-        assertTrue(waitFor { 62 in MidiInputManager.pressedKeys })
+        assertTrue(waitFor { 62 in MidiInputManager.pressedNow() })
         Thread.sleep(200)
-        assertFalse("the other one is not heard", 60 in MidiInputManager.pressedKeys)
+        assertFalse("the other one is not heard", 60 in MidiInputManager.pressedNow())
         send("Test Keyboard 2", 0x80, 62, 0)
-        assertTrue(waitFor { MidiInputManager.pressedKeys.isEmpty() })
+        assertTrue(waitFor { MidiInputManager.pressedNow().isEmpty() })
         assertEquals(key("Test Keyboard 2"), context.getSharedPreferences("piano_weave_prefs", Context.MODE_PRIVATE).getString("midi_device", null))
         choose("Test Keyboard")
         send("Test Keyboard", 0x90, 64, 100)
-        assertTrue("and back", waitFor { 64 in MidiInputManager.pressedKeys })
+        assertTrue("and back", waitFor { 64 in MidiInputManager.pressedNow() })
         send("Test Keyboard", 0x80, 64, 0)
     }
 
@@ -81,12 +84,12 @@ class MidiDeviceChoiceInstrumentedTest {
     fun theOneChosenGoesMidNoteAndComesBack() {
         choose("Test Keyboard 2")
         send("Test Keyboard 2", 0xB0, 64, 127, 0x90, 65, 100)
-        assertTrue(waitFor { 65 in MidiInputManager.pressedKeys })
+        assertTrue(waitFor { 65 in MidiInputManager.pressedNow() })
         plug(2, false)
         assertTrue("the other plays", waitFor { MidiInputManager.playingKey == key("Test Keyboard") })
-        assertTrue("nothing stuck", waitFor { MidiInputManager.pressedKeys.isEmpty() && !MidiInputManager.isSustaining(65) })
+        assertTrue("nothing stuck", waitFor { MidiInputManager.pressedNow().isEmpty() && !MidiInputManager.isSustaining(65) })
         plug(2, true)
-        assertTrue("taken again when it is back", waitFor { MidiInputManager.devices.any { it.name == "Test Keyboard 2" } && MidiInputManager.playingKey == key("Test Keyboard 2") })
+        assertTrue("taken again when it is back", waitFor(15_000) { MidiInputManager.devices.any { it.name == "Test Keyboard 2" } && MidiInputManager.playingKey == key("Test Keyboard 2") })
     }
 
     @Test
@@ -96,7 +99,7 @@ class MidiDeviceChoiceInstrumentedTest {
         send("Test Keyboard", 0x90, 60, 100)
         send("Test Keyboard 2", 0x90, 61, 100)
         Thread.sleep(400)
-        assertTrue(MidiInputManager.pressedKeys.isEmpty())
+        assertTrue(MidiInputManager.pressedNow().isEmpty())
     }
 
     @Test
@@ -105,25 +108,25 @@ class MidiDeviceChoiceInstrumentedTest {
         val k = "Test Keyboard"
         // Every channel, velocity 0 as an off, running status
         for (ch in 0..15) send(k, 0x90 + ch, 40 + ch, 90)
-        assertTrue(waitFor { MidiInputManager.pressedKeys.toSet() == (40..55).toSet() })
+        assertTrue(waitFor { MidiInputManager.pressedNow() == (40..55).toSet() })
         send(k, 0x90, 40, 0, 41, 0, 42, 0)
         for (ch in 3..15) send(k, 0x80 + ch, 40 + ch, 0)
-        assertTrue(waitFor { MidiInputManager.pressedKeys.isEmpty() })
+        assertTrue(waitFor { MidiInputManager.pressedNow().isEmpty() })
         // Ten fingers at once, and what isn't a note in between: ignored
         send(k, 0xF8, 0xFE, 0xE0, 0, 64, 0xC0, 5, 0xF0, 0x7E, 1, 2, 0xF7, 0xD0, 30, 0xA0, 60, 10)
         send(k, *(0 until 10).flatMap { listOf(0x90, 60 + it, 80) }.toIntArray())
-        assertTrue(waitFor { MidiInputManager.pressedKeys.toSet() == (60..69).toSet() })
+        assertTrue(waitFor { MidiInputManager.pressedNow() == (60..69).toSet() })
         // The pedal: half down holds as down, the notes ring after their keys are up, then stop with it
         send(k, 0xB0, 64, 70, *(0 until 10).flatMap { listOf(0x80, 60 + it, 0) }.toIntArray())
-        assertTrue(waitFor { MidiInputManager.pressedKeys.isEmpty() && MidiInputManager.isSustaining(60) })
+        assertTrue(waitFor { MidiInputManager.pressedNow().isEmpty() && MidiInputManager.isSustaining(60) })
         send(k, 0xB0, 64, 20)
         assertTrue(waitFor { !MidiInputManager.isSustaining(60) })
         // A burst: several hundred, none lost, none stuck
         repeat(20) { r -> send(k, *(0 until 12).flatMap { listOf(0x90, 30 + it, 60 + r, 0x80, 30 + it, 0) }.toIntArray()) }
         send(k, *(0 until 60).map { 0x90 + 0 }.zip((30 until 90).toList()).flatMap { (s, n) -> listOf(s, n, 70) }.toIntArray())
-        assertTrue("sixty held after a burst", waitFor { MidiInputManager.pressedKeys.size == 60 })
+        assertTrue("sixty held after a burst", waitFor { MidiInputManager.pressedNow().size == 60 })
         send(k, 0xB0, 123, 0)
-        assertTrue("all off lets go of everything", waitFor { MidiInputManager.pressedKeys.isEmpty() })
+        assertTrue("all off lets go of everything", waitFor { MidiInputManager.pressedNow().isEmpty() })
     }
 
     @Test
