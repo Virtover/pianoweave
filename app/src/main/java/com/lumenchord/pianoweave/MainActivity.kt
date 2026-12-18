@@ -215,6 +215,9 @@ open class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Whatever is on screen, the song open too: what failed to reach Drive goes up, and now and then what the
+        // other devices changed comes down
+        viewModel.catchUpCloudBackup(this)
         // Time away from the app isn't time spent idle in it
         DeveloperIdle.poke()
         BluetoothMidi.onAppVisible(this)
@@ -279,15 +282,6 @@ private fun PianoWeaveApp(
     // Here, not in the library, which is laid out anew when the screen turns: the choices made stay
     var songBeingExported by remember { mutableStateOf<Pair<StoredMidi, SheetExportFormat>?>(null) }
 
-    // Songs whose Drive backup failed when they were saved are uploaded at the next return to the app
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.catchUpCloudBackup(context)
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
 
     // Automatically refresh local song lists whenever the user navigates to the Storage/Library tab
     LaunchedEffect(pagerState.settledPage) {

@@ -725,6 +725,7 @@ internal fun ModernPianoPlayerContent(
     suspend fun reloadMusic() {
         val old = sheetState as? SheetMusicState.Ready ?: return
         val new = viewModel.loadSheetMusicImpl(context, song, sheetVariant, rollView == RollView.CHORDS)
+        android.util.Log.i("MusicVersions", "Open song: shown ${old.version}, now ${(new as? SheetMusicState.Ready)?.version}")
         if (new is SheetMusicState.Ready && new.version != old.version) sheetState = new
     }
     LaunchedEffect(isMusicShown, isEditingChart, song.file.absolutePath, sheetVariant, viewModel.songs) {

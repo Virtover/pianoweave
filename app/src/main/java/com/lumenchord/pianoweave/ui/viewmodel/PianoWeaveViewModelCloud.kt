@@ -75,13 +75,16 @@ internal fun PianoWeaveViewModel.catchUpCloudBackupImpl(context: Context) {
                 song.deletionsToPush.isNotEmpty() || song.cloudFileId.isBlank() || PendingDetailEdits.contains(context, song)
             } || SongSidecarSync.isChanged(context)
         }
-        if (!isBehind) return@launch
+        // Nothing to send: what the other devices changed is still worth a look now and then (an open song shows it)
+        if (!isBehind && lastCloudPullAt != 0L && now - lastCloudPullAt < CLOUD_PULL_INTERVAL_MS) return@launch
         lastCloudCatchUpAt = now
         refreshCloudSyncImpl(context, showModalProgress = false)
     }
 }
 
 private const val CLOUD_CATCH_UP_INTERVAL_MS = 2 * 60 * 1000L
+/** On a return to the app with nothing to send, a listing of Drive at most this often. */
+private const val CLOUD_PULL_INTERVAL_MS = 5 * 60 * 1000L
 
 internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
     context: Context,
@@ -89,6 +92,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
     uploadPreviousAccountSongs: Boolean = false
 ) {
     if (isRefreshingCloud || isCloudSyncing) return
+    lastCloudPullAt = android.os.SystemClock.elapsedRealtime()
     viewModelScope.launch(Dispatchers.IO) {
         withContext(Dispatchers.Main) {
             if (showModalProgress) {

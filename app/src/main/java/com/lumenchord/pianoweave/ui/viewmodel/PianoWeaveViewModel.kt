@@ -762,6 +762,8 @@ class PianoWeaveViewModel : ViewModel() {
 
     /** When [catchUpCloudBackup] last started a sync (elapsedRealtime), 0 if never. */
     internal var lastCloudCatchUpAt = 0L
+    /** When Drive was last listed (elapsedRealtime), by any sync. */
+    internal var lastCloudPullAt = 0L
     fun requestTurnOnCloudSync(context: Context) {
         if (!isGoogleSignedIn) {
             signInWithGoogle(context) { success ->

@@ -196,12 +196,12 @@ private fun DeviceChoice(accent: Color) {
     val playing = MidiInputManager.playingKey
     SettingsGroup("Plays into the app") {
         Column(Modifier.selectableGroup()) {
-            for (d in all) DeviceRow(d.name, when (d.kind) {
+            for (d in all) ChoiceRow(d.name, when (d.kind) {
                 MidiDeviceChoice.Kind.USB -> "USB keyboard"
                 MidiDeviceChoice.Kind.BLUETOOTH -> "Bluetooth keyboard"
                 MidiDeviceChoice.Kind.VIRTUAL -> "Another app's or a test port"
             }, d.key == playing, accent) { MidiInputManager.chooseDevice(d.key) }
-            if (all.any { it.kind == MidiDeviceChoice.Kind.VIRTUAL }) DeviceRow("None of these", "Only a keyboard you plug in or connect plays", playing == null, accent) {
+            if (all.any { it.kind == MidiDeviceChoice.Kind.VIRTUAL }) ChoiceRow("None of these", "Only a keyboard you plug in or connect plays", playing == null, accent) {
                 MidiInputManager.chooseDevice(MidiDeviceChoice.NONE)
             }
         }
@@ -210,7 +210,7 @@ private fun DeviceChoice(accent: Color) {
 }
 
 @Composable
-private fun DeviceRow(name: String, kind: String, isPlaying: Boolean, accent: Color, onChoose: () -> Unit) {
+private fun ChoiceRow(name: String, kind: String, isPlaying: Boolean, accent: Color, onChoose: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
             .selectable(selected = isPlaying, role = Role.RadioButton, onClick = onChoose).padding(horizontal = 4.dp),
