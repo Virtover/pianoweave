@@ -26,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -82,7 +84,7 @@ internal fun MusicOfferBar(offer: MusicOffer, part: MusicPart, isPlaying: Boolea
     AnimatedVisibility(now != null, modifier, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
         val (said, parts) = now ?: last ?: return@AnimatedVisibility
         val name = stringResource(nameOf(parts))
-        Row(
+        OfferLayout(
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 4.dp)
                 .widthIn(max = 640.dp)
@@ -91,8 +93,7 @@ internal fun MusicOfferBar(offer: MusicOffer, part: MusicPart, isPlaying: Boolea
                 .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
                 .padding(start = 14.dp, end = 4.dp)
-                .semantics { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically
+                .semantics { liveRegion = LiveRegionMode.Polite }
         ) {
             Text(
                 when (said) {
@@ -102,10 +103,10 @@ internal fun MusicOfferBar(offer: MusicOffer, part: MusicPart, isPlaying: Boolea
                     MusicNote.UNDONE -> stringResource(R.string.music_undone)
                     MusicNote.FAILED -> stringResource(R.string.music_not_kept)
                 },
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp, end = 10.dp).testTag(OFFER_TEXT_TAG),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f), fontSize = 13.sp, lineHeight = 18.sp
             )
-            Row {
+            Row(Modifier.testTag(OFFER_BUTTONS_TAG)) {
                 when (said) {
                     null -> {
                         OfferButton(stringResource(R.string.music_keep), isMain = false) { onAnswer(MusicAnswer.KEEP, parts) }
@@ -114,6 +115,40 @@ internal fun MusicOfferBar(offer: MusicOffer, part: MusicPart, isPlaying: Boolea
                     MusicNote.UPDATED -> OfferButton(stringResource(R.string.music_undo), isMain = true) { onAnswer(MusicAnswer.UNDO, parts) }
                     else -> Unit
                 }
+            }
+        }
+    }
+}
+
+internal const val OFFER_TEXT_TAG = "music-offer-text"
+internal const val OFFER_BUTTONS_TAG = "music-offer-buttons"
+
+/**
+ * The offer's text and its buttons: side by side where the text fits on one line beside them, else the text on its own
+ * lines across the whole bar and the buttons under it at the end, so a small phone or a large font never squeezes the
+ * text into a narrow column.
+ */
+@Composable
+private fun OfferLayout(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val (text, buttons) = measurables
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val buttonsPlaced = buttons.measure(loose)
+        val width = constraints.maxWidth
+        if (text.maxIntrinsicWidth(constraints.maxHeight) + buttonsPlaced.width <= width) {
+            val textPlaced = text.measure(loose.copy(maxWidth = width - buttonsPlaced.width))
+            val height = maxOf(textPlaced.height, buttonsPlaced.height)
+            layout(width, height) {
+                textPlaced.place(0, (height - textPlaced.height) / 2)
+                buttonsPlaced.place(width - buttonsPlaced.width, (height - buttonsPlaced.height) / 2)
+            }
+        } else {
+            val textPlaced = text.measure(loose)
+            // Buttons that say nothing (a note without an undo) take no room
+            val under = if (buttonsPlaced.width == 0) 0 else buttonsPlaced.height
+            layout(width, textPlaced.height + under) {
+                textPlaced.place(0, 0)
+                buttonsPlaced.place(width - buttonsPlaced.width, textPlaced.height - (if (under > 0) 4.dp.roundToPx() else 0))
             }
         }
     }
