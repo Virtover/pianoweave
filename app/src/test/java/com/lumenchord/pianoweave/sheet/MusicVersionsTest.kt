@@ -336,4 +336,15 @@ class SongFileStoreTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun aChoiceTimedInTheFutureCantWinEveryLaterSync() {
+        val far = MusicChoice.NONE.updated(setOf(MusicPart.CHART), Revisions(1, 2), Long.MAX_VALUE - 1)
+        val read = MusicChoice.parse(far.toJson())!!
+        assertTrue(read[MusicPart.CHART]!!.at <= System.currentTimeMillis() + MusicChoice.MAX_AHEAD_MS)
+        // A choice made after it, here, wins, and no time wraps around
+        val later = read.kept(setOf(MusicPart.CHART), Revisions(1, 3), System.currentTimeMillis())
+        assertEquals(later[MusicPart.CHART], read.merge(later)[MusicPart.CHART])
+        assertTrue(later[MusicPart.CHART]!!.at > 0)
+    }
 }

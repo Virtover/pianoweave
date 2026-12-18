@@ -94,6 +94,8 @@ class MusicChoice(val parts: Map<MusicPart, PartChoice>) {
 
     companion object {
         const val FORMAT = 1
+        /** A choice timed further ahead than this (a clock set wrong, a damaged file) counts as made now: it can't win every later sync. */
+        const val MAX_AHEAD_MS = 24L * 60 * 60 * 1000
         private const val FIRST = "first"
         val NONE = MusicChoice(emptyMap())
 
@@ -106,7 +108,7 @@ class MusicChoice(val parts: Map<MusicPart, PartChoice>) {
                 fun version(name: String) = o.get(name).asString.let { if (it == FIRST) null else Revisions.parse(it) ?: throw IllegalStateException(name) }
                 val canUndo = o.has("previous")
                 part to PartChoice(version("shown"), if (canUndo) version("previous") else null, canUndo,
-                    (o.get("declined")?.asInt ?: 0).coerceAtLeast(0), o.get("at").asLong.coerceAtLeast(0))
+                    (o.get("declined")?.asInt ?: 0).coerceAtLeast(0), o.get("at").asLong.coerceIn(0, System.currentTimeMillis() + MAX_AHEAD_MS))
             }.toMap())
         } catch (e: RuntimeException) {
             null

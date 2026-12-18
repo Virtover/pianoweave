@@ -237,4 +237,13 @@ class SongSidecarsTest {
 
         val PLAIN = midi(0)
     }
+
+    @Test
+    fun aFullFileLeavesOutTheMusicXmlFirst() {
+        val big = ByteArray(SongSidecars.MAX_PACKED_BYTES / 2) { (it * 31 % 251).toByte() }
+        val xml = sidecar("level", java.util.Random(1).let { r -> ByteArray(big.size).also(r::nextBytes) }, kind = "sheet-musicxml")
+        val answer = sidecar("level.2.3", java.util.Random(2).let { r -> ByteArray(big.size).also(r::nextBytes) }, kind = "sheet-answer")
+        val kept = SongSidecars.bounded(listOf(xml, answer)).map { it.kind }
+        assertEquals(listOf("sheet-answer"), kept)
+    }
 }

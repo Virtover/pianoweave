@@ -82,6 +82,8 @@ object SongSidecars {
     const val PENDING_UPLOAD = "pending-upload"
 
     const val MAX_ENTRIES = 64
+    /** Kinds the app can make again from what it keeps (MusicXML, from the score shown): the first left out of a full file. */
+    val REMADE_KINDS = setOf("sheet-musicxml")
     /** All of one song's, compressed: older versions download them with the song and keep them in its file. */
     const val MAX_PACKED_BYTES = 2 * 1024 * 1024
     const val MAX_UNPACKED_BYTES = 16 * 1024 * 1024
@@ -152,7 +154,8 @@ object SongSidecars {
     fun bounded(sidecars: List<SongSidecar>): List<SongSidecar> {
         val kept = mutableListOf<SongSidecar>()
         var total = 0
-        for (sidecar in sidecars) {
+        // Copies the app can make again itself go last, so a full file leaves out those first
+        for (sidecar in sidecars.sortedBy { it.kind in REMADE_KINDS }) {
             if (!isField(sidecar.kind) || !isField(sidecar.name) || (sidecar.version.isNotEmpty() && !isField(sidecar.version))) continue
             if (kept.size >= MAX_ENTRIES || kept.any { it.id == sidecar.id }) continue
             if (total + sidecar.packed.size > MAX_PACKED_BYTES) continue
