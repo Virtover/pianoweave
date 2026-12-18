@@ -335,6 +335,8 @@ class PianoWeaveViewModel : ViewModel() {
 
     /** The server whose server-info was last read successfully: its billing state is kept through failures. */
     internal var serverInfoUrl = ""
+    /** When server-info was last read successfully (elapsedRealtime; 0 never): read again on resume once it is old. */
+    internal var serverInfoReadAt = 0L
     internal var serverInfoRetryJob: Job? = null
 
     /** The server makes sheet music (server-info `sheet_music`); the library's is then made ahead of need. */

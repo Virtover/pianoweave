@@ -82,15 +82,18 @@ class MusicVersions(private val store: SheetMusicStore) {
 
     /**
      * Keeps a newer [answer] for level [key] beside what is there. Checked as any answer, and it must say its revisions;
-     * one that looks the same as the first version in every way is only remembered as seen. Returns its revisions, or
-     * null for one not kept. Throws when the disk is full: then nothing has changed.
+     * one that looks the same in every way as the first version and as what [choice] shows is only remembered as seen
+     * (one that looks like the first only is kept: someone shown a later version is offered it). Returns its revisions,
+     * or null for one not kept. Throws when the disk is full: then nothing has changed.
      */
-    fun keep(key: String, answer: ByteArray): Revisions? {
+    fun keep(key: String, answer: ByteArray, choice: MusicChoice = MusicChoice.NONE): Revisions? {
         val json = String(answer, Charsets.UTF_8)
         val new = parse(json) ?: return null
         if (!json.contains("\"revisions\"")) return null
         val first = first(key)
-        val isSame = first != null && first.score.looksLike(new.score) && looks(first, null) == looks(LevelMusic(new.score, new.chart, new.revisions, ""), null)
+        val newMusic = LevelMusic(new.score, new.chart, new.revisions, "")
+        fun sameAs(music: LevelMusic?) = music != null && music.score.looksLike(new.score) && looks(music, null) == looks(newMusic, null)
+        val isSame = sameAs(first) && (choice.versions.isEmpty() || sameAs(shown(key, choice)))
         if (!isSame) store.write(answerKey(key, new.revisions), SheetMusicStore.Kind.SCORE, answer)
         val seen = seen(key)?.first
         if (seen == null || new.revisions.score >= seen.score && new.revisions.chart >= seen.chart)

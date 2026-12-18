@@ -147,6 +147,22 @@ class MusicVersionsTest {
     }
 
     @Test
+    fun `a newer version that looks like the first is offered to someone shown another`() {
+        val d = device("a")
+        d.versions.keep(key, answer(1, 2, "D"))
+        d.update(10)
+        assertEquals("D", d.chord())
+        // The next revision goes back to what the first said: it differs from what is shown, so it is offered
+        assertTrue(d.versions.needsAnswer(key, d.choice, Revisions(1, 3)))
+        d.versions.keep(key, answer(1, 3, "C"), d.choice)
+        assertEquals(setOf(MusicPart.CHART), d.updates().offered)
+        d.update(20)
+        assertEquals("C", d.chord())
+        d.undo(30)
+        assertEquals("D", d.chord())
+    }
+
+    @Test
     fun `sheet music and chords are chosen apart`() {
         val d = device("a")
         d.versions.keep(key, answer(2, 2, "D", isMinorKey = true))

@@ -179,6 +179,7 @@ internal fun PianoWeaveViewModel.checkServerHealthAndInfoImpl(
                     val info = api.getServerInfo()
                     ServerMaintenance.onNotice(url, info.maintenance)
                     serverInfoUrl = url
+                    serverInfoReadAt = android.os.SystemClock.elapsedRealtime()
                     isServerInfoStale = false
                     serverInfoRetryJob?.cancel()
                     billingProviders = info.offeredProviders()
@@ -281,8 +282,10 @@ private fun PianoWeaveViewModel.startMaintenanceWatch() {
             try {
                 val info = PianoApiFactory.getApi(url).getServerInfo()
                 ServerMaintenance.onNotice(url, info.maintenance)
-                // Back after the restart or shutdown: reload everything that failed meanwhile
-                if (serverStatus != ServerStatus.ONLINE) checkServerHealthAndInfoImpl(appContext)
+                // Back after the restart or shutdown: reload everything that failed meanwhile, and server-info even where
+                // nothing failed, as a restart is how a server takes new code (newer sheet music, other plans)
+                if (reloadsAfterMaintenance(notice.hasStarted(System.currentTimeMillis() / 1000), ServerMaintenance.notice != null, serverStatus == ServerStatus.ONLINE))
+                    checkServerHealthAndInfoImpl(appContext)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
             }
@@ -463,17 +466,34 @@ private fun PianoWeaveViewModel.retryServerInfoSoon(context: Context?) {
 
 /** Throttle of [refreshServerStateOnResumeImpl], so switching apps back and forth doesn't flood the server. */
 private const val RESUME_REFRESH_MS = 30_000L
+/** Server-info older than this is read again on returning to the app: a server updated meanwhile shows what it offers now. */
+internal const val SERVER_INFO_MAX_AGE_MS = 15 * 60_000L
 
 /**
- * On returning to the app: server-info if the last read failed, else the balance, so a plan changed or a server
- * restarted meanwhile shows as it is now.
+ * Whether server-info is read again on returning to the app: the last read failed, or it is older than
+ * [SERVER_INFO_MAX_AGE_MS] (an app kept open for days would otherwise never see a server's new sheet music). Never read
+ * ([readAt] 0): the start's own check is under way.
+ */
+internal fun serverInfoNeedsReading(stale: Boolean, readAt: Long, now: Long): Boolean =
+    stale || readAt != 0L && now - readAt >= SERVER_INFO_MAX_AGE_MS
+
+/**
+ * Whether server-info is read again once a maintenance notice's server answers: always after a restart or shutdown that
+ * had begun and is over (its new code may offer more), and while the server isn't marked online.
+ */
+internal fun reloadsAfterMaintenance(hadStarted: Boolean, noticeLeft: Boolean, online: Boolean): Boolean =
+    !online || hadStarted && !noticeLeft
+
+/**
+ * On returning to the app: server-info if the last read failed or is old, else the balance, so a plan changed or a
+ * server restarted meanwhile shows as it is now.
  */
 internal fun PianoWeaveViewModel.refreshServerStateOnResumeImpl(context: Context) {
     val now = android.os.SystemClock.elapsedRealtime()
     if (lastResumeRefreshAt != 0L && now - lastResumeRefreshAt < RESUME_REFRESH_MS) return
     lastResumeRefreshAt = now
     when {
-        isServerInfoStale -> checkServerHealthAndInfoImpl(context)
+        serverInfoNeedsReading(isServerInfoStale, serverInfoReadAt, now) -> checkServerHealthAndInfoImpl(context)
         serverStatus == ServerStatus.ONLINE && isBilledServer && isGoogleSignedIn -> refreshUserBalanceImpl(context)
     }
 }

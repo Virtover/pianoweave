@@ -84,7 +84,7 @@ internal suspend fun PianoWeaveViewModel.seekNewerMusicImpl(context: Context, so
         if (wait > 0) return@withContext wait
         when (val asked = askForNewerMusic(context, song, variant)) {
             is NewerMusic.Answer -> {
-                val kept = versions.keep(key, asked.bytes)
+                val kept = versions.keep(key, asked.bytes, musicChoiceOf(context, song))
                 Log.i(TAG, "The server's newer music of '${song.metadata.title}': ${kept?.id ?: "not usable"}")
                 null
             }
