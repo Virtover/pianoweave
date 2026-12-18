@@ -120,6 +120,7 @@ internal fun PianoWeaveViewModel.openPracticeSessionImpl(context: Context, song:
  */
 internal fun PianoWeaveViewModel.loadSongsImpl(context: Context) {
     songs = MidiStorage.list(context)
+    sidecarsTaken = com.lumenchord.pianoweave.cloud.SongSidecarSync.taken
     // Deleted songs leave Recent's times too
     recentSongUses = RecentSongs.prune(AppPrefs.progress(context), songs)
     resumeActiveJobIfAnyImpl(context)

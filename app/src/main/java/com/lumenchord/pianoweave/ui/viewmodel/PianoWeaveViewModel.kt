@@ -48,6 +48,8 @@ class PianoWeaveViewModel : ViewModel() {
         internal set
 
     var songs by mutableStateOf<List<StoredMidi>>(emptyList())
+    /** [com.lumenchord.pianoweave.cloud.SongSidecarSync.taken] at the last library refresh: an open song reads its music and edits again when it moves. */
+    var sidecarsTaken by mutableStateOf(0L)
         internal set
 
     var currentJobId by mutableStateOf<String?>(null)

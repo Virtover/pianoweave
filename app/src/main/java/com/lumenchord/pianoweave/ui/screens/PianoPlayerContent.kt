@@ -728,7 +728,7 @@ internal fun ModernPianoPlayerContent(
         android.util.Log.i("MusicVersions", "Open song: shown ${old.version}, now ${(new as? SheetMusicState.Ready)?.version}")
         if (new is SheetMusicState.Ready && new.version != old.version) sheetState = new
     }
-    LaunchedEffect(isMusicShown, isEditingChart, song.file.absolutePath, sheetVariant, viewModel.songs) {
+    LaunchedEffect(isMusicShown, isEditingChart, song.file.absolutePath, sheetVariant, viewModel.songs, viewModel.sidecarsTaken) {
         if (!isMusicShown || isEditingChart) return@LaunchedEffect
         reloadMusic()
         musicUpdates = viewModel.musicUpdatesImpl(context, song, sheetVariant)
@@ -767,7 +767,7 @@ internal fun ModernPianoPlayerContent(
         AppPrefs.get(context).getString(AppPrefs.CHART_DRAFT, null)?.split('\n', limit = 2)
             ?.takeIf { it.size == 2 && it[0] == songPath }?.get(1)
     }
-    LaunchedEffect(songPath, viewModel.songs, isSheetView) {
+    LaunchedEffect(songPath, viewModel.songs, viewModel.sidecarsTaken, isSheetView) {
         if (isSheetView) chartEdits = viewModel.loadChartEditsImpl(context, song)
     }
     // A song whose lyrics fetch didn't finish as it was downloaded is asked once more, when its music is opened
