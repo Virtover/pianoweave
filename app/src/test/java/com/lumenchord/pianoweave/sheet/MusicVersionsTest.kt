@@ -318,3 +318,22 @@ class MusicVersionsTest {
         assertEquals(200, lines[1].asJsonArray[2].asString.length)
     }
 }
+
+class SongFileStoreTest {
+    @Test
+    fun `what a cut-off write left behind is cleared by the next write, never what one may still be writing`() {
+        val dir = Files.createTempDirectory("song-files").toFile()
+        try {
+            val store = SongFileStore(dir)
+            val key = "a".repeat(64)
+            val old = File(dir, "$key.json.tmp-1").apply { writeText("half"); setLastModified(System.currentTimeMillis() - 3_600_000) }
+            val fresh = File(dir, "$key.json.tmp-2").apply { writeText("half") }
+            store.write(key, "{}")
+            assertFalse(old.exists())
+            assertTrue(fresh.exists())
+            assertEquals("{}", store.read(key))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+}

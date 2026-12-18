@@ -27,6 +27,7 @@ class SongFileStore(private val dir: File) {
     fun write(songKey: String, text: String) {
         val file = fileFor(songKey) ?: return
         dir.mkdirs()
+        removeStaleTemps()
         val temp = File(dir, file.name + ".tmp-" + System.nanoTime())
         try {
             FileOutputStream(temp).use { out ->
@@ -43,11 +44,18 @@ class SongFileStore(private val dir: File) {
         fileFor(songKey)?.delete()
     }
 
+    /** Temporary files a crash or a power cut left behind (a write never finished), once nothing can be writing them. */
+    private fun removeStaleTemps() {
+        val now = System.currentTimeMillis()
+        dir.listFiles()?.filter { ".tmp-" in it.name && now - it.lastModified() > STALE_TEMP_MS }?.forEach { it.delete() }
+    }
+
     private fun fileFor(songKey: String) =
         if (songKey.length == 64 && songKey.all { it in '0'..'9' || it in 'a'..'f' }) File(dir, "$songKey.json") else null
 
     companion object {
         private const val MAX_FILE_BYTES = 1024 * 1024
+        private const val STALE_TEMP_MS = 10L * 60 * 1000
 
         /** The key of a song's MIDI file as stored on the device (no sidecars: [SongSidecars.strip]). */
         fun songKey(midi: ByteArray): String =

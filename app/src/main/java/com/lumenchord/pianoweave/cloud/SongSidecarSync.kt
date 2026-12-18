@@ -48,6 +48,10 @@ object SongSidecarSync {
     private const val MAX_DRIVE_FILE_BYTES = 16L * 1024 * 1024 + SongSidecars.MAX_PACKED_BYTES + 64 * 1024
 
     private val gson = Gson()
+
+    /** Goes up each time sidecars from Drive are kept here: an open song reads its music and edits again. */
+    @Volatile var taken = 0L
+        private set
     @Volatile private var stateStore: SidecarStateStore? = null
 
     /** Changed with every kind that joins [sources], so the songs whose new kind an older version passed over are read again. */
@@ -117,7 +121,7 @@ object SongSidecarSync {
         // Drive still lacks some of this device's (made here before): the next sync uploads them
         val local = if (SongSidecars.needsUpload(localIds, split.sidecars.map { it.id })) SongSidecars.PENDING_UPLOAD else SongSidecars.digest(localIds)
         states(context).put(cloud.id, SidecarState(cloud.sidecarDigest, local))
-        if (stored > 0) Log.i(TAG, "Took $stored sidecars of '${cloud.metadata.title}' from Drive")
+        if (stored > 0) { taken++; Log.i(TAG, "Took $stored sidecars of '${cloud.metadata.title}' from Drive") }
         stored
     } catch (e: Exception) {
         Log.w(TAG, "Taking sidecars of '${cloud.metadata.title}' failed", e)
@@ -157,7 +161,7 @@ object SongSidecarSync {
                         else -> Unit
                     }
                 }
-                if (stored > 0) Log.i(TAG, "Took $stored sidecars of '${cloud.metadata.title}' from Drive")
+                if (stored > 0) { taken++; Log.i(TAG, "Took $stored sidecars of '${cloud.metadata.title}' from Drive") }
                 val localIds = localIds(sources, content)
                 var drive = cloud.sidecarDigest
                 if (SongSidecars.needsUpload(localIds, split.sidecars.map { it.id })) {
