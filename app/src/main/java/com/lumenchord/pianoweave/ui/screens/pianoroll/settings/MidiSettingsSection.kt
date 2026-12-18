@@ -1,11 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll.settings
 
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.ui.semantics.Role
 import com.lumenchord.pianoweave.midi.MidiDeviceChoice
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import android.app.Activity
@@ -62,6 +57,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.draw.clip
+import com.lumenchord.pianoweave.ui.components.AppMenuItem
+import com.lumenchord.pianoweave.ui.components.AppDropdownMenu
+import androidx.compose.material.icons.filled.ArrowDropDown
 
 /**
  * The "MIDI & Bluetooth" settings page: what's connected, one Bluetooth list (keyboards to connect to, and
@@ -102,7 +100,6 @@ internal fun MidiSettingsSection(viewModel: PianoWeaveViewModel, context: Contex
 
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         ConnectionCard(accent)
-        DeviceChoice(accent)
 
         if (!hasBle) {
             Hint("This phone has no Bluetooth MIDI. USB keyboards still work.")
@@ -171,6 +168,7 @@ internal fun MidiSettingsSection(viewModel: PianoWeaveViewModel, context: Contex
                 accent = accent
             )
         }
+        DeviceChoice(accent)
     }
 }
 
@@ -186,40 +184,35 @@ private fun Hint(text: String) {
 }
 
 /**
- * Which device plays, where there is more than one, or a virtual port (another app's): a keyboard plugged in or connected
- * plays by itself, so this is only to choose among the rest, or to hear none of the virtual ports.
+ * Which device plays, where there is more than one, or a virtual port (another app's). A keyboard plugged in or connected
+ * plays by itself, so this is rarely needed: one quiet row, its choices in a menu.
  */
 @Composable
 private fun DeviceChoice(accent: Color) {
     val all = MidiInputManager.devices
     if (all.size < 2 && all.none { it.kind == MidiDeviceChoice.Kind.VIRTUAL }) return
     val playing = MidiInputManager.playingKey
-    SettingsGroup("Plays into the app") {
-        Column(Modifier.selectableGroup()) {
-            for (d in all) ChoiceRow(d.name, when (d.kind) {
-                MidiDeviceChoice.Kind.USB -> "USB keyboard"
-                MidiDeviceChoice.Kind.BLUETOOTH -> "Bluetooth keyboard"
-                MidiDeviceChoice.Kind.VIRTUAL -> "Another app's or a test port"
-            }, d.key == playing, accent) { MidiInputManager.chooseDevice(d.key) }
-            if (all.any { it.kind == MidiDeviceChoice.Kind.VIRTUAL }) ChoiceRow("None of these", "Only a keyboard you plug in or connect plays", playing == null, accent) {
-                MidiInputManager.chooseDevice(MidiDeviceChoice.NONE)
-            }
+    val current = all.firstOrNull { it.key == playing }?.name ?: "None"
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                .clickable(onClickLabel = "Choose the input device") { open = true }.padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("Input device", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
+            Text(current, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 220.dp))
+            Icon(Icons.Default.ArrowDropDown, null, tint = accent)
         }
-        Hint("A keyboard you plug in or connect plays at once, by itself.")
-    }
-}
-
-@Composable
-private fun ChoiceRow(name: String, kind: String, isPlaying: Boolean, accent: Color, onChoose: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
-            .selectable(selected = isPlaying, role = Role.RadioButton, onClick = onChoose).padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        RadioButton(selected = isPlaying, onClick = null, colors = RadioButtonDefaults.colors(selectedColor = accent))
-        Column(Modifier.weight(1f)) {
-            Text(name, fontSize = 15.sp, fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(kind, fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+        AppDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for (d in all) AppMenuItem(d.name, hint = when (d.kind) {
+                MidiDeviceChoice.Kind.USB -> "USB"
+                MidiDeviceChoice.Kind.BLUETOOTH -> "Bluetooth"
+                MidiDeviceChoice.Kind.VIRTUAL -> "From another app"
+            }, selected = d.key == playing, onClick = { open = false; MidiInputManager.chooseDevice(d.key) })
+            if (all.any { it.kind == MidiDeviceChoice.Kind.VIRTUAL }) AppMenuItem("None", hint = "Only keyboards you plug in or connect",
+                selected = playing == null, onClick = { open = false; MidiInputManager.chooseDevice(MidiDeviceChoice.NONE) })
         }
     }
 }
