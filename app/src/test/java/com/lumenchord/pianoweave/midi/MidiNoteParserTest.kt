@@ -118,4 +118,32 @@ class MidiNoteParserTest {
         feed(0x90, 1, 1, 0x90, 60, 100, 0x90, 2, 2, offset = 3, count = 3)
         assertEquals(listOf("on 60 100"), events)
     }
+
+    @Test
+    fun otherChannelMessagesAreSkippedWholeAndRunningStatusGoesOn() {
+        // Pitch bend, program change, channel and key pressure, each with running status of its own
+        feed(0xE0, 0, 64, 1, 2, 0xC0, 5, 6, 0xD0, 30, 31, 0xA0, 60, 10, 61, 11, 0x90, 62, 90, 63, 91)
+        assertEquals(listOf("on 62 90", "on 63 91"), events)
+    }
+
+    @Test
+    fun realTimeBytesInsideAMessageChangeNothing() {
+        feed(0x90, 0xF8, 60, 0xFE, 100, 0xFA, 61, 0xFC, 101)
+        assertEquals(listOf("on 60 100", "on 61 101"), events)
+    }
+
+    @Test
+    fun systemCommonEndsRunningStatus() {
+        // Song position and song select end it: their data bytes are no notes, nor is what follows them
+        feed(0x90, 60, 100, 0xF2, 1, 2, 61, 100, 0xF3, 4, 62, 100)
+        assertEquals(listOf("on 60 100"), events)
+    }
+
+    @Test
+    fun aBurstLosesNothing() {
+        val bytes = (0 until 500).flatMap { listOf(0x90 + it % 16, 20 + it % 80, 1 + it % 127, 0x80 + it % 16, 20 + it % 80, 0) }
+        bytes.chunked(7).forEach { c -> feed(*c.toIntArray()) }
+        assertEquals(1000, events.size)
+        assertEquals(500, events.count { it.startsWith("off") })
+    }
 }
