@@ -319,6 +319,8 @@ object BluetoothMidi {
         if (!isEnabled) return
         message = null
         if (connectingAddress != null) return
+        // Tapped: the person asked for it, pairing request included
+        AppPrefs.get(context).edit().remove(AppPrefs.BLUETOOTH_MIDI_NEEDS_TAP).apply()
         if (!BluetoothMidiPermissions.has(context, BluetoothMidiPermissions.forKeyboards())) return
         val adapter = adapter(context)?.takeIf { it.isEnabled } ?: return
         stopScan()
@@ -385,8 +387,15 @@ object BluetoothMidi {
         if (!isEnabled || keyboard != null || waiter != null || connectingAddress != null) return
         if (!BluetoothMidiPermissions.has(context, BluetoothMidiPermissions.forKeyboards())) return
         val adapter = adapter(context)?.takeIf { it.isEnabled } ?: return
-        val address = AppPrefs.get(context).getString(AppPrefs.BLUETOOTH_MIDI_LAST_KEYBOARD, null) ?: return
+        val prefs = AppPrefs.get(context)
+        val address = prefs.getString(AppPrefs.BLUETOOTH_MIDI_LAST_KEYBOARD, null) ?: return
         val device = runCatching { adapter.getRemoteDevice(address) }.getOrNull() ?: return
+        // Its pairing failed when tried by itself: trying again would put Android's pairing request in front of
+        // the person at every start, so it waits for a tap
+        if (prefs.getString(AppPrefs.BLUETOOTH_MIDI_NEEDS_TAP, null) == address) {
+            offerTap(nameOf(address, device), address)
+            return
+        }
         startWaiter(context, device, inBackground = true)
         if (isVisible) quickFind(context, address)
     }
@@ -488,7 +497,14 @@ object BluetoothMidi {
         // Connected by itself (the background wait): show it even if no search has listed it
         if (found.none { it.address == ready.address }) found.add(0, FoundKeyboard(ready.address, ready.name, 0))
         MidiInputManager.attachBluetooth(ready)
-        AppPrefs.get(context).edit().putString(AppPrefs.BLUETOOTH_MIDI_LAST_KEYBOARD, ready.address).apply()
+        AppPrefs.get(context).edit().putString(AppPrefs.BLUETOOTH_MIDI_LAST_KEYBOARD, ready.address)
+            .remove(AppPrefs.BLUETOOTH_MIDI_NEEDS_TAP).apply()
+    }
+
+    /** The remembered keyboard, listed to be tapped, with why it isn't connecting by itself. */
+    private fun offerTap(name: String, address: String) {
+        message = "Couldn't reconnect to $name. Tap it to try again."
+        if (found.none { it.address == address }) found.add(0, FoundKeyboard(address, name, 0))
     }
 
     private fun onKeyboardClosed(context: Context, closed: BleMidiKeyboard, failure: BleMidiLink.Failure?) {
@@ -509,6 +525,10 @@ object BluetoothMidi {
             }
         }
         if (waiter === closed) waiter = null
+        if (KeyboardReconnect.needsTap(role, failure)) {
+            AppPrefs.get(context).edit().putString(AppPrefs.BLUETOOTH_MIDI_NEEDS_TAP, closed.address).apply()
+            offerTap(closed.name, closed.address)
+        }
         when (KeyboardReconnect.afterClose(role, failure)) {
             KeyboardReconnect.Action.WaitNow -> main.post { watchLast(context) }
             KeyboardReconnect.Action.WaitLater -> main.postDelayed(watchAgain, WATCH_AGAIN_MS)
@@ -533,7 +553,7 @@ object BluetoothMidi {
 
     /** Disconnects the Bluetooth keyboard and forgets it, so it isn't reconnected by itself any more. */
     fun disconnect(context: Context) {
-        AppPrefs.get(context).edit().remove(AppPrefs.BLUETOOTH_MIDI_LAST_KEYBOARD).apply()
+        AppPrefs.get(context).edit().remove(AppPrefs.BLUETOOTH_MIDI_LAST_KEYBOARD).remove(AppPrefs.BLUETOOTH_MIDI_NEEDS_TAP).apply()
         closeConnections()
     }
 
@@ -558,4 +578,8 @@ internal object KeyboardReconnect {
         failure == BleMidiLink.Failure.Connect -> Action.WaitLater
         else -> Action.None
     }
+
+    /** The quiet reconnect failed at pairing, or found no MIDI: not tried by itself again until the person taps it. */
+    fun needsTap(role: Role, failure: BleMidiLink.Failure?): Boolean =
+        role == Role.Waiting && (failure == BleMidiLink.Failure.Pairing || failure == BleMidiLink.Failure.NotMidi)
 }

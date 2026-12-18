@@ -126,6 +126,8 @@ object AppPrefs {
     const val IS_BLE_MIDI_ENABLED = "is_ble_midi_enabled"
     /** Address of the Bluetooth MIDI keyboard connected last, reconnected on start; removed on "Disconnect". */
     const val BLUETOOTH_MIDI_LAST_KEYBOARD = "bluetooth_midi_last_keyboard"
+    /** The remembered keyboard whose quiet reconnect failed at pairing: not tried by itself again until tapped. */
+    const val BLUETOOTH_MIDI_NEEDS_TAP = "bluetooth_midi_needs_tap"
     /** A click on every beat of songs with a beat grid (not in wait mode). */
     const val IS_METRONOME_ENABLED = "is_metronome_enabled"
     /** Whether the metronome stays silent over the beats before the song's first note. */

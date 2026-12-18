@@ -456,4 +456,18 @@ class BleMidiLinkTest {
         assertEquals(none, r.afterClose(KeyboardReconnect.Role.Waiting, Failure.Pairing))
         assertEquals(none, r.afterClose(KeyboardReconnect.Role.Waiting, Failure.NotMidi))
     }
+
+    @Test
+    fun aQuietReconnectThatFailsAtPairingWaitsForATap() {
+        val r = KeyboardReconnect
+        // Only the quiet wait stops trying by itself, and only where trying again would fail again (or ask again)
+        assertTrue(r.needsTap(KeyboardReconnect.Role.Waiting, Failure.Pairing))
+        assertTrue(r.needsTap(KeyboardReconnect.Role.Waiting, Failure.NotMidi))
+        assertFalse(r.needsTap(KeyboardReconnect.Role.Waiting, Failure.Connect))
+        assertFalse(r.needsTap(KeyboardReconnect.Role.Waiting, null))
+        Failure.entries.forEach {
+            assertFalse(r.needsTap(KeyboardReconnect.Role.Tapped, it))
+            assertFalse(r.needsTap(KeyboardReconnect.Role.InUse, it))
+        }
+    }
 }
