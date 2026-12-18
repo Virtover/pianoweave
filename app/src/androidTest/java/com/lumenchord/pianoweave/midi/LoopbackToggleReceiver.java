@@ -17,7 +17,7 @@ public class LoopbackToggleReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         boolean enabled = intent.getBooleanExtra(EXTRA_ENABLED, true);
         context.getPackageManager().setComponentEnabledSetting(
-            new ComponentName(context, LoopbackMidiService.class),
+            new ComponentName(context, intent.getIntExtra("which", 1) == 2 ? LoopbackMidiService2.class : LoopbackMidiService.class),
             enabled ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             PackageManager.DONT_KILL_APP
         );

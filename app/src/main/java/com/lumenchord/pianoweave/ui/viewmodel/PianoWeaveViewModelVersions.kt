@@ -75,11 +75,11 @@ internal suspend fun PianoWeaveViewModel.musicUpdatesImpl(context: Context, song
  * when there is nothing more to ask.
  */
 internal suspend fun PianoWeaveViewModel.seekNewerMusicImpl(context: Context, song: StoredMidi, variant: String?, tries: Int): Long? = withContext(Dispatchers.IO) {
-    val server = sheetRevisions ?: return@withContext null
+    val server = sheetRevisions ?: return@withContext null.also { Log.i(TAG, "No revisions from this server") }
     try {
         val key = levelKeyOf(song, variant) ?: return@withContext null
         val versions = MusicVersions(sheetMusicStore(context))
-        if (!versions.needsAnswer(key, musicChoiceOf(context, song), server)) return@withContext null
+        if (!versions.needsAnswer(key, musicChoiceOf(context, song), server)) return@withContext null.also { Log.i(TAG, "Nothing newer to ask for (server at ${server.id})") }
         val wait = musicCheckAfter - SystemClock.uptimeMillis()
         if (wait > 0) return@withContext wait
         when (val asked = askForNewerMusic(context, song, variant)) {

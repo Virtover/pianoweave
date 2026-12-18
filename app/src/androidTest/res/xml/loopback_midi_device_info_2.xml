@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<devices>
+    <device manufacturer="PianoWeave" product="Test Keyboard 2">
+        <input-port name="in" />
+        <input-port name="keys" />
+        <output-port name="out" />
+    </device>
+</devices>

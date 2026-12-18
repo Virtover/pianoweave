@@ -2,6 +2,7 @@
 <devices>
     <device manufacturer="PianoWeave" product="Test Keyboard">
         <input-port name="in" />
+        <input-port name="keys" />
         <output-port name="out" />
     </device>
 </devices>

@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import androidx.compose.ui.graphics.Color
 import com.lumenchord.pianoweave.ui.components.DialogHeader
@@ -372,6 +374,8 @@ fun StorageScreen(
             text = "Back up to Drive",
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
             color = colorGold,
             modifier = Modifier
                 .clickable { viewModel.requestTurnOnCloudSync(context) }
@@ -469,7 +473,10 @@ fun StorageScreen(
                     text = "MIDI Library",
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = libraryTitleColor(),
-                    maxLines = 1
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    // In large type the button stays whole and the title gives way
+                    modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)
                 )
 
                 Row(
@@ -503,12 +510,12 @@ fun StorageScreen(
                 }
             }
 
-            // Portrait Sub-header bar (Status, Track Count & Cloud Sync toggle)
-            Row(
+            // Portrait Sub-header bar (Status, Track Count & Cloud Sync toggle); in large type the link goes under them
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(

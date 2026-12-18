@@ -122,7 +122,7 @@ class MidiKeyboardInstrumentedTest {
             opened.countDown()
         }, Handler(Looper.getMainLooper()))
         assertTrue(opened.await(5, TimeUnit.SECONDS))
-        keyboardInput = keyboard?.openInputPort(0)
+        keyboardInput = keyboard?.openInputPort(1)
         assertNotNull("Could not open virtual keyboard input", keyboardInput)
     }
 

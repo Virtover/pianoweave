@@ -17,8 +17,25 @@
                 android:resource="@xml/loopback_midi_device_info" />
         </service>
 
+        <!-- A second one, to choose between ([MidiDeviceChoiceInstrumentedTest]); off until a test plugs it in -->
+        <service
+            android:name="com.lumenchord.pianoweave.midi.LoopbackMidiService2"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_MIDI_DEVICE_SERVICE">
+            <intent-filter>
+                <action android:name="android.media.midi.MidiDeviceService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.media.midi.MidiDeviceService"
+                android:resource="@xml/loopback_midi_device_info_2" />
+        </service>
+
         <receiver
             android:name="com.lumenchord.pianoweave.midi.LoopbackToggleReceiver"
+            android:exported="true" />
+        <receiver
+            android:name="com.lumenchord.pianoweave.midi.LoopbackSendReceiver"
             android:exported="true" />
     </application>
 </manifest>

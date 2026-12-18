@@ -120,6 +120,8 @@ object AppPrefs {
     const val IS_KEYBOARD_SOUND_ENABLED = "is_keyboard_sound_enabled"
     /** Whether the song being played is also sent to the connected MIDI device (e.g. the website piano on a computer). */
     const val IS_MIDI_OUTPUT_ENABLED = "is_midi_output_enabled"
+    /** The MIDI device the user chose to play into the app (MidiDeviceChoice), or "none" for no virtual port. */
+    const val MIDI_DEVICE = "midi_device"
     /** Whether the phone exposes itself as a Bluetooth MIDI device for computers. */
     const val IS_BLE_MIDI_ENABLED = "is_ble_midi_enabled"
     /** Address of the Bluetooth MIDI keyboard connected last, reconnected on start; removed on "Disconnect". */

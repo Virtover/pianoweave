@@ -130,55 +130,115 @@ object MidiInputManager {
     /** Whether a keyboard note is still ringing on the pedal (the song mustn't cut it when it shares the pitch). */
     fun isSustaining(pitch: Int): Boolean = sustain.isRinging(pitch)
 
+    // Which device plays ([MidiDeviceChoice]): every device there is, by a key that is the same when it comes back
+    private val choice = MidiDeviceChoice()
+    private val infos = HashMap<String, MidiDeviceInfo>()
+    /** The key of the device that plays now (also while it is being opened), or null. */
+    private var activeKey: String? = null
+    private var choicePrefs: android.content.SharedPreferences? = null
+
+    /** The devices there are, in the order they came, and the one that plays; for the settings. Observable from Compose. */
+    var devices by mutableStateOf<List<MidiDeviceChoice.Device>>(emptyList())
+        private set
+    var playingKey by mutableStateOf<String?>(null)
+        private set
+    /** The user's own choice in the settings, or null (then the rules choose). */
+    var chosenKey by mutableStateOf<String?>(null)
+        private set
+
     @Suppress("DEPRECATION")
     fun initialize(context: Context) {
         // Called on every Activity creation; register the device callback only once
         if (midiManager != null) return
         val manager = context.applicationContext.getSystemService(Context.MIDI_SERVICE) as? MidiManager ?: return
         midiManager = manager
+        choicePrefs = com.lumenchord.pianoweave.util.AppPrefs.get(context)
+        choice.restore(choicePrefs?.getString(com.lumenchord.pianoweave.util.AppPrefs.MIDI_DEVICE, null))
+        chosenKey = choice.chosen
 
         manager.registerDeviceCallback(object : MidiManager.DeviceCallback() {
             override fun onDeviceAdded(device: MidiDeviceInfo) {
-                autoConnectToDevice(manager, device)
+                add(device)
+                choose()
             }
 
             override fun onDeviceRemoved(device: MidiDeviceInfo) {
-                if (pendingDeviceId == device.id) pendingDeviceId = null
-                if (activeDevice?.info?.id == device.id) {
-                    disconnect()
-                    // Fall back to another keyboard that is still plugged in, if any
-                    connectFirstAvailable(manager)
-                }
+                val key = keyOf(device)
+                if (infos[key]?.id != device.id) return
+                infos.remove(key)
+                choice.removed(key)
+                choose()
             }
         }, Handler(Looper.getMainLooper()))
 
-        connectFirstAvailable(manager)
+        manager.devices.forEach(::add)
+        choose()
     }
 
-    @Suppress("DEPRECATION")
-    private fun connectFirstAvailable(manager: MidiManager) {
-        for (device in manager.devices) {
-            autoConnectToDevice(manager, device)
+    /** The same for a device each time it comes back, whatever id Android gives it then. */
+    private fun keyOf(info: MidiDeviceInfo): String {
+        val p = info.properties
+        return listOf(info.type, p.getString(MidiDeviceInfo.PROPERTY_MANUFACTURER), p.getString(MidiDeviceInfo.PROPERTY_PRODUCT),
+            p.getString(MidiDeviceInfo.PROPERTY_NAME), p.getString(MidiDeviceInfo.PROPERTY_SERIAL_NUMBER)).joinToString("|")
+    }
+
+    private fun nameOf(info: MidiDeviceInfo) = info.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
+        ?: info.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT) ?: "MIDI keyboard"
+
+    private fun add(info: MidiDeviceInfo) {
+        // Only devices that send notes to us (not a synth app that only takes them); a Bluetooth keyboard exists
+        // only once BluetoothMidi opened it, and comes through [attachBluetooth]
+        if (info.outputPortCount == 0 || info.type == MidiDeviceInfo.TYPE_BLUETOOTH) return
+        val key = keyOf(info)
+        infos[key] = info
+        choice.added(key, nameOf(info), if (info.type == MidiDeviceInfo.TYPE_USB) MidiDeviceChoice.Kind.USB else MidiDeviceChoice.Kind.VIRTUAL)
+    }
+
+    /** The user's pick in the settings: a device's key, or [MidiDeviceChoice.NONE]; kept for next time. */
+    fun chooseDevice(key: String) {
+        choice.choose(key)
+        chosenKey = key
+        choicePrefs?.edit()?.putString(com.lumenchord.pianoweave.util.AppPrefs.MIDI_DEVICE, key)?.apply()
+        choose()
+    }
+
+    /** Makes the device the rules choose the one that plays: the other let go first, its notes released. */
+    private fun choose() {
+        devices = choice.all
+        val target = choice.active()
+        playingKey = target?.key
+        if (target?.key == activeKey) return
+        release()
+        if (target == null) return
+        activeKey = target.key
+        if (target.kind == MidiDeviceChoice.Kind.BLUETOOTH) {
+            val keyboard = bleKeyboard ?: return
+            connectedName = keyboard.name
+            connectedTransport = Transport.Bluetooth
+            isDeviceConnected = true
+            onNewListener()
+            return
         }
-    }
-
-    private fun autoConnectToDevice(manager: MidiManager, deviceInfo: MidiDeviceInfo) {
-        if (activeDevice != null || bleKeyboard != null || pendingDeviceId != null) return
-        // Only devices that send notes to us (e.g. not a synth app that only accepts input)
-        if (deviceInfo.outputPortCount == 0) return
-        // A Bluetooth keyboard only exists once BluetoothMidi has opened it, and it attaches that one itself
-        if (deviceInfo.type == MidiDeviceInfo.TYPE_BLUETOOTH) return
-
-        pendingDeviceId = deviceInfo.id
-        manager.openDevice(deviceInfo, { device ->
-            if (pendingDeviceId != deviceInfo.id) {
-                // Removed while opening
+        val info = infos[target.key] ?: return
+        val manager = midiManager ?: return
+        pendingDeviceId = info.id
+        // Android refuses a device that has just gone (unplugged while it is opened): that is no error to show
+        runCatching { manager.openDevice(info, { device ->
+            if (pendingDeviceId != info.id || activeKey != target.key) {
+                // Removed, or another chosen, while opening
                 device?.close()
                 return@openDevice
             }
             pendingDeviceId = null
-            if (device == null || !attach(device)) device?.close()
-        }, Handler(Looper.getMainLooper()))
+            if (device == null || !attach(device)) {
+                device?.close()
+                activeKey = null
+            }
+        }, Handler(Looper.getMainLooper())) }.onFailure {
+            Log.w(TAG, "${target.name} went before it was opened", it)
+            pendingDeviceId = null
+            activeKey = null
+        }
     }
 
     /**
@@ -190,7 +250,7 @@ object MidiInputManager {
         val info = device.info
         if (info.outputPortCount == 0) return false
         val outputPort = device.openOutputPort(0) ?: return false
-        if ((activeDevice != null && activeDevice !== device) || bleKeyboard != null) disconnect()
+        if (activeDevice != null && activeDevice !== device) release()
         val parser = MidiNoteParser(::receiveNoteOn, ::receiveNoteOff, ::receiveControlChange, RemoteControl::receive)
         outputPort.connect(object : MidiReceiver() {
             override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
@@ -215,27 +275,28 @@ object MidiInputManager {
         return true
     }
 
-    /** A Bluetooth keyboard [BluetoothMidi] connected (it plays into the app by itself); replaces the current device. */
+    private const val BLUETOOTH_KEY = "bluetooth"
+
+    /** A Bluetooth keyboard [BluetoothMidi] connected (it plays into the app by itself): it plays from now on. */
     internal fun attachBluetooth(keyboard: BleMidiKeyboard) {
-        if (activeDevice != null || (bleKeyboard != null && bleKeyboard !== keyboard)) disconnect()
+        if (bleKeyboard === keyboard) return
+        if (activeKey == BLUETOOTH_KEY) release()
         bleKeyboard = keyboard
-        connectedName = keyboard.name
-        connectedTransport = Transport.Bluetooth
-        isDeviceConnected = true
-        onNewListener()
+        choice.added(BLUETOOTH_KEY, keyboard.name, MidiDeviceChoice.Kind.BLUETOOTH)
+        choose()
     }
 
-    /** That keyboard went away or was disconnected: fall back to another device, if one is plugged in. */
+    /** That keyboard went away or was disconnected: the one before it plays again (a wired keyboard, else the port chosen). */
     internal fun detachBluetooth(keyboard: BleMidiKeyboard) {
         if (bleKeyboard !== keyboard) return
-        disconnectActive()
+        if (activeKey == BLUETOOTH_KEY) release()
+        bleKeyboard = null
+        choice.removed(BLUETOOTH_KEY)
+        choose()
     }
 
-    /** Closes the attached device (e.g. "Disconnect" on a Bluetooth keyboard) and falls back to another one. */
-    fun disconnectActive() {
-        disconnect()
-        midiManager?.let(::connectFirstAvailable)
-    }
+    /** Whether the Bluetooth keyboard is the one that plays: its notes count only then (it stays connected meanwhile). */
+    private val isBluetoothPlaying: Boolean get() = activeKey == BLUETOOTH_KEY
 
     /** A note from a keyboard or a connected computer: sounded (if on) and shown as pressed. */
     internal fun receiveNoteOn(pitch: Int, velocity: Int) {
@@ -264,6 +325,7 @@ object MidiInputManager {
     private var forwardedPedal = false
 
     internal fun receiveKeyboardNoteOn(pitch: Int, velocity: Int) {
+        if (!isBluetoothPlaying) return
         receiveNoteOn(pitch, velocity)
         if (!isOutputEnabled || pitch !in 0..127) return
         val message = byteArrayOf(0x90.toByte(), pitch.toByte(), velocity.coerceIn(1, 127).toByte())
@@ -276,6 +338,7 @@ object MidiInputManager {
     }
 
     internal fun receiveKeyboardControlChange(controller: Int, value: Int) {
+        if (!isBluetoothPlaying) return
         receiveControlChange(controller, value)
         when (controller) {
             64 -> {
@@ -319,14 +382,19 @@ object MidiInputManager {
         syncPressedKeys()
     }
 
-    private fun disconnect() {
+    /**
+     * Lets go of the device that plays: every note it held released, here and on the other side, its ports closed. A
+     * Bluetooth keyboard stays connected (BluetoothMidi's), only no longer heard, till it plays again.
+     */
+    private fun release() {
         sendAllNotesOff()
         releaseForwarded()
         activeSender?.close()
         activeSender = null
         runCatching { activePort?.close() }
         runCatching { activeDevice?.close() }
-        bleKeyboard?.let { bleKeyboard = null; it.close() } // its close sends the note offs above first
+        activeKey = null
+        pendingDeviceId = null
         activePort = null
         activeDevice = null
         isDeviceConnected = false
