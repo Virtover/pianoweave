@@ -27,6 +27,8 @@
 -keep class com.lumenchord.pianoweave.cloud.CloudMidi { <fields>; <init>(...); }
 -keep class com.lumenchord.pianoweave.billing.PendingPurchase { <fields>; <init>(...); }
 -keep class com.lumenchord.pianoweave.billing.PendingCheckout { <fields>; <init>(...); }
+-keep class com.lumenchord.pianoweave.billing.AccountTitleResponse { <fields>; <init>(...); }
+-keep class com.lumenchord.pianoweave.billing.RememberedAccountTitle { <fields>; <init>(...); }
 
 # Vosk (voice commands) calls its native library through JNA, which finds classes and methods by name
 -keep class com.sun.jna.** { *; }
