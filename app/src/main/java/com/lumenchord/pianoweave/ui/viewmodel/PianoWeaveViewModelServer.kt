@@ -17,6 +17,8 @@ import com.lumenchord.pianoweave.api.config.DebugServerSettings
 import com.lumenchord.pianoweave.api.config.PrefsDebugServerStore
 import com.lumenchord.pianoweave.util.isDebuggable
 import com.lumenchord.pianoweave.auth.GoogleAuthManager
+import com.lumenchord.pianoweave.billing.AccountTitle
+import com.lumenchord.pianoweave.billing.RememberedAccountTitle
 import com.lumenchord.pianoweave.billing.buildBilling
 import com.lumenchord.pianoweave.billing.offeredProviders
 import com.lumenchord.pianoweave.ui.theme.AppThemeManager
@@ -250,6 +252,7 @@ internal fun PianoWeaveViewModel.checkServerHealthAndInfoImpl(
         }
     }
     refreshOfficialServerBilling()
+    (context ?: appContext)?.let { refreshAccountTitleImpl(it) }
 }
 
 /**
@@ -306,6 +309,46 @@ private fun PianoWeaveViewModel.refreshOfficialServerBilling() {
             // Unreachable: the last known answer stands (the Support pill doesn't vanish with the connection)
         }
     }
+}
+
+/**
+ * Asks the official server for the signed-in account's title, unless its balance answers that (the official server
+ * selected and billing). Only the official server ever gets the Google identity, and no sign-in is started for this.
+ * A refused token or any failure keeps the title shown; only a successful answer replaces it.
+ */
+internal fun PianoWeaveViewModel.refreshAccountTitleImpl(context: Context, force: Boolean = false) {
+    if (!isGoogleSignedIn) return
+    // Server checks repeat (reconnects, a typed URL): the title is asked for at most every two minutes
+    val now = android.os.SystemClock.elapsedRealtime()
+    if (!force && accountTitleAskedAt != 0L && now - accountTitleAskedAt < 120_000L) return
+    if (isUsingDefaultServer && isBilledServer) return
+    val officialUrl = defaultServerUrl.takeIf { it.isNotBlank() } ?: return
+    if (!PianoApiFactory.isOfficialServer(officialUrl)) return
+    accountTitleJob?.cancel()
+    accountTitleAskedAt = now
+    val email = googleUserEmail
+    accountTitleJob = viewModelScope.launch {
+        try {
+            val answer = executeServerCallImpl(context, officialUrl) { authHeader ->
+                PianoApiFactory.getApi(officialUrl).getAccountTitle(authHeader = authHeader ?: return@executeServerCallImpl null)
+            } ?: return@launch
+            // Signed out or another account meanwhile: this answer is not theirs
+            if (!isGoogleSignedIn || !googleUserEmail.equals(email, ignoreCase = true)) return@launch
+            rememberAccountTitle(context, answer.toTitle())
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            // Unreachable, 401 or 503: the remembered title stands
+        }
+    }
+}
+
+/** Takes a successful answer about the signed-in account's title (null: none) and remembers it with the account. */
+internal fun PianoWeaveViewModel.rememberAccountTitle(context: Context, answer: AccountTitle?) {
+    val remembered = RememberedAccountTitle.after(googleUserEmail, answer)
+    rememberedAccountTitle = remembered
+    AppPrefs.get(context).edit().apply {
+        if (remembered == null) remove(AppPrefs.ACCOUNT_TITLE) else putString(AppPrefs.ACCOUNT_TITLE, remembered.toJson())
+    }.apply()
 }
 
 internal fun PianoWeaveViewModel.startBalanceTicker(context: Context) {
@@ -371,6 +414,11 @@ internal fun PianoWeaveViewModel.applyBalance(context: Context, balance: UserBal
     isDeveloper = balance.developer == true
     activeSubscription = balance.subscription?.takeIf { !it.productId.isNullOrBlank() }
     isUnlimitedPlan = balance.unlimited == true
+    isGrantedUnlimited = balance.grantedUnlimited == true
+    // The official server's balance is also its answer about the account's title
+    if (PianoApiFactory.isOfficialServer(activeServerUrl)) {
+        rememberAccountTitle(context, AccountTitle.of(balance.title, balance.titleReason, balance.grantedUnlimited))
+    }
     isUnlimitedHeavyUse = balance.unlimitedHeavyUse == true
     userVideoLimit = balance.videoLimit
     billingAccountId = balance.userId.takeIf { (it as String?)?.isNotBlank() == true }
@@ -406,6 +454,7 @@ internal fun PianoWeaveViewModel.loadPreferencesImpl(context: Context) {
 
     googleToken = GoogleAuthManager.getSavedToken(context) ?: ""
     googleUserEmail = GoogleAuthManager.getSavedEmail(context) ?: ""
+    rememberedAccountTitle = RememberedAccountTitle.fromJson(prefs.getString(AppPrefs.ACCOUNT_TITLE, null))
     customGoogleClientId = prefs.getString(AppPrefs.CUSTOM_GOOGLE_CLIENT_ID, "") ?: ""
     savedUnauthenticatedServerUrl = prefs.getString(AppPrefs.LAST_BILLED_SERVER_UNAUTHENTICATED, "") ?: ""
     isInitialConnection = true

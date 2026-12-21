@@ -149,6 +149,11 @@ object AppPrefs {
      * shows while that server can't be reached, as long as it was free when it last answered.
      */
     const val OFFICIAL_SERVER_BILLED = "official_server_billed"
+    /**
+     * The signed-in account's last known title on the official server, with the account's email (JSON, see
+     * [com.lumenchord.pianoweave.billing.RememberedAccountTitle]); shown while that server can't be reached.
+     */
+    const val ACCOUNT_TITLE = "account_title"
     /** Whether the light themes are in use (only once [IS_LIGHT_THEME_UNLOCKED]). */
     const val IS_LIGHT_THEME = "is_light_theme"
     /**

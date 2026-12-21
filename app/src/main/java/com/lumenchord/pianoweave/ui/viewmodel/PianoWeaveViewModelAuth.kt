@@ -81,6 +81,8 @@ internal fun PianoWeaveViewModel.signInWithGoogleImpl(context: Context, isAutoSi
                 }
 
                 markServerAuthenticated(context)
+                // A title of this account (another account's is never shown)
+                refreshAccountTitleImpl(context, force = true)
 
                 if (isBilledServer) {
                     refreshUserBalance(context)
@@ -133,6 +135,9 @@ internal fun PianoWeaveViewModel.signOutGoogleImpl(context: Context) {
     googleToken = ""
     googleUserEmail = ""
     googleAuthError = null
+    // The account's title is its own: forgotten with the account
+    rememberedAccountTitle = null
+    AppPrefs.get(context).edit().remove(AppPrefs.ACCOUNT_TITLE).apply()
     LauncherIcon.requestDeveloper(context, false)
     isCloudSyncEnabled = false
     AppPrefs.get(context).edit().putBoolean(AppPrefs.IS_CLOUD_SYNC_ENABLED, false).apply()

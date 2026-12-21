@@ -179,6 +179,20 @@ fun LearnScreen(
         )
     }
 
+    viewModel.accountTitle?.takeIf { viewModel.showTitleDialog }?.let { title ->
+        TitleDialog(
+            title = title,
+            // The selected server's limit says something about the title only on the official server
+            maxVideoMinutes = viewModel.maxVideoLengthMinutes.takeIf { viewModel.isUsingDefaultServer },
+            supportUrl = viewModel.supportMeLink,
+            onOpenShop = if (viewModel.isBilledServer && !title.unlimited) {
+                { viewModel.dismissTitle(); viewModel.openShop(context) }
+            } else null,
+            context = context,
+            onDismiss = { viewModel.dismissTitle() }
+        )
+    }
+
     if (viewModel.showNotEnoughCreditsDialog && viewModel.isGoogleSignedIn) {
         NotEnoughCreditsDialog(
             requiredCredits = viewModel.estimatedCostCredits,
@@ -229,8 +243,14 @@ fun LearnScreen(
                     } else
                     // Support follows the official server's billing, so it also shows while a custom server is selected.
                     if (viewModel.serverStatus == ServerStatus.ONLINE && viewModel.isBilledServer && viewModel.isDeveloper) {
-                        DeveloperBalancePill(onClick = { viewModel.openDeveloperPanel() })
-                    } else if (viewModel.serverStatus == ServerStatus.ONLINE && viewModel.isBilledServer && viewModel.isUnlimitedPlan) {
+                        DeveloperBalancePill(onClick = { viewModel.openDeveloperPanel() }, title = viewModel.accountTitle?.title)
+                    } else if (viewModel.accountTitle != null) {
+                        // The administrator's title, on any server and from memory while the official one is offline
+                        val title = viewModel.accountTitle!!
+                        TitleBalancePill(title = title.title, unlimited = title.unlimited, onClick = { viewModel.openTitle() })
+                    } else if (viewModel.serverStatus == ServerStatus.ONLINE && viewModel.isBilledServer &&
+                        (viewModel.isUnlimitedPlan || viewModel.isGrantedUnlimited)
+                    ) {
                         UnlimitedBalancePill(onClick = { viewModel.openShop(context) })
                     } else if (viewModel.serverStatus == ServerStatus.ONLINE && viewModel.isBilledServer) {
                         CreditsBalancePill(

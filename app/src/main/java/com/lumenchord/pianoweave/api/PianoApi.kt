@@ -42,6 +42,15 @@ interface PianoApi {
      * Cost of a video link, or of a file of the given length before it is uploaded. Pass exactly one. A
      * billed server answers only signed-in users (401 without [authHeader]).
      */
+    /**
+     * The account's title on any server, also one without billing (all empty without one). Only the official
+     * server gets [authHeader]; 401 is a refused token, 503 means the server can't tell now.
+     */
+    @GET("api/account/title")
+    suspend fun getAccountTitle(
+        @Header("Authorization") authHeader: String? = null
+    ): com.lumenchord.pianoweave.billing.AccountTitleResponse
+
     @GET("api/billing/cost")
     suspend fun getBillingCost(
         @Query("source_url") sourceUrl: String? = null,

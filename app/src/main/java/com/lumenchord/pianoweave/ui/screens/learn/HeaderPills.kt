@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lumenchord.pianoweave.billing.owedMinutes
 import com.lumenchord.pianoweave.ui.components.cardWash
@@ -149,13 +152,16 @@ fun CreditsBalancePill(
 @Composable
 fun DeveloperBalancePill(
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The developer's own title, shown in place of "DEV" when the administrator gave one. */
+    title: String? = null
 ) {
     val accent = MaterialTheme.colorScheme.secondary
     val style = MaterialTheme.typography.labelMedium
     HeaderPill(
         onClick = onClick,
-        description = "Developer account, unlimited credits. Open the developer panel",
+        description = (title?.let { "$it, developer account" } ?: "Developer account") +
+            ", unlimited credits. Open the developer panel",
         accent = accent,
         modifier = modifier
     ) {
@@ -174,11 +180,13 @@ fun DeveloperBalancePill(
         )
         Spacer(Modifier.width(4.dp))
         Text(
-            text = "DEV",
+            text = title ?: "DEV",
             style = style.copy(fontWeight = FontWeight.Bold, letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing),
             color = accent,
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 160.dp)
         )
     }
 }
@@ -212,6 +220,44 @@ fun UnlimitedBalancePill(
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
             maxLines = 1,
             softWrap = false
+        )
+    }
+}
+
+/**
+ * A title the administrator gave the account, in place of the balance or the Support pill: a star for an honour,
+ * the infinity sign when it comes with unlimited transcription. Opens [TitleDialog]. A long title is cut short.
+ */
+@Composable
+fun TitleBalancePill(
+    title: String?,
+    unlimited: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val accent = MaterialTheme.colorScheme.secondary
+    val shown = title ?: "Unlimited"
+    HeaderPill(
+        onClick = onClick,
+        description = shown + (if (unlimited && title != null) ", unlimited transcriptions" else "") + ". Open your title",
+        accent = accent,
+        modifier = modifier
+    ) {
+        Icon(
+            imageVector = if (unlimited) Icons.Rounded.AllInclusive else Icons.Rounded.WorkspacePremium,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = shown,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 180.dp)
         )
     }
 }

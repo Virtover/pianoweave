@@ -420,7 +420,12 @@ data class UserBalanceResponse(
      * The longest video this user may send now (a plan's if longer): a number, JSON null for no limit, or absent on
      * older servers (the general server-info limit then applies). Kept raw to tell null from absent; see [videoLimit].
      */
-    @SerializedName("max_video_length_minutes") val maxVideoLengthMinutes: JsonElement? = null
+    @SerializedName("max_video_length_minutes") val maxVideoLengthMinutes: JsonElement? = null,
+    /** A title the administrator gave this account, and why; null without one and on older servers. */
+    @SerializedName("title") val title: String? = null,
+    @SerializedName("title_reason") val titleReason: String? = null,
+    /** The administrator granted unlimited transcription: jobs are never charged. Null (false) on older servers. */
+    @SerializedName("granted_unlimited") val grantedUnlimited: Boolean? = null
 )
 
 /** A subscription as the server knows it. While its period runs, its minutes are the balance's monthly_minutes. */

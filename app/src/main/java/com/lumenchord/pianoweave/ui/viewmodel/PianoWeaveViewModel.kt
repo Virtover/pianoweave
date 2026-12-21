@@ -242,6 +242,7 @@ class PianoWeaveViewModel : ViewModel() {
                 com.lumenchord.pianoweave.ui.components.developer.DeveloperAdStore.clear()
                 activeSubscription = null
                 isUnlimitedPlan = false
+                isGrantedUnlimited = false
                 isUnlimitedHeavyUse = false
                 userVideoLimit = null
                 billingAccountId = null
@@ -318,6 +319,24 @@ class PianoWeaveViewModel : ViewModel() {
     var isUnlimitedPlan by mutableStateOf(false)
         internal set
 
+    /** The administrator granted this account unlimited transcription (the balance's `granted_unlimited`): jobs aren't charged. */
+    var isGrantedUnlimited by mutableStateOf(false)
+        internal set
+
+    /**
+     * The official server's title for the signed-in account, remembered with its email (see [accountTitle]).
+     * Replaced only by a successful answer, so it stays while that server can't be reached.
+     */
+    internal var rememberedAccountTitle by mutableStateOf<com.lumenchord.pianoweave.billing.RememberedAccountTitle?>(null)
+
+    /** The title to show: the signed-in account's only, none when signed out or for another account. */
+    val accountTitle: com.lumenchord.pianoweave.billing.AccountTitle?
+        get() = if (isGoogleSignedIn) rememberedAccountTitle?.shownTo(googleUserEmail) else null
+
+    var showTitleDialog by mutableStateOf(false)
+    internal var accountTitleJob: kotlinx.coroutines.Job? = null
+    internal var accountTitleAskedAt = 0L
+
     /** An unlimited account had a busy day: its jobs run one at a time for now. */
     var isUnlimitedHeavyUse by mutableStateOf(false)
         internal set
@@ -370,8 +389,8 @@ class PianoWeaveViewModel : ViewModel() {
     var billingNotice by mutableStateOf<BillingNotice?>(null)
         internal set
 
-    /** The server never charges this account's jobs: a developer's, or an unlimited plan's. */
-    val hasUnlimitedCredits: Boolean get() = isDeveloper || isUnlimitedPlan
+    /** The server never charges this account's jobs: a developer's, an unlimited plan's, or one granted unlimited. */
+    val hasUnlimitedCredits: Boolean get() = isDeveloper || isUnlimitedPlan || isGrantedUnlimited
 
     var resultRetentionSeconds by mutableStateOf<Long?>(null)
         internal set
@@ -743,6 +762,8 @@ class PianoWeaveViewModel : ViewModel() {
     }
     fun openSupport() { showSupportDialog = true }
     fun dismissSupport() { showSupportDialog = false }
+    fun openTitle() { showTitleDialog = true }
+    fun dismissTitle() { showTitleDialog = false }
     fun dismissNotEnoughCredits() { showNotEnoughCreditsDialog = false }
     fun openDeveloperPanel() { showDeveloperPanel = true }
     fun dismissDeveloperPanel() { showDeveloperPanel = false }
