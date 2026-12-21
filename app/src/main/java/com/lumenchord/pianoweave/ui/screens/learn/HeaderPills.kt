@@ -4,6 +4,7 @@ import com.lumenchord.pianoweave.ui.theme.SupportRose
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -235,20 +236,17 @@ fun TitleBalancePill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accent = MaterialTheme.colorScheme.secondary
+    // Gold and a diamond, not the Unlimited plan's colour and infinity: a title is a gift, not a plan
+    val accent = com.lumenchord.pianoweave.ui.theme.LocalAppTheme.current.primaryColor
     val shown = title ?: "Unlimited"
     HeaderPill(
         onClick = onClick,
         description = shown + (if (unlimited && title != null) ", unlimited transcriptions" else "") + ". Open your title",
         accent = accent,
+        borderColor = accent.copy(alpha = 0.4f),
         modifier = modifier
     ) {
-        Icon(
-            imageVector = if (unlimited) Icons.Rounded.AllInclusive else Icons.Rounded.WorkspacePremium,
-            contentDescription = null,
-            tint = accent,
-            modifier = Modifier.size(16.dp)
-        )
+        TitleMark(tint = accent)
         Spacer(Modifier.width(6.dp))
         Text(
             text = shown,
@@ -260,6 +258,12 @@ fun TitleBalancePill(
             modifier = Modifier.widthIn(max = 180.dp)
         )
     }
+}
+
+/** A title's mark: a diamond, apart from the Unlimited plan's infinity. */
+@Composable
+fun TitleMark(tint: Color, size: androidx.compose.ui.unit.Dp = 16.dp) {
+    Icon(imageVector = Icons.Rounded.Diamond, contentDescription = null, tint = tint, modifier = Modifier.size(size))
 }
 
 /** The invitation to support the app, where the balance would be on servers without billing. */

@@ -13,7 +13,7 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material.icons.rounded.Diamond
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -89,7 +89,7 @@ internal fun TitleDialog(
                 ) {
                     DialogHeader(
                         title = "Your title",
-                        icon = if (title.unlimited) Icons.Rounded.AllInclusive else Icons.Rounded.WorkspacePremium,
+                        icon = Icons.Rounded.Diamond,
                         onClose = onDismiss
                     )
 
