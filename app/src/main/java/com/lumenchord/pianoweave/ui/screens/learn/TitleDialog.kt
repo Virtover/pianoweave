@@ -45,7 +45,7 @@ internal fun videoMinutesText(minutes: Float): String {
 
 /**
  * The account's title, opened from [TitleBalancePill]: the title large and warm, the administrator's reason, what it
- * gives, and always the invitation to support the app. The same on servers with and without billing; [onOpenShop]
+ * gives, and the Support button while the official server charges for nothing (no text with it); [onOpenShop]
  * (a billed server and a title without unlimited transcription) adds a way to the shop.
  */
 @Composable
@@ -53,8 +53,8 @@ internal fun TitleDialog(
     title: AccountTitle,
     maxVideoMinutes: Float?,
     supportUrl: String?,
-    /** The invitation above the Support button, only while the official server charges for nothing. */
-    supportMessage: String?,
+    /** The Support button, only while the official server charges for nothing; never a text with it. */
+    showSupport: Boolean,
     onOpenShop: (() -> Unit)?,
     context: Context,
     onDismiss: () -> Unit
@@ -135,15 +135,7 @@ internal fun TitleDialog(
 
                     HorizontalDivider(color = colorSlate.copy(alpha = 0.6f))
 
-                    val canSupport = !supportUrl.isNullOrBlank()
-                    if (canSupport && supportMessage != null) {
-                        Text(
-                            text = supportMessage,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Ink.copy(alpha = 0.9f),
-                            lineHeight = 22.sp
-                        )
-                    }
+                    val canSupport = showSupport && !supportUrl.isNullOrBlank()
 
                     if (onOpenShop != null) {
                         OutlinedButton(

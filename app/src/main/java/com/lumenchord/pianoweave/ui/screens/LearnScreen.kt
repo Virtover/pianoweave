@@ -186,7 +186,7 @@ fun LearnScreen(
             // The selected server's limit says something about the title only on the official server
             maxVideoMinutes = viewModel.maxVideoLengthMinutes.takeIf { viewModel.isUsingDefaultServer },
             supportUrl = viewModel.supportMeLink,
-            supportMessage = viewModel.supportText.takeIf { viewModel.isOfficialServerBilled == false },
+            showSupport = viewModel.isOfficialServerBilled == false,
             onOpenShop = if (viewModel.isBilledServer && !title.unlimited) {
                 { viewModel.dismissTitle(); viewModel.openShop(context) }
             } else null,
