@@ -365,6 +365,8 @@ data class ServerInfoResponse(
     @SerializedName("max_video_length_minutes") val maxVideoLengthMinutes: Float? = null,
     /** Absent on servers that cannot transcribe uploaded files. */
     @SerializedName("max_upload_size_mb") val maxUploadSizeMb: Float? = null,
+    /** The invitation to support the project while the server charges for nothing; null: the app's own text. */
+    @SerializedName("support_message") val supportMessage: String? = null,
     /**
      * Old servers: they make piano arrangements (mode arrangement + style). On servers with [ensemble] it is
      * always false. Absent (false) on servers that can't.

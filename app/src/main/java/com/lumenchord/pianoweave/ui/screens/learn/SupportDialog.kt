@@ -26,9 +26,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 
+/** The app's own invitation to support it, unless the official server says its own (SUPPORT_MESSAGE). */
+const val DEFAULT_SUPPORT_MESSAGE = "Transcription is free at the moment. If you'd like to support me, I'd be grateful."
+
 @Composable
 internal fun SupportDialog(
     supportUrl: String,
+    message: String,
     context: Context,
     onDismiss: () -> Unit
 ) {
@@ -69,7 +73,7 @@ internal fun SupportDialog(
                     )
 
                     Text(
-                        text = "Transcription is free at the moment. If you'd like to support me, I'd be grateful.",
+                        text = message,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink.copy(alpha = 0.9f),
                         lineHeight = 22.sp

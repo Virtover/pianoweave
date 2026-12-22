@@ -28,6 +28,7 @@ import com.lumenchord.pianoweave.midi.ExportState
 import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.ui.theme.AppThemeManager
 import com.lumenchord.pianoweave.ui.screens.learn.ShopTab
+import com.lumenchord.pianoweave.ui.screens.learn.DEFAULT_SUPPORT_MESSAGE
 import com.lumenchord.pianoweave.util.AccountProgress
 import com.lumenchord.pianoweave.util.AppPrefs
 import kotlinx.coroutines.Job
@@ -532,6 +533,23 @@ class PianoWeaveViewModel : ViewModel() {
         isOfficialServerBilled = billed
         hasCheckedOfficialBillingThisRun = true
         appContext?.let { AppPrefs.get(it).edit().putBoolean(AppPrefs.OFFICIAL_SERVER_BILLED, billed).apply() }
+    }
+
+    /** The official server's own support text, kept from its last answer; null: [DEFAULT_SUPPORT_MESSAGE]. */
+    var supportMessage by mutableStateOf<String?>(null)
+        internal set
+
+    /** What the support invitations say: the official server's text, or the app's own. */
+    val supportText: String
+        get() = supportMessage?.takeIf { it.isNotBlank() } ?: DEFAULT_SUPPORT_MESSAGE
+
+    /** Keeps the official server's support text (null: its own is gone, the app's own again). */
+    internal fun rememberSupportMessage(message: String?) {
+        val text = message?.trim()?.take(500)?.takeIf { it.isNotEmpty() }
+        supportMessage = text
+        appContext?.let {
+            AppPrefs.get(it).edit().apply { if (text == null) remove(AppPrefs.SUPPORT_MESSAGE) else putString(AppPrefs.SUPPORT_MESSAGE, text) }.apply()
+        }
     }
 
     /** Donations only make sense while the official server is free, whichever server is selected. */

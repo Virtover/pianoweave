@@ -174,6 +174,7 @@ fun LearnScreen(
     if (viewModel.showSupportDialog && !viewModel.supportMeLink.isNullOrBlank()) {
         SupportDialog(
             supportUrl = viewModel.supportMeLink!!,
+            message = viewModel.supportText,
             context = context,
             onDismiss = { viewModel.dismissSupport() }
         )
@@ -185,6 +186,7 @@ fun LearnScreen(
             // The selected server's limit says something about the title only on the official server
             maxVideoMinutes = viewModel.maxVideoLengthMinutes.takeIf { viewModel.isUsingDefaultServer },
             supportUrl = viewModel.supportMeLink,
+            supportMessage = viewModel.supportText.takeIf { viewModel.isOfficialServerBilled == false },
             onOpenShop = if (viewModel.isBilledServer && !title.unlimited) {
                 { viewModel.dismissTitle(); viewModel.openShop(context) }
             } else null,

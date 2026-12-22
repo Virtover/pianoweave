@@ -149,6 +149,8 @@ object AppPrefs {
      * shows while that server can't be reached, as long as it was free when it last answered.
      */
     const val OFFICIAL_SERVER_BILLED = "official_server_billed"
+    /** The official server's own support text (server-info support_message); absent: the app's own. */
+    const val SUPPORT_MESSAGE = "support_message"
     /**
      * The signed-in account's last known title on the official server, with the account's email (JSON, see
      * [com.lumenchord.pianoweave.billing.RememberedAccountTitle]); shown while that server can't be reached.

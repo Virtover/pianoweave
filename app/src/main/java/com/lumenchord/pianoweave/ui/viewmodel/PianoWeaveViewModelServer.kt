@@ -201,7 +201,10 @@ internal fun PianoWeaveViewModel.checkServerHealthAndInfoImpl(
                     serverMaxVideoLengthMinutes = info.maxVideoLengthMinutes
                     freeMinutes = info.freeMinutes ?: 0
                     freeMinutesPeriod = info.freeMinutesPeriod
-                    if (PianoApiFactory.isOfficialServer(url)) rememberOfficialServerBilled(isBilledServer)
+                    if (PianoApiFactory.isOfficialServer(url)) {
+                        rememberOfficialServerBilled(isBilledServer)
+                        rememberSupportMessage(info.supportMessage)
+                    }
 
 
                     if (isBilledServer) {
@@ -303,8 +306,9 @@ private fun PianoWeaveViewModel.refreshOfficialServerBilling() {
     val officialUrl = defaultServerUrl.takeIf { it.isNotBlank() } ?: return
     viewModelScope.launch {
         try {
-            val billed = PianoApiFactory.getApi(officialUrl).getServerInfo().offeredProviders().isNotEmpty()
-            rememberOfficialServerBilled(billed)
+            val info = PianoApiFactory.getApi(officialUrl).getServerInfo()
+            rememberOfficialServerBilled(info.offeredProviders().isNotEmpty())
+            rememberSupportMessage(info.supportMessage)
         } catch (_: Exception) {
             // Unreachable: the last known answer stands (the Support pill doesn't vanish with the connection)
         }
@@ -475,6 +479,7 @@ internal fun PianoWeaveViewModel.loadPreferencesImpl(context: Context) {
         debugServerPassword = saved.password
     }
     isOfficialServerBilled = if (prefs.contains(AppPrefs.OFFICIAL_SERVER_BILLED)) prefs.getBoolean(AppPrefs.OFFICIAL_SERVER_BILLED, true) else null
+    supportMessage = prefs.getString(AppPrefs.SUPPORT_MESSAGE, null)
     isCustomServer = prefs.getBoolean(AppPrefs.USE_CUSTOM_SERVER, false)
     customServerUrl = prefs.getString(AppPrefs.CUSTOM_SERVER_URL, "") ?: ""
     customServerPassword = SecretStore.get(context, AppPrefs.CUSTOM_SERVER_PASSWORD).orEmpty()
@@ -605,7 +610,9 @@ internal fun PianoWeaveViewModel.setDebugServerImpl(
     debugServerUrl = saved.url
     debugServerName = saved.name
     debugServerPassword = saved.password
-    AppPrefs.get(context).edit().remove(AppPrefs.OFFICIAL_SERVER_BILLED).apply()
+    // Another official server: its billing and its support text are asked afresh
+    AppPrefs.get(context).edit().remove(AppPrefs.OFFICIAL_SERVER_BILLED).remove(AppPrefs.SUPPORT_MESSAGE).apply()
+    supportMessage = null
     AppConfig.applyDebugServer(context)
     defaultServerUrl = AppConfig.getConfigOrNull()?.baseUrl.orEmpty()
     supportMeLink = AppConfig.getConfigOrNull()?.supportMeLink

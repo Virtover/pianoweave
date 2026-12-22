@@ -53,6 +53,8 @@ internal fun TitleDialog(
     title: AccountTitle,
     maxVideoMinutes: Float?,
     supportUrl: String?,
+    /** The invitation above the Support button, only while the official server charges for nothing. */
+    supportMessage: String?,
     onOpenShop: (() -> Unit)?,
     context: Context,
     onDismiss: () -> Unit
@@ -134,9 +136,9 @@ internal fun TitleDialog(
                     HorizontalDivider(color = colorSlate.copy(alpha = 0.6f))
 
                     val canSupport = !supportUrl.isNullOrBlank()
-                    if (canSupport) {
+                    if (canSupport && supportMessage != null) {
                         Text(
-                            text = "Piano Weave is made by one person. If you'd like to help it grow, I'd be grateful.",
+                            text = supportMessage,
                             style = MaterialTheme.typography.bodyMedium,
                             color = Ink.copy(alpha = 0.9f),
                             lineHeight = 22.sp
