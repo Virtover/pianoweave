@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.AppTextRule
 import com.google.gson.Gson
 import com.lumenchord.pianoweave.api.UserBalanceResponse
 import com.lumenchord.pianoweave.ui.screens.learn.videoMinutesText
@@ -7,9 +8,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 class AccountTitlesTest {
+    @get:Rule val text = AppTextRule()
+
 
     @Test
     fun emptyAnswerIsNoTitle() {

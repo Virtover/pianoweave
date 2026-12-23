@@ -68,6 +68,9 @@ import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 
 /** The settings dialog's pages: the main one, and the less-used groups, each opened from a row on it. */
 internal enum class SettingsPage { Main, KeysAndNotes, Midi, WaitMode, VoiceCommands }
@@ -171,7 +174,7 @@ internal fun SettingsDialog(
                         when (shown) {
                             SettingsPage.Main -> {
                                 DialogHeader(
-                                    title = "Settings",
+                                    title = stringResource(R.string.roll_settings),
                                     icon = Icons.Default.Tune,
                                     onClose = onDismiss,
                                     titleColor = colorGold
@@ -183,14 +186,14 @@ internal fun SettingsDialog(
                                     HorizontalDivider(color = colorSlate.copy(alpha = 0.6f))
                                 }
 
-                                SettingsGroup("Tempo") {
+                                SettingsGroup(stringResource(R.string.roll_group_tempo)) {
                                     SpeedSection(viewModel = viewModel, context = currentContext)
                                     MetronomeSection(viewModel = viewModel, hasBeats = hasBeats, isTempoUnstable = isTempoUnstable)
                                 }
 
                                 HorizontalDivider(color = colorSlate.copy(alpha = 0.6f))
 
-                                SettingsGroup("Practice") {
+                                SettingsGroup(stringResource(R.string.roll_group_practice)) {
                                     LoopingSection(
                                         viewModel = viewModel,
                                         songDurationMs = songDurationMs,
@@ -207,11 +210,11 @@ internal fun SettingsDialog(
 
                                 HorizontalDivider(color = colorSlate.copy(alpha = 0.6f))
 
-                                SettingsGroup("More") {
+                                SettingsGroup(stringResource(R.string.roll_group_more)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         LinkRow(
                                             icon = Icons.Default.Piano,
-                                            title = "Music & keyboard",
+                                            title = stringResource(R.string.roll_music_keyboard),
                                             subtitle = keysAndNotesSummary(viewModel),
                                             previewTheme = appTheme,
                                             onClick = { page = SettingsPage.KeysAndNotes },
@@ -219,7 +222,7 @@ internal fun SettingsDialog(
                                         )
                                         LinkRow(
                                             icon = Icons.Default.Timer,
-                                            title = "Wait mode",
+                                            title = stringResource(R.string.roll_wait_mode),
                                             subtitle = waitModeSummary(viewModel),
                                             previewTheme = appTheme,
                                             onClick = { page = SettingsPage.WaitMode },
@@ -227,15 +230,15 @@ internal fun SettingsDialog(
                                         )
                                         LinkRow(
                                             icon = Icons.Default.RecordVoiceOver,
-                                            title = "Voice commands",
-                                            subtitle = if (viewModel.isVoiceCommandsEnabled) "On" else "Off",
+                                            title = stringResource(R.string.roll_voice_commands),
+                                            subtitle = stringResource(if (viewModel.isVoiceCommandsEnabled) R.string.roll_state_on else R.string.roll_state_off),
                                             previewTheme = appTheme,
                                             onClick = { page = SettingsPage.VoiceCommands },
                                             trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
                                         )
                                         LinkRow(
                                             icon = Icons.Default.Piano,
-                                            title = "MIDI & Bluetooth",
+                                            title = stringResource(R.string.roll_midi_bluetooth),
                                             subtitle = midiSummary(),
                                             previewTheme = appTheme,
                                             onClick = { page = SettingsPage.Midi },
@@ -243,7 +246,7 @@ internal fun SettingsDialog(
                                         )
                                         LinkRow(
                                             icon = Icons.Default.Palette,
-                                            title = "Theme",
+                                            title = stringResource(R.string.roll_theme),
                                             subtitle = appTheme.name,
                                             previewTheme = appTheme,
                                             onClick = { showThemeDialog = true },
@@ -252,8 +255,8 @@ internal fun SettingsDialog(
                                         // Reopens the first-time tutorial, like "How it works" in the app's settings
                                         LinkRow(
                                             icon = Icons.Default.AutoStories,
-                                            title = "How it works",
-                                            subtitle = "The piano roll in four steps",
+                                            title = stringResource(R.string.roll_how_it_works),
+                                            subtitle = stringResource(R.string.roll_how_it_works_subtitle),
                                             previewTheme = appTheme,
                                             onClick = onOpenTutorial,
                                             trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
@@ -285,27 +288,27 @@ internal fun SettingsDialog(
                                     ),
                                     shape = PillShape
                                 ) {
-                                    Text("Done", fontWeight = FontWeight.Black, fontSize = 14.sp)
+                                    Text(stringResource(R.string.common_done), fontWeight = FontWeight.Black, fontSize = 14.sp)
                                 }
                             }
 
                             SettingsPage.KeysAndNotes -> {
-                                PageHeader("Music & keyboard", onBack = { page = SettingsPage.Main }, onClose = onDismiss)
+                                PageHeader(stringResource(R.string.roll_music_keyboard), onBack = { page = SettingsPage.Main }, onClose = onDismiss)
                                 KeysAndNotesSection(viewModel = viewModel, context = currentContext)
                             }
 
                             SettingsPage.Midi -> {
-                                PageHeader("MIDI & Bluetooth", onBack = { page = SettingsPage.Main }, onClose = onDismiss)
+                                PageHeader(stringResource(R.string.roll_midi_bluetooth), onBack = { page = SettingsPage.Main }, onClose = onDismiss)
                                 MidiSettingsSection(viewModel = viewModel, context = currentContext)
                             }
 
                             SettingsPage.WaitMode -> {
-                                PageHeader("Wait mode", onBack = { page = SettingsPage.Main }, onClose = onDismiss)
+                                PageHeader(stringResource(R.string.roll_wait_mode), onBack = { page = SettingsPage.Main }, onClose = onDismiss)
                                 WaitModeSection(viewModel = viewModel, context = currentContext)
                             }
 
                             SettingsPage.VoiceCommands -> {
-                                PageHeader("Voice commands", onBack = { page = SettingsPage.Main }, onClose = onDismiss)
+                                PageHeader(stringResource(R.string.roll_voice_commands), onBack = { page = SettingsPage.Main }, onClose = onDismiss)
                                 VoiceCommandsSection(
                                     viewModel = viewModel,
                                     highlightPillToggle = pulseVoiceCommandsReminder,
@@ -333,7 +336,7 @@ internal fun SettingsDialog(
 
 /** What the wait mode row says about its settings, so the page needn't be opened to check them. */
 private fun waitModeSummary(viewModel: PianoWeaveViewModel): String =
-    if (viewModel.isStrikeOverlayEnabled) "Strike overlay on" else "Strike overlay off"
+    str(if (viewModel.isStrikeOverlayEnabled) R.string.roll_strike_on else R.string.roll_strike_off)
 
 /** What the MIDI row says: what's connected, so the page needn't be opened to check. */
 private fun midiSummary(): String {
@@ -346,8 +349,8 @@ private fun midiSummary(): String {
             MidiInputManager.Transport.Usb -> "$keyboard · USB"
             else -> keyboard
         }
-        computer != null -> "$computer · over Bluetooth"
-        else -> "No keyboard connected"
+        computer != null -> str(R.string.roll_midi_over_bluetooth, computer)
+        else -> str(R.string.roll_midi_none)
     }
 }
 
@@ -356,7 +359,7 @@ private fun midiSummary(): String {
 private fun PageHeader(title: String, onBack: () -> Unit, onClose: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to settings", tint = LocalAppTheme.current.primaryColor)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.roll_back_to_settings), tint = LocalAppTheme.current.primaryColor)
         }
         Spacer(Modifier.width(8.dp))
         Text(
@@ -371,7 +374,7 @@ private fun PageHeader(title: String, onBack: () -> Unit, onClose: () -> Unit) {
         IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Close",
+                contentDescription = stringResource(R.string.common_close),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
             )
         }

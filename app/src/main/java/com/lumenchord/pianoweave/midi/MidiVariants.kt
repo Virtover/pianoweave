@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.midi
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.AppLanguage
 import com.lumenchord.pianoweave.cloud.SongSidecars
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -33,12 +36,21 @@ object MidiVariants {
      * What a variant is called on screen. A piano song's raw is Transkun's own result, the notes as the pianist
      * played them: "Original" there. The stored and sent name stays "raw" everywhere.
      */
-    fun label(variant: String, isEnsemble: Boolean = true): String =
-        if (variant == RAW && !isEnsemble) "Original" else variant.replaceFirstChar { it.uppercase() }
+    fun label(variant: String, isEnsemble: Boolean = true): String = when {
+        variant == RAW && !isEnsemble -> str(R.string.variant_original)
+        variant == FULL -> str(R.string.variant_full)
+        variant == ADVANCED -> str(R.string.variant_advanced)
+        variant == INTERMEDIATE -> str(R.string.variant_intermediate)
+        variant == EASY -> str(R.string.variant_easy)
+        variant == BEGINNER -> str(R.string.variant_beginner)
+        variant == RAW -> str(R.string.variant_raw)
+        // A level only a newer server knows: its own name
+        else -> variant.replaceFirstChar { it.uppercase(AppLanguage.current.locale) }
+    }
 
     /** An exported variant's file name, without ".mid": "Song - full", a piano song's raw "Song - original". */
     fun exportTitle(songTitle: String, variant: String, isEnsemble: Boolean = true): String =
-        "$songTitle - ${label(variant, isEnsemble).lowercase()}"
+        "$songTitle - ${label(variant, isEnsemble).lowercase(AppLanguage.current.locale)}"
 
     /**
      * The order a song's default is looked for in, per mode: the one place to change it. Ensemble opens on the

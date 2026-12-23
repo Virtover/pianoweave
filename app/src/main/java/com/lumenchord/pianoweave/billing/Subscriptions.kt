@@ -1,6 +1,10 @@
 package com.lumenchord.pianoweave.billing
 
+import androidx.annotation.StringRes
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.api.ActiveSubscription
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.api.ServerSubscriptionPlan
 import java.security.MessageDigest
 import java.text.DateFormat
@@ -52,13 +56,17 @@ val ServerSubscriptionPlan.isUnlimited: Boolean get() = unlimited == true || min
 fun billingPeriodText(period: String?): String? {
     val match = Regex("^P(\\d+)([DWMY])$").matchEntire(period?.trim()?.uppercase() ?: return null) ?: return null
     val count = match.groupValues[1].toIntOrNull()?.takeIf { it > 0 } ?: return null
-    val unit = when (match.groupValues[2]) {
-        "D" -> "day"
-        "W" -> "week"
-        "M" -> "month"
-        else -> "year"
-    }
-    return if (count == 1) unit else "$count ${unit}s"
+    return plural(periodUnit(match.groupValues[2]).word, count)
+}
+
+/** A billing period's unit with the texts that name it: [word] ("month", "3 months") and [allowance] ("100 Credits a month"). */
+private class PeriodUnit(@androidx.annotation.PluralsRes val word: Int, @androidx.annotation.PluralsRes val allowance: Int)
+
+private fun periodUnit(code: String) = when (code) {
+    "D" -> PeriodUnit(R.plurals.billing_period_day, R.plurals.plan_allowance_day)
+    "W" -> PeriodUnit(R.plurals.billing_period_week, R.plurals.plan_allowance_week)
+    "M" -> PeriodUnit(R.plurals.billing_period_month, R.plurals.plan_allowance_month)
+    else -> PeriodUnit(R.plurals.billing_period_year, R.plurals.plan_allowance_year)
 }
 
 /**
@@ -82,15 +90,17 @@ fun formatMoney(amountMicros: Long, currencyCode: String, locale: Locale = APP_L
 fun pricePerPeriod(price: String?, billingPeriod: String?): String? {
     price ?: return null
     val period = billingPeriodText(billingPeriod)
-    return if (period != null) "$price / $period" else price
+    return if (period != null) str(R.string.price_per_period, price, period) else price
 }
 
 /** "100 Credits a month", "100 Credits each period" when the period isn't known, or "Unlimited". */
 fun planAllowanceText(minutesPerPeriod: Int?, unlimited: Boolean, period: String?): String {
-    if (unlimited || minutesPerPeriod == null) return "Unlimited transcriptions"
-    val credits = if (minutesPerPeriod == 1) "Credit" else "Credits"
-    val every = billingPeriodText(period)?.let { if (it.first().isDigit()) "every $it" else "a $it" } ?: "each period"
-    return "$minutesPerPeriod $credits $every"
+    if (unlimited || minutesPerPeriod == null) return str(R.string.plan_unlimited_transcriptions)
+    val credits = plural(R.plurals.credits_count, minutesPerPeriod)
+    val match = Regex("^P(\\d+)([DWMY])$").matchEntire(period?.trim()?.uppercase() ?: "")
+    val count = match?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it > 0 }
+        ?: return str(R.string.plan_allowance_each_period, credits)
+    return plural(periodUnit(match.groupValues[2]).allowance, count, credits)
 }
 
 /** How a subscription stands, for the shop. */
@@ -103,24 +113,31 @@ val ActiveSubscription.subscriptionState: SubscriptionState
         else -> if (autoRenewing == false) SubscriptionState.Canceled else SubscriptionState.Active
     }
 
-/**
- * The app's language, for dates, times and numbers too. The app ships English only, so a phone set to another language must
- * not get "17 lis 2026" between English words.
- */
-val APP_LOCALE: Locale = Locale.ENGLISH
+/** The app's language, for dates, times and numbers too: no "17 lis 2026" between English words. */
+val APP_LOCALE: Locale get() = com.lumenchord.pianoweave.AppLanguage.current.locale
+
+/** How soon a period ends: within a day (a clock time) or on a date. */
+enum class EndKind { Today, Tomorrow, Date }
+
+/** When a period ends: [text] is the clock time for [EndKind.Today] and [EndKind.Tomorrow], the date for [EndKind.Date]. */
+data class PeriodEnd(val kind: EndKind, val text: String) {
+    /** The whole sentence: one text for each kind, with [text] as its last argument after [args]. */
+    fun sentence(@StringRes today: Int, @StringRes tomorrow: Int, @StringRes onDate: Int, vararg args: Any): String =
+        str(when (kind) { EndKind.Today -> today; EndKind.Tomorrow -> tomorrow; EndKind.Date -> onDate }, *args, text)
+}
 
 /**
- * When a period ends, to follow "Renews" or "Ends": "today at 21:14" or "tomorrow at 9:05 PM" within a day (test
- * subscriptions renew every few minutes, real ones may be weekly), otherwise "on Dec 17, 2026". The time follows
- * the device's 12/24-hour choice ([is24Hour]); the words and month are in [locale].
+ * When a period ends: a clock time today or tomorrow within a day (test subscriptions renew every few minutes, real
+ * ones may be weekly), otherwise a date. The time follows the device's 12/24-hour choice ([is24Hour]); the date and
+ * the AM/PM marks are in [locale].
  */
-fun periodEndPhrase(
+fun periodEnd(
     endSeconds: Long,
     nowMillis: Long,
     is24Hour: Boolean,
     zone: TimeZone = TimeZone.getDefault(),
     locale: Locale = APP_LOCALE
-): String {
+): PeriodEnd {
     val endMillis = endSeconds * 1000
     val untilEnd = endMillis - nowMillis
     if (untilEnd in 0 until 86_400_000L) {
@@ -130,10 +147,10 @@ fun periodEndPhrase(
             now.get(Calendar.DAY_OF_YEAR) == end.get(Calendar.DAY_OF_YEAR)
         val time = SimpleDateFormat(if (is24Hour) "H:mm" else "h:mm a", locale).apply { timeZone = zone }
             .format(Date(endMillis))
-        return "${if (sameDay) "today" else "tomorrow"} at $time"
+        return PeriodEnd(if (sameDay) EndKind.Today else EndKind.Tomorrow, time)
     }
     val date = DateFormat.getDateInstance(DateFormat.MEDIUM, locale).apply { timeZone = zone }.format(Date(endMillis))
-    return "on $date"
+    return PeriodEnd(EndKind.Date, date)
 }
 
 /** The plan a deferred change moves to at the renewal; null when nothing is scheduled. */
@@ -162,35 +179,40 @@ fun currentPlanAction(sub: ActiveSubscription): CurrentPlanAction = when {
  * "Renews on Dec 17, 2026", "Ends today at 21:14", "Switches to Pro on Dec 17, 2026" (a change waiting for the
  * renewal), or in the grace period [paymentIssue]; null when there's nothing to say.
  */
-fun subscriptionStatusText(sub: ActiveSubscription, paymentIssue: String, endPhrase: (Long) -> String): String? {
-    val end = sub.periodEndsAt?.takeIf { it > 0 }?.let(endPhrase)
+fun subscriptionStatusText(sub: ActiveSubscription, paymentIssue: String, endOf: (Long) -> PeriodEnd): String? {
+    val end = sub.periodEndsAt?.takeIf { it > 0 }?.let(endOf)
     if (sub.scheduledProductId != null && sub.subscriptionState == SubscriptionState.Active && end != null) {
-        return "Switches to ${sub.nextName?.takeIf { it.isNotBlank() } ?: "your new plan"} $end"
+        val next = sub.nextName?.takeIf { it.isNotBlank() } ?: str(R.string.sub_new_plan_name)
+        return end.sentence(R.string.sub_switches_today, R.string.sub_switches_tomorrow, R.string.sub_switches_on, next)
     }
     return when (sub.subscriptionState) {
         SubscriptionState.GracePeriod -> paymentIssue
-        SubscriptionState.Canceled -> end?.let { "Ends $it" } ?: "Won't renew"
-        SubscriptionState.Active -> end?.let { "Renews $it" }
+        SubscriptionState.Canceled ->
+            end?.sentence(R.string.sub_ends_today, R.string.sub_ends_tomorrow, R.string.sub_ends_on) ?: str(R.string.sub_wont_renew)
+        SubscriptionState.Active ->
+            end?.sentence(R.string.sub_renews_today, R.string.sub_renews_tomorrow, R.string.sub_renews_on)
     }
 }
 
 /** Under the current plan while it renews into a scheduled lower plan. */
-const val SCHEDULED_CHANGE_HINT = "Changed your mind? You can upgrade again after the switch."
+val SCHEDULED_CHANGE_HINT: String get() = str(R.string.sub_scheduled_change_hint)
 
 /** The scheduled plan's own line: "Starts today at 21:36", "Starts on Dec 17, 2026". */
-fun scheduledStartText(sub: ActiveSubscription, endPhrase: (Long) -> String): String =
-    sub.periodEndsAt?.takeIf { it > 0 }?.let { "Starts ${endPhrase(it)}" } ?: "Starts at the next renewal"
+fun scheduledStartText(sub: ActiveSubscription, endOf: (Long) -> PeriodEnd): String =
+    sub.periodEndsAt?.takeIf { it > 0 }?.let(endOf)
+        ?.sentence(R.string.sub_starts_today, R.string.sub_starts_tomorrow, R.string.sub_starts_on)
+        ?: str(R.string.sub_starts_next_renewal)
 
 /** The confirmation after a move to a lower plan, which is made at the renewal. */
-fun scheduledChangeMessage(newPlan: String, currentPlan: String?, endPhrase: String?): String {
-    val start = endPhrase?.let { "at your next renewal ($it)" } ?: "at your next renewal"
-    val keep = currentPlan?.let { " Until then you keep $it." } ?: ""
-    return "$newPlan starts $start.$keep"
+fun scheduledChangeMessage(newPlan: String, currentPlan: String?, end: PeriodEnd?): String {
+    val start = end?.sentence(R.string.sub_change_today, R.string.sub_change_tomorrow, R.string.sub_change_on, newPlan)
+        ?: str(R.string.sub_change_next_renewal, newPlan)
+    return if (currentPlan != null) start + " " + str(R.string.sub_change_keep, currentPlan) else start
 }
 
 /** "Videos up to 120 min" on a plan that allows longer videos than the server's general limit; else null. */
 fun longerVideosText(planMinutes: Int?, generalMinutes: Float?): String? {
     val minutes = planMinutes?.takeIf { it > 0 } ?: return null
     if (generalMinutes != null && minutes <= generalMinutes) return null
-    return "Videos up to $minutes min"
+    return str(R.string.plan_videos_up_to, minutes)
 }

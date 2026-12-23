@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,7 +48,7 @@ fun RecentSongsSection(
             .padding(top = if (showHeaderGap) 8.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(if (room.isLarge) 4.dp else 2.dp)
     ) {
-        SectionHeader("Recent")
+        SectionHeader(str(R.string.recent_header))
         songs.forEach { song ->
             Row(
                 modifier = Modifier
@@ -88,7 +90,7 @@ fun RecentSongsSection(
                 }
                 Icon(
                     Icons.Default.PlayArrow,
-                    contentDescription = "Practice ${song.metadata.title}",
+                    contentDescription = str(R.string.recent_practice, song.metadata.title),
                     tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(22.dp)
                 )

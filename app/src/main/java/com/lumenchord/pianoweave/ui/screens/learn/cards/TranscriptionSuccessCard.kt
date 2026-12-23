@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import androidx.compose.foundation.layout.heightIn
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
 
@@ -138,13 +141,14 @@ fun TranscriptionSuccessCard(
             }
             Text(
                 text = when {
-                    song.videoUrl.isArrangementKey -> "Arrangement ready"
-                    song.videoUrl.isEnsembleKey -> "Ensemble ready"
-                    else -> "Transcription ready"
+                    song.videoUrl.isArrangementKey -> str(R.string.success_arrangement_ready)
+                    song.videoUrl.isEnsembleKey -> str(R.string.success_ensemble_ready)
+                    else -> str(R.string.success_transcription_ready)
                 },
                 style = (if (isShort) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall)
                     .copy(fontWeight = FontWeight.Bold),
-                color = glory.core
+                color = glory.core,
+                textAlign = TextAlign.Center
             )
             Text(
                 text = metadata.title,
@@ -169,7 +173,7 @@ fun TranscriptionSuccessCard(
                 onClick = { onSongSelect(song) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (isShort) 42.dp else 52.dp),
+                    .heightIn(min = if (isShort) 42.dp else 52.dp),
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accent,
@@ -178,7 +182,7 @@ fun TranscriptionSuccessCard(
             ) {
                 Icon(Icons.Default.PlayArrow, null, Modifier.size(if (isShort) 20.dp else 24.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Start practicing", fontWeight = FontWeight.ExtraBold, fontSize = if (isShort) 14.sp else 16.sp)
+                Text(str(R.string.success_start_practicing), fontWeight = FontWeight.ExtraBold, fontSize = if (isShort) 14.sp else 16.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
             }
             if (onEditDetails != null) {
                 TextButton(
@@ -187,7 +191,7 @@ fun TranscriptionSuccessCard(
                 ) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = accent)
                     Spacer(Modifier.width(6.dp))
-                    Text("Edit details", color = accent, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.success_edit_details), color = accent, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

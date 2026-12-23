@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import com.lumenchord.pianoweave.billing.PeriodEnd
+import androidx.compose.ui.text.style.TextAlign
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
@@ -73,20 +77,20 @@ internal fun StripeShopDialog(viewModel: PianoWeaveViewModel, context: Context, 
 private fun WaitingChangeDialog(onKeep: () -> Unit, onCancelPlan: () -> Unit, onPaymentPage: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("A plan change is waiting") },
-        text = { Text("Your plan changes at its next renewal. To choose another change, keep your current plan first.") },
+        title = { Text(str(R.string.stripe_change_waiting_title)) },
+        text = { Text(str(R.string.stripe_change_waiting_text)) },
         confirmButton = {
             Column {
-                TextButton(onClick = onKeep) { Text("Keep current plan") }
-                TextButton(onClick = onCancelPlan) { Text("Cancel plan at period end") }
-                TextButton(onClick = onPaymentPage) { Text("Payment details and invoices") }
+                TextButton(onClick = onKeep) { Text(str(R.string.stripe_keep_plan), textAlign = TextAlign.Start) }
+                TextButton(onClick = onCancelPlan) { Text(str(R.string.stripe_cancel_at_end), textAlign = TextAlign.Start) }
+                TextButton(onClick = onPaymentPage) { Text(str(R.string.stripe_payment_details), textAlign = TextAlign.Start) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Back") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.common_back)) } }
     )
 }
 
-private fun stripeShopState(viewModel: PianoWeaveViewModel, endPhrase: (Long) -> String): ShopUiState {
+private fun stripeShopState(viewModel: PianoWeaveViewModel, endPhrase: (Long) -> PeriodEnd): ShopUiState {
     val current = viewModel.activeSubscription
     val elsewhere = current?.isBoughtElsewhere(buildBilling.id) == true
     return ShopUiState(
@@ -105,7 +109,7 @@ private fun stripeShopState(viewModel: PianoWeaveViewModel, endPhrase: (Long) ->
         busyProductId = viewModel.billingSession.busyProductId,
         freeMinutes = viewModel.freeMinutes,
         subscribedProductId = current?.productId,
-        manageLabel = if (elsewhere) null else "Manage plan",
+        manageLabel = if (elsewhere) null else str(R.string.shop_manage_plan),
         switchNote = when {
             !elsewhere -> null
             current.provider == null || current.provider == LEGACY_PROVIDER -> BOUGHT_IN_PLAY_NOTE

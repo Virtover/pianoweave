@@ -1,14 +1,18 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.AppTextRule
 import com.lumenchord.pianoweave.ui.screens.learn.unlimitedBalanceLines
 import com.lumenchord.pianoweave.ui.viewmodel.keepsServerInfoOnFailure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** The shop through a server restart and a screen rotation. */
 class ShopResilienceTest {
+    @get:Rule val text = AppTextRule()
+
 
     @Test
     fun aFailedServerInfoReadKeepsWhatTheSameServerSaid() {

@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.api
 
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+
 /**
  * What the Link source shows of a pasted link before it is transcribed, from the server's cost check
  * ([BillingCostResponse]); the app never asks the video site itself. Every part is optional: an older
@@ -20,7 +23,11 @@ data class LinkPreview(
 
     /** Read out instead of the row's parts, so a screen reader says it in one go. */
     val contentDescription: String
-        get() = listOfNotNull(title?.let { "Video: $it" }, channel?.let { "by $it" }, durationSeconds?.let { "length ${formatDuration(it)}" })
+        get() = listOfNotNull(
+            title?.let { str(R.string.link_preview_title, it) },
+            channel?.let { str(R.string.link_preview_channel, it) },
+            durationSeconds?.let { str(R.string.link_preview_length, formatDuration(it)) }
+        )
             .joinToString(", ")
 }
 

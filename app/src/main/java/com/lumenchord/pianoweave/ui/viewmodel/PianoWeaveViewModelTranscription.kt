@@ -1,6 +1,11 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
+import com.lumenchord.pianoweave.AppLanguage
+import com.lumenchord.pianoweave.Language
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.lumenchord.pianoweave.api.BillingCostResponse
@@ -122,11 +127,11 @@ internal fun PianoWeaveViewModel.updateUrlImpl(url: String) {
         costCheckError = null
     }
     if (url.isBlank()) {
-        status = "Paste a video link above to begin."
+        status = str(R.string.vm_status_paste_link)
         progress = 0f
         estimatedCostCredits = null
-    } else if (!status.startsWith("Error") && !status.startsWith("Failed")) {
-        status = "Ready to convert."
+    } else if (!transcriptionStatusIsError) {
+        status = str(R.string.vm_status_ready_to_convert)
         calculateCostForUrlImpl(url)
     }
 }
@@ -196,37 +201,37 @@ internal fun PianoWeaveViewModel.proceedStartTranscription(context: Context) {
         isLoading = true
         readySong = null
         progress = 0f
-        status = "Checking local cache..."
+        status = str(R.string.vm_status_checking_local)
 
         try {
             // Songs already in the local or cloud library never reach the (billed) server.
             val storedFile = MidiStorage.find(context, songKey)
             if (storedFile != null) {
                 progress = 1f
-                status = "Loaded from local library cache!"
+                status = str(R.string.vm_status_loaded_local)
                 selectLocalSong(context, storedFile)
                 isLoading = false
                 return@launch
             }
 
-            status = "Checking cloud cache..."
+            status = str(R.string.vm_status_checking_cloud)
             val cloudSong = findInCloudLibrary(context, songKey)
             if (cloudSong != null) {
                 progress = 1f
-                status = "Loaded from cloud library!"
+                status = str(R.string.vm_status_loaded_cloud)
                 selectLocalSong(context, cloudSong.file)
                 isLoading = false
                 return@launch
             }
 
-            status = "Submitting request to server..."
+            status = str(R.string.vm_status_submitting)
             val submitted = submitTranscription(context, stableUrl, mode, clip)
             val jobId = submitted.job_id
             submitted.minutes?.let { userCredits = it }
             currentJobId = jobId
             ActiveJobStore.save(context, jobId, songKey)
             enqueueTranscriptionWorker(context, jobId, songKey)
-            status = "Job successfully queued..."
+            status = str(R.string.vm_status_queued)
 
             pollTranscriptionJob(context, jobId, songKey)
         } catch (e: Exception) {
@@ -236,7 +241,7 @@ internal fun PianoWeaveViewModel.proceedStartTranscription(context: Context) {
     }
 }
 /** The balance can't cover a transcription; found by the app, where the server's 402 never came through. */
-internal class InsufficientBalanceException : Exception("You don't have enough credits for this transcription.")
+internal class InsufficientBalanceException : Exception(str(R.string.err_not_enough_credits))
 /** Shows why a transcription could not be submitted, preferring the server's own explanation. */
 internal fun PianoWeaveViewModel.failTranscriptionStart(context: Context, e: Exception) {
     val errorCode = ServerErrors.errorCode(e)
@@ -247,10 +252,9 @@ internal fun PianoWeaveViewModel.failTranscriptionStart(context: Context, e: Exc
             val ensemble = transcriptionMode == TranscriptionMode.Ensemble
             if ((e as? HttpException)?.code() == 409) {
                 if (ensemble) supportsEnsemble = false else supportsArrangement = false
-                if (ensemble) "This server no longer makes ensemble transcriptions." else "This server no longer makes piano arrangements."
+                str(if (ensemble) R.string.err_ensemble_off else R.string.err_arrangement_off)
             } else {
-                if (ensemble) "No room for an ensemble transcription right now. Try again later."
-                else "No room for a piano arrangement right now. Try again later."
+                str(if (ensemble) R.string.err_ensemble_no_room else R.string.err_arrangement_no_room)
             }
         }
         e is InsufficientBalanceException || ServerErrors.isPaymentRequired(e) -> {
@@ -262,22 +266,21 @@ internal fun PianoWeaveViewModel.failTranscriptionStart(context: Context, e: Exc
             (e as? HttpException)?.let { serverErrorDetail(context, it) } ?: InsufficientBalanceException().message!!
         }
         ServerErrors.isAlreadyProcessed(e) ->
-            "This was already transcribed, but the result has expired on the server. Tap Transcribe to start it again."
+            str(R.string.err_already_transcribed_expired)
         // Too many in progress: the server says how many it allows. Not retried, the user decides when.
         ServerErrors.isTooManyRequests(e) ->
             serverErrorDetail(context, e as HttpException)
-                ?: "You have too many transcriptions in progress. Wait for one to finish, then try again."
+                ?: str(R.string.err_too_many_in_progress)
         PianoApiFactory.isServerPasswordRequired(e) -> {
             serverStatus = ServerStatus.PASSWORD_REQUIRED
-            if (isUsingDefaultServer) "The server turned this app version away. Updating the app should fix it."
-            else "This server needs a password. Enter it in Server Settings."
+            str(if (isUsingDefaultServer) R.string.err_app_version_turned_away else R.string.err_server_needs_password)
         }
         e is HttpException && e.code() == 401 && !isUsingDefaultServer ->
-            "This server requires Google sign-in. Your Google account is only shared with the official server."
+            str(R.string.err_server_requires_sign_in)
         e is HttpException && ServerErrors.videoTooLongMessage(e.code(), ServerErrors.errorBody(e), maxVideoLengthMinutes) != null ->
             ServerErrors.videoTooLongMessage(e.code(), ServerErrors.errorBody(e), maxVideoLengthMinutes)!!
-        e is HttpException -> serverErrorDetail(context, e) ?: "Server error (HTTP ${e.code()})"
-        else -> connectionMessage(e) ?: e.localizedMessage ?: "Connection error"
+        e is HttpException -> serverErrorDetail(context, e) ?: str(R.string.err_server_http, e.code())
+        else -> connectionMessage(e) ?: e.localizedMessage ?: str(R.string.err_connection)
     }
     showTranscriptionError(errMsg, offerUpload = ServerErrors.uploadMayWork(errorCode))
     ActiveJobStore.clear(context)
@@ -300,7 +303,7 @@ private fun PianoWeaveViewModel.serverErrorDetail(context: Context, e: HttpExcep
         val retryAfter = ServerErrors.retryAfterSeconds(e.response()?.headers())
         MaintenanceTexts.refusal(notice, System.currentTimeMillis() / 1000, retryAfter) { formatClockTime(context, it) }
     } else {
-        ServerErrors.detailMessage(body)
+        ServerErrors.shownMessage(body)
     }
 } catch (_: Exception) {
     null
@@ -309,7 +312,7 @@ private fun PianoWeaveViewModel.serverErrorDetail(context: Context, e: HttpExcep
 internal fun PianoWeaveViewModel.showTranscriptionError(message: String, offerUpload: Boolean) {
     transcriptionError = message
     uploadOfferedFor = message.takeIf { offerUpload && canOfferUpload() }
-    status = "Error: $message"
+    setErrorStatus(message)
 }
 /** A link was refused, and this server takes uploads instead. */
 internal fun PianoWeaveViewModel.canOfferUpload(): Boolean =
@@ -322,13 +325,13 @@ internal fun PianoWeaveViewModel.canOfferUpload(): Boolean =
 internal fun linksOffMessage(e: Throwable): String {
     val http = e as? HttpException
     val seconds = http?.let { ServerErrors.retryAfterSeconds(it.response()?.headers()) }
-    val serverMessage = http?.let { ServerErrors.detailMessage(ServerErrors.errorBody(it)) }
+    // The server's English text names the site and is shown while the app speaks English; another language gets the app's own
+    val serverMessage = http?.takeIf { AppLanguage.current == Language.ENGLISH }?.let { ServerErrors.detailMessage(ServerErrors.errorBody(it)) }
     if (serverMessage != null) {
         val timed = if (seconds != null) serverMessage.replace(TRY_AGAIN_LATER, "try again in ${formatWait(seconds)}") else serverMessage
         return if (timed.endsWith(".")) timed else "$timed."
     }
-    val wait = seconds?.let { " in ${formatWait(it)}" } ?: " later"
-    return "Video links can't be read at the moment. Try again$wait, or upload the file instead."
+    return if (seconds != null) str(R.string.err_links_off_in, formatWait(seconds)) else str(R.string.err_links_off_later)
 }
 private val TRY_AGAIN_LATER = Regex("try again later", RegexOption.IGNORE_CASE)
 /** A wait in words: "a minute", "25 minutes", "about 3 hours". */
@@ -336,16 +339,21 @@ internal fun formatWait(seconds: Long): String {
     val minutes = (seconds + 59) / 60
     val hours = (seconds + 1800) / 3600
     return when {
-        minutes <= 1 -> "a minute"
-        minutes < 60 -> "$minutes minutes"
-        hours <= 1 -> "about an hour"
-        else -> "about $hours hours"
+        minutes <= 1 -> str(R.string.wait_a_minute)
+        minutes < 60 -> plural(R.plurals.wait_minutes, minutes.toInt())
+        hours <= 1 -> str(R.string.wait_about_an_hour)
+        else -> plural(R.plurals.wait_about_hours, hours.toInt())
     }
 }
 /** Unix seconds as a clock time in the user's format, e.g. "15:30" or "3:30 PM". */
 internal fun formatClockTime(context: Context, epochSec: Long): String =
-    java.text.SimpleDateFormat(if (com.lumenchord.pianoweave.AppLanguage.is24Hour(context)) "HH:mm" else "h:mm a", com.lumenchord.pianoweave.billing.APP_LOCALE)
-        .format(java.util.Date(epochSec * 1000))
+    java.text.SimpleDateFormat(
+        android.text.format.DateFormat.getBestDateTimePattern(
+            com.lumenchord.pianoweave.billing.APP_LOCALE,
+            if (com.lumenchord.pianoweave.AppLanguage.is24Hour(context)) "Hm" else "hm"
+        ),
+        com.lumenchord.pianoweave.billing.APP_LOCALE
+    ).format(java.util.Date(epochSec * 1000))
 /**
  * Downloads [stableUrl]'s song into the library if the cloud library (as of the last sync) has it, linked
  * to that cloud copy. Only with sync on and signed in: otherwise the list may be another account's, and

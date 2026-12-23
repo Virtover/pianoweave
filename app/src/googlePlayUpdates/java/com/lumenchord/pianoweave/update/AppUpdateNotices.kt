@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.update
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -15,14 +17,14 @@ fun AppUpdateNotices(snackbarHost: SnackbarHostState) {
             AppUpdates.State.Downloading ->
                 // Short and hideable: the download carries on in the background either way
                 snackbarHost.showSnackbar(
-                    "Downloading the new version of Piano Weave…",
-                    actionLabel = "Hide",
+                    str(R.string.update_play_downloading),
+                    actionLabel = str(R.string.update_play_hide),
                     duration = SnackbarDuration.Short
                 )
             AppUpdates.State.Downloaded -> {
                 val result = snackbarHost.showSnackbar(
-                    "A new version is ready",
-                    actionLabel = "Restart",
+                    str(R.string.update_play_ready),
+                    actionLabel = str(R.string.update_play_restart),
                     duration = SnackbarDuration.Indefinite
                 )
                 if (result == SnackbarResult.ActionPerformed) AppUpdates.completeUpdate()

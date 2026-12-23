@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.update
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -17,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,18 +49,18 @@ fun AppUpdateNotices(snackbarHost: SnackbarHostState) {
         if (confirmation != null) {
             AppUpdates.confirmationStarted()
             runCatching { confirmLauncher.launch(confirmation) }
-                .onFailure { AppUpdates.onInstallFinished(false, "Android's install prompt couldn't be opened") }
+                .onFailure { AppUpdates.onInstallFinished(false, str(R.string.update_prompt_not_opened)) }
         }
     }
 
     LaunchedEffect(state) {
         when (state) {
             is AppUpdates.State.Installing -> {
-                snackbarHost.showSnackbar("Confirm the update in Android's prompt", duration = SnackbarDuration.Short)
+                snackbarHost.showSnackbar(str(R.string.update_confirm_in_prompt), duration = SnackbarDuration.Short)
                 AppUpdates.endPreview()
             }
             is AppUpdates.State.Failed -> {
-                snackbarHost.showSnackbar(state.message, actionLabel = "OK", duration = SnackbarDuration.Long)
+                snackbarHost.showSnackbar(state.message, actionLabel = str(R.string.common_ok), duration = SnackbarDuration.Long)
                 AppUpdates.dismiss()
             }
             is AppUpdates.State.NothingNewer -> {
@@ -70,14 +73,14 @@ fun AppUpdateNotices(snackbarHost: SnackbarHostState) {
 
     when (state) {
         is AppUpdates.State.Offer -> UpdateDialog(
-            title = "Update available",
+            title = stringResource(R.string.update_available),
             icon = Icons.Default.SystemUpdate,
             onDismiss = { AppUpdates.later(context, state.update) },
-            dismissLabel = "Later",
-            confirmLabel = "Update",
+            dismissLabel = stringResource(R.string.update_later),
+            confirmLabel = stringResource(R.string.update_install),
             onConfirm = { AppUpdates.accept(context, state.update) }
         ) {
-            DialogText("${state.update.title} is ready to install. It downloads while you keep playing; then Android asks you to confirm.")
+            DialogText(stringResource(R.string.update_offer_text, state.update.title))
             if (state.update.notes.isNotBlank()) {
                 Text(
                     text = state.update.notes,
@@ -90,27 +93,24 @@ fun AppUpdateNotices(snackbarHost: SnackbarHostState) {
             }
         }
         is AppUpdates.State.NeedsPermission -> UpdateDialog(
-            title = "Allow installing the update",
+            title = stringResource(R.string.update_allow_title),
             icon = Icons.Default.Security,
             onDismiss = AppUpdates::cancelPermission,
-            dismissLabel = "Not now",
-            confirmLabel = "Open settings",
+            dismissLabel = stringResource(R.string.common_not_now),
+            confirmLabel = stringResource(R.string.update_open_settings),
             onConfirm = { AppUpdates.openInstallPermissionSettings(context) }
         ) {
-            DialogText(
-                "Android asks before an app installs other apps, updates included. Turn on \"Allow from this " +
-                    "source\" for Piano Weave, then come back: the update continues on its own."
-            )
+            DialogText(stringResource(R.string.update_allow_text))
             Text(
-                text = "Only Piano Weave's own updates, signed like this version, are ever installed.",
+                text = stringResource(R.string.update_allow_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         is AppUpdates.State.Downloading -> ProgressCard(
-            "Downloading ${state.update.title}… ${(state.progress * 100).toInt()}%", state.progress
+            stringResource(R.string.update_downloading, state.update.title, (state.progress * 100).toInt()), state.progress
         )
-        is AppUpdates.State.Verifying -> ProgressCard("Checking the update…", null)
+        is AppUpdates.State.Verifying -> ProgressCard(stringResource(R.string.update_checking), null)
         else -> Unit
     }
 }
@@ -148,7 +148,7 @@ private fun ProgressCard(message: String, progress: Float?) {
                     )
                     if (progress != null) {
                         TextButton(onClick = AppUpdates::cancelDownload) {
-                            Text("Cancel", fontWeight = FontWeight.Bold, color = gold)
+                            Text(stringResource(R.string.common_cancel), fontWeight = FontWeight.Bold, color = gold)
                         }
                     }
                 }

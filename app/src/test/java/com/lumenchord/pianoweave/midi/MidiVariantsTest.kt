@@ -17,11 +17,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 
 class MidiVariantsTest {
+
+    @get:Rule val text = AppTextRule()
 
     @get:Rule
     val tmp = TemporaryFolder()

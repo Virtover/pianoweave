@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.update
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -21,7 +23,7 @@ internal object ApkInstaller {
         val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES
             else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
         val installed = runCatching { pm.getPackageInfo(context.packageName, flags) }.getOrNull()
-            ?: return "this app's own details are unavailable"
+            ?: return str(R.string.update_refusal_own_details)
         val archive = runCatching { pm.getPackageArchiveInfo(apk.path, flags) }.getOrNull()
         return refuseArchive(
             packageName = context.packageName,

@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.lumenchord.pianoweave.api.DeveloperJobDetails
@@ -117,11 +119,11 @@ internal fun PianoWeaveViewModel.refreshDeveloperServerStateImpl(context: Contex
             if (e is CancellationException) throw e
             if (e is HttpException && e.code() == 403) {
                 // Ended on the server meanwhile: the balance tells the rest of the app
-                developerServerError = "This account is no longer a developer's on this server."
+                developerServerError = str(R.string.developer_ended)
                 showDeveloperPanel = false
                 refreshUserBalanceImpl(context)
             } else {
-                developerServerError = "Couldn't reach the server: ${e.message ?: e.javaClass.simpleName}"
+                developerServerError = str(R.string.developer_unreachable, e.message ?: e.javaClass.simpleName)
             }
         } finally {
             isLoadingDeveloperServerState = false

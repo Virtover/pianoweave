@@ -29,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 import androidx.compose.ui.unit.sp
 import com.lumenchord.pianoweave.ui.components.TermsChangeDialog
 import com.lumenchord.pianoweave.ui.theme.AppTheme
@@ -52,7 +55,7 @@ fun AboutSettingsSection(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "ABOUT",
+            text = str(R.string.comp_about_heading).uppercase(APP_LOCALE),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -61,8 +64,8 @@ fun AboutSettingsSection(
         // In-app, so it leads with an arrow rather than the open-in-browser mark
         LinkRow(
             icon = Icons.Default.AutoStories,
-            title = "How it works",
-            subtitle = "From a link to playing along, in three steps",
+            title = str(R.string.comp_about_how_title),
+            subtitle = str(R.string.comp_about_how_subtitle),
             previewTheme = previewTheme,
             onClick = onOpenWalkthrough,
             trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
@@ -71,8 +74,8 @@ fun AboutSettingsSection(
         if (!discordLink.isNullOrBlank()) {
             LinkRow(
                 icon = Icons.Default.Forum,
-                title = "Join our Discord",
-                subtitle = "Community, help and feedback",
+                title = str(R.string.comp_about_discord_title),
+                subtitle = str(R.string.comp_about_discord_subtitle),
                 previewTheme = previewTheme,
                 onClick = { context.openUrl(discordLink) }
             )
@@ -80,24 +83,24 @@ fun AboutSettingsSection(
 
         LinkRow(
             icon = Icons.Default.Feedback,
-            title = "Suggestions & Bug Reports",
-            subtitle = "Share an idea or tell us what went wrong",
+            title = str(R.string.comp_about_feedback_title),
+            subtitle = str(R.string.comp_about_feedback_subtitle),
             previewTheme = previewTheme,
             onClick = { context.openUrl(AppLinks.SUGGESTIONS_AND_BUG_REPORTS) }
         )
 
         LinkRow(
             icon = Icons.Default.PrivacyTip,
-            title = "Privacy Policy",
-            subtitle = "What data is used and how",
+            title = str(R.string.comp_about_privacy_title),
+            subtitle = str(R.string.comp_about_privacy_subtitle),
             previewTheme = previewTheme,
             onClick = { context.openUrl(AppLinks.PRIVACY_POLICY) }
         )
 
         LinkRow(
             icon = Icons.Default.Gavel,
-            title = "Terms of Service",
-            subtitle = "Rules for using the app and credits",
+            title = str(R.string.comp_about_terms_title),
+            subtitle = str(R.string.comp_about_terms_subtitle),
             previewTheme = previewTheme,
             onClick = { context.openUrl(AppLinks.TERMS_OF_SERVICE) }
         )
@@ -109,10 +112,10 @@ fun AboutSettingsSection(
                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                 modifier = Modifier
                     .align(Alignment.End)
-                    .height(28.dp)
+                    .heightIn(min = 28.dp)
             ) {
                 Text(
-                    text = "Delete account & data",
+                    text = str(R.string.comp_about_delete_account),
                     fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

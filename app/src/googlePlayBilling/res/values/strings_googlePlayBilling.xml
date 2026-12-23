@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Under the plans of someone whose plan was bought through another provider -->
+    <string name="shop_bought_elsewhere">Your plan was bought outside Google Play. To change or cancel it, use the link in your purchase receipt email.</string>
+    <!-- Google Play build: buying through Google Play -->
+    <string name="play_payment_issue">Payment issue — update it in Google Play</string>
+    <string name="play_subscription_owned">This Google Play subscription belongs to another account of Piano Weave. Sign in with that account to use it, or manage the subscription in Google Play.</string>
+    <!-- %1$d: Google Play\'s error code -->
+    <string name="play_purchase_failed">Google Play couldn\'t complete the purchase (code: %1$d).</string>
+    <!-- Title of a message about a subscription that belongs to another account -->
+    <string name="play_subscription_title">Subscription</string>
+    <string name="play_not_completed_title">Purchase not completed</string>
+    <string name="play_not_completed_text">Google Play couldn\'t complete the purchase. You can try again later.</string>
+    <!-- Title when a purchase is paid and waits for the server -->
+    <string name="play_almost_there">Almost there</string>
+    <string name="play_subscription_later">Your subscription is paid and saved. We\'ll confirm it as soon as the server is back; there\'s nothing more to do.</string>
+    <string name="play_pack_later">Your purchase is paid and saved. We\'ll add the credits as soon as the server is back; there\'s nothing more to do.</string>
+    <string name="play_plan_change_scheduled">Plan change scheduled</string>
+    <string name="play_not_confirmed_title">Subscription not confirmed</string>
+    <string name="play_not_confirmed_text">The server couldn\'t confirm this subscription. If you were charged, Google Play refunds a subscription that isn\'t confirmed.</string>
+    <string name="play_payment_pending_title">Payment pending</string>
+    <string name="play_payment_pending_text">Google Play is still waiting for your payment. Your purchase is added once it goes through.</string>
+    <string name="play_one_moment">One moment</string>
+    <string name="play_account_loading">Your account is still loading. Try again in a moment.</string>
+    <string name="play_billing_unavailable">Google Play Billing isn\'t available. Check that you\'re signed in to the Play Store.</string>
+    <string name="play_manage">Manage in Google Play</string>
+    <string name="play_cancel_anytime">Cancel anytime in Google Play.</string>
+    <string name="play_other_play_account">Your plan was bought with another Google Play account. To change it, use Google Play on that account.</string>
+</resources>

@@ -28,7 +28,12 @@ import com.lumenchord.pianoweave.util.openUrl
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+import java.time.format.FormatStyle
+import com.lumenchord.pianoweave.AppLanguage
+import com.lumenchord.pianoweave.Language
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 
 /**
  * Advance notice of new Terms and/or a new Privacy Policy ([changes], effective dates in ISO), in one dialog when
@@ -49,7 +54,8 @@ fun TermsChangeDialog(
     val colorSurface = MaterialTheme.colorScheme.surface
     val colorSlate = MaterialTheme.colorScheme.tertiaryContainer
     // The Terms page has both languages; open the user's one first. The Privacy Policy is in English only.
-    val polish = LocalConfiguration.current.locales[0].language == "pl"
+    // The configuration was forced to English, so the app's own language decides
+    val polish = AppLanguage.current == Language.POLISH
     val termsUrl = changes.terms?.let {
         if (linkToUpcomingPages) AppLinks.termsUpcoming(polish) else AppLinks.termsVersion(it, polish)
     }
@@ -58,9 +64,9 @@ fun TermsChangeDialog(
     }
     val both = termsUrl != null && privacyUrl != null
     val title = when {
-        both -> "Terms and Privacy Update"
-        termsUrl != null -> "Terms of Service Update"
-        else -> "Privacy Policy Update"
+        both -> str(R.string.comp_terms_title_both)
+        termsUrl != null -> str(R.string.comp_terms_title_terms)
+        else -> str(R.string.comp_terms_title_privacy)
     }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -111,10 +117,10 @@ fun TermsChangeDialog(
                     ) {
                         val cell = Modifier.weight(1f).fillMaxHeight()
                         termsUrl?.let { url ->
-                            ReadButton("Read New Terms", colorSlate, cell) { context.openUrl(url) }
+                            ReadButton(str(R.string.comp_terms_read_terms), colorSlate, cell) { context.openUrl(url) }
                         }
                         privacyUrl?.let { url ->
-                            ReadButton(if (both) "Read New Policy" else "Read New Privacy Policy", colorSlate, cell) {
+                            ReadButton(str(if (both) R.string.comp_terms_read_policy else R.string.comp_terms_read_privacy), colorSlate, cell) {
                                 context.openUrl(url)
                             }
                         }
@@ -127,8 +133,9 @@ fun TermsChangeDialog(
     }
 }
 
+/** The date as the app's language writes it long ("December 23, 2026"). */
 private fun formatDate(version: String): String = runCatching {
-    LocalDate.parse(version).format(DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.ENGLISH))
+    LocalDate.parse(version).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(APP_LOCALE))
 }.getOrDefault(version)
 
 /**
@@ -141,47 +148,49 @@ private fun changeNoticeText(changes: LegalChanges): String {
     val today = LocalDate.now(ZoneOffset.UTC).toString()
     if (listOfNotNull(terms, privacy).any { it <= today }) return inEffectNoticeText(terms, privacy, today)
     val earliest = formatDate(listOfNotNull(terms, privacy).min())
-    val leave = "If you don't agree, you can stop using the App and delete your account before $earliest."
-    return when {
-        terms != null && privacy != null && terms == privacy ->
-            "New Terms of Service and a new Privacy Policy take effect on ${formatDate(terms)}. What changes is " +
-                "listed at the top of each.\n\nUntil then, the current ones apply. $leave"
-        terms != null && privacy != null ->
-            "New Terms of Service take effect on ${formatDate(terms)}, and a new Privacy Policy on " +
-                "${formatDate(privacy)}. What changes is listed at the top of each.\n\nUntil then, the current " +
-                "ones apply. $leave"
-        terms != null ->
-            "New Terms of Service take effect on ${formatDate(terms)}. What changes is listed at the top of the " +
-                "new Terms.\n\nUntil then, the current Terms apply. $leave"
-        else ->
-            "A new Privacy Policy takes effect on ${formatDate(privacy!!)}. What changes is listed at the top of " +
-                "the new Policy.\n\nUntil then, the current Privacy Policy applies. $leave"
+    val leave = str(R.string.comp_terms_leave_before, earliest)
+    val notice = when {
+        terms != null && privacy != null && terms == privacy -> str(R.string.comp_terms_notice_both_same, formatDate(terms))
+        terms != null && privacy != null -> str(R.string.comp_terms_notice_both, formatDate(terms), formatDate(privacy))
+        terms != null -> str(R.string.comp_terms_notice_terms, formatDate(terms))
+        else -> str(R.string.comp_terms_notice_privacy, formatDate(privacy!!))
     }
+    return "$notice $leave"
 }
 
 /** At least one of the documents is already in effect; the other (if any) may still be upcoming. */
 private fun inEffectNoticeText(terms: String?, privacy: String?, today: String): String {
-    fun effect(version: String) = if (version <= today) "took effect on ${formatDate(version)}" else "takes effect on ${formatDate(version)}"
     val both = terms != null && privacy != null
+    val termsPast = terms != null && terms <= today
+    val privacyPast = privacy != null && privacy <= today
     val what = when {
-        both && terms == privacy -> "New Terms of Service and a new Privacy Policy ${effect(terms!!)}."
-        both -> "New Terms of Service ${effect(terms!!)}, and a new Privacy Policy ${effect(privacy!!)}."
-        terms != null -> "New Terms of Service ${effect(terms)}."
-        else -> "A new Privacy Policy ${effect(privacy!!)}."
+        both && terms == privacy -> str(
+            if (termsPast) R.string.comp_terms_effect_both_same_past else R.string.comp_terms_effect_both_same_future,
+            formatDate(terms!!)
+        )
+        both -> str(
+            when {
+                termsPast && privacyPast -> R.string.comp_terms_effect_both_past_past
+                termsPast -> R.string.comp_terms_effect_both_past_future
+                privacyPast -> R.string.comp_terms_effect_both_future_past
+                else -> R.string.comp_terms_effect_both_future_future
+            },
+            formatDate(terms!!), formatDate(privacy!!)
+        )
+        terms != null -> str(if (termsPast) R.string.comp_terms_effect_terms_past else R.string.comp_terms_effect_terms_future, formatDate(terms))
+        else -> str(if (privacyPast) R.string.comp_terms_effect_privacy_past else R.string.comp_terms_effect_privacy_future, formatDate(privacy!!))
     }
-    val where = if (both) "What changes is listed at the top of each." else if (terms != null) "What changes is listed at the top of the new Terms." else "What changes is listed at the top of the new Policy."
+    val where = str(if (both) R.string.comp_terms_where_both else if (terms != null) R.string.comp_terms_where_terms else R.string.comp_terms_where_privacy)
     val upcoming = listOfNotNull(terms, privacy).filter { it > today }.minOrNull()
-    val leave = if (upcoming != null) {
-        "If you don't agree, you can stop using the App and delete your account; for the change on ${formatDate(upcoming)}, before that date."
-    } else {
-        "If you don't agree, you can stop using the App and delete your account."
-    }
-    val applies = when {
-        upcoming != null -> "The one already in effect applies now."
-        both -> "They apply now."
-        else -> "It applies now."
-    }
-    val consent = if (terms != null && terms <= today) " You'll be asked to agree to the new Terms before your next transcription." else ""
+    val leave = if (upcoming != null) str(R.string.comp_terms_leave_upcoming, formatDate(upcoming)) else str(R.string.comp_terms_leave)
+    val applies = str(
+        when {
+            upcoming != null -> R.string.comp_terms_applies_one
+            both -> R.string.comp_terms_applies_both
+            else -> R.string.comp_terms_applies_it
+        }
+    )
+    val consent = if (terms != null && terms <= today) " " + str(R.string.comp_terms_consent) else ""
     return "$what $where\n\n$applies$consent $leave"
 }
 
@@ -199,9 +208,7 @@ private fun ReadButton(label: String, borderColor: Color, modifier: Modifier, on
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -219,12 +226,10 @@ private fun GotItButton(color: Color, isLightAccent: Boolean, modifier: Modifier
         )
     ) {
         Text(
-            text = "Got It",
+            text = str(R.string.comp_terms_got_it),
             fontWeight = FontWeight.Black,
             fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
+            textAlign = TextAlign.Center
         )
     }
 }

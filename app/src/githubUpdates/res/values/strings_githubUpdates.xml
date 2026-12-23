@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_prompt_not_opened">Android\'s install prompt couldn\'t be opened</string>
+    <string name="update_confirm_in_prompt">Confirm the update in Android\'s prompt</string>
+    <string name="update_available">Update available</string>
+    <!-- fits 16: half-width button beside "Update", wraps to a second line -->
+    <string name="update_later">Later</string>
+    <!-- fits 16: half-width button beside "Later", wraps to a second line -->
+    <string name="update_install">Update</string>
+    <!-- %1$s: the name of the new release, such as "Piano Weave 1.3" -->
+    <string name="update_offer_text">%1$s is ready to install. It downloads while you keep playing; then Android asks you to confirm.</string>
+    <string name="update_allow_title">Allow installing the update</string>
+    <!-- fits 18: half-width button beside "Not now", wraps to a second line -->
+    <string name="update_open_settings">Open settings</string>
+    <!-- "Allow from this source" is the name of a switch in Android\'s own settings -->
+    <string name="update_allow_text">Android asks before an app installs other apps, updates included. Turn on \"Allow from this source\" for Piano Weave, then come back: the update continues on its own.</string>
+    <string name="update_allow_note">Only Piano Weave\'s own updates, signed like this version, are ever installed.</string>
+    <!-- %1$s: the name of the new release; %2$d: percent downloaded -->
+    <string name="update_downloading">Downloading %1$s\u2026 %2$d%%</string>
+    <string name="update_checking">Checking the update\u2026</string>
+    <string name="update_settings_not_opened">Android\'s setting for installing apps couldn\'t be opened</string>
+    <!-- %1$s: why, a short reason such as "signed by someone else" -->
+    <string name="update_not_installed">The update wasn\'t installed: %1$s</string>
+    <!-- %1$d: the app\'s version number -->
+    <string name="update_nothing_newer">No newer release than %1$d</string>
+    <string name="update_download_failed">The update couldn\'t be downloaded. Try again later.</string>
+    <!-- Reasons a downloaded update is refused, after "The update wasn\'t installed:" -->
+    <string name="update_refusal_own_details">this app\'s own details are unavailable</string>
+    <string name="update_refusal_not_package">not an app package</string>
+    <!-- %1$s: a package name -->
+    <string name="update_refusal_other_app">another app (%1$s)</string>
+    <!-- %1$d: a version number -->
+    <string name="update_refusal_not_newer">not newer than this version (%1$d)</string>
+    <!-- %1$d: the version of the file; %2$d: the version its name says -->
+    <string name="update_refusal_wrong_version">version %1$d, not the %2$d its name says</string>
+    <string name="update_refusal_no_certificate">no signing certificate to compare</string>
+    <string name="update_refusal_other_signer">signed by someone else</string>
+</resources>

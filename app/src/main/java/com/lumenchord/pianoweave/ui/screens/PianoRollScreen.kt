@@ -35,6 +35,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import android.util.Log
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
 
 @Composable
 fun PianoRollScreen(
@@ -158,7 +160,7 @@ private fun MidiLoadingScreen() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             RibbonLoader(size = 180.dp)
             Text(
-                text = "Orchestrating performance...",
+                text = stringResource(R.string.roll_loading),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontFamily = DisplayFontFamily,
@@ -192,7 +194,7 @@ private fun MidiErrorScreen(song: StoredMidi, error: String, onBack: () -> Unit)
                 modifier = Modifier.size(72.dp)
             )
             Text(
-                text = "Midi Compatibility Error",
+                text = stringResource(R.string.roll_midi_error_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = Ink,
                 fontWeight = FontWeight.Bold
@@ -215,7 +217,7 @@ private fun MidiErrorScreen(song: StoredMidi, error: String, onBack: () -> Unit)
                 onClick = onBack,
                 colors = ButtonDefaults.buttonColors(containerColor = ColorSurface)
             ) {
-                Text("Return to Library")
+                Text(stringResource(R.string.roll_return_to_library))
             }
         }
     }

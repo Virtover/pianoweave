@@ -1,4 +1,6 @@
 package com.lumenchord.pianoweave.ui.components
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 
 import android.content.Context
 import android.content.Intent
@@ -115,8 +117,10 @@ fun ServerConnectionDialog(
                     )
 
                     Text(
-                        text = "Songs in your Library still play without it." +
-                            if (problem != ServerConnectionProblem.PasswordRequired) " The app keeps trying and this closes once it's connected." else "",
+                        text = str(
+                            if (problem != ServerConnectionProblem.PasswordRequired) R.string.comp_conn_library_keeps_trying
+                            else R.string.comp_conn_library_plays
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 18.sp
@@ -173,9 +177,7 @@ fun ServerConnectionDialog(
                                     text = actionLabel(text.primary),
                                     fontWeight = FontWeight.Black,
                                     fontSize = 13.sp,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -190,18 +192,18 @@ private fun dialogText(problem: ServerConnectionProblem, isCustomServer: Boolean
     when (problem) {
         ServerConnectionProblem.NoInternet -> ConnectionDialogText(
             icon = Icons.Default.WifiOff,
-            title = "You're offline",
-            body = "Piano Weave needs the internet to turn videos into notes. Turn on Wi-Fi or mobile data.",
+            title = str(R.string.comp_conn_offline_title),
+            body = str(R.string.comp_conn_offline_body),
             primary = ConnectionAction.InternetSettings,
             secondary = ConnectionAction.Retry
         )
         is ServerConnectionProblem.Unreachable -> ConnectionDialogText(
             icon = Icons.Default.CloudOff,
-            title = if (isCustomServer) "Can't reach your server" else "Can't reach the server",
+            title = str(if (isCustomServer) R.string.comp_conn_unreachable_own_title else R.string.comp_conn_unreachable_title),
             body = problem.detail ?: if (isCustomServer) {
-                "Your server isn't answering. Make sure it's running and its address in Server Settings is right."
+                str(R.string.comp_conn_unreachable_own_body)
             } else {
-                "The server isn't answering right now. It may be down for a short while. Please try again in a moment."
+                str(R.string.comp_conn_unreachable_body)
             },
             primary = ConnectionAction.Retry,
             secondary = if (isCustomServer) ConnectionAction.ServerSettings else ConnectionAction.Close
@@ -219,11 +221,11 @@ private fun dialogText(problem: ServerConnectionProblem, isCustomServer: Boolean
         }
         ServerConnectionProblem.PasswordRequired -> ConnectionDialogText(
             icon = Icons.Default.Lock,
-            title = if (isCustomServer) "Server password needed" else "Official server is locked",
+            title = str(if (isCustomServer) R.string.comp_conn_password_title else R.string.comp_conn_locked_title),
             body = if (isCustomServer) {
-                "This server is protected by a password. Enter it in Server Settings."
+                str(R.string.comp_conn_password_body)
             } else {
-                "The official server can't be used from this version of the app. Update Piano Weave, or pick another server in Server Settings."
+                str(R.string.comp_conn_locked_body)
             },
             primary = ConnectionAction.ServerSettings,
             secondary = ConnectionAction.Close
@@ -231,10 +233,10 @@ private fun dialogText(problem: ServerConnectionProblem, isCustomServer: Boolean
     }
 
 private fun actionLabel(action: ConnectionAction): String = when (action) {
-    ConnectionAction.Retry -> "Try again"
-    ConnectionAction.InternetSettings -> "Internet settings"
-    ConnectionAction.ServerSettings -> "Server settings"
-    ConnectionAction.Close -> "Close"
+    ConnectionAction.Retry -> str(R.string.comp_conn_try_again)
+    ConnectionAction.InternetSettings -> str(R.string.comp_conn_internet_settings)
+    ConnectionAction.ServerSettings -> str(R.string.comp_conn_server_settings)
+    ConnectionAction.Close -> str(R.string.common_close)
 }
 
 /** The system's Wi-Fi / mobile data panel, or the wireless settings page before Android 10. */

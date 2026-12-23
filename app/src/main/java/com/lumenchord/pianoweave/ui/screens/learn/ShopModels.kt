@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import androidx.compose.runtime.Immutable
 import com.lumenchord.pianoweave.billing.CurrentPlanAction
 import com.lumenchord.pianoweave.billing.PlanAction
@@ -28,9 +30,9 @@ data class ShopUiState(
     /** Why switching plans isn't possible from here, e.g. the plan was bought with another account. */
     val switchNote: String? = null,
     /** The footer's link to the running plan's page; null when it can't be managed from here. */
-    val manageLabel: String? = "Manage plan",
+    val manageLabel: String? = str(R.string.shop_manage_plan),
     /** Under the plans, for someone without one. */
-    val cancelNote: String = "Cancel anytime."
+    val cancelNote: String = str(R.string.shop_cancel_anytime)
 ) {
     val isEmpty: Boolean get() = !isLoading && plans.isEmpty() && packs.isEmpty()
 

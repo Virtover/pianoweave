@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,7 +26,8 @@ import com.lumenchord.pianoweave.billing.buildBilling
 import com.lumenchord.pianoweave.billing.isBoughtElsewhere
 import com.lumenchord.pianoweave.billing.manageSubscriptionUrl
 import com.lumenchord.pianoweave.billing.packPrice
-import com.lumenchord.pianoweave.billing.periodEndPhrase
+import com.lumenchord.pianoweave.billing.periodEnd
+import com.lumenchord.pianoweave.billing.PeriodEnd
 import com.lumenchord.pianoweave.billing.pickBasePlanOffer
 import com.lumenchord.pianoweave.billing.planOffers
 import com.lumenchord.pianoweave.billing.planPriceText
@@ -48,19 +51,19 @@ private val LaunchedPlanSaver = listSaver<Pair<PlanAction, String>?, String>(
 )
 
 /** After Play's own error in a purchase flow. */
-private val PURCHASE_NOT_COMPLETED = ShopMessage(
-    "Purchase not completed",
-    "Google Play couldn't complete the purchase. You can try again later."
+private val PURCHASE_NOT_COMPLETED get() = ShopMessage(
+    str(R.string.play_not_completed_title),
+    str(R.string.play_not_completed_text)
 )
 
 /** Shown when the server couldn't be reached to confirm a purchase: it is kept and confirmed later, never "failed". */
-private val SUBSCRIPTION_LATER = ShopMessage(
-    "Almost there",
-    "Your subscription is paid and saved. We'll confirm it as soon as the server is back; there's nothing more to do."
+private val SUBSCRIPTION_LATER get() = ShopMessage(
+    str(R.string.play_almost_there),
+    str(R.string.play_subscription_later)
 )
-private val PACK_LATER = ShopMessage(
-    "Almost there",
-    "Your purchase is paid and saved. We'll add the credits as soon as the server is back; there's nothing more to do."
+private val PACK_LATER get() = ShopMessage(
+    str(R.string.play_almost_there),
+    str(R.string.play_pack_later)
 )
 
 /**
@@ -109,10 +112,10 @@ internal fun PlayShopDialog(
     fun confirmScheduledChange(newPlan: String) {
         val current = viewModel.activeSubscription
         val end = current?.periodEndsAt?.takeIf { it > 0 }?.let {
-            periodEndPhrase(it, System.currentTimeMillis(), com.lumenchord.pianoweave.AppLanguage.is24Hour(context))
+            periodEnd(it, System.currentTimeMillis(), com.lumenchord.pianoweave.AppLanguage.is24Hour(context))
         }
         val keep = current?.name?.takeIf { current.productId != null && it.isNotBlank() && it != newPlan }
-        message = ShopMessage("Plan change scheduled", scheduledChangeMessage(newPlan, keep, end))
+        message = ShopMessage(str(R.string.play_plan_change_scheduled), scheduledChangeMessage(newPlan, keep, end))
     }
 
     suspend fun creditSubscription(productId: String, token: String) {
@@ -129,8 +132,8 @@ internal fun PlayShopDialog(
             // Kept and retried in the background; said once per purchase, not again on every recovery
             SubscriptionVerification.Pending -> if (viewModel.billingSession.purchaseNoticesShown.add(token)) message = SUBSCRIPTION_LATER
             SubscriptionVerification.Refused -> message = ShopMessage(
-                "Subscription not confirmed",
-                "The server couldn't confirm this subscription. If you were charged, Google Play refunds a subscription that isn't confirmed."
+                str(R.string.play_not_confirmed_title),
+                str(R.string.play_not_confirmed_text)
             )
             // The view model tells the user (billingNotice); a recheck in flight has nothing to add
             SubscriptionVerification.OwnedByAnotherAccount, SubscriptionVerification.Skipped -> Unit
@@ -176,8 +179,8 @@ internal fun PlayShopDialog(
             },
             onPurchasePending = {
                 message = ShopMessage(
-                    "Payment pending",
-                    "Google Play is still waiting for your payment. Your purchase is added once it goes through."
+                    str(R.string.play_payment_pending_title),
+                    str(R.string.play_payment_pending_text)
                 )
             }
         )
@@ -256,7 +259,7 @@ internal fun PlayShopDialog(
         if (account == null) {
             // The plan is bound to the account the balance names; without it, the server couldn't tell whose it is
             viewModel.refreshUserBalance(context)
-            message = ShopMessage("One moment", "Your account is still loading. Try again in a moment.")
+            message = ShopMessage(str(R.string.play_one_moment), str(R.string.play_account_loading))
             return
         }
         // The running purchase in Play: after a scheduled change it already names the coming plan
@@ -303,7 +306,7 @@ private fun playShopState(
     isLoading: Boolean,
     unavailable: Boolean,
     busyProductId: String?,
-    endPhrase: (Long) -> String
+    endPhrase: (Long) -> PeriodEnd
 ): ShopUiState {
     val current = viewModel.activeSubscription
     // Switching needs the running plan's purchase on this device's Play account
@@ -329,14 +332,14 @@ private fun playShopState(
         plans = plans,
         packs = packs,
         isLoading = isLoading,
-        unavailableMessage = if (unavailable) "Google Play Billing isn't available. Check that you're signed in to the Play Store." else null,
+        unavailableMessage = if (unavailable) str(R.string.play_billing_unavailable) else null,
         busyProductId = busyProductId,
         freeMinutes = viewModel.freeMinutes,
         subscribedProductId = current?.productId,
-        manageLabel = if (elsewhere) null else "Manage in Google Play",
-        cancelNote = "Cancel anytime in Google Play.",
+        manageLabel = if (elsewhere) null else str(R.string.play_manage),
+        cancelNote = str(R.string.play_cancel_anytime),
         switchNote = if (elsewhere) BOUGHT_ELSEWHERE_NOTE else if (current != null && owned != null && !canSwitch && plans.any { it.action == PlanAction.Upgrade || it.action == PlanAction.Switch }) {
-            "Your plan was bought with another Google Play account. To change it, use Google Play on that account."
+            str(R.string.play_other_play_account)
         } else null
     )
 }

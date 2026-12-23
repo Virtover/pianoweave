@@ -1,4 +1,6 @@
 package com.lumenchord.pianoweave.ui.components
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 
 import android.content.Context
 import com.lumenchord.pianoweave.ui.theme.Ink
@@ -76,15 +78,14 @@ fun NoGoogleAccountDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     DialogHeader(
-                        title = "No Google Account",
+                        title = str(R.string.comp_nogoogle_title),
                         icon = Icons.Default.AccountCircle,
                         onClose = onDismiss,
                         titleColor = appTheme.primaryColor
                     )
 
                     Text(
-                        text = "Piano Weave needs a Google account on this device to sign in. " +
-                                "Add one in your device settings, then come back and try again.",
+                        text = str(R.string.comp_nogoogle_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink.copy(alpha = 0.85f),
                         lineHeight = 20.sp
@@ -111,7 +112,7 @@ fun NoGoogleAccountDialog(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
                         ) {
                             Text(
-                                text = "Not now",
+                                text = str(R.string.common_not_now),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 maxLines = 2,
@@ -136,7 +137,7 @@ fun NoGoogleAccountDialog(
                             )
                         ) {
                             Text(
-                                text = "Add account",
+                                text = str(R.string.comp_nogoogle_add),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 maxLines = 2,

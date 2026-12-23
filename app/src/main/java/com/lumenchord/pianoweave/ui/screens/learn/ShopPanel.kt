@@ -1,5 +1,10 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.foundation.layout.widthIn
+import com.lumenchord.pianoweave.billing.APP_LOCALE
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.theme.litColor
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
@@ -157,14 +162,14 @@ fun ShopPanel(
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            DialogHeader(title = "Credits Shop", icon = Icons.Default.ShoppingCart, onClose = onClose, titleColor = gold)
+            DialogHeader(title = str(R.string.shop_title), icon = Icons.Default.ShoppingCart, onClose = onClose, titleColor = gold)
 
             BalanceCard(state.balance)
 
             when {
                 state.unavailableMessage != null -> QuietNote(
                     icon = Icons.Rounded.CloudOff,
-                    title = "Purchases aren't available",
+                    title = str(R.string.shop_unavailable_title),
                     text = state.unavailableMessage,
                     modifier = Modifier.testTag(ShopTags.UNAVAILABLE)
                 )
@@ -176,8 +181,8 @@ fun ShopPanel(
                 }
                 state.isEmpty -> QuietNote(
                     icon = Icons.Rounded.Inventory2,
-                    title = "Nothing to buy right now",
-                    text = "Plans and credit packs aren't on offer at the moment. Your credits are still yours to use.",
+                    title = str(R.string.shop_empty_title),
+                    text = str(R.string.shop_empty_text),
                     modifier = Modifier.testTag(ShopTags.EMPTY)
                 )
                 else -> {
@@ -215,9 +220,9 @@ private fun ShopTabs(selected: ShopTab, onSelect: (ShopTab) -> Unit) {
         inactiveContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
         inactiveBorderColor = slate
     )
-    val tabs = listOf(ShopTab.Plans to "Plans", ShopTab.Packs to "Credit packs")
+    val tabs = listOf(ShopTab.Plans to R.string.shop_tab_plans, ShopTab.Packs to R.string.shop_tab_packs)
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().testTag(ShopTags.TABS)) {
-        tabs.forEachIndexed { index, (tab, label) ->
+        tabs.forEachIndexed { index, (tab, labelRes) ->
             SegmentedButton(
                 selected = selected == tab,
                 onClick = { onSelect(tab) },
@@ -225,7 +230,7 @@ private fun ShopTabs(selected: ShopTab, onSelect: (ShopTab) -> Unit) {
                 colors = colors,
                 icon = {}
             ) {
-                Text(label, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text(str(labelRes), fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 16.sp)
             }
         }
     }
@@ -270,7 +275,7 @@ private fun BalanceCard(balance: ShopBalance) {
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "YOUR BALANCE",
+                        text = str(R.string.shop_your_balance).uppercase(APP_LOCALE),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.tertiary,
                         fontWeight = FontWeight.Bold
@@ -278,7 +283,7 @@ private fun BalanceCard(balance: ShopBalance) {
                     Spacer(Modifier.height(2.dp))
                     val unlimited = balance.unlimited || balance.developer
                     BalanceLine(
-                        text = if (unlimited) "Unlimited" else creditsLabel(balance.total),
+                        text = if (unlimited) str(R.string.shop_unlimited) else creditsLabel(balance.total),
                         owed = !unlimited && owedMinutes(balance.total) > 0,
                         // Credits aren't spent while unlimited, so their rate says nothing
                         showRate = !unlimited
@@ -305,7 +310,7 @@ private fun BalanceCard(balance: ShopBalance) {
 private fun BalanceDetails(balance: ShopBalance) {
     val paid = balance.paidCredits
     when {
-        balance.developer -> SmallText("Developer account: your transcriptions are free.")
+        balance.developer -> SmallText(str(R.string.shop_developer_account))
         balance.unlimited -> {
             val (long, short) = unlimitedBalanceLines(balance.planName, balance.planStatus, paid)
             if (short.isNotEmpty()) {
@@ -320,29 +325,31 @@ private fun BalanceDetails(balance: ShopBalance) {
                     text = if (longFits) long else short,
                     singleLine = true,
                     onWidth = { room = it },
-                    title = balance.planName ?: "Unlimited",
-                    explanation = "Transcriptions don't use credits while your plan runs. " +
-                        "Purchased credits never expire and wait for when you need them."
+                    title = balance.planName ?: str(R.string.shop_unlimited),
+                    explanation = str(R.string.shop_unlimited_explanation)
                 )
             }
             if (balance.heavyUse) {
                 // Never a refusal, only a slower pace: said plainly, without alarm
-                SmallText("Busy day — your transcriptions run one at a time for now.", color = MaterialTheme.colorScheme.secondary)
+                SmallText(str(R.string.shop_busy_day), color = MaterialTheme.colorScheme.secondary)
             }
         }
         balance.periodCredits != null && paid != null && balance.planName != null -> ExplainedLine(
-            text = "${balance.periodCredits} from ${balance.planName} · $paid purchased",
-            title = "Two kinds of credits",
-            explanation = "${balance.planName}: ${balance.planMinutes?.let { "$it credits" } ?: "credits"} each period, " +
-                "used first, in place of free credits. Unused ones don't carry over.\n\n" +
-                "Purchased: yours to keep, they never expire.",
+            text = str(R.string.shop_from_plan_purchased, balance.periodCredits, balance.planName, paid),
+            title = str(R.string.shop_two_kinds),
+            explanation = str(
+                R.string.shop_plan_explanation, balance.planName,
+                balance.planMinutes?.let { plural(R.plurals.shop_credits_lower, it) } ?: str(R.string.shop_credits_generic)
+            ),
             warn = paid < 0
         )
         balance.periodCredits != null && paid != null && balance.freeMinutes > 0 -> ExplainedLine(
-            text = "${balance.periodCredits} free · $paid purchased",
-            title = "Two kinds of credits",
-            explanation = "Free: ${balance.freeMinutes} credits ${balance.freeEvery ?: "renewed regularly"}, used first. " +
-                "Unused ones don't carry over. ${balance.renewal}\n\nPurchased: yours to keep, they never expire.",
+            text = str(R.string.shop_free_purchased, balance.periodCredits, paid),
+            title = str(R.string.shop_two_kinds),
+            explanation = str(
+                R.string.shop_free_explanation, plural(R.plurals.shop_credits_lower, balance.freeMinutes),
+                balance.freeEvery ?: str(R.string.shop_renewed_regularly), balance.renewal
+            ),
             warn = paid < 0
         )
     }
@@ -387,7 +394,7 @@ private fun ExplainedLine(
                 .then(if (onWidth != null) Modifier.fillMaxWidth().onSizeChanged { onWidth(it.width) } else Modifier)
                 // Not a pill: the line can wrap to two, and a pill would clip its corners
                 .clip(RoundedCornerShape(6.dp))
-                .clickable(onClickLabel = "Explain credits", role = Role.Button) { scope.launch { tooltipState.show() } }
+                .clickable(onClickLabel = str(R.string.shop_explain_credits), role = Role.Button) { scope.launch { tooltipState.show() } }
                 .padding(vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -413,7 +420,7 @@ private fun BalanceLine(text: String, owed: Boolean, showRate: Boolean = true) {
     val creditsStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black)
     val rateStyle = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
     val creditsColor = if (owed) Moods.Watch.light else MaterialTheme.colorScheme.onSurface
-    val rateText = "1 Min = 1 Credit"
+    val rateText = str(R.string.shop_rate)
     val rateColor = MaterialTheme.colorScheme.secondary
     val gap = 12.dp
 
@@ -441,8 +448,6 @@ private fun BalanceLine(text: String, owed: Boolean, showRate: Boolean = true) {
                     text = rateText,
                     style = rateStyle,
                     color = rateColor,
-                    maxLines = 1,
-                    softWrap = false,
                     textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -459,8 +464,7 @@ private fun BalanceLine(text: String, owed: Boolean, showRate: Boolean = true) {
 private fun OwedNote(owed: Int) {
     SmallInfoRow(
         icon = Icons.Default.Info,
-        text = "A refunded purchase had already been used, so $owed ${if (owed == 1) "credit is" else "credits are"} owed. " +
-            "New credits cover that first.",
+        text = plural(R.plurals.shop_owed_note, owed),
         tint = Moods.Watch.core,
         textColor = Moods.Watch.light
     )
@@ -505,8 +509,8 @@ private fun PlansList(state: ShopUiState, onPlan: (ShopPlan) -> Unit) {
         }
         state.switchNote?.let { ListNote(it) }
         ListNote(
-            if (state.freeMinutes > 0) "Replaces the ${state.freeMinutes} free credits each period. Unused plan credits don't carry over."
-            else "Unused plan credits don't carry over."
+            if (state.freeMinutes > 0) plural(R.plurals.shop_replaces_free, state.freeMinutes)
+            else str(R.string.shop_plan_credits_dont_carry)
         )
     }
 }
@@ -517,13 +521,13 @@ private fun PlansList(state: ShopUiState, onPlan: (ShopPlan) -> Unit) {
  */
 internal fun planButtonText(plan: ShopPlan): String? = if (!plan.hasAction) null else when (plan.action) {
     PlanAction.Scheduled -> null
-    PlanAction.Subscribe -> "Subscribe"
-    PlanAction.Upgrade -> "Upgrade"
-    PlanAction.Switch -> "Switch"
+    PlanAction.Subscribe -> str(R.string.shop_subscribe)
+    PlanAction.Upgrade -> str(R.string.shop_upgrade)
+    PlanAction.Switch -> str(R.string.shop_switch)
     PlanAction.Current -> when (plan.currentActionOrDefault) {
-        CurrentPlanAction.Resubscribe -> "Resubscribe"
-        CurrentPlanAction.FixPayment -> "Fix payment"
-        CurrentPlanAction.Manage -> "Manage or cancel"
+        CurrentPlanAction.Resubscribe -> str(R.string.shop_resubscribe)
+        CurrentPlanAction.FixPayment -> str(R.string.shop_fix_payment)
+        CurrentPlanAction.Manage -> str(R.string.shop_manage_or_cancel)
     }
 }
 
@@ -573,8 +577,8 @@ private fun PlanCard(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                if (isCurrent) PlanChip("CURRENT")
-                if (isScheduled) PlanChip("SCHEDULED", scheduled = true)
+                if (isCurrent) PlanChip(str(R.string.shop_chip_current).uppercase(APP_LOCALE))
+                if (isScheduled) PlanChip(str(R.string.shop_chip_scheduled).uppercase(APP_LOCALE), scheduled = true)
             }
             Text(
                 text = plan.allowance,
@@ -647,6 +651,7 @@ private fun PlanChip(text: String, scheduled: Boolean = false) {
     val tint = if (scheduled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f) else gold
     Row(
         modifier = Modifier
+            .widthIn(max = 120.dp)
             .background(if (scheduled) MaterialTheme.colorScheme.tertiaryContainer else gold.copy(alpha = 0.15f), PillShape)
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -658,7 +663,7 @@ private fun PlanChip(text: String, scheduled: Boolean = false) {
             tint = tint,
             modifier = Modifier.size(12.dp)
         )
-        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = tint, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -682,13 +687,14 @@ private fun ActionPill(text: String, enabled: Boolean, busy: Boolean, outlined: 
         border = if (outlined) BorderStroke(1.dp, gold.copy(alpha = 0.7f)) else null,
         modifier = Modifier
             .heightIn(min = 36.dp)
+            .widthIn(max = 170.dp)
             .then(if (lit) Modifier.goldLeaf(theme, glowStrength = shopGlow(theme)) else Modifier)
     ) {
         Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             if (busy) {
                 CircularProgressIndicator(color = content, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
             } else {
-                Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false)
+                Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 16.sp)
             }
         }
     }
@@ -722,9 +728,9 @@ private fun PacksList(state: ShopUiState, onPack: (ShopPack) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = "${pack.credits} Credits", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(text = plural(R.plurals.credits_count, pack.credits), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            text = "${pack.credits} minutes of AI transcription",
+                            text = plural(R.plurals.shop_pack_minutes, pack.credits),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.tertiary
                         )
@@ -741,13 +747,13 @@ private fun PacksList(state: ShopUiState, onPack: (ShopPack) -> Unit) {
                         if (busy) {
                             CircularProgressIndicator(color = onAccent, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                         } else {
-                            Text(pack.price ?: "Buy", color = onAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false)
+                            Text(pack.price ?: str(R.string.shop_buy), color = onAccent, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, softWrap = false)
                         }
                     }
                 }
             }
         }
-        ListNote("Purchased credits never expire; used after plan or free credits.")
+        ListNote(str(R.string.shop_packs_note))
     }
 }
 
@@ -798,10 +804,9 @@ private fun ShopFooter(state: ShopUiState, plansShown: Boolean, onManage: () -> 
  * phone. Empty when there's nothing to say.
  */
 internal fun unlimitedBalanceLines(planName: String?, planStatus: String?, paid: Int?): Pair<String, String> {
-    val plan = planName?.takeIf { it.isNotBlank() }?.let { "$it plan" }
+    val plan = planName?.takeIf { it.isNotBlank() }?.let { str(R.string.shop_plan_named, it) }
     val kept = paid?.takeIf { it > 0 }
-    val credits = kept?.let { if (it == 1) "credit" else "credits" }
-    val long = listOfNotNull(plan, planStatus, kept?.let { "$it purchased $credits kept" }).joinToString(" · ")
-    val short = listOfNotNull(plan, kept?.let { "$it $credits kept" }).joinToString(" · ")
+    val long = listOfNotNull(plan, planStatus, kept?.let { plural(R.plurals.shop_purchased_kept, it) }).joinToString(" · ")
+    val short = listOfNotNull(plan, kept?.let { plural(R.plurals.shop_credits_kept, it) }).joinToString(" · ")
     return long to short.ifEmpty { long }
 }

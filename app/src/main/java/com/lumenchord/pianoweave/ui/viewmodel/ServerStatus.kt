@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -29,10 +31,10 @@ val ServerStatus.statusColor: Color
 
 val ServerStatus.displayText: String
     get() = when (this) {
-        ServerStatus.ONLINE -> "Online"
-        ServerStatus.OFFLINE -> "Offline"
-        ServerStatus.NO_INTERNET -> "No internet"
-        ServerStatus.CHECKING -> "Checking..."
-        ServerStatus.UNKNOWN -> "Unknown"
-        ServerStatus.PASSWORD_REQUIRED -> "Password needed"
+        ServerStatus.ONLINE -> str(R.string.server_status_online)
+        ServerStatus.OFFLINE -> str(R.string.server_status_offline)
+        ServerStatus.NO_INTERNET -> str(R.string.server_status_no_internet)
+        ServerStatus.CHECKING -> str(R.string.server_status_checking)
+        ServerStatus.UNKNOWN -> str(R.string.server_status_unknown)
+        ServerStatus.PASSWORD_REQUIRED -> str(R.string.server_status_password_needed)
     }

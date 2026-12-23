@@ -1,9 +1,13 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 
 class FormatWaitTest {
+
+    @get:Rule val text = AppTextRule()
 
     @Test
     fun waitsReadNaturally() {

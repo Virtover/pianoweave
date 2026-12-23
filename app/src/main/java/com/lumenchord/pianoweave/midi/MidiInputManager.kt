@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.midi
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import android.media.midi.MidiDevice
 import android.media.midi.MidiDeviceInfo
@@ -183,7 +185,7 @@ object MidiInputManager {
     }
 
     private fun nameOf(info: MidiDeviceInfo) = info.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
-        ?: info.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT) ?: "MIDI keyboard"
+        ?: info.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT) ?: str(R.string.midi_default_keyboard_name)
 
     private fun add(info: MidiDeviceInfo) {
         // Only devices that send notes to us (not a synth app that only takes them); a Bluetooth keyboard exists
@@ -265,7 +267,7 @@ object MidiInputManager {
         if (activeSender != null) onNewListener()
         connectedName = info.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
             ?: info.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
-            ?: "MIDI keyboard"
+            ?: str(R.string.midi_default_keyboard_name)
         connectedTransport = when (info.type) {
             MidiDeviceInfo.TYPE_USB -> Transport.Usb
             MidiDeviceInfo.TYPE_BLUETOOTH -> Transport.Bluetooth

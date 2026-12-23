@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.AppLanguage
+import com.lumenchord.pianoweave.R
 import android.content.ContentResolver
 import android.content.Context
 import android.media.MediaMetadataRetriever
@@ -79,21 +82,21 @@ internal fun PianoWeaveViewModel.selectMediaFileImpl(context: Context, uri: Uri)
     viewModelScope.launch {
         val file = withContext(Dispatchers.IO) { readMediaFile(context.contentResolver, context, uri) }
         val problem = when {
-            file == null -> "That file couldn't be opened."
-            !file.isAllowedFormat -> "That file type isn't supported. Choose one of: ${UploadFormats.DISPLAY_NAMES}."
-            file.hasNoAudio -> "That file has no audio to transcribe."
+            file == null -> str(R.string.upload_cannot_open)
+            !file.isAllowedFormat -> str(R.string.upload_type_unsupported, UploadFormats.DISPLAY_NAMES)
+            file.hasNoAudio -> str(R.string.upload_no_audio)
             else -> limitProblem(file.media)
         }
         if (problem != null || file == null) {
             transcriptionError = problem
-            status = "Error: $problem"
+            setErrorStatus(problem.orEmpty())
             return@launch
         }
 
         transcriptionError = null
         transcriptionSource = TranscriptionSource.File
         selectedMediaFile = file.media
-        status = "Ready to convert."
+        status = str(R.string.vm_status_ready_to_convert)
         progress = 0f
         calculateCostForFile(file.media)
     }
@@ -105,18 +108,18 @@ internal fun PianoWeaveViewModel.clearSelectedMediaFileImpl() {
     selectedMediaFile = null
     estimatedCostCredits = null
     isCalculatingCost = false
-    status = "Choose a recording to begin."
+    status = str(R.string.vm_status_choose_recording)
 }
 
 /** The server's limits, checked up front so a large file isn't uploaded only to be rejected. */
 internal fun PianoWeaveViewModel.limitProblem(file: SelectedMediaFile): String? {
     val maxMb = maxUploadSizeMb
     if (maxMb != null && file.sizeBytes != null && file.sizeBytes > maxMb * BYTES_PER_MB) {
-        return "That file is larger than the server's ${"%.0f".format(maxMb)} MB limit."
+        return str(R.string.upload_too_large, "%.0f".format(AppLanguage.current.locale, maxMb))
     }
     val maxMinutes = maxVideoLengthMinutes
     if (maxMinutes != null && file.durationSeconds != null && file.durationSeconds > maxMinutes * 60f) {
-        return "That recording is longer than the server's ${"%.0f".format(maxMinutes)} minute limit."
+        return str(R.string.upload_too_long, "%.0f".format(AppLanguage.current.locale, maxMinutes))
     }
     return null
 }
@@ -181,7 +184,7 @@ private fun readMediaFile(resolver: ContentResolver, context: Context, uri: Uri)
     return ReadMediaFile(
         media = SelectedMediaFile(
             uri = uri,
-            name = name?.takeIf { it.isNotBlank() } ?: "Recording",
+            name = name?.takeIf { it.isNotBlank() } ?: str(R.string.upload_default_name),
             sizeBytes = size?.takeIf { it > 0 },
             durationSeconds = durationSeconds
         ),
@@ -204,17 +207,17 @@ internal fun PianoWeaveViewModel.proceedStartUpload(context: Context, file: Sele
         // reports a broken connection instead of why, so the balance is checked before sending anything.
         if (isBilledServer && !hasBalanceForUpload(context, file)) {
             isLoading = false
-            status = "Ready to convert."
+            status = str(R.string.vm_status_ready_to_convert)
             showNotEnoughCreditsDialog = true
             return@launch
         }
 
         isUploading = true
-        status = "Uploading \"${file.name}\"..."
+        status = str(R.string.upload_status, file.name)
 
         val body = MediaUploadBody(context.contentResolver, file) { fraction ->
             progress = fraction
-            status = "Uploading \"${file.name}\"... ${(fraction * 100).toInt()}%"
+            status = str(R.string.upload_status_percent, file.name, (fraction * 100).toInt())
         }
         activeUpload = body
         val mode = transcriptionMode
@@ -240,7 +243,7 @@ internal fun PianoWeaveViewModel.proceedStartUpload(context: Context, file: Sele
             val key = libraryKey(clipSourceKey(uploadSourceKey(jobId), clip), mode)
             ActiveJobStore.save(context, jobId, key)
             enqueueTranscriptionWorker(context, jobId, key)
-            status = "Job successfully queued..."
+            status = str(R.string.vm_status_queued)
             progress = 0f
 
             pollTranscriptionJob(context, jobId, key)
@@ -280,7 +283,7 @@ internal fun PianoWeaveViewModel.proceedStartUpload(context: Context, file: Sele
  * the cost shown, or asks for it when the length is known but the cost isn't yet.
  */
 private suspend fun PianoWeaveViewModel.hasBalanceForUpload(context: Context, file: SelectedMediaFile): Boolean {
-    status = "Checking your balance..."
+    status = str(R.string.vm_status_checking_balance)
     val balance = loadUserBalance(context) ?: return true
     // Read with the balance: a developer's jobs are never charged, nor an unlimited plan's (fair use aside)
     if (hasUnlimitedCredits) return true

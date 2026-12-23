@@ -53,6 +53,8 @@ import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import com.lumenchord.pianoweave.ui.viewmodel.VoiceModelState
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
 
 
 /**
@@ -74,12 +76,10 @@ fun VoiceCommandsSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingToggleRow(
-            title = "Voice Commands",
-            subtitle = if (enabled && viewModel.voiceModelState == VoiceModelState.READY) {
-                "Listening in the piano roll. The mic in the toolbar brightens when it hears you."
-            } else {
-                "Control practice by speaking, so your hands stay on the keys. Works offline."
-            },
+            title = stringResource(R.string.roll_voice_title),
+            subtitle = stringResource(
+                if (enabled && viewModel.voiceModelState == VoiceModelState.READY) R.string.roll_voice_setting_listening else R.string.roll_voice_setting_off
+            ),
             checked = enabled,
             onCheckedChange = toggle,
             accent = accent
@@ -97,8 +97,8 @@ fun VoiceCommandsSection(
             )
             Text(
                 text = when (mode) {
-                    VoiceListeningMode.WORDS -> "Say a command on its own, like “pause”."
-                    VoiceListeningMode.SELAH -> "Start with Selah, like “Selah, pause”. Other talking is ignored, for noisy rooms or lessons."
+                    VoiceListeningMode.WORDS -> stringResource(R.string.roll_voice_mode_words_help, "pause")
+                    VoiceListeningMode.SELAH -> stringResource(R.string.roll_voice_mode_selah_help, "Selah", "Selah, pause")
                 },
                 color = Ink.copy(alpha = 0.6f),
                 fontSize = 12.sp,
@@ -141,7 +141,7 @@ private fun VoiceDownloadStatus(viewModel: PianoWeaveViewModel, accent: Color) {
     val state = viewModel.voiceModelState
     when (state) {
         VoiceModelState.DOWNLOADING -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            StatusText("Getting the voice model ready… ${(viewModel.voiceModelProgress * 100).toInt()}%")
+            StatusText(stringResource(R.string.roll_voice_getting_ready, (viewModel.voiceModelProgress * 100).toInt()))
             LinearProgressIndicator(
                 progress = { viewModel.voiceModelProgress },
                 modifier = Modifier
@@ -163,7 +163,7 @@ private fun VoiceDownloadStatus(viewModel: PianoWeaveViewModel, accent: Color) {
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
             ) {
                 Text(
-                    if (state == VoiceModelState.FAILED) "Retry" else "Download",
+                    stringResource(if (state == VoiceModelState.FAILED) R.string.common_retry else R.string.roll_voice_download),
                     color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp
                 )
             }
@@ -252,8 +252,8 @@ private fun PillNoticeToggle(
             }
     ) {
         SettingToggleRow(
-            title = "Show voice reminder",
-            subtitle = "Shows the quick “Voice commands on” notice with a link to “What can I say?”",
+            title = stringResource(R.string.roll_voice_reminder),
+            subtitle = stringResource(R.string.roll_voice_reminder_help, stringResource(R.string.roll_voice_on), stringResource(R.string.roll_voice_what_can_i_say)),
             checked = checked,
             onCheckedChange = onCheckedChange,
             accent = accent,
@@ -271,7 +271,7 @@ private fun StatusText(text: String, modifier: Modifier = Modifier) {
 @Composable
 private fun ListeningModeSwitch(mode: VoiceListeningMode, accent: Color, onSelect: (VoiceListeningMode) -> Unit) =
     PillChoice(
-        options = listOf(VoiceListeningMode.WORDS to "Just the word", VoiceListeningMode.SELAH to "“Selah” first"),
+        options = listOf(VoiceListeningMode.WORDS to stringResource(R.string.roll_voice_mode_words), VoiceListeningMode.SELAH to stringResource(R.string.roll_voice_mode_selah, "Selah")),
         selected = mode,
         accent = accent,
         onSelect = onSelect
@@ -310,7 +310,7 @@ private fun <T> PillChoice(options: List<Pair<T, String>>, selected: T, accent: 
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -334,13 +334,13 @@ private fun CommandGuide(mode: VoiceListeningMode, accent: Color) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = if (open) "Hide commands" else "Show commands") { open = !open }
+                .clickable(onClickLabel = stringResource(if (open) R.string.roll_voice_hide_commands else R.string.roll_voice_show_commands)) { open = !open }
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(Icons.Outlined.Info, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
-            Text("What can I say?", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.roll_voice_what_can_i_say), color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.weight(1f))
             Icon(
                 Icons.Default.ExpandMore,
                 contentDescription = null,

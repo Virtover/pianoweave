@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +45,8 @@ import com.lumenchord.pianoweave.billing.freeCreditsPeriodText
 import com.lumenchord.pianoweave.billing.isBoughtElsewhere
 import com.lumenchord.pianoweave.billing.isUnlimited
 import com.lumenchord.pianoweave.billing.longerVideosText
-import com.lumenchord.pianoweave.billing.periodEndPhrase
+import com.lumenchord.pianoweave.billing.PeriodEnd
+import com.lumenchord.pianoweave.billing.periodEnd
 import com.lumenchord.pianoweave.billing.planAction
 import com.lumenchord.pianoweave.billing.planAllowanceText
 import com.lumenchord.pianoweave.billing.scheduledProductId
@@ -94,13 +98,13 @@ internal fun ShopHost(viewModel: PianoWeaveViewModel, context: Context, onDismis
 }
 
 /** A failed renewal payment, where the provider has no words of its own for it. */
-internal const val RENEWAL_FAILED = "Payment issue — update it where you bought the plan"
+internal val RENEWAL_FAILED: String get() = str(R.string.shop_renewal_failed)
 
 
-/** [periodEndPhrase] from now, in the device's clock format. */
-internal fun shopEndPhrase(context: Context): (Long) -> String {
+/** [periodEnd] from now, in the device's clock format. */
+internal fun shopEndPhrase(context: Context): (Long) -> PeriodEnd {
     val is24Hour = com.lumenchord.pianoweave.AppLanguage.is24Hour(context)
-    return { periodEndPhrase(it, System.currentTimeMillis(), is24Hour) }
+    return { periodEnd(it, System.currentTimeMillis(), is24Hour) }
 }
 
 /** [ShopPanel] in its dialog. */
@@ -148,7 +152,7 @@ internal data class PlanTerms(val price: String?, val billingPeriod: String?)
 internal fun shopPlans(
     viewModel: PianoWeaveViewModel,
     paymentIssue: String,
-    endPhrase: (Long) -> String,
+    endPhrase: (Long) -> PeriodEnd,
     terms: (ServerSubscriptionPlan) -> PlanTerms?,
     canBuy: (PlanAction, PlanTerms?) -> Boolean
 ): List<ShopPlan> {
@@ -193,13 +197,13 @@ internal fun shopPlans(
 private fun unlistedPlan(
     current: ActiveSubscription,
     paymentIssue: String,
-    endPhrase: (Long) -> String,
+    endPhrase: (Long) -> PeriodEnd,
     hasAction: Boolean
 ): ShopPlan {
     val unlimited = current.minutesPerPeriod == null
     return ShopPlan(
         productId = current.productId.orEmpty(),
-        name = current.name?.takeIf { it.isNotBlank() } ?: "Your plan",
+        name = current.name?.takeIf { it.isNotBlank() } ?: str(R.string.shop_your_plan),
         allowance = planAllowanceText(current.minutesPerPeriod, unlimited, null),
         price = null,
         action = PlanAction.Current,
@@ -212,7 +216,7 @@ private fun unlistedPlan(
 }
 
 /** The balance card from the view model's billing state. */
-internal fun shopBalance(viewModel: PianoWeaveViewModel, paymentIssue: String, endPhrase: (Long) -> String): ShopBalance {
+internal fun shopBalance(viewModel: PianoWeaveViewModel, paymentIssue: String, endPhrase: (Long) -> PeriodEnd): ShopBalance {
     val current = viewModel.activeSubscription
     val fm = viewModel.freeMinutes
     val grantSec = viewModel.freeMinutesSecondsUntilNextGrant
@@ -220,21 +224,21 @@ internal fun shopBalance(viewModel: PianoWeaveViewModel, paymentIssue: String, e
     val credits = viewModel.userCredits
     val renewal = when {
         // The server waits with the renewal until a refund is paid back
-        paid != null && paid < 0 -> "They reset once nothing is owed."
+        paid != null && paid < 0 -> str(R.string.shop_reset_when_paid)
         grantSec == null -> ""
-        grantSec <= 0 -> "They're resetting now."
-        else -> "They reset in ${formatRenewalTime(grantSec)}."
+        grantSec <= 0 -> str(R.string.shop_resetting_now)
+        else -> str(R.string.shop_reset_in, formatRenewalTime(grantSec))
     }
     // Servers from before monthly minutes top one balance up to fm
     val legacyRenewal = if (viewModel.freeCredits == null && grantSec != null && credits != null && credits <= fm && fm > 0) {
-        if (grantSec <= 0) "Free $fm credits renewal ready" else "Free $fm credits renewal in: ${formatRenewalTime(grantSec)}"
+        if (grantSec <= 0) str(R.string.shop_legacy_renewal_ready, fm) else str(R.string.shop_legacy_renewal_in, fm, formatRenewalTime(grantSec))
     } else null
     val planMinutes = current?.minutesPerPeriod
     return ShopBalance(
         total = credits,
         periodCredits = viewModel.freeCredits,
         paidCredits = paid,
-        planName = current?.name?.takeIf { it.isNotBlank() } ?: current?.let { "your plan" },
+        planName = current?.name?.takeIf { it.isNotBlank() } ?: current?.let { str(R.string.shop_your_plan_lower) },
         planMinutes = planMinutes,
         unlimited = viewModel.isUnlimitedPlan,
         planStatus = current?.let { subscriptionStatusText(it, paymentIssue, endPhrase) },
@@ -253,10 +257,10 @@ private fun formatRenewalTime(seconds: Long): String {
     val mins = (seconds % 3600) / 60
     val secs = seconds % 60
     return when {
-        days > 0 -> "$days day${if (days > 1) "s" else ""}, $hours hr${if (hours > 1) "s" else ""}"
-        hours > 0 -> "$hours hr${if (hours > 1) "s" else ""}, $mins min${if (mins > 1) "s" else ""}"
-        mins > 0 -> "$mins min${if (mins > 1) "s" else ""}, $secs sec"
-        else -> "$secs second${if (secs != 1L) "s" else ""}"
+        days > 0 -> str(R.string.shop_duration_pair, plural(R.plurals.shop_days, days.toInt()), plural(R.plurals.shop_hrs, hours.toInt()))
+        hours > 0 -> str(R.string.shop_duration_pair, plural(R.plurals.shop_hrs, hours.toInt()), plural(R.plurals.shop_mins, mins.toInt()))
+        mins > 0 -> str(R.string.shop_duration_pair, plural(R.plurals.shop_mins, mins.toInt()), plural(R.plurals.shop_secs_short, secs.toInt()))
+        else -> plural(R.plurals.shop_secs, secs.toInt())
     }
 }
 
@@ -309,7 +313,7 @@ internal fun BillingMessageDialog(
                             contentColor = MaterialTheme.colorScheme.onSecondary
                         )
                     ) {
-                        Text(text = "OK", fontWeight = FontWeight.Black, fontSize = 13.sp)
+                        Text(text = str(R.string.common_ok), fontWeight = FontWeight.Black, fontSize = 13.sp)
                     }
                 }
             }

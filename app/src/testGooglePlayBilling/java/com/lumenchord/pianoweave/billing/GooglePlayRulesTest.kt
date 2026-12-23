@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.AppTextRule
 import com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode
 import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.google.gson.Gson
@@ -11,11 +12,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
 /** Google Play's own rules for plans, prices and the server's answers. */
 class GooglePlayRulesTest {
+    @get:Rule val text = AppTextRule()
+
 
     private val gson = Gson()
 

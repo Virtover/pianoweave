@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import androidx.annotation.StringRes
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
 import android.content.Context
 import android.net.ConnectivityManager
 import android.util.Log
@@ -116,17 +119,17 @@ internal suspend fun PianoWeaveViewModel.loadSheetMusicImpl(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            SheetMusicState.Failed("Sheet music couldn't be made: ${e.javaClass.simpleName}", canRetry = true)
+            SheetMusicState.Failed(str(R.string.sheet_vm_failed, e.javaClass.simpleName), canRetry = true)
         } catch (e: OutOfMemoryError) {
-            SheetMusicState.Failed("This song's sheet music is too large for this device.", canRetry = false)
+            SheetMusicState.Failed(str(R.string.sheet_vm_too_large), canRetry = false)
         }
     }
 
 private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: StoredMidi, variant: String?, needChart: Boolean): SheetMusicState {
     val midi = when (val read = readMidi(song, variant)) {
         is ReadMidi.Ok -> read.bytes
-        ReadMidi.TooLong -> return SheetMusicState.Failed("This song is too long to make sheet music of.", canRetry = false)
-        ReadMidi.Unreadable -> return SheetMusicState.Failed("This song's MIDI file can't be read.", canRetry = false)
+        ReadMidi.TooLong -> return SheetMusicState.Failed(str(R.string.sheet_vm_song_too_long), canRetry = false)
+        ReadMidi.Unreadable -> return SheetMusicState.Failed(str(R.string.sheet_vm_midi_unreadable), canRetry = false)
     }
     val key = SheetMusicStore.keyFor(midi)
     val store = sheetStore(context)
@@ -157,9 +160,9 @@ private suspend fun PianoWeaveViewModel.loadSheetMusic(context: Context, song: S
             ready(parsed.score, if (chart != null) ChartLookup.Found(chart) else ChartLookup.None, "first/first")
         }
         SheetParse.NewerVersion ->
-            SheetMusicState.Failed("This server's sheet music needs a newer Piano Weave. Update the app to see it.", canRetry = false)
+            SheetMusicState.Failed(str(R.string.sheet_vm_needs_newer_app), canRetry = false)
         is SheetParse.Invalid ->
-            SheetMusicState.Failed("The server's sheet music arrived incomplete. Try again.", canRetry = true)
+            SheetMusicState.Failed(str(R.string.sheet_vm_incomplete), canRetry = true)
     }
 }
 
@@ -257,18 +260,18 @@ private suspend fun PianoWeaveViewModel.fetchOnce(
     } catch (e: HttpException) {
         val text = ServerErrors.errorBody(e)
         when (e.code()) {
-            404 -> Fetched.Refused("This server can't make sheet music yet. Its owner needs to update it.", canRetry = false)
-            401, 403 -> Fetched.Refused("Sign in to the server to make sheet music.", canRetry = true)
-            413, 422 -> Fetched.Refused(ServerErrors.detailMessage(text) ?: "The server couldn't make sheet music of this song.", canRetry = false)
+            404 -> Fetched.Refused(str(R.string.sheet_vm_server_too_old), canRetry = false)
+            401, 403 -> Fetched.Refused(str(R.string.sheet_vm_sign_in), canRetry = true)
+            413, 422 -> Fetched.Refused(ServerErrors.shownMessage(text) ?: str(R.string.sheet_vm_server_refused), canRetry = false)
             429, 503 -> {
-                val refused = Fetched.Refused(ServerErrors.detailMessage(text) ?: "The server is busy. Try again in a moment.", canRetry = true)
+                val refused = Fetched.Refused(ServerErrors.shownMessage(text) ?: str(R.string.sheet_vm_server_busy), canRetry = true)
                 val seconds = e.response()?.headers()?.get("Retry-After")?.trim()?.toLongOrNull()
                 Fetched.Wait(((seconds ?: 5L) * 1000).coerceIn(1000L, 60L * 60 * 1000), refused)
             }
-            else -> Fetched.Refused("The server couldn't make sheet music (error ${e.code()}). Try again later.", canRetry = true)
+            else -> Fetched.Refused(str(R.string.sheet_vm_server_error, e.code()), canRetry = true)
         }
     } catch (e: IOException) {
-        Fetched.Refused("The server makes the sheet music the first time. Check your connection and try again.", canRetry = true)
+        Fetched.Refused(str(R.string.sheet_vm_first_time_offline), canRetry = true)
     }
 }
 
@@ -309,16 +312,19 @@ private fun readCapped(body: ResponseBody): ByteArray {
 }
 
 /** What a sheet music export makes. */
-enum class SheetExportFormat(val mimeType: String, val extension: String, val title: String, val hint: String) {
-    PDF("application/pdf", "pdf", "PDF", "To print or share"),
-    MUSICXML("application/vnd.recordare.musicxml+xml", "musicxml", "MusicXML", "For MuseScore, Sibelius or Finale"),
+enum class SheetExportFormat(val mimeType: String, val extension: String, val title: String, @StringRes private val hintRes: Int) {
+    PDF("application/pdf", "pdf", "PDF", R.string.sheet_vm_hint_pdf),
+    MUSICXML("application/vnd.recordare.musicxml+xml", "musicxml", "MusicXML", R.string.sheet_vm_hint_musicxml),
     /** The chord chart, as a printed chord sheet: its words are in string resources (R.string.export_chord_chart*). */
-    CHORDS("application/pdf", "pdf", "PDF", "")
+    CHORDS("application/pdf", "pdf", "PDF", 0);
+
+    /** What the format is for, in a few words; empty for the chord chart. */
+    val hint: String get() = if (hintRes == 0) "" else str(hintRes)
 }
 
 /** A file name for an export of [title]: its letters and digits, never a path. */
 fun sheetExportFileName(title: String, format: SheetExportFormat): String {
-    val name = title.replace(Regex("[^\\p{L}\\p{N} _\\-]+"), "").trim().take(80).ifBlank { "Sheet music" }
+    val name = title.replace(Regex("[^\\p{L}\\p{N} _\\-]+"), "").trim().take(80).ifBlank { str(R.string.sheet_vm_default_file_name) }
     return "$name.${format.extension}"
 }
 
@@ -330,7 +336,8 @@ private sealed interface SheetFile {
 /** Words for a transposition in a file's title: "up 2 semitones", "down 1 semitone"; empty for none. */
 fun transpositionWords(semitones: Int): String = when {
     semitones == 0 -> ""
-    else -> "${if (semitones > 0) "up" else "down"} ${kotlin.math.abs(semitones)} semitone${if (kotlin.math.abs(semitones) == 1) "" else "s"}"
+    semitones > 0 -> plural(R.plurals.transpose_up_semitones, semitones)
+    else -> plural(R.plurals.transpose_down_semitones, -semitones)
 }
 
 /** What an export of a song's sheet music or chord chart is made with: its own, never the views' settings. */
@@ -402,7 +409,7 @@ internal suspend fun PianoWeaveViewModel.songToExportImpl(context: Context, song
             val loaded = when (val loaded = loadSheetMusicImpl(context, song, variant, needChart = format != SheetExportFormat.MUSICXML)) {
                 is SheetMusicState.Ready -> loaded
                 is SheetMusicState.Failed -> return@withContext SongToExport.Problem(loaded.message)
-                SheetMusicState.Loading -> return@withContext SongToExport.Problem("The sheet music isn't ready yet.")
+                SheetMusicState.Loading -> return@withContext SongToExport.Problem(str(R.string.sheet_vm_not_ready))
             }
             val chart = (loaded.chart as? ChartStatus.Found)?.chart
             if (format == SheetExportFormat.CHORDS && chart == null) return@withContext SongToExport.Problem(
@@ -411,9 +418,9 @@ internal suspend fun PianoWeaveViewModel.songToExportImpl(context: Context, song
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            SongToExport.Problem("The sheet music couldn't be prepared: ${e.javaClass.simpleName}")
+            SongToExport.Problem(str(R.string.sheet_vm_prepare_failed, e.javaClass.simpleName))
         } catch (e: OutOfMemoryError) {
-            SongToExport.Problem("This song's sheet music is too large to export on this device.")
+            SongToExport.Problem(str(R.string.sheet_vm_too_large_export))
         }
     }
 
@@ -445,17 +452,17 @@ private suspend fun PianoWeaveViewModel.sheetFile(
         when (val loaded = loadSheetMusicImpl(context, song, variant)) {
             is SheetMusicState.Ready -> Unit
             is SheetMusicState.Failed -> return@withContext SheetFile.Problem(loaded.message)
-            SheetMusicState.Loading -> return@withContext SheetFile.Problem("The sheet music isn't ready yet.")
+            SheetMusicState.Loading -> return@withContext SheetFile.Problem(str(R.string.sheet_vm_not_ready))
         }
         val semitones = options.semitones
         val original = (readMidi(song, variant) as? ReadMidi.Ok)?.bytes
-            ?: return@withContext SheetFile.Problem("This song's MIDI file can't be read.")
+            ?: return@withContext SheetFile.Problem(str(R.string.sheet_vm_midi_unreadable))
         val midi = MidiTranspose.transpose(original, semitones)
-            ?: return@withContext SheetFile.Problem("This song's MIDI file can't be transposed.")
+            ?: return@withContext SheetFile.Problem(str(R.string.sheet_vm_midi_untransposable))
         val store = sheetStore(context)
         val versions = MusicVersions(store)
         val level = SheetMusicStore.keyFor(original)
-        val shown = versions.shown(level, musicChoiceOf(context, song)) ?: return@withContext SheetFile.Problem("The sheet music isn't ready yet.")
+        val shown = versions.shown(level, musicChoiceOf(context, song)) ?: return@withContext SheetFile.Problem(str(R.string.sheet_vm_not_ready))
         // The file of the version shown: another version's is another file
         val key = versions.musicXmlKey(SheetMusicStore.keyFor(midi), shown)
         store.read(key, SheetMusicStore.Kind.MUSICXML)?.let { return@withContext SheetFile.Ok(it) }
@@ -485,9 +492,9 @@ private suspend fun PianoWeaveViewModel.sheetFile(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        SheetFile.Problem("The sheet music couldn't be prepared: ${e.javaClass.simpleName}")
+        SheetFile.Problem(str(R.string.sheet_vm_prepare_failed, e.javaClass.simpleName))
     } catch (e: OutOfMemoryError) {
-        SheetFile.Problem("This song's sheet music is too large to export on this device.")
+        SheetFile.Problem(str(R.string.sheet_vm_too_large_export))
     }
 }
 
@@ -557,10 +564,10 @@ internal fun PianoWeaveViewModel.exportSongSheetMusicToDownloadsImpl(
             }
         }
         when {
-            saved.isEmpty() -> Result.failure(IOException("The sheet music couldn't be made."))
-            failed.isNotEmpty() -> Result.success("${saved.size} files; not made: ${failed.joinToString()}")
+            saved.isEmpty() -> Result.failure(IOException(str(R.string.sheet_vm_export_none_made)))
+            failed.isNotEmpty() -> Result.success(plural(R.plurals.sheet_vm_export_partial, saved.size, failed.joinToString()))
             saved.size == 1 -> Result.success(saved.single())
-            else -> Result.success("${saved.size} files, ${saved.first()} to ${saved.last()}")
+            else -> Result.success(plural(R.plurals.export_files_saved, saved.size, saved.first(), saved.last()))
         }
     }
 }

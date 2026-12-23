@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.AppTextRule
 import com.google.gson.Gson
 import com.lumenchord.pianoweave.api.ActiveSubscription
 import com.lumenchord.pianoweave.api.ServerInfoResponse
@@ -9,10 +10,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 
 /** Which providers a server sells through, and where a plan was bought: the same in every build. */
 class BillingProviderTest {
+    @get:Rule val text = AppTextRule()
+
 
     private fun info(json: String) = Gson().fromJson(json, ServerInfoResponse::class.java)
 

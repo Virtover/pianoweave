@@ -69,6 +69,12 @@ import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import com.lumenchord.pianoweave.ui.viewmodel.VoiceModelState
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.AppLanguage
+import com.lumenchord.pianoweave.Language
+import androidx.compose.material.icons.filled.Language as LanguageIcon
 
 /** Debug (developer) builds show voice tuning aids that release builds don't. */
 internal fun isDebuggableBuild(context: Context): Boolean =
@@ -112,7 +118,7 @@ internal fun rememberVoiceCommandsToggle(viewModel: PianoWeaveViewModel): (Boole
     }
     if (showMicDenied) {
         MicPermissionDialog(
-            reason = "Voice commands use the microphone to hear short words like “pause” or “loop”, so you can practice without touching the screen.",
+            reason = stringResource(R.string.roll_voice_mic_reason, "pause", "loop"),
             onDismiss = { showMicDenied = false }
         )
     }
@@ -132,12 +138,12 @@ internal fun rememberVoiceCommandsToggle(viewModel: PianoWeaveViewModel): (Boole
 /** What's wrong with the voice model, and what to do about it, for [state] FAILED or MISSING. */
 internal fun voiceModelProblemText(state: VoiceModelState, error: VoiceModelError?): String = when {
     state == VoiceModelState.MISSING ->
-        "The voice model isn't downloaded yet, so voice commands can't listen. It's a one-time ${VoiceModelStore.DOWNLOAD_SIZE_MB} MB download."
+        str(R.string.roll_voice_problem_missing, VoiceModelStore.DOWNLOAD_SIZE_MB)
     error == VoiceModelError.NO_SPACE ->
-        "Not enough free space on your phone. The voice model needs about ${VoiceModelStore.REQUIRED_FREE_MB} MB; free some up and try again."
+        str(R.string.roll_voice_problem_space, VoiceModelStore.REQUIRED_FREE_MB)
     error == VoiceModelError.NO_CONNECTION ->
-        "The voice model couldn't be downloaded. Check your internet connection and try again."
-    else -> "The voice model download didn't come through. Please try again in a little while."
+        str(R.string.roll_voice_problem_connection)
+    else -> str(R.string.roll_voice_problem_other)
 }
 
 /**
@@ -187,9 +193,9 @@ internal fun VoiceCommandButton(viewModel: PianoWeaveViewModel, onToggle: (Boole
             isOn = isListening,
             role = Role.Switch,
             onClickLabel = when {
-                needsModel -> "Voice model needed"
-                enabled -> "Turn off voice commands"
-                else -> "Turn on voice commands"
+                needsModel -> stringResource(R.string.roll_voice_model_needed)
+                enabled -> stringResource(R.string.roll_voice_turn_off)
+                else -> stringResource(R.string.roll_voice_turn_on)
             },
             onClick = {
                 if (needsModel) {
@@ -202,7 +208,7 @@ internal fun VoiceCommandButton(viewModel: PianoWeaveViewModel, onToggle: (Boole
                 }
             },
             // Holding it shows every command; the song pauses so nothing is missed while reading
-            onLongClickLabel = "What can I say",
+            onLongClickLabel = stringResource(R.string.roll_voice_what_can_i_say_label),
             onLongClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 viewModel.isPlaying = false
@@ -232,11 +238,11 @@ internal fun VoiceCommandButton(viewModel: PianoWeaveViewModel, onToggle: (Boole
                 Icon(
                     imageVector = if (enabled && !needsModel) Icons.Default.Mic else Icons.Default.MicOff,
                     contentDescription = when {
-                        !enabled -> "Voice commands off"
-                        modelState == VoiceModelState.DOWNLOADING -> "Downloading voice model"
-                        modelState == VoiceModelState.FAILED -> "Voice model download failed"
-                        modelState == VoiceModelState.MISSING -> "Voice model not downloaded"
-                        else -> "Voice commands on"
+                        !enabled -> stringResource(R.string.roll_voice_off)
+                        modelState == VoiceModelState.DOWNLOADING -> stringResource(R.string.roll_voice_downloading)
+                        modelState == VoiceModelState.FAILED -> stringResource(R.string.roll_voice_download_failed)
+                        modelState == VoiceModelState.MISSING -> stringResource(R.string.roll_voice_not_downloaded)
+                        else -> stringResource(R.string.roll_voice_on)
                     },
                     modifier = Modifier
                         .size(if (enabled && modelState == VoiceModelState.DOWNLOADING) 15.dp else 19.dp)
@@ -291,11 +297,11 @@ internal fun VoiceFeedbackChip(
             color = ColorOverlay,
             border = BorderStroke(1.dp, accent.copy(alpha = 0.7f)),
             modifier = when {
-                info.canUndo -> Modifier.clickable(onClickLabel = "Undo", onClick = {
+                info.canUndo -> Modifier.clickable(onClickLabel = stringResource(R.string.roll_undo), onClick = {
                     visible = false
                     onUndo()
                 })
-                onOpenHelp != null -> Modifier.clickable(onClickLabel = linkText ?: "Open help", onClick = {
+                onOpenHelp != null -> Modifier.clickable(onClickLabel = linkText ?: stringResource(R.string.roll_voice_open_help), onClick = {
                     visible = false
                     onOpenHelp()
                 })
@@ -313,7 +319,7 @@ internal fun VoiceFeedbackChip(
                 }
                 if (linkText != null) {
                     Text(
-                        text = if (isPortrait) linkText else "$linkText",
+                        text = linkText,
                         color = accent,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -326,12 +332,12 @@ internal fun VoiceFeedbackChip(
                             .size(22.dp)
                             .clip(CircleShape)
                             .background(Ink.copy(alpha = 0.08f))
-                            .clickable(onClickLabel = "Open voice command settings", onClick = onOpenSettings),
+                            .clickable(onClickLabel = stringResource(R.string.roll_voice_open_settings), onClick = onOpenSettings),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             Icons.Default.Close,
-                            contentDescription = "Open voice command settings",
+                            contentDescription = stringResource(R.string.roll_voice_open_settings),
                             tint = Ink.copy(alpha = 0.75f),
                             modifier = Modifier.size(12.dp)
                         )
@@ -363,13 +369,17 @@ private fun VoiceCommandsIntroDialog(needsDownload: Boolean, onConfirm: () -> Un
     val accent = appTheme.primaryColor
     val colorSlate = MaterialTheme.colorScheme.tertiaryContainer
     val compact = LocalConfiguration.current.screenHeightDp < 480
-    val tips = listOf(
-        Icons.Default.Mic to "Say it on its own, with a short pause around it. A few in a row work too.",
-        Icons.AutoMirrored.Filled.Undo to "Misheard? Say “undo” to take it back.",
-        Icons.Default.Tune to "Noisy room or a lesson? Choose “Selah” first in settings.",
-        Icons.Default.Lock to "Private: recognized on your phone, nothing is sent." +
-            if (needsDownload) " Needs a one-time ${VoiceModelStore.DOWNLOAD_SIZE_MB} MB download." else ""
-    )
+    val tips = buildList<Pair<ImageVector, String>> {
+        // Said before anything is downloaded: the words to say stay English
+        if (AppLanguage.current != Language.ENGLISH) add(Icons.Default.LanguageIcon to stringResource(R.string.roll_voice_tip_english))
+        add(Icons.Default.Mic to stringResource(R.string.roll_voice_tip_alone))
+        add(Icons.AutoMirrored.Filled.Undo to stringResource(R.string.roll_voice_tip_undo, "undo"))
+        add(Icons.Default.Tune to stringResource(R.string.roll_voice_tip_selah, "Selah"))
+        add(
+            Icons.Default.Lock to if (needsDownload) stringResource(R.string.roll_voice_tip_private_download, VoiceModelStore.DOWNLOAD_SIZE_MB)
+            else stringResource(R.string.roll_voice_tip_private)
+        )
+    }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         // Full-window box that centers the card (the window is full width), and dismisses on a tap beside it
@@ -412,7 +422,7 @@ private fun VoiceCommandsIntroDialog(needsDownload: Boolean, onConfirm: () -> Un
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(onClick = onDismiss) {
-                            Text("Not now", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            Text(stringResource(R.string.common_not_now), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         }
                         AccentButton(
                             onClick = onConfirm,
@@ -422,7 +432,7 @@ private fun VoiceCommandsIntroDialog(needsDownload: Boolean, onConfirm: () -> Un
                                 contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
-                            Text(if (needsDownload) "Download & turn on" else "Turn on", fontWeight = FontWeight.Black)
+                            Text(stringResource(if (needsDownload) R.string.roll_voice_download_and_turn_on else R.string.roll_voice_turn_on_button), fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -439,14 +449,14 @@ private fun IntroHeader(accent: Color, compact: Boolean, modifier: Modifier = Mo
             IconBadge(Icons.Default.RecordVoiceOver, tint = accent, size = if (compact) 32.dp else 40.dp)
             Spacer(Modifier.width(12.dp))
             Text(
-                text = "Voice Commands",
+                text = stringResource(R.string.roll_voice_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = accent
             )
         }
         Text(
-            text = "Keep your hands on the keys and just say what to do. Try:",
+            text = stringResource(R.string.roll_voice_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             lineHeight = 20.sp
@@ -519,7 +529,7 @@ private fun VoiceModelProblemDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 DialogHeader(
-                    title = if (state == VoiceModelState.FAILED) "Download Failed" else "Voice Model Needed",
+                    title = stringResource(if (state == VoiceModelState.FAILED) R.string.roll_voice_download_failed_title else R.string.roll_voice_model_needed_title),
                     icon = Icons.Default.CloudDownload,
                     onClose = onDismiss,
                     titleColor = accent
@@ -536,7 +546,7 @@ private fun VoiceModelProblemDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onTurnOff) {
-                        Text("Turn off", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.roll_voice_turn_off_button), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     }
                     AccentButton(
                         onClick = onDownload,
@@ -547,7 +557,7 @@ private fun VoiceModelProblemDialog(
                         )
                     ) {
                         Text(
-                            if (state == VoiceModelState.FAILED) "Try again" else "Download",
+                            stringResource(if (state == VoiceModelState.FAILED) R.string.chords_try_again else R.string.roll_voice_download),
                             fontWeight = FontWeight.Black
                         )
                     }
@@ -559,20 +569,20 @@ private fun VoiceModelProblemDialog(
 
 /** What to say and what it does, for the list of words in settings and in the mic button's help. */
 private val COMMAND_GUIDE = listOf(
-    "play" to "Play",
-    "pause · stop" to "Pause",
-    "wait" to "Wait mode on / off",
-    "loop" to "Loop on / off",
-    "full screen" to "Hide / show the bars",
-    "loop start, loop end" to "Loop the part in between",
-    "again" to "Start over (or from the loop start)",
-    "back · rewind" to "Back 5 seconds",
-    "forward · ahead" to "Forward 5 seconds",
-    "slower · faster" to "Change speed",
-    "normal" to "Normal speed",
-    "metronome" to "Metronome on / off",
-    "count" to "Count-in on / off",
-    "undo" to "Take back the last command"
+    "play" to R.string.roll_guide_play,
+    "pause · stop" to R.string.roll_guide_pause,
+    "wait" to R.string.roll_guide_wait,
+    "loop" to R.string.roll_guide_loop,
+    "full screen" to R.string.roll_guide_full_screen,
+    "loop start, loop end" to R.string.roll_guide_loop_between,
+    "again" to R.string.roll_guide_again,
+    "back · rewind" to R.string.roll_guide_back,
+    "forward · ahead" to R.string.roll_guide_forward,
+    "slower · faster" to R.string.roll_guide_speed,
+    "normal" to R.string.roll_guide_normal,
+    "metronome" to R.string.roll_guide_metronome,
+    "count" to R.string.roll_guide_count,
+    "undo" to R.string.roll_guide_undo
 )
 
 /** Every command with what it does, and how to say several or take one back ([mode] adds "Selah"). */
@@ -583,13 +593,12 @@ internal fun VoiceCommandGuide(mode: VoiceListeningMode) {
         COMMAND_GUIDE.forEach { (words, action) ->
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(words, color = accent, fontWeight = FontWeight.Bold, fontSize = 12.5.sp, modifier = Modifier.weight(0.45f))
-                Text(action, color = Ink.copy(alpha = 0.8f), fontSize = 12.5.sp, modifier = Modifier.weight(0.55f))
+                Text(stringResource(action), color = Ink.copy(alpha = 0.8f), fontSize = 12.5.sp, modifier = Modifier.weight(0.55f))
             }
         }
         val prefix = if (mode == VoiceListeningMode.SELAH) "Selah, " else ""
         Text(
-            text = "Several in one go: “${prefix}full screen, play”, “${prefix}back back” (10 s). " +
-                    "Said by mistake? “undo” within 4 s, or tap the note that appears.",
+            text = stringResource(R.string.roll_voice_several, "${prefix}full screen, play", "${prefix}back back", "undo"),
             color = Ink.copy(alpha = 0.6f),
             fontSize = 12.sp,
             lineHeight = 17.sp,
@@ -630,7 +639,7 @@ internal fun VoiceCommandsHelpDialog(viewModel: PianoWeaveViewModel, onDismiss: 
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     DialogHeader(
-                        title = "What can I say?",
+                        title = stringResource(R.string.roll_voice_what_can_i_say),
                         icon = Icons.Default.RecordVoiceOver,
                         onClose = onDismiss,
                         titleColor = accent
@@ -645,13 +654,21 @@ internal fun VoiceCommandsHelpDialog(viewModel: PianoWeaveViewModel, onDismiss: 
                         ) {
                             Text(
                                 text = when {
-                                    !viewModel.isVoiceCommandsEnabled -> "Voice commands are off. Tap the mic to turn them on, then say:"
-                                    mode == VoiceListeningMode.SELAH -> "Say “Selah”, then the command:"
-                                    else -> "Say a command on its own, with a short pause around it:"
+                                    !viewModel.isVoiceCommandsEnabled -> stringResource(R.string.roll_voice_help_off)
+                                    mode == VoiceListeningMode.SELAH -> stringResource(R.string.roll_voice_help_selah, "Selah")
+                                    else -> stringResource(R.string.roll_voice_help_alone)
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
+                            // The words to say are English in every language of the app
+                            if (AppLanguage.current != Language.ENGLISH) {
+                                Text(
+                                    text = stringResource(R.string.roll_voice_tip_english),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = accent
+                                )
+                            }
                             VoiceCommandGuide(mode)
                         }
                         if (scroll.canScrollForward) {
@@ -676,7 +693,7 @@ internal fun VoiceCommandsHelpDialog(viewModel: PianoWeaveViewModel, onDismiss: 
                             contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        Text("Got it", fontWeight = FontWeight.Black, fontSize = 13.sp)
+                        Text(stringResource(R.string.roll_got_it), fontWeight = FontWeight.Black, fontSize = 13.sp)
                     }
                 }
             }

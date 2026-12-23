@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import androidx.annotation.StringRes
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
 
 import androidx.compose.animation.core.Animatable
@@ -57,12 +60,12 @@ import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
-private data class PathStep(val icon: ImageVector, val label: String)
+private data class PathStep(val icon: ImageVector, @StringRes val label: Int)
 
 private val pathSteps = listOf(
-    PathStep(Icons.Rounded.Link, "Paste a link"),
-    PathStep(Icons.Rounded.AutoAwesome, "AI transcribes"),
-    PathStep(Icons.Rounded.Piano, "Play along")
+    PathStep(Icons.Rounded.Link, R.string.path_paste),
+    PathStep(Icons.Rounded.AutoAwesome, R.string.path_transcribes),
+    PathStep(Icons.Rounded.Piano, R.string.path_play)
 )
 
 /** The steps light up once per app run, not every time the user comes back to the Learn tab. */
@@ -99,7 +102,7 @@ internal fun HowItWorksPath(
         .clip(RoundedCornerShape(16.dp))
         .clickable(onClick = onClick)
         .semantics(mergeDescendants = true) {
-            contentDescription = "How it works: paste a link, AI transcribes, play along. Opens a short walkthrough"
+            contentDescription = str(R.string.path_description)
             role = Role.Button
         }
 
@@ -120,12 +123,12 @@ internal fun HowItWorksPath(
     }
     val link = @Composable { linkModifier: Modifier ->
         Text(
-            text = "See how it works ›",
+            text = str(R.string.path_see_how),
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
             color = gold.copy(alpha = 0.9f),
-            maxLines = 1,
-            softWrap = false,
-            modifier = linkModifier.clearAndSetSemantics { }
+            maxLines = 2,
+            textAlign = TextAlign.Center,
+            modifier = linkModifier.widthIn(max = 200.dp).clearAndSetSemantics { }
         )
     }
 
@@ -136,8 +139,8 @@ internal fun HowItWorksPath(
             modifier = closeModifier
                 .size(CloseTarget)
                 .clip(CircleShape)
-                .clickable(onClick = onHide, onClickLabel = "Hide")
-                .semantics { contentDescription = "Hide How it works" },
+                .clickable(onClick = onHide, onClickLabel = str(R.string.path_hide))
+                .semantics { contentDescription = str(R.string.path_hide_description) },
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -215,12 +218,11 @@ private fun Step(step: PathStep, glow: Float, gold: Color, muted: Color, modifie
             )
         }
         Text(
-            text = step.label,
+            text = str(step.label),
             style = MaterialTheme.typography.labelSmall,
             color = muted.copy(alpha = 0.75f + 0.25f * glow),
             textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = 3,
             modifier = Modifier.padding(top = 6.dp)
         )
     }

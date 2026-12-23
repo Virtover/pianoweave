@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.theme.Ink
@@ -59,18 +63,14 @@ internal fun DiscardRecordingDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     DialogHeader(
-                        title = if (isRecording) "Discard Recording?" else "Delete Recording?",
+                        title = str(if (isRecording) R.string.discard_title_recording else R.string.discard_title_finished),
                         icon = Icons.Default.Delete,
                         onClose = onDismiss,
                         titleColor = colorGold
                     )
 
                     Text(
-                        text = if (isRecording) {
-                            "Recording will stop and everything recorded so far will be lost."
-                        } else {
-                            "This recording will be deleted and can't be recovered."
-                        },
+                        text = str(if (isRecording) R.string.discard_body_recording else R.string.discard_body_finished),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink.copy(alpha = 0.85f),
                         lineHeight = 20.sp
@@ -86,7 +86,7 @@ internal fun DiscardRecordingDialog(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
+                                .heightIn(min = 46.dp),
                             shape = PillShape,
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -95,11 +95,11 @@ internal fun DiscardRecordingDialog(
                             )
                         ) {
                             Text(
-                                text = if (isRecording) "Keep Recording" else "Keep It",
+                                text = str(if (isRecording) R.string.discard_keep_recording else R.string.discard_keep_it),
                                 fontWeight = FontWeight.Black,
                                 fontSize = 12.sp,
-                                maxLines = 1,
-                                softWrap = false
+                                maxLines = 3,
+                                textAlign = TextAlign.Center
                             )
                         }
 
@@ -107,15 +107,15 @@ internal fun DiscardRecordingDialog(
                             onClick = onConfirm,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
+                                .heightIn(min = 46.dp),
                             shape = PillShape
                         ) {
                             Text(
-                                text = if (isRecording) "Discard" else "Delete",
+                                text = str(if (isRecording) R.string.discard_action else R.string.common_delete),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                maxLines = 1,
-                                softWrap = false
+                                maxLines = 3,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

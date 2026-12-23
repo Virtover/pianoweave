@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 
 /**
  * A chord chart on paper, laid out as a tablet shows it ([SongbookPlan], [SongbookPainter]) whatever device makes it:
@@ -77,7 +78,7 @@ class ChordChartPages(
     override fun DrawScope.content(number: Int) {
         if (number == 0) heading.draw(this, INSET, MARGIN, WIDTH - INSET) else {
             drawText(again, topLeft = Offset(INSET, MARGIN))
-            val page = textMeasurer.measure(context.getString(R.string.export_page_of, number + 1, count).lowercase(), TextStyle(fontSize = 9.sp, color = PAPER.quiet))
+            val page = textMeasurer.measure(context.getString(R.string.export_page_of, number + 1, count).lowercase(APP_LOCALE), TextStyle(fontSize = 9.sp, color = PAPER.quiet))
             drawText(page, topLeft = Offset(WIDTH - INSET - page.size.width, MARGIN))
         }
         val columns = paged.pages.getOrNull(number).orEmpty()

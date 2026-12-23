@@ -28,15 +28,18 @@ import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import com.lumenchord.pianoweave.util.AppPrefs
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 
 /** What each choice is, in the menu and under the title. */
 internal fun difficultyHint(variant: String, isEnsemble: Boolean = true): String = when (variant) {
-    MidiVariants.FULL -> "Every note, arranged for piano"
-    MidiVariants.ADVANCED -> "Full chords and octave bass"
-    MidiVariants.INTERMEDIATE -> "Melody, bass and 3-note chords"
-    MidiVariants.EASY -> "Melody, bass and up to 2 chord notes"
-    MidiVariants.BEGINNER -> "Melody and single bass notes"
-    MidiVariants.RAW -> if (isEnsemble) "Every instrument, as transcribed" else "Every note the pianist played"
+    MidiVariants.FULL -> str(R.string.roll_level_full)
+    MidiVariants.ADVANCED -> str(R.string.roll_level_advanced)
+    MidiVariants.INTERMEDIATE -> str(R.string.roll_level_intermediate)
+    MidiVariants.EASY -> str(R.string.roll_level_easy)
+    MidiVariants.BEGINNER -> str(R.string.roll_level_beginner)
+    MidiVariants.RAW -> str(if (isEnsemble) R.string.roll_level_raw_ensemble else R.string.roll_level_raw_piano)
     else -> ""
 }
 
@@ -63,7 +66,7 @@ fun DifficultySection(viewModel: PianoWeaveViewModel, song: StoredMidi, context:
             modifier = Modifier.weight(1f).padding(end = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text("Difficulty", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(stringResource(R.string.roll_difficulty), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             if (MidiVariants.RAW in variants) {
                 TooltipBox(
                     positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
@@ -77,7 +80,7 @@ fun DifficultySection(viewModel: PianoWeaveViewModel, song: StoredMidi, context:
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .clickable(onClickLabel = "Explain ${MidiVariants.label(MidiVariants.RAW, isEnsemble)}") { scope.launch { tooltipState.show() } }
+                            .clickable(onClickLabel = stringResource(R.string.roll_difficulty_explain, MidiVariants.label(MidiVariants.RAW, isEnsemble))) { scope.launch { tooltipState.show() } }
                             .padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -102,12 +105,12 @@ fun DifficultySection(viewModel: PianoWeaveViewModel, song: StoredMidi, context:
                 contentPadding = PaddingValues(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
             ) {
                 Text(MidiVariants.label(selected, isEnsemble), color = colorAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                Icon(Icons.Default.ArrowDropDown, contentDescription = "Difficulty", tint = colorAccent, modifier = Modifier.size(20.dp))
+                Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(R.string.roll_difficulty), tint = colorAccent, modifier = Modifier.size(20.dp))
             }
             AppDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                heading = "Difficulty",
+                heading = stringResource(R.string.roll_difficulty),
                 containerColor = ColorSurface
             ) {
                 variants.forEach { option ->
@@ -134,7 +137,10 @@ fun DifficultySection(viewModel: PianoWeaveViewModel, song: StoredMidi, context:
  * with its drum switch on.
  */
 internal fun rawExplanation(withDrums: Boolean, isEnsemble: Boolean = true): String =
-    if (!isEnsemble) "As transcribed, every note the pianist played, with their own pedal."
-    else "The transcription as it is: every instrument as its own track" +
-        (if (withDrums) ", drums included, played as piano notes" else "") +
-        ". It isn't arranged for two hands, so it can be hard or impossible to play."
+    str(
+        when {
+            !isEnsemble -> R.string.roll_raw_piano
+            withDrums -> R.string.roll_raw_ensemble_drums
+            else -> R.string.roll_raw_ensemble
+        }
+    )

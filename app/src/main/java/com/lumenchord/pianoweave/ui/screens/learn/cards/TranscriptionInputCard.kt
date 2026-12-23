@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.api.isPastedLink
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalFocusManager
@@ -239,7 +241,7 @@ fun TranscriptionInputCard(
 
     if (showMicPermissionDialog) {
         MicPermissionDialog(
-            reason = "Record uses the microphone to capture music playing near you, so it can be transcribed to MIDI.",
+            reason = str(R.string.input_mic_reason),
             onDismiss = { showMicPermissionDialog = false }
         )
     }
@@ -260,8 +262,9 @@ fun TranscriptionInputCard(
         val textMeasurer = rememberTextMeasurer()
         val localDensity = LocalDensity.current
         val titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        val titleWidth = remember(localDensity, titleStyle) {
-            with(localDensity) { textMeasurer.measure("AI Transcription", titleStyle, maxLines = 1).size.width.toDp() }
+        val titleText = str(R.string.input_title)
+        val titleWidth = remember(localDensity, titleStyle, titleText) {
+            with(localDensity) { textMeasurer.measure(titleText, titleStyle, maxLines = 1).size.width.toDp() }
         }
         val selectorMinWidth = rememberSourceSelectorMinWidth()
         val cardPadding = if (isShort) 12.dp else if (isLarge) 20.dp else 16.dp
@@ -302,7 +305,7 @@ fun TranscriptionInputCard(
                     IconBadge(Icons.Default.AutoAwesome, tint = accent, size = if (isShort) 26.dp else 30.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "AI Transcription",
+                        text = titleText,
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -348,7 +351,7 @@ fun TranscriptionInputCard(
                             val isCustom = !viewModel.isUsingDefaultServer
                             Icon(
                                 imageVector = if (isCustom) Icons.Default.Dns else Icons.Default.Settings,
-                                contentDescription = if (isCustom) "Custom server settings" else "Server Settings",
+                                contentDescription = str(if (isCustom) R.string.input_custom_server_settings else R.string.server_title),
                                 tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -375,8 +378,8 @@ fun TranscriptionInputCard(
                             onChange = record,
                             onClear = discard,
                             icon = Icons.Default.Mic,
-                            changeLabel = "Record again",
-                            clearLabel = "Delete recording"
+                            changeLabel = str(R.string.input_record_again),
+                            clearLabel = str(R.string.input_delete_recording)
                         )
                         !viewModel.isLoading -> StartRecordingArea(
                             maxMinutes = viewModel.maxVideoLengthMinutes,
@@ -447,8 +450,8 @@ fun TranscriptionInputCard(
                     // Without arrangements piano covers are what the server does best; with them, any video will do
                     placeholder = {
                         val hint = when {
-                            viewModel.offersModeChoice -> if (isWide) "Paste a video link" else "Video link"
-                            else -> if (isWide) "Paste a piano cover link" else "Piano cover link"
+                            viewModel.offersModeChoice -> str(if (isWide) R.string.input_hint_video_wide else R.string.input_hint_video)
+                            else -> str(if (isWide) R.string.input_hint_cover_wide else R.string.input_hint_cover)
                         }
                         Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
                     },
@@ -467,7 +470,7 @@ fun TranscriptionInputCard(
                         if (viewModel.isLoading) return@OutlinedTextField
                         if (viewModel.videoUrl.isNotEmpty()) {
                             IconButton(onClick = { viewModel.updateUrl("") }) {
-                                Icon(Icons.Default.Clear, "Clear")
+                                Icon(Icons.Default.Clear, str(R.string.input_clear))
                             }
                         } else {
                             IconButton(onClick = {
@@ -485,7 +488,7 @@ fun TranscriptionInputCard(
                                         .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f), CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Default.ContentPaste, "Paste link", tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(19.dp))
+                                    Icon(Icons.Default.ContentPaste, str(R.string.input_paste_link), tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(19.dp))
                                 }
                             }
                         }
@@ -507,25 +510,24 @@ fun TranscriptionInputCard(
                         text = buildAnnotatedString {
                             when (source) {
                                 // With arrangements any song will do; without them a piano performance
-                                TranscriptionSource.Link -> {
-                                    append(if (viewModel.offersModeChoice) "Paste a song video link, e.g. from " else "Paste a piano video link, e.g. from ")
-                                    withStyle(siteStyle) { append("YouTube") }
-                                    append(", ")
-                                    withStyle(siteStyle) { append("TikTok") }
-                                    append(" or ")
-                                    withStyle(siteStyle) { append("Instagram") }
-                                    append(".")
-                                }
+                                // Each sentence is whole; the words in the accent are found by their value
+                                TranscriptionSource.Link -> appendStyled(
+                                    str(
+                                        if (viewModel.offersModeChoice) R.string.input_sites_song else R.string.input_sites_piano,
+                                        "YouTube", "TikTok", "Instagram"
+                                    ),
+                                    siteStyle, "YouTube", "TikTok", "Instagram"
+                                )
                                 TranscriptionSource.File -> {
-                                    append("Choose an ")
-                                    withStyle(siteStyle) { append("audio") }
-                                    append(" or ")
-                                    withStyle(siteStyle) { append("video") }
-                                    append(if (viewModel.offersModeChoice) " file of a song or of piano playing." else " file of piano playing.")
+                                    val audio = str(R.string.input_word_audio)
+                                    val video = str(R.string.input_word_video)
+                                    appendStyled(
+                                        str(if (viewModel.offersModeChoice) R.string.input_file_song else R.string.input_file_piano, audio, video),
+                                        siteStyle, audio, video
+                                    )
                                 }
                                 TranscriptionSource.Record -> append(
-                                    if (viewModel.offersModeChoice) "Record piano playing, or a song, near your phone."
-                                    else "Play the piano near your phone and record it."
+                                    str(if (viewModel.offersModeChoice) R.string.input_record_song else R.string.input_record_piano)
                                 )
                             }
                         },
@@ -542,7 +544,7 @@ fun TranscriptionInputCard(
                 if (!viewModel.isLoading && !viewModel.isRecording && !awaitingLink) {
                     val isBilled = viewModel.isBilledServer
                     val cost = viewModel.estimatedCostCredits
-                    val buttonLabel = if (isWide) "Transcribe to MIDI" else "Transcribe"
+                    val buttonLabel = str(if (isWide) R.string.input_transcribe_midi else R.string.input_transcribe)
                     val canTranscribe = (if (source == TranscriptionSource.Link) viewModel.videoUrl.isNotBlank() else selectedFile != null) &&
                         !viewModel.isCalculatingCost && !needsPassword
                     // Fades from waiting to ready as a link is pasted, rather than switching abruptly
@@ -605,11 +607,12 @@ fun TranscriptionInputCard(
                                 Icon(Icons.Default.AutoAwesome, null, Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
                                 if (isBilled && viewModel.isCalculatingCost) {
-                                    Text("Calculating cost...", fontWeight = FontWeight.ExtraBold)
+                                    Text(str(R.string.input_calculating), fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp))
                                 } else {
                                     // A chosen part is said under the label, so the button tells all that will be sent
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(buttonLabel, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f, fill = false)) {
+                                        // Steps down a little for longer words instead of being cut
+                                        Text(buttonLabel, fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp))
                                         clip?.let {
                                             Text(
                                                 text = it.describe(),
@@ -670,6 +673,16 @@ fun TranscriptionInputCard(
         }
     }
 }
+/** Appends [text], with each of [words] found in it in [style]. */
+private fun AnnotatedString.Builder.appendStyled(text: String, style: SpanStyle, vararg words: String) {
+    append(text)
+    val base = length - text.length
+    for (word in words) {
+        val at = text.indexOf(word)
+        if (at >= 0) addStyle(style, base + at, base + at + word.length)
+    }
+}
+
 /**
  * The server is private and the app has no password for it, or the wrong one. In [Moods.Watch]: it asks
  * for attention, nothing is broken. A custom server's password is the user's to enter; the official one
@@ -694,20 +707,20 @@ private fun ServerPasswordNotice(isOfficialServer: Boolean, onClick: () -> Unit)
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isOfficialServer) "Official server is locked" else "Server password needed",
+                    text = str(if (isOfficialServer) R.string.input_server_locked else R.string.input_password_needed),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 // Wraps rather than cutting off on narrow phones or with large system fonts
                 Text(
-                    text = if (isOfficialServer) "Update the app or pick a server" else "Tap to enter it",
+                    text = str(if (isOfficialServer) R.string.input_update_or_pick else R.string.input_tap_to_enter),
                     style = MaterialTheme.typography.labelSmall,
                     color = watch
                 )
             }
             Icon(
                 Icons.Default.ChevronRight,
-                contentDescription = if (isOfficialServer) "Open server settings" else "Enter server password",
+                contentDescription = str(if (isOfficialServer) R.string.input_open_server_settings else R.string.input_enter_password),
                 tint = watch,
                 modifier = Modifier.size(20.dp)
             )
@@ -731,7 +744,7 @@ private fun TrimSegment(isTrimmed: Boolean, tint: Color, enabled: Boolean, onCli
             .clickable(
                 enabled = enabled,
                 role = androidx.compose.ui.semantics.Role.Button,
-                onClickLabel = if (isTrimmed) "Change the part to transcribe" else "Trim: transcribe only a part",
+                onClickLabel = str(if (isTrimmed) R.string.input_trim_change else R.string.input_trim),
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center
@@ -745,7 +758,7 @@ private fun TrimSegment(isTrimmed: Boolean, tint: Color, enabled: Boolean, onCli
         )
         Icon(
             Icons.Default.ContentCut,
-            contentDescription = if (isTrimmed) "Change the part to transcribe" else "Trim: transcribe only a part",
+            contentDescription = str(if (isTrimmed) R.string.input_trim_change else R.string.input_trim),
             tint = tint,
             modifier = Modifier.size(18.dp).offset(x = (-2).dp)
         )
@@ -759,7 +772,9 @@ private fun RightsFootnote() {
     val linkColor = MaterialTheme.colorScheme.secondary
     val isWide = rememberWindowRoom().isWide
     // A phone in portrait has room for one short line only; the full sentence wrapped and left "Terms" on a line of its own
-    val notice = if (isWide) "Only convert music you have the right to use · " else "Convert music you've the right to use · "
+    val link = str(R.string.input_terms_link)
+    val sentence = str(if (isWide) R.string.input_rights_wide else R.string.input_rights, link)
+    val linkAt = sentence.indexOf(link)
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -774,8 +789,11 @@ private fun RightsFootnote() {
         Spacer(Modifier.width(5.dp))
         Text(
             text = buildAnnotatedString {
-                append(notice)
-                appendLink("Terms", AppLinks.TERMS_OF_SERVICE, linkColor)
+                if (linkAt < 0) append(sentence) else {
+                    append(sentence.substring(0, linkAt))
+                    appendLink(link, AppLinks.TERMS_OF_SERVICE, linkColor)
+                    append(sentence.substring(linkAt + link.length))
+                }
             },
             style = MaterialTheme.typography.labelSmall,
             color = muted,
@@ -811,7 +829,11 @@ private fun longestFitting(max: Int, fits: (Int) -> Boolean): Int {
 
 /** The field announced while it shows a read link: what it is (the channel and length are heard, not shown). */
 internal fun resolvedLinkDescription(preview: LinkPreview): String =
-    listOfNotNull("Link: ${preview.title}", preview.channel?.let { "by $it" }, preview.durationSeconds?.let { "length ${formatDuration(it)}" })
+    listOfNotNull(
+        str(R.string.input_link_description, preview.title.orEmpty()),
+        preview.channel?.let { str(R.string.input_link_channel, it) },
+        preview.durationSeconds?.let { str(R.string.input_link_length, formatDuration(it)) }
+    )
         .joinToString(", ")
 
 /**

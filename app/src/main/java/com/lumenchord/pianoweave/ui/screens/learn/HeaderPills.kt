@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.ui.text.buildAnnotatedString
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.theme.SupportRose
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
 
@@ -96,7 +100,11 @@ fun CreditsBalancePill(
 ) {
     val owed = owedMinutes(credits)
     val shown = if (owed > 0) owed else credits
-    val unit = if (shown == 1) "Credit" else "Credits"
+    val label = when {
+        owed > 0 -> plural(R.plurals.pill_credits_owed, owed)
+        credits != null -> plural(R.plurals.pill_credits_count, credits)
+        else -> str(R.string.credits_unknown, "—")
+    }
     val accent = MaterialTheme.colorScheme.secondary
     val numberColor = if (owed > 0) Moods.Watch.light else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f)
     val wordColor = if (owed > 0) Moods.Watch.light.copy(alpha = 0.75f)
@@ -105,7 +113,7 @@ fun CreditsBalancePill(
 
     HeaderPill(
         onClick = onClick,
-        description = (if (owed > 0) "Owes $owed $unit" else "${shown ?: "Unknown"} $unit") + ". Add credits",
+        description = str(R.string.pill_add_credits, if (shown == null) str(R.string.pill_unknown_credits) else label),
         accent = if (owed > 0) Moods.Watch.core else accent,
         borderColor = if (owed > 0) Moods.Watch.core.copy(alpha = 0.35f)
         else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
@@ -118,23 +126,22 @@ fun CreditsBalancePill(
             modifier = Modifier.size(16.dp)
         )
         Spacer(Modifier.width(6.dp))
-        if (owed > 0) {
-            Text("Owes ", style = style.copy(fontWeight = FontWeight.Medium), color = wordColor, maxLines = 1)
-        }
+        // The sentence stays whole; the number in it is found by its value and carries the weight
+        val number = shown?.toString() ?: "—"
+        val quiet = style.copy(fontWeight = FontWeight.Medium).toSpanStyle().copy(color = wordColor)
+        val loud = style.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum").toSpanStyle().copy(color = numberColor)
+        val at = label.indexOf(number).takeIf { it >= 0 }
         Text(
-            text = shown?.toString() ?: "—",
-            // Equal-width digits, so the pill keeps its width as the balance changes by a digit
-            style = style.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
-            color = numberColor,
-            maxLines = 1
-        )
-        Spacer(Modifier.width(3.dp))
-        Text(
-            text = unit,
-            style = style.copy(fontWeight = FontWeight.Medium),
-            color = wordColor,
+            text = buildAnnotatedString {
+                append(label)
+                addStyle(quiet, 0, label.length)
+                // Equal-width digits, so the pill keeps its width as the balance changes by a digit
+                if (at != null) addStyle(loud, at, at + number.length)
+            },
+            style = style,
             maxLines = 1,
-            softWrap = false
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 150.dp)
         )
         Spacer(Modifier.width(5.dp))
         Icon(
@@ -204,7 +211,7 @@ fun UnlimitedBalancePill(
     val accent = MaterialTheme.colorScheme.secondary
     HeaderPill(
         onClick = onClick,
-        description = "Unlimited plan. Open the shop",
+        description = str(R.string.pill_unlimited_description),
         accent = accent,
         modifier = modifier
     ) {
@@ -216,11 +223,12 @@ fun UnlimitedBalancePill(
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = "Unlimited",
+            text = str(R.string.shop_unlimited),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
             maxLines = 1,
-            softWrap = false
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 130.dp)
         )
     }
 }
@@ -238,10 +246,10 @@ fun TitleBalancePill(
 ) {
     // Gold and a diamond, not the Unlimited plan's colour and infinity: a title is a gift, not a plan
     val accent = com.lumenchord.pianoweave.ui.theme.LocalAppTheme.current.primaryColor
-    val shown = title ?: "Unlimited"
+    val shown = title ?: str(R.string.shop_unlimited)
     HeaderPill(
         onClick = onClick,
-        description = shown + (if (unlimited && title != null) ", unlimited transcriptions" else "") + ". Open your title",
+        description = str(if (unlimited && title != null) R.string.pill_title_description_unlimited else R.string.pill_title_description, shown),
         accent = accent,
         borderColor = accent.copy(alpha = 0.4f),
         modifier = modifier
@@ -274,7 +282,7 @@ fun SupportPill(
 ) {
     HeaderPill(
         onClick = onClick,
-        description = "Support Piano Weave",
+        description = str(R.string.pill_support_description),
         accent = SupportRose.core,
         modifier = modifier,
         borderColor = SupportRose.core.copy(alpha = 0.35f)
@@ -287,11 +295,12 @@ fun SupportPill(
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = "Support",
+            text = str(R.string.pill_support),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = SupportRose.ink,
             maxLines = 1,
-            softWrap = false
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 130.dp)
         )
     }
 }

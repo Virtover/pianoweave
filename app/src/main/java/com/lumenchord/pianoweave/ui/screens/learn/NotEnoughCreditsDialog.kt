@@ -1,5 +1,10 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import com.lumenchord.pianoweave.plural
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.billing.MIN_BALANCE_TO_TRANSCRIBE
 import com.lumenchord.pianoweave.ui.theme.Ink
@@ -63,7 +68,7 @@ internal fun NotEnoughCreditsDialog(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     DialogHeader(
-                        title = "More Credits Needed",
+                        title = str(R.string.credits_needed_title),
                         icon = Icons.Default.MonetizationOn,
                         onClose = onDismiss,
                         titleColor = ColorGold
@@ -86,7 +91,7 @@ internal fun NotEnoughCreditsDialog(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
+                                .heightIn(min = 46.dp),
                             shape = PillShape,
                             border = BorderStroke(1.dp, ColorSlate),
                             colors = ButtonDefaults.outlinedButtonColors(
@@ -94,9 +99,10 @@ internal fun NotEnoughCreditsDialog(
                             )
                         ) {
                             Text(
-                                text = "Cancel",
+                                text = str(R.string.common_cancel),
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
                             )
                         }
 
@@ -107,7 +113,7 @@ internal fun NotEnoughCreditsDialog(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
+                                .heightIn(min = 46.dp),
                             shape = PillShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ColorGold,
@@ -115,9 +121,10 @@ internal fun NotEnoughCreditsDialog(
                             )
                         ) {
                             Text(
-                                text = if (plansAvailable) "Open shop" else "Buy credits",
+                                text = str(if (plansAvailable) R.string.credits_needed_open_shop else R.string.credits_needed_buy),
                                 fontWeight = FontWeight.Black,
-                                fontSize = 13.sp
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -129,20 +136,14 @@ internal fun NotEnoughCreditsDialog(
 
 /** What the transcription needs against what the user has, which can be minutes owed after a refund. */
 internal fun notEnoughCreditsText(required: Int?, available: Int?, plansAvailable: Boolean = false): String {
-    val needs = if (required != null) "This transcription requires $required ${credits(required)} (1 credit = 1 minute)"
-    else "A transcription needs at least $MIN_BALANCE_TO_TRANSCRIBE credit (1 credit = 1 minute)"
+    // The amount the transcription needs, as words for the sentence: "3 credits"
+    val needs = required?.let { plural(R.plurals.shop_credits_lower, it) }
     val owed = owedMinutes(available)
-    val has = if (owed > 0) {
-        "but your balance is $owed ${credits(owed)} below zero: a refunded purchase had already been used. " +
-            "New credits cover that first."
-    } else if (available == null) {
-        "but your balance is not available."
-    } else {
-        "but you only have $available ${credits(available)} remaining."
+    val has = when {
+        owed > 0 -> plural(if (needs != null) R.plurals.credits_needed_owed else R.plurals.credits_needed_min_owed, owed, needs ?: "")
+        available == null -> str(if (needs != null) R.string.credits_needed_unavailable else R.string.credits_needed_min_unavailable, needs ?: "")
+        else -> plural(if (needs != null) R.plurals.credits_needed_have else R.plurals.credits_needed_min_have, available, needs ?: "")
     }
-    val offer = if (plansAvailable) "The shop has credit packs, and plans that give you credits every period."
-    else "Would you like to buy more credits in the shop?"
-    return "$needs, $has\n\n$offer"
+    val offer = str(if (plansAvailable) R.string.credits_needed_offer_plans else R.string.credits_needed_offer_buy)
+    return "$has\n\n$offer"
 }
-
-private fun credits(n: Int) = if (n == 1) "credit" else "credits"

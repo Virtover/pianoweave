@@ -17,6 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 import androidx.compose.ui.unit.sp
 import com.lumenchord.pianoweave.ui.theme.AppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
@@ -33,7 +36,7 @@ fun AccountSettingsSection(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "GOOGLE ACCOUNT",
+            text = str(R.string.comp_account_heading).uppercase(APP_LOCALE),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -75,7 +78,7 @@ fun AccountSettingsSection(
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (viewModel.isGoogleSignedIn) viewModel.googleUserEmail else "Not signed in",
+                                    text = if (viewModel.isGoogleSignedIn) viewModel.googleUserEmail else str(R.string.comp_account_not_signed_in),
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -83,7 +86,7 @@ fun AccountSettingsSection(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = if (viewModel.isGoogleSignedIn) "Signed in" else "Select account",
+                                    text = if (viewModel.isGoogleSignedIn) str(R.string.comp_account_signed_in) else str(R.string.comp_account_select),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 10.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -100,15 +103,17 @@ fun AccountSettingsSection(
                                     enabled = !viewModel.isGoogleAuthLoading && !isTranscribing,
                                     shape = PillShape,
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                    modifier = Modifier.height(30.dp),
+                                    modifier = Modifier.heightIn(min = 30.dp),
                                     border = BorderStroke(
                                         1.dp,
                                         if (isTranscribing) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.tertiaryContainer
                                     )
                                 ) {
                                     Text(
-                                        text = "Switch",
+                                        text = str(R.string.comp_account_switch),
                                         fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
                                         fontWeight = FontWeight.Medium,
                                         color = if (isTranscribing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary
                                     )
@@ -120,15 +125,17 @@ fun AccountSettingsSection(
                                         enabled = !isTranscribing,
                                         shape = PillShape,
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                        modifier = Modifier.height(30.dp),
+                                        modifier = Modifier.heightIn(min = 30.dp),
                                         border = BorderStroke(
                                             1.dp,
                                             if (isTranscribing) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.error
                                         )
                                     ) {
                                         Text(
-                                            text = "Sign Out",
+                                            text = str(R.string.comp_signout_button),
                                             fontSize = 11.sp,
+                                            maxLines = 1,
+                                            softWrap = false,
                                             fontWeight = FontWeight.Medium,
                                             color = if (isTranscribing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.error
                                         )
@@ -141,7 +148,7 @@ fun AccountSettingsSection(
                                 enabled = !viewModel.isGoogleAuthLoading,
                                 shape = PillShape,
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                modifier = Modifier.height(30.dp),
+                                modifier = Modifier.heightIn(min = 30.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = previewTheme.primaryColor,
                                     contentColor = if (previewTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
@@ -154,7 +161,7 @@ fun AccountSettingsSection(
                                         color = MaterialTheme.colorScheme.onPrimary
                                     )
                                 } else {
-                                    Text("Sign In", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Text(str(R.string.comp_account_sign_in), fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -162,7 +169,7 @@ fun AccountSettingsSection(
 
                     if (viewModel.isLoading) {
                         Text(
-                            text = "Account switching disabled during transcription",
+                            text = str(R.string.comp_account_switch_disabled),
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -182,7 +189,7 @@ fun AccountSettingsSection(
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = "CLOUD SYNC",
+            text = str(R.string.comp_cloud_heading).uppercase(APP_LOCALE),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -195,8 +202,8 @@ fun AccountSettingsSection(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiaryContainer)
         ) {
             SettingToggleRow(
-                title = "Cloud Library Sync",
-                subtitle = if (viewModel.isCloudSyncEnabled) "Syncing library with Google Drive" else "Cloud sync is turned off",
+                title = str(R.string.comp_cloud_title),
+                subtitle = if (viewModel.isCloudSyncEnabled) str(R.string.comp_cloud_on) else str(R.string.comp_cloud_off),
                 checked = viewModel.isCloudSyncEnabled,
                 onCheckedChange = { checked ->
                     if (checked) {

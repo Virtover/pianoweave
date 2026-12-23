@@ -60,6 +60,10 @@ import androidx.compose.ui.draw.clip
 import com.lumenchord.pianoweave.ui.components.AppMenuItem
 import com.lumenchord.pianoweave.ui.components.AppDropdownMenu
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * The "MIDI & Bluetooth" settings page: what's connected, one Bluetooth list (keyboards to connect to, and
@@ -102,12 +106,12 @@ internal fun MidiSettingsSection(viewModel: PianoWeaveViewModel, context: Contex
         ConnectionCard(accent)
 
         if (!hasBle) {
-            Hint("This phone has no Bluetooth MIDI. USB keyboards still work.")
+            Hint(stringResource(R.string.roll_ble_none))
         } else {
-            SettingsGroup("Bluetooth") {
+            SettingsGroup(stringResource(R.string.roll_ble_group)) {
                 SettingToggleRow(
-                    title = "Bluetooth MIDI",
-                    subtitle = "Connect BLE MIDI keyboards and computers",
+                    title = stringResource(R.string.roll_ble_title),
+                    subtitle = stringResource(R.string.roll_ble_help),
                     checked = BluetoothMidi.isEnabled,
                     onCheckedChange = { enabled ->
                         BluetoothMidi.setEnabled(context, enabled)
@@ -126,7 +130,7 @@ internal fun MidiSettingsSection(viewModel: PianoWeaveViewModel, context: Contex
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    "Devices",
+                                    stringResource(R.string.roll_ble_devices),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -138,31 +142,31 @@ internal fun MidiSettingsSection(viewModel: PianoWeaveViewModel, context: Contex
                         }
                         if (BleMidiPeripheral.connectedCentralName == null) ConnectComputerRow(context, accent)
                     }
-                    gate.problem?.let { problem ->
+                    if (gate.permissionOff) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(problem, fontSize = 12.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                            Text(stringResource(R.string.roll_ble_permission_off), fontSize = 12.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
                             TextButton(onClick = {
                                 context.startActivity(
                                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                                 )
-                            }) { Text("App settings", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                            }) { Text(stringResource(R.string.roll_app_settings), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                         }
                     }
                 }
             }
         }
 
-        SettingsGroup("Sound") {
+        SettingsGroup(stringResource(R.string.roll_sound_group)) {
             SettingToggleRow(
-                title = "Keyboard sound",
-                subtitle = "Play keyboard notes through the app",
+                title = stringResource(R.string.roll_keyboard_sound),
+                subtitle = stringResource(R.string.roll_keyboard_sound_help),
                 checked = viewModel.isKeyboardSoundEnabled,
                 onCheckedChange = { viewModel.setKeyboardSoundEnabled(context, it) },
                 accent = accent
             )
             SettingToggleRow(
-                title = "Send the song",
-                subtitle = "Play the song on the keyboard or computer too",
+                title = stringResource(R.string.roll_send_song),
+                subtitle = stringResource(R.string.roll_send_song_help),
                 checked = viewModel.isMidiOutputEnabled,
                 onCheckedChange = { viewModel.setMidiOutputEnabled(context, it) },
                 accent = accent
@@ -192,15 +196,15 @@ private fun DeviceChoice(accent: Color) {
     val all = MidiInputManager.devices
     if (all.size < 2 && all.none { it.kind == MidiDeviceChoice.Kind.VIRTUAL }) return
     val playing = MidiInputManager.playingKey
-    val current = all.firstOrNull { it.key == playing }?.name ?: "None"
+    val current = all.firstOrNull { it.key == playing }?.name ?: stringResource(R.string.roll_none)
     var open by remember { mutableStateOf(false) }
     Box {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                .clickable(onClickLabel = "Choose the input device") { open = true }.padding(horizontal = 4.dp),
+                .clickable(onClickLabel = stringResource(R.string.roll_input_choose)) { open = true }.padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Input device", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.roll_input_device), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
             Text(current, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 220.dp))
             Icon(Icons.Default.ArrowDropDown, null, tint = accent)
@@ -209,9 +213,9 @@ private fun DeviceChoice(accent: Color) {
             for (d in all) AppMenuItem(d.name, hint = when (d.kind) {
                 MidiDeviceChoice.Kind.USB -> "USB"
                 MidiDeviceChoice.Kind.BLUETOOTH -> "Bluetooth"
-                MidiDeviceChoice.Kind.VIRTUAL -> "From another app"
+                MidiDeviceChoice.Kind.VIRTUAL -> stringResource(R.string.roll_input_other_app)
             }, selected = d.key == playing, onClick = { open = false; MidiInputManager.chooseDevice(d.key) })
-            if (all.any { it.kind == MidiDeviceChoice.Kind.VIRTUAL }) AppMenuItem("None", hint = "Only keyboards you plug in or connect",
+            if (all.any { it.kind == MidiDeviceChoice.Kind.VIRTUAL }) AppMenuItem(stringResource(R.string.roll_none), hint = stringResource(R.string.roll_input_none_hint),
                 selected = playing == null, onClick = { open = false; MidiInputManager.chooseDevice(MidiDeviceChoice.NONE) })
         }
     }
@@ -230,12 +234,16 @@ private fun ConnectionCard(accent: Color) {
         transport == MidiInputManager.Transport.Bluetooth -> Icons.Default.Bluetooth
         else -> Icons.Default.Piano
     }
-    val title = name ?: computer ?: "Nothing connected"
+    val title = name ?: computer ?: stringResource(R.string.roll_conn_nothing)
     val subtitle = when {
-        name != null && computer != null -> "Keyboard and computer connected"
-        name != null -> if (transport == MidiInputManager.Transport.Usb) "Keyboard · USB" else if (transport == MidiInputManager.Transport.Bluetooth) "Keyboard · Bluetooth" else "Keyboard"
-        computer != null -> "Computer · Bluetooth"
-        else -> "Plug in a USB keyboard or use Bluetooth below"
+        name != null && computer != null -> stringResource(R.string.roll_conn_both)
+        name != null -> stringResource(
+            if (transport == MidiInputManager.Transport.Usb) R.string.roll_conn_keyboard_usb
+            else if (transport == MidiInputManager.Transport.Bluetooth) R.string.roll_conn_keyboard_bluetooth
+            else R.string.roll_conn_keyboard
+        )
+        computer != null -> stringResource(R.string.roll_conn_computer)
+        else -> stringResource(R.string.roll_conn_plug_in)
     }
     val border by animateColorAsState(if (connected) accent.copy(alpha = 0.5f) else MaterialTheme.colorScheme.tertiaryContainer, label = "cardBorder")
 
@@ -285,13 +293,13 @@ private fun SearchButton(accent: Color, onSearch: () -> Unit) {
     if (BluetoothMidi.isScanning) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp, color = accent)
-            Text("Searching", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.roll_ble_searching), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
-        TextButton(onClick = onSearch, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.height(28.dp)) {
+        TextButton(onClick = onSearch, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.heightIn(min = 28.dp)) {
             Icon(Icons.Default.Refresh, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Search", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text(stringResource(R.string.roll_ble_search), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
     }
 }
@@ -306,10 +314,10 @@ private fun TurnOnCard(accent: Color, onTurnOn: () -> Unit) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Hint("Connect a Bluetooth keyboard, or let a computer connect to this phone.")
+            Hint(stringResource(R.string.roll_ble_turn_on_help))
             AccentButton(
                 onClick = onTurnOn,
-                modifier = Modifier.fillMaxWidth().height(42.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = accent,
                     contentColor = if (LocalAppTheme.current.isLightAccent) Color.Black else Color.White
@@ -318,7 +326,7 @@ private fun TurnOnCard(accent: Color, onTurnOn: () -> Unit) {
             ) {
                 Icon(Icons.Default.Bluetooth, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Turn on Bluetooth MIDI", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(stringResource(R.string.roll_ble_turn_on), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
     }
@@ -333,7 +341,7 @@ private fun BluetoothList(context: Context, accent: Color) {
             DeviceRow(
                 icon = Icons.Default.Computer,
                 name = computer,
-                status = "Connected · computer",
+                status = stringResource(R.string.roll_ble_connected_computer),
                 accent = accent,
                 isConnected = true,
                 onDisconnect = BleMidiPeripheral::disconnectComputer
@@ -346,10 +354,10 @@ private fun BluetoothList(context: Context, accent: Color) {
                 icon = Icons.Default.Piano,
                 name = keyboard.name,
                 status = when {
-                    isConnected -> "Connected · keyboard"
-                    isConnecting && BluetoothMidi.isPairing -> "Pairing… accept the request"
-                    isConnecting -> "Connecting…"
-                    else -> "Tap to connect"
+                    isConnected -> stringResource(R.string.roll_ble_connected_keyboard)
+                    isConnecting && BluetoothMidi.isPairing -> stringResource(R.string.roll_ble_pairing)
+                    isConnecting -> stringResource(R.string.roll_ble_connecting)
+                    else -> stringResource(R.string.roll_ble_tap_to_connect)
                 },
                 accent = accent,
                 isConnected = isConnected,
@@ -364,7 +372,7 @@ private fun BluetoothList(context: Context, accent: Color) {
             !BluetoothMidi.isScanning &&
             BluetoothMidi.connectingAddress == null
         ) {
-            Hint(BluetoothMidi.message ?: "No keyboards nearby. Turn on the keyboard's Bluetooth and search again.")
+            Hint(BluetoothMidi.message ?: stringResource(R.string.roll_ble_no_keyboards))
         } else if (BluetoothMidi.connectingAddress == null && !hasBluetoothConnection()) {
             BluetoothMidi.message?.let { Hint(it) }
         }
@@ -404,12 +412,9 @@ private fun ConnectComputerRow(context: Context, accent: Color) {
                 TooltipBox(
                     positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
                     tooltip = {
-                        RichTooltip(title = { Text("Connect from another device") }) {
+                        RichTooltip(title = { Text(stringResource(R.string.roll_ble_visible_title)) }) {
                             Text(
-                                "Music apps on a computer, tablet or another phone can use this phone as a Bluetooth " +
-                                    "MIDI device: they can play notes in the App, and get the song as it plays (with Send the song on).\n\n" +
-                                    "Tap Make visible, then choose this phone on the other device within " +
-                                    "${BleMidiPeripheral.VISIBLE_MS / 60_000} minutes. Otherwise nobody can find it.",
+                                pluralStringResource(R.plurals.roll_ble_visible_help, (BleMidiPeripheral.VISIBLE_MS / 60_000).toInt()),
                                 lineHeight = 18.sp
                             )
                         }
@@ -419,13 +424,13 @@ private fun ConnectComputerRow(context: Context, accent: Color) {
                     Row(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp)) // not a pill: the title can wrap to two lines
-                            .clickable(onClickLabel = "Explain") { scope.launch { tooltipState.show() } }
+                            .clickable(onClickLabel = stringResource(R.string.roll_explain)) { scope.launch { tooltipState.show() } }
                             .padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            "Connect from another device",
+                            stringResource(R.string.roll_ble_visible_title),
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
                             color = muted,
@@ -438,7 +443,7 @@ private fun ConnectComputerRow(context: Context, accent: Color) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         LiveDot(accent, size = 6)
                         Text(
-                            "Visible · %d:%02d".format(secondsLeft / 60, secondsLeft % 60),
+                            stringResource(R.string.roll_ble_visible_left, (secondsLeft / 60).toInt(), (secondsLeft % 60).toInt()),
                             fontSize = 11.sp,
                             color = accent
                         )
@@ -451,9 +456,9 @@ private fun ConnectComputerRow(context: Context, accent: Color) {
             TextButton(
                 onClick = { BleMidiPeripheral.setDiscoverable(context, !visible) },
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                modifier = Modifier.height(28.dp)
+                modifier = Modifier.heightIn(min = 28.dp)
             ) {
-                Text(if (visible) "Stop" else "Make visible", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(stringResource(if (visible) R.string.roll_ble_stop else R.string.roll_ble_make_visible), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
     }
@@ -486,16 +491,16 @@ private fun DeviceRow(
             Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
-                Text(status, fontSize = 11.sp, maxLines = 1, color = if (isConnected) accent else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(status, fontSize = 11.sp, maxLines = 2, color = if (isConnected) accent else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             when {
                 isConnecting -> CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp).size(18.dp), strokeWidth = 2.dp, color = accent)
                 isConnected -> TextButton(onClick = onDisconnect, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    Text("Disconnect", color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(stringResource(R.string.roll_ble_disconnect), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
                 rssi != 0 -> Icon(
                     signalIcon(rssi),
-                    contentDescription = "Signal",
+                    contentDescription = stringResource(R.string.roll_ble_signal),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(end = 8.dp).size(16.dp)
                 )
@@ -520,10 +525,11 @@ private class BluetoothGate(
     private val askBluetoothOn: () -> Unit
 ) {
     var pending: (() -> Unit)? = null
-    var problem by mutableStateOf<String?>(null)
+    /** Bluetooth permission was refused: the page says so, with a way to the app's settings. */
+    var permissionOff by mutableStateOf(false)
 
     fun run(permissions: Array<String>, action: () -> Unit) {
-        problem = null
+        permissionOff = false
         if (!BluetoothMidiPermissions.has(context, permissions)) {
             pending = action
             askPermissions(permissions)
@@ -538,7 +544,7 @@ private class BluetoothGate(
     fun onPermissions(granted: Boolean) {
         if (!granted) {
             pending = null
-            problem = "Bluetooth permission is off for Piano Weave."
+            permissionOff = true
             return
         }
         val action = pending ?: return

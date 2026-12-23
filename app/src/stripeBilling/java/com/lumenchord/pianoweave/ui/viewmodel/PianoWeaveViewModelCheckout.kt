@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -32,7 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
 
-private const val NOT_OPENED = "Payment page not opened"
+private val NOT_OPENED: String get() = str(R.string.stripe_not_opened)
 
 /** Unforced checks of pending payments rest this long. */
 private const val RECHECK_MS = 30_000L
@@ -62,7 +64,7 @@ internal fun PianoWeaveViewModel.startCheckout(context: Context, productId: Stri
             CheckoutStart.Processing -> billingNotice = processingNotice()
             CheckoutStart.UntrustedPage -> billingNotice = untrustedPage()
             CheckoutStart.NotStored -> billingNotice = BillingNotice(
-                NOT_OPENED, "The payment couldn't be saved on this device, so it wasn't started. Free some space and try again."
+                NOT_OPENED, str(R.string.stripe_not_saved)
             )
             is CheckoutStart.Failed -> showPaymentError(appContext, start.error)
         }
@@ -102,7 +104,7 @@ private fun PianoWeaveViewModel.withPaymentPage(
     if (account == null) {
         // A payment is bound to the account the balance names; without it, nobody could tell whose it is
         refreshUserBalanceImpl(context)
-        billingNotice = BillingNotice("One moment", "Your account is still loading. Try again in a moment.")
+        billingNotice = BillingNotice(str(R.string.stripe_one_moment), str(R.string.stripe_account_loading))
         return
     }
     val serverUrl = activeServerUrl
@@ -141,17 +143,17 @@ private fun PianoWeaveViewModel.openPaymentPage(context: Context, url: String) {
     billingSession.awayOnPage = true
     if (!context.openInChromeOrBrowser(url)) {
         billingSession.awayOnPage = false
-        billingNotice = BillingNotice(NOT_OPENED, "No browser could open the page. Install or enable one and try again.")
+        billingNotice = BillingNotice(NOT_OPENED, str(R.string.stripe_no_browser))
     }
 }
 
 private fun PianoWeaveViewModel.showPaymentError(context: Context, e: Exception) {
     val text = when (e) {
-        is OtherAccountException -> "You're signed in with another account now, or signed out. Open the shop again and retry."
+        is OtherAccountException -> str(R.string.stripe_other_account)
         is HttpException -> paymentErrorText(e)
-        else -> connectionMessage(e) ?: "Something went wrong. Nothing was charged; try again."
+        else -> connectionMessage(e) ?: str(R.string.stripe_went_wrong)
     }
-    billingNotice = BillingNotice("Not possible right now", text)
+    billingNotice = BillingNotice(str(R.string.stripe_not_possible), text)
     // The refusal says the shop shows an old state (a plan bought meanwhile, a product no longer sold)
     if (e is HttpException && e.code() in 400..499) {
         refreshUserBalanceImpl(context)
@@ -163,12 +165,12 @@ private fun PianoWeaveViewModel.showPaymentError(context: Context, e: Exception)
 }
 
 private fun untrustedPage() = BillingNotice(
-    NOT_OPENED, "The server sent a page the app doesn't trust, so it wasn't opened. Nothing was charged."
+    NOT_OPENED, str(R.string.stripe_untrusted_page)
 )
 
 private fun processingNotice() = BillingNotice(
-    "Payment processing",
-    "Your payment is still being processed. What you bought is added once it completes; there's nothing more to do."
+    str(R.string.stripe_processing_title),
+    str(R.string.stripe_processing_text)
 )
 
 /** Back in the app: right after a payment or plan page at once, otherwise now and then. */
@@ -223,5 +225,5 @@ private fun PianoWeaveViewModel.showPaid(context: Context, entry: PendingCheckou
     if (entry.serverUrl == activeServerUrl && billingAccountId?.let(::accountTag) == entry.account) {
         if (balance != null) applyBalance(context, balance) else refreshUserBalanceImpl(context)
     }
-    billingNotice = BillingNotice("Payment confirmed", paidText(entry.isPlan, answer.creditedMinutes))
+    billingNotice = BillingNotice(str(R.string.stripe_confirmed), paidText(entry.isPlan, answer.creditedMinutes))
 }

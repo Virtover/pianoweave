@@ -5,7 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,13 +40,14 @@ fun PillButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(height),
+        // A minimum, so a longer word in another language wraps to a second line instead of being cut
+        modifier = modifier.heightIn(min = height),
         shape = RoundedCornerShape(percent = 50),
         color = tint.copy(alpha = 0.10f),
         border = BorderStroke(1.dp, tint.copy(alpha = 0.22f))
     ) {
         Row(
-            modifier = Modifier.padding(start = 12.dp, end = if (trailing != null) 10.dp else 14.dp),
+            modifier = Modifier.padding(start = 12.dp, end = if (trailing != null) 10.dp else 14.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
@@ -55,8 +57,9 @@ fun PillButton(
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                 // By day the label in the accent like its icon: ink there looked too black on the light pill
                 color = if (AppThemeManager.isLight) tint else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                softWrap = false
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
             )
             trailing?.invoke(this)
         }

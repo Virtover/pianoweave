@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Under the plans of someone whose plan was bought through another provider -->
+    <string name="shop_bought_elsewhere">Your plan was bought outside this version of the app. To change or cancel it, use the place where you bought it.</string>
+    <!-- Stripe build: paying with Stripe in the browser -->
+    <string name="stripe_payment_issue">Payment issue — update your payment details</string>
+    <string name="stripe_bought_in_play">Your plan was bought through Google Play. To change or cancel it, use Google Play; it can\'t be changed here.</string>
+    <string name="stripe_err_elsewhere">You already have a plan bought through Google Play. Cancel it in Google Play first; once it ends, you can subscribe here.</string>
+    <string name="stripe_err_exists">You already have a plan. Use its card in the shop to change, manage or cancel it.</string>
+    <string name="stripe_err_no_subscription">There is no running plan any more.</string>
+    <string name="stripe_err_change_unavailable">Your plan can\'t be changed right now. Nothing was charged; try again later.</string>
+    <string name="stripe_err_expired">The price or offer changed meanwhile. Nothing was charged; check the shop\'s current prices and try again.</string>
+    <string name="stripe_err_no_customer">This account has no payments to manage yet.</string>
+    <string name="stripe_err_not_offered">This isn\'t on offer any more. Close the shop and open it again to see what is.</string>
+    <string name="stripe_err_sign_in">Your sign-in couldn\'t be confirmed. Sign in again and try once more.</string>
+    <string name="stripe_err_conflict">This isn\'t possible for your account right now. Nothing was charged.</string>
+    <string name="stripe_err_too_many_later">Too many tries in a short time. Try again in a few minutes.</string>
+    <!-- %1$d: seconds to wait -->
+    <plurals name="stripe_err_too_many_seconds">
+        <item quantity="one">Too many tries in a short time. Try again in %1$d second.</item>
+        <item quantity="other">Too many tries in a short time. Try again in %1$d seconds.</item>
+    </plurals>
+    <!-- %1$d: minutes to wait -->
+    <plurals name="stripe_err_too_many_minutes">
+        <item quantity="one">Too many tries in a short time. Try again in %1$d minute.</item>
+        <item quantity="other">Too many tries in a short time. Try again in %1$d minutes.</item>
+    </plurals>
+    <string name="stripe_err_unreachable">The payment service can\'t be reached right now. Nothing was charged; try again in a few minutes.</string>
+    <string name="stripe_err_switched_off">Purchases are switched off on the server right now. Nothing was charged; try again later.</string>
+    <string name="stripe_err_server">The server has a problem right now. Nothing was charged; try again in a few minutes.</string>
+    <!-- %1$d: the server\'s HTTP error code -->
+    <string name="stripe_err_refused">The server refused this (code %1$d). Nothing was charged.</string>
+    <!-- After a confirmed payment. %1$d: credits that were added -->
+    <plurals name="stripe_paid_plan_credited">
+        <item quantity="one">Your plan is active. %1$d credit was added.</item>
+        <item quantity="other">Your plan is active. %1$d credits were added.</item>
+    </plurals>
+    <string name="stripe_paid_plan">Your plan is active.</string>
+    <plurals name="stripe_paid_credited">
+        <item quantity="one">Payment received. %1$d credit was added.</item>
+        <item quantity="other">Payment received. %1$d credits were added.</item>
+    </plurals>
+    <string name="stripe_paid">Payment received. Your credits are in your balance.</string>
+    <!-- Titles and texts of messages over the app -->
+    <string name="stripe_not_opened">Payment page not opened</string>
+    <string name="stripe_not_saved">The payment couldn\'t be saved on this device, so it wasn\'t started. Free some space and try again.</string>
+    <string name="stripe_one_moment">One moment</string>
+    <string name="stripe_account_loading">Your account is still loading. Try again in a moment.</string>
+    <string name="stripe_no_browser">No browser could open the page. Install or enable one and try again.</string>
+    <string name="stripe_other_account">You\'re signed in with another account now, or signed out. Open the shop again and retry.</string>
+    <string name="stripe_went_wrong">Something went wrong. Nothing was charged; try again.</string>
+    <string name="stripe_not_possible">Not possible right now</string>
+    <string name="stripe_untrusted_page">The server sent a page the app doesn\'t trust, so it wasn\'t opened. Nothing was charged.</string>
+    <string name="stripe_processing_title">Payment processing</string>
+    <string name="stripe_processing_text">Your payment is still being processed. What you bought is added once it completes; there\'s nothing more to do.</string>
+    <string name="stripe_confirmed">Payment confirmed</string>
+    <!-- Dialog when a plan change waits for the renewal; three stacked buttons -->
+    <string name="stripe_change_waiting_title">A plan change is waiting</string>
+    <string name="stripe_change_waiting_text">Your plan changes at its next renewal. To choose another change, keep your current plan first.</string>
+    <string name="stripe_keep_plan">Keep current plan</string>
+    <string name="stripe_cancel_at_end">Cancel plan at period end</string>
+    <string name="stripe_payment_details">Payment details and invoices</string>
+</resources>

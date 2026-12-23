@@ -73,6 +73,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.pow
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
 
 // The splash screen's palette (see splash_icon_vector.xml and its _light twin), independent of the accent theme:
 // lamplight at night; by day sunlight in a warm mist, with deep bronze letters lit by a golden glow
@@ -271,7 +273,7 @@ fun VerseOfLightScreen(onClose: () -> Unit) {
             // Fixed at the bottom so it's seen whatever was tapped, even with a long, scrolled verse
             val copiedAlpha by animateFloatAsState(if (copied) 0.85f else 0f, tween(400), label = "copied")
             Text(
-                text = "Copied",
+                text = stringResource(R.string.verse_copied),
                 style = verseStyle(fontSize = 13.sp),
                 color = SoftGold,
                 modifier = Modifier
@@ -289,7 +291,7 @@ fun VerseOfLightScreen(onClose: () -> Unit) {
                     .padding(8.dp)
                     .graphicsLayer { alpha = crossReveal.value } // Pure darkness before the reveal
             ) {
-                Icon(Icons.Default.Close, contentDescription = "Close", tint = if (AppThemeManager.isLight) Color(0xFF9A8468) else LightPale.copy(alpha = 0.35f))
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = if (AppThemeManager.isLight) Color(0xFF9A8468) else LightPale.copy(alpha = 0.35f))
             }
         }
     }

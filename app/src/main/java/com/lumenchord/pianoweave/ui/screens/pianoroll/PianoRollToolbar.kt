@@ -90,6 +90,8 @@ import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PLAYBACK_SPEEDS
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.widthIn
 
 internal enum class SeekDirection { BACKWARD, FORWARD }
 
@@ -150,7 +152,7 @@ internal fun SeekIndicatorOverlay(seekInfo: SeekInfo?) {
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = if (info.direction == SeekDirection.BACKWARD) "-5s" else "+5s",
+                        text = stringResource(if (info.direction == SeekDirection.BACKWARD) R.string.roll_seek_back else R.string.roll_seek_forward),
                         color = Ink,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -200,7 +202,7 @@ internal fun ModernToolbar(
 
     if (showMicPermissionDialog) {
         MicPermissionDialog(
-            reason = "Acoustic Wait Mode uses the microphone to listen to your piano and automatically pause the sheet music until you strike the correct notes.",
+            reason = stringResource(R.string.roll_mic_reason),
             onDismiss = { showMicPermissionDialog = false },
             icon = Icons.Default.Timer
         )
@@ -243,7 +245,7 @@ internal fun ModernToolbar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Ink)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back), tint = Ink)
         }
         // In portrait the song takes the room the controls leave (less while the metronome or wait mode adds a
         // button): its title with the artist under it, shortened to fit, and left out where even a few letters wouldn't
@@ -331,13 +333,13 @@ internal fun ModernToolbar(
                 RollButton(
                     isOn = true,
                     role = Role.Switch,
-                    onClickLabel = "Turn off metronome",
+                    onClickLabel = stringResource(R.string.roll_metronome_turn_off),
                     horizontalPadding = if (isPortrait) 0.dp else 14.dp,
                     onClick = metronome.onToggle
                 ) {
                     Icon(
                         imageVector = Icons.Default.MusicNote,
-                        contentDescription = if (isPortrait || metronome.label != null) "Metronome" else null,
+                        contentDescription = if (isPortrait || metronome.label != null) stringResource(R.string.roll_metronome) else null,
                         modifier = Modifier
                             .size(19.dp)
                             .graphicsLayer { alpha = 0.55f + 0.45f * metronome.pulse() }
@@ -345,11 +347,14 @@ internal fun ModernToolbar(
                     if (!isPortrait) {
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = metronome.label ?: "Metronome",
+                            text = metronome.label ?: stringResource(R.string.roll_metronome_button),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
-                            softWrap = false
+                            softWrap = false,
+                            // A longer word in another language shrinks to the room the bar has
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp),
+                            modifier = Modifier.widthIn(max = 120.dp)
                         )
                     }
                 }
@@ -360,7 +365,7 @@ internal fun ModernToolbar(
             if (!isReading || viewModel.isWaitModeEnabled) RollButton(
                 isOn = viewModel.isWaitModeEnabled,
                 role = Role.Switch,
-                onClickLabel = if (viewModel.isWaitModeEnabled) "Turn off wait mode" else "Turn on wait mode",
+                onClickLabel = stringResource(if (viewModel.isWaitModeEnabled) R.string.roll_wait_turn_off else R.string.roll_wait_turn_on),
                 horizontalPadding = if (showWaitLabel) 14.dp else 0.dp,
                 onClick = {
                         if (viewModel.isWaitModeEnabled) {
@@ -383,17 +388,19 @@ internal fun ModernToolbar(
             ) {
                 Icon(
                     imageVector = Icons.Default.Timer,
-                    contentDescription = if (showWaitLabel) null else "Wait mode",
+                    contentDescription = if (showWaitLabel) null else stringResource(R.string.roll_wait_mode),
                     modifier = Modifier.size(19.dp)
                 )
                 if (showWaitLabel) {
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Wait mode",
+                        text = stringResource(R.string.roll_wait_mode_button),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        softWrap = false
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp),
+                        modifier = Modifier.widthIn(max = 120.dp)
                     )
                 }
             }
@@ -407,7 +414,7 @@ internal fun ModernToolbar(
                 ) {
                     Icon(
                         imageVector = if (isBannerOn) Icons.Default.Subtitles else Icons.Default.SubtitlesOff,
-                        contentDescription = if (isBannerOn) "Hide note banner" else "Show note banner",
+                        contentDescription = stringResource(if (isBannerOn) R.string.roll_banner_hide else R.string.roll_banner_show),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -424,7 +431,7 @@ internal fun ModernToolbar(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Tune,
-                        contentDescription = if (isReading) "Music & keyboard settings" else "Practice settings",
+                        contentDescription = stringResource(if (isReading) R.string.roll_settings_music else R.string.roll_settings_practice),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -444,7 +451,7 @@ private fun speedLabel(speed: Float): String =
  */
 internal class SpeedChipMetronome(
     val isOn: Boolean,
-    /** The tempo and meter being played, shown on the button in landscape; null to show "Metronome". */
+    /** The tempo and meter being played, shown on the button in landscape; null to show the plain word. */
     val label: String? = null,
     val onToggle: () -> Unit,
     val pulse: () -> Float
@@ -466,14 +473,14 @@ private fun SpeedChip(speed: Float, onSelect: (Float) -> Unit, metronome: SpeedC
         RollButton(
             isOn = !isNormal,
             onClick = { expanded = true },
-            onClickLabel = "Change playback speed",
+            onClickLabel = stringResource(R.string.roll_speed_change),
             onLongClick = {
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                 // The gesture its tip teaches: only this hold finds it
                 hints?.found(PianoRollHint.METRONOME)
                 metronome.onToggle()
             },
-            onLongClickLabel = if (metronome.isOn) "Turn off metronome" else "Turn on metronome"
+            onLongClickLabel = stringResource(if (metronome.isOn) R.string.roll_metronome_turn_off else R.string.roll_metronome_turn_on)
         ) {
             Text(
                 text = speedLabel(speed),
@@ -485,7 +492,7 @@ private fun SpeedChip(speed: Float, onSelect: (Float) -> Unit, metronome: SpeedC
             )
             Icon(
                 Icons.Default.ArrowDropDown,
-                contentDescription = "Playback speed",
+                contentDescription = stringResource(R.string.roll_speed),
                 modifier = Modifier
                     .padding(end = 8.dp)
                     .size(20.dp)
@@ -496,13 +503,13 @@ private fun SpeedChip(speed: Float, onSelect: (Float) -> Unit, metronome: SpeedC
         AppDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            heading = "Playback speed",
+            heading = stringResource(R.string.roll_speed),
             containerColor = ColorSurface
         ) {
             PLAYBACK_SPEEDS.forEach { option ->
                 AppMenuItem(
                     text = speedLabel(option),
-                    hint = if (option == 1.0f) "Normal" else null,
+                    hint = if (option == 1.0f) stringResource(R.string.roll_speed_normal) else null,
                     selected = option == speed,
                     tint = colorGold,
                     role = Role.RadioButton,
@@ -513,7 +520,7 @@ private fun SpeedChip(speed: Float, onSelect: (Float) -> Unit, metronome: SpeedC
                 )
             }
             Text(
-                text = "Hold the speed button for the metronome",
+                text = stringResource(R.string.roll_speed_metronome_tip),
                 color = Ink.copy(alpha = 0.5f),
                 fontSize = 11.sp,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -585,7 +592,7 @@ internal fun WaitModeOverlay(notes: Set<Int>, isUiHidden: Boolean = false, onDis
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Play",
+                    text = stringResource(R.string.roll_banner_play),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = Ink.copy(alpha = if (appTheme.isLight) 0.65f else 0.5f),
@@ -616,7 +623,7 @@ internal fun WaitModeOverlay(notes: Set<Int>, isUiHidden: Boolean = false, onDis
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Hide note banner",
+                        contentDescription = stringResource(R.string.roll_banner_hide),
                         tint = Ink.copy(alpha = if (appTheme.isLight) 0.55f else 0.4f),
                         modifier = Modifier.size(16.dp)
                     )

@@ -2,6 +2,23 @@
 <resources>
     <string name="app_name" translatable="false">Piano Weave</string>
 
+    <!-- Words used in many places -->
+    <string name="common_close">Close</string>
+    <string name="common_done">Done</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_ok">OK</string>
+    <string name="common_not_now">Not now</string>
+    <string name="common_retry">Retry</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_save">Save</string>
+    <string name="common_continue">Continue</string>
+    <string name="common_back">Back</string>
+
+    <!-- App settings: the app's language. %1$s: a language's name in itself, "Polski" -->
+    <string name="language_title">Language</string>
+    <string name="language_system">System default</string>
+    <string name="language_of_phone">System default · %1$s</string>
+
     <!-- Piano roll views: the swipe cycles through them, the settings choose one -->
     <string name="view_falling_notes">Falling notes</string>
     <string name="view_sheet_music">Sheet music</string>
@@ -9,13 +26,20 @@
     <string name="view_setting_title">View</string>
     <string name="view_setting_help">Swipe sideways while playing to switch between them.</string>
     <!-- The views in the settings' switch, beside an icon: as short as can be -->
+    <!-- fits 9 -->
     <string name="view_notes_short">Notes</string>
+    <!-- fits 9 -->
     <string name="view_score_short">Score</string>
     <!-- The same words in the settings and on the export screen: each choice short, beside its title ("Lyrics: Off, Beside, Below") -->
+    <!-- fits 14 -->
     <string name="lyrics_setting">Lyrics</string>
+    <!-- fits 10 -->
     <string name="lyrics_off">Off</string>
+    <!-- fits 10 -->
     <string name="lyrics_on">On</string>
+    <!-- fits 10 -->
     <string name="lyrics_beside">Beside</string>
+    <!-- fits 10 -->
     <string name="lyrics_below">Below</string>
     <string name="lyrics_off_spoken">Lyrics off</string>
     <string name="lyrics_on_spoken">Lyrics on</string>
@@ -26,13 +50,19 @@
     <string name="lyrics_none_yet">This song has no lyrics yet. To add them, open Chords and tap the pencil.</string>
     <string name="lyrics_shown_again">Lyrics on. %1$s</string>
     <!-- How the chord chart is written -->
+    <!-- fits 14 -->
     <string name="chords_names">Chords</string>
+    <!-- fits 10 -->
     <string name="chords_names_full">Full</string>
+    <!-- fits 10 -->
     <string name="chords_names_simple">Simple</string>
     <string name="chords_names_full_spoken">Full chords</string>
     <string name="chords_names_simple_spoken">Simple chords</string>
+    <!-- fits 14 -->
     <string name="chords_repeats">Repeats</string>
+    <!-- fits 10 -->
     <string name="chords_repeats_full">Full</string>
+    <!-- fits 10 -->
     <string name="chords_repeats_short">Short</string>
     <string name="chords_repeats_full_spoken">Repeats in full</string>
     <string name="chords_repeats_short_spoken">Repeats short</string>
@@ -89,10 +119,12 @@
     <string name="section_key">Key: %1$s</string>
 
     <!-- Editing sections, in place on the chart -->
+    <!-- fits 12 -->
     <string name="edit_sections_done">Done</string>
     <string name="rename_label">Section name</string>
     <string name="rename_whole_group">All %1$d with these chords</string>
     <string name="rename_use_suggested">Back to “%1$s”</string>
+    <!-- fits 10 -->
     <string name="edit_undo">Undo</string>
     <string name="reset_sections">Sections</string>
     <string name="reset_chords">Chords</string>

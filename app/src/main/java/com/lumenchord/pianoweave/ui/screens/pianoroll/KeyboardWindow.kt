@@ -39,6 +39,8 @@ import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PIANO_HIGHEST
 import com.lumenchord.pianoweave.ui.viewmodel.PIANO_LOWEST
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 
 /** The keys a window of the keyboard shows, from [low] to [high] (both white keys). */
 data class KeyWindow(val low: Int, val high: Int) {
@@ -198,7 +200,7 @@ internal fun KeyRangeStrip(
             .height(22.dp)
             .background(well)
             .padding(horizontal = 6.dp)
-            .semantics { contentDescription = "Keys shown: $label. Tap to move" },
+            .semantics { contentDescription = str(R.string.roll_keys_description, label) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {

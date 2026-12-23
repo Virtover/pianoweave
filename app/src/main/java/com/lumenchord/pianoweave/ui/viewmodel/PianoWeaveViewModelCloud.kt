@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import android.util.Log
 import androidx.lifecycle.viewModelScope
@@ -97,7 +99,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
         withContext(Dispatchers.Main) {
             if (showModalProgress) {
                 isCloudSyncing = true
-                cloudSyncProgressText = "Preparing cloud sync..."
+                cloudSyncProgressText = str(R.string.sync_preparing)
             } else {
                 isRefreshingCloud = true
             }
@@ -111,7 +113,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 isCloudSyncing = false
                 isRefreshingCloud = false
                 hasCloudSyncError = true
-                cloudSyncError = "Google account sign-in required for sync."
+                cloudSyncError = str(R.string.sync_sign_in_required)
                 hasSyncedLibraryThisRun = true
                 showCloudSyncErrorDialog = true
                 saveCloudSyncState(context, enabled = isCloudSyncEnabled, hasError = true, errorMsg = cloudSyncError)
@@ -125,7 +127,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
             GoogleDriveManager.libraryMutex.withLock {
                 if (showModalProgress) {
                     withContext(Dispatchers.Main) {
-                        cloudSyncProgressText = "Checking cloud storage..."
+                        cloudSyncProgressText = str(R.string.sync_checking_storage)
                     }
                 }
 
@@ -183,7 +185,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                     val result = GoogleDriveManager.deleteCloudMidi(context, cloud.id, token)
                     result.exceptionOrNull()?.let { err ->
                         Log.w(TAG, "Cloud deletion failed", err)
-                        failures.add("Delete '${cloud.metadata.title}' from Drive: ${connectionMessage(err, DRIVE) ?: err.localizedMessage ?: "Unknown error"}")
+                        failures.add(str(R.string.sync_failure_delete, cloud.metadata.title, syncReason(err)))
                     }
                     cloud.takeIf { result.isFailure }
                 }.filterNotNull().map { it.id }.toSet()
@@ -224,7 +226,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 suspend fun reportProgress(label: String) {
                     if (showModalProgress && total > 0) {
                         val n = done.incrementAndGet()
-                        withContext(Dispatchers.Main) { cloudSyncProgressText = "$label ($n of $total)" }
+                        withContext(Dispatchers.Main) { cloudSyncProgressText = str(R.string.sync_progress_of, label, n, total) }
                     }
                 }
 
@@ -244,10 +246,10 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                                 },
                                 onFailure = { err ->
                                     Log.w(TAG, "Upload failed", err)
-                                    failures.add("Upload '${localMidi.metadata.title}': ${connectionMessage(err, DRIVE) ?: err.localizedMessage ?: "Unknown error"}")
+                                    failures.add(str(R.string.sync_failure_upload, localMidi.metadata.title, syncReason(err)))
                                 }
                             )
-                            reportProgress("Syncing ${localMidi.metadata.title}")
+                            reportProgress(str(R.string.sync_progress_song, localMidi.metadata.title))
                         }
                     }
                     val downloads = async {
@@ -257,15 +259,15 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                                     if (stored.file.exists() && stored.file.length() > 0) {
                                         MidiStorage.updateCloudFileId(context, stored, cloudSong.id)
                                     } else {
-                                        failures.add("Downloaded file '${cloudSong.metadata.title}' is empty.")
+                                        failures.add(str(R.string.sync_failure_empty, cloudSong.metadata.title))
                                     }
                                 },
                                 onFailure = { err ->
                                     Log.w(TAG, "Download failed", err)
-                                    failures.add("Download '${cloudSong.metadata.title}': ${connectionMessage(err, DRIVE) ?: err.localizedMessage ?: "Unknown error"}")
+                                    failures.add(str(R.string.sync_failure_download, cloudSong.metadata.title, syncReason(err)))
                                 }
                             )
-                            reportProgress("Syncing ${cloudSong.metadata.title}")
+                            reportProgress(str(R.string.sync_progress_song, cloudSong.metadata.title))
                         }
                     }
                     val replacements = async {
@@ -274,9 +276,9 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                             val keepDetails = cloudSong.hasLostMetadata || PendingDetailEdits.contains(context, song)
                             GoogleDriveManager.replaceWithCloudCopy(context, song, cloudSong, keepDetails, token).onFailure { err ->
                                 Log.w(TAG, "Replacing with the newer cloud copy failed", err)
-                                failures.add("Download '${cloudSong.metadata.title}': ${connectionMessage(err, DRIVE) ?: err.localizedMessage ?: "Unknown error"}")
+                                failures.add(str(R.string.sync_failure_download, cloudSong.metadata.title, syncReason(err)))
                             }
-                            reportProgress("Syncing ${cloudSong.metadata.title}")
+                            reportProgress(str(R.string.sync_progress_song, cloudSong.metadata.title))
                         }
                     }
                     uploads.await()
@@ -302,7 +304,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 hasCloudSyncError = failures.isNotEmpty()
                 cloudSyncError = if (failures.isNotEmpty()) {
                     buildString {
-                        append("Sync completed with errors:\n\n")
+                        append(str(R.string.sync_completed_with_errors))
                         append(failures.joinToString("\n") { "• $it" })
                     }
                 } else {
@@ -557,11 +559,15 @@ private suspend fun PianoWeaveViewModel.adoptCloudAccount(context: Context, repl
 
 private fun PianoWeaveViewModel.describeSyncError(error: Throwable?): String =
     when ((error as? HttpException)?.code()) {
-        401 -> "Google Drive access for $googleUserEmail has expired or was removed. Sign in again to restore it."
-        403 -> "Google Drive access is not granted for $googleUserEmail. Sign in again and allow Piano Weave to use its Google Drive data."
+        401 -> str(R.string.sync_error_expired, googleUserEmail)
+        403 -> str(R.string.sync_error_not_granted, googleUserEmail)
         else -> error?.let { connectionMessage(it, DRIVE) }
-            ?: "Sync error: ${error?.localizedMessage ?: "Failed to connect to Google Drive."}"
+            ?: str(R.string.sync_error_generic, error?.localizedMessage ?: str(R.string.sync_error_connect))
     }
+
+/** Why a Drive transfer failed, for a line of the sync's error list. */
+private fun PianoWeaveViewModel.syncReason(err: Throwable): String =
+    connectionMessage(err, DRIVE) ?: err.localizedMessage ?: str(R.string.sync_unknown_error)
 
 /** How connection messages name Drive: "Couldn't reach Google Drive." */
 internal const val DRIVE = "Google Drive"

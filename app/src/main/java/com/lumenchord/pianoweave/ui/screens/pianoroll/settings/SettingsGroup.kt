@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 
 /**
  * A group of practice settings under a small heading, like the groups of the app's main settings
@@ -17,7 +18,7 @@ import androidx.compose.ui.unit.dp
 internal fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(
-            text = title.uppercase(),
+            text = title.uppercase(APP_LOCALE),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant

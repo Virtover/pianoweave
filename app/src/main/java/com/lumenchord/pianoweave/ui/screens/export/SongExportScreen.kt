@@ -105,6 +105,7 @@ import com.lumenchord.pianoweave.ui.viewmodel.songToExportImpl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.lumenchord.pianoweave.str
 
 /** The furthest an export moves the music: an octave each way, as the piano roll's transposition. */
 private const val MAX_TRANSPOSE = 12
@@ -163,9 +164,9 @@ fun SongExportScreen(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            problem = "The sheet music couldn't be prepared: ${e.javaClass.simpleName}"
+            problem = str(R.string.export_prepare_failed, e.javaClass.simpleName)
         } catch (e: OutOfMemoryError) {
-            problem = "This song's sheet music is too large to export on this device."
+            problem = str(R.string.export_too_large)
         }
     }
     val pager = rememberPagerState { pages?.count ?: 1 }

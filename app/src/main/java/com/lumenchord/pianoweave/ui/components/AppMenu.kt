@@ -61,7 +61,7 @@ fun AppDropdownMenu(
         if (heading != null) {
             Text(
                 // A label ("Playback speed") is set in small caps; a name (a song title) keeps its own case
-                text = if (headingIsName) heading else heading.uppercase(),
+                text = if (headingIsName) heading else heading.uppercase(com.lumenchord.pianoweave.billing.APP_LOCALE),
                 fontSize = if (headingIsName) 13.sp else 10.sp,
                 fontWeight = if (headingIsName) FontWeight.SemiBold else FontWeight.Bold,
                 letterSpacing = if (headingIsName) 0.sp else 1.sp,

@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.api
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -112,4 +114,6 @@ private fun overlaps(a: Clip?, b: Clip?): Boolean {
 }
 
 /** "0:30 – 1:35", or "0:30 – end" for a part that runs to the end. */
-fun Clip.describe(): String = "${formatClipTime(startSeconds)} – ${endSeconds?.let(::formatClipTime) ?: "end"}"
+fun Clip.describe(): String =
+    if (endSeconds == null) str(R.string.clip_describe_to_end, formatClipTime(startSeconds))
+    else str(R.string.clip_describe, formatClipTime(startSeconds), formatClipTime(endSeconds))

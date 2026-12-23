@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
 
 import com.lumenchord.pianoweave.api.TranscriptionMode
@@ -60,7 +64,7 @@ fun TranscriptionProgressCard(
                 IconBadge(Icons.Default.GraphicEq, tint = accent, size = if (isShort) 26.dp else 30.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = if (viewModel.transcriptionMode == TranscriptionMode.Arrangement) "Arranging" else "Transcribing",
+                    text = str(if (viewModel.transcriptionMode == TranscriptionMode.Arrangement) R.string.progress_arranging else R.string.progress_transcribing),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
                     color = accent,
                     maxLines = 1,
@@ -102,7 +106,7 @@ fun TranscriptionProgressCard(
                             modifier = Modifier.size(16.dp).padding(top = 2.dp)
                         )
                         Text(
-                            text = "If you close the app during transcription and do not reconnect within $retentionText, the result will be deleted from server and spent credits will be lost.",
+                            text = str(R.string.progress_retention, retentionText),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             lineHeight = 16.sp
@@ -120,7 +124,7 @@ fun TranscriptionProgressCard(
                     enabled = false,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
+                        .heightIn(min = 48.dp),
                     shape = PillShape,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -131,40 +135,39 @@ fun TranscriptionProgressCard(
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSecondary)
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Processing...",
+                        text = str(R.string.progress_processing),
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 3,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                 }
 
                 DangerButton(
                     onClick = onCancelClick,
                     enabled = !viewModel.isCancelling,
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 150.dp),
                     shape = PillShape
                 ) {
                     if (viewModel.isCancelling) {
                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onErrorContainer)
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Cancelling...",
+                            text = str(R.string.progress_cancelling),
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            maxLines = 1,
-                            softWrap = false
+                            maxLines = 3,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     } else {
-                        Icon(Icons.Default.Close, contentDescription = "Cancel", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "Cancel",
+                            text = str(R.string.common_cancel),
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
-                            maxLines = 1,
-                            softWrap = false
+                            maxLines = 3,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
                 }
@@ -226,7 +229,7 @@ fun TranscriptionErrorCard(
                 IconBadge(Icons.Default.WaterDrop, tint = lament, size = if (isShort) 26.dp else 30.dp)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = "Transcription failed",
+                    text = str(R.string.progress_failed),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
                     color = MaterialTheme.colorScheme.onErrorContainer,
                     maxLines = 1,
@@ -239,7 +242,7 @@ fun TranscriptionErrorCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close Error",
+                        contentDescription = str(R.string.progress_close_error),
                         tint = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.7f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -258,7 +261,7 @@ fun TranscriptionErrorCard(
                 ) {
                     Icon(Icons.Default.UploadFile, contentDescription = null, tint = lament, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Upload a file instead", fontWeight = FontWeight.Bold, color = lament)
+                    Text(str(R.string.progress_upload_instead), fontWeight = FontWeight.Bold, color = lament)
                 }
             }
         }

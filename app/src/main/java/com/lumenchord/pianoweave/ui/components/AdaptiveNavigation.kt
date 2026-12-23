@@ -1,4 +1,6 @@
 package com.lumenchord.pianoweave.ui.components
+import com.lumenchord.pianoweave.str
+import androidx.compose.foundation.text.TextAutoSize
 
 import androidx.compose.ui.res.colorResource
 import androidx.compose.foundation.layout.fillMaxSize
@@ -104,7 +106,7 @@ fun AdaptiveNavigation(
                             Box(contentAlignment = Alignment.Center) {
                                 if (isDay) DayLogo(Modifier.fillMaxSize()) else Image(
                                     painter = logoPainter,
-                                    contentDescription = "Piano Weave Settings",
+                                    contentDescription = str(R.string.comp_nav_open_settings),
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .size(if (isLarge) 44.dp else 38.dp)
@@ -127,11 +129,12 @@ fun AdaptiveNavigation(
                     icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
                     label = {
                         Text(
-                            text = "Transcribe",
+                            text = str(R.string.comp_nav_transcribe),
                             fontSize = labelSize,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelSize),
                             overflow = TextOverflow.Ellipsis
                         )
                     },
@@ -151,11 +154,12 @@ fun AdaptiveNavigation(
                     icon = { Icon(Icons.Default.LibraryMusic, contentDescription = null) },
                     label = {
                         Text(
-                            text = "Library",
+                            text = str(R.string.comp_nav_library),
                             fontSize = labelSize,
                             fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelSize),
                             overflow = TextOverflow.Ellipsis
                         )
                     },
@@ -174,7 +178,7 @@ fun AdaptiveNavigation(
                     IconButton(onClick = onOpenSettingsDialog, modifier = Modifier.padding(bottom = 20.dp)) {
                         Icon(
                             Icons.Default.Settings,
-                            contentDescription = "Settings",
+                            contentDescription = str(R.string.comp_nav_settings),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -214,7 +218,7 @@ fun AdaptiveNavigation(
                                 Box(contentAlignment = Alignment.Center) {
                                     if (isDay) DayLogo(Modifier.fillMaxSize()) else Image(
                                         painter = logoPainter,
-                                        contentDescription = "Piano Weave Settings",
+                                        contentDescription = str(R.string.comp_nav_open_settings),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(28.dp)
@@ -241,7 +245,7 @@ fun AdaptiveNavigation(
                         selected = isLearnSelected,
                         onClick = onLearnSelect,
                         icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
-                        label = { Text("Transcribe", maxLines = 1, softWrap = false) },
+                        label = { Text(str(R.string.comp_nav_transcribe), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp), overflow = TextOverflow.Ellipsis) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = navIndicatorIcon,
                             selectedTextColor = MaterialTheme.colorScheme.secondary,
@@ -252,7 +256,7 @@ fun AdaptiveNavigation(
                         selected = isStorageSelected,
                         onClick = onStorageSelect,
                         icon = { Icon(Icons.Default.LibraryMusic, contentDescription = null) },
-                        label = { Text("Library", maxLines = 1, softWrap = false) },
+                        label = { Text(str(R.string.comp_nav_library), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 12.sp), overflow = TextOverflow.Ellipsis) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = navIndicatorIcon,
                             selectedTextColor = MaterialTheme.colorScheme.secondary,
@@ -316,6 +320,6 @@ private fun DayLogo(modifier: Modifier) {
         // An adaptive icon shows its middle 72 of 108 dp
         val full = maxWidth * 1.5f
         Image(painterResource(R.drawable.ic_launcher_background_light), contentDescription = null, modifier = Modifier.requiredSize(full))
-        Image(painterResource(R.drawable.app_icon_light), contentDescription = "Piano Weave Settings", modifier = Modifier.requiredSize(full))
+        Image(painterResource(R.drawable.app_icon_light), contentDescription = str(R.string.comp_nav_open_settings), modifier = Modifier.requiredSize(full))
     }
 }

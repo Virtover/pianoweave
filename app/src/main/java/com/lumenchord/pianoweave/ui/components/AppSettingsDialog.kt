@@ -1,6 +1,7 @@
 package com.lumenchord.pianoweave.ui.components
 
 import com.lumenchord.pianoweave.util.isDebuggable
+import com.lumenchord.pianoweave.ui.components.settings.LanguageSettings
 import com.lumenchord.pianoweave.ui.components.settings.DebugSettingsSection
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.keyButtonContainer
@@ -22,6 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.lumenchord.pianoweave.ui.components.settings.AboutSettingsSection
@@ -69,7 +75,7 @@ fun AppSettingsDialog(
                         .padding(16.dp)
                 ) {
                     DialogHeader(
-                        title = "Settings",
+                        title = str(R.string.comp_settings_title),
                         icon = Icons.Default.Settings,
                         onClose = onDismiss,
                         titleColor = previewTheme.primaryColor
@@ -116,14 +122,16 @@ fun AppSettingsDialog(
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "APP THEME",
+                                text = str(R.string.comp_settings_app_theme).uppercase(APP_LOCALE),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.tertiary
                             )
                             Text(
-                                text = "· ${previewTheme.name}",
+                                text = str(R.string.comp_settings_app_theme_name, previewTheme.name),
                                 style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 fontWeight = FontWeight.Bold,
                                 color = previewTheme.primaryColor
                             )
@@ -136,6 +144,11 @@ fun AppSettingsDialog(
                             },
                             light = rememberLightThemeControl(viewModel, context)
                         )
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f))
+
+                        // --- Language ---
+                        androidx.activity.compose.LocalActivity.current?.let { LanguageSettings(it, previewTheme) }
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f))
 
@@ -190,7 +203,7 @@ fun AppSettingsDialog(
                             else if (previewTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        Text("Done", fontWeight = FontWeight.Black, fontSize = 14.sp)
+                        Text(str(R.string.common_done), fontWeight = FontWeight.Black, fontSize = 14.sp)
                     }
                 }
             }
@@ -229,7 +242,7 @@ fun AppSettingsDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Sign Out?",
+                                text = str(R.string.comp_signout_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = previewTheme.primaryColor
@@ -240,7 +253,7 @@ fun AppSettingsDialog(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Close",
+                                    contentDescription = str(R.string.common_close),
                                     tint = MaterialTheme.colorScheme.tertiary
                                 )
                             }
@@ -249,7 +262,7 @@ fun AppSettingsDialog(
                         HorizontalDivider(color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f))
 
                         Text(
-                            text = "Are you sure you want to sign out of your Google account?",
+                            text = str(R.string.comp_signout_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             lineHeight = 20.sp
@@ -258,14 +271,17 @@ fun AppSettingsDialog(
                         Spacer(Modifier.height(4.dp))
 
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             AccentButton(
                                 onClick = { showSignOutConfirm = false },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(46.dp),
+                                    .fillMaxHeight()
+                                    .heightIn(min = 46.dp),
                                 shape = PillShape,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = previewTheme.primaryColor,
@@ -273,9 +289,11 @@ fun AppSettingsDialog(
                                 )
                             ) {
                                 Text(
-                                    text = "Cancel",
+                                    text = str(R.string.common_cancel),
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    maxLines = 2,
+                                    textAlign = TextAlign.Center
                                 )
                             }
 
@@ -286,13 +304,16 @@ fun AppSettingsDialog(
                                 },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(46.dp),
+                                    .fillMaxHeight()
+                                    .heightIn(min = 46.dp),
                                 shape = PillShape
                             ) {
                                 Text(
-                                    text = "Sign Out",
+                                    text = str(R.string.comp_signout_button),
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    maxLines = 2,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }

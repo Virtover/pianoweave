@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.viewModelScope
@@ -99,7 +101,7 @@ internal suspend fun PianoWeaveViewModel.verifyGooglePlaySubscriptionImpl(
             VerificationOutcome.OwnedByAnotherAccount -> {
                 PendingPurchaseStore.removePendingPurchase(context, purchaseToken)
                 refusedKey?.let { rememberRefusedSubscription(context, it) }
-                billingNotice = BillingNotice("Subscription", SUBSCRIPTION_OWNED_MESSAGE)
+                billingNotice = BillingNotice(str(R.string.play_subscription_title), SUBSCRIPTION_OWNED_MESSAGE)
                 SubscriptionVerification.OwnedByAnotherAccount
             }
         }

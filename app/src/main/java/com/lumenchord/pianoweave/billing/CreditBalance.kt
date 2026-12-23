@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+
 /**
  * The server's minute balance can be negative: a purchase was refunded after its minutes were used. The
  * user then owes those minutes, and buying more pays them back first.
@@ -17,12 +21,10 @@ fun canAfford(balance: Int?, cost: Int?): Boolean =
 
 /** "12 Credits", "— Credits" when unknown (not downloaded yet or not signed in), or "Owes 3 Credits" for a negative balance. */
 fun creditsLabel(balance: Int?, symbol: String = "—"): String {
-    if (balance == null) return "$symbol Credits"
+    if (balance == null) return str(R.string.credits_unknown, symbol)
     val owed = owedMinutes(balance)
-    return if (owed > 0) "Owes $owed ${credits(owed)}" else "$balance ${credits(balance)}"
+    return if (owed > 0) plural(R.plurals.credits_owed, owed) else plural(R.plurals.credits_count, balance)
 }
-
-private fun credits(n: Int) = if (n == 1) "Credit" else "Credits"
 
 
 private val PERIOD_UNITS = mapOf('s' to 1L, 'm' to 60L, 'h' to 3_600L, 'd' to 86_400L, 'w' to 604_800L)
@@ -38,8 +40,8 @@ fun freeCreditsPeriodText(period: String?): String? {
     val amount = text.dropLast(1).toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() } ?: return null
     val seconds = Math.round(amount * unitSeconds).takeIf { it > 0 } ?: return null
     // The largest unit that divides it evenly, so 14d reads "2 weeks" but 30d stays "30 days"
-    val (name, size) = listOf("week" to 604_800L, "day" to 86_400L, "hour" to 3_600L, "minute" to 60L, "second" to 1L)
+    val (unit, size) = listOf(R.plurals.free_every_week to 604_800L, R.plurals.free_every_day to 86_400L,
+        R.plurals.free_every_hour to 3_600L, R.plurals.free_every_minute to 60L, R.plurals.free_every_second to 1L)
         .first { seconds % it.second == 0L }
-    val count = seconds / size
-    return if (count == 1L) "every $name" else "every $count ${name}s"
+    return plural(unit, (seconds / size).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
 }

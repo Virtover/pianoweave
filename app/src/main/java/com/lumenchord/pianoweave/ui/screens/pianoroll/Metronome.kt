@@ -162,10 +162,6 @@ internal fun isTempoUnstable(beats: List<Beat>): Boolean {
     return spread > SPREAD || jittery > lengths.size * JITTERY_SHARE
 }
 
-/** The warning shown when the metronome is turned on in a song whose tempo is unstable; kept short, as it
- * follows "Metronome on · " in a one-line pill that must fit a narrow phone in portrait. */
-internal const val UNSTABLE_TEMPO_NOTE = "Warning: unstable tempo"
-
 private const val MIN_BEATS_TO_JUDGE = 9
 /** How far apart (as a ratio) the slower and faster tempos of most of the song may be and still be steady. */
 private const val SPREAD = 1.2

@@ -5,6 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.plural
 
 private const val MAX_TRANSPOSE = 12
 
@@ -13,14 +16,14 @@ fun TranspositionSection(viewModel: PianoWeaveViewModel) {
     val colorAccent = LocalAppTheme.current.primaryColor
     val offset = viewModel.transposeOffset
     val valueText = when {
-        offset == 0 -> "Original key"
-        else -> "${if (offset > 0) "+" else ""}$offset semitone${if (kotlin.math.abs(offset) == 1) "" else "s"}"
+        offset == 0 -> stringResource(R.string.roll_transpose_original)
+        else -> plural(R.plurals.roll_semitones, kotlin.math.abs(offset), (if (offset > 0) "+$offset" else "$offset"))
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SettingHeader(
-            title = "Transposition",
-            subtitle = "Shift all notes up or down",
+            title = stringResource(R.string.roll_transpose),
+            subtitle = stringResource(R.string.roll_transpose_help),
             value = valueText,
             isDefault = offset == 0,
             accent = colorAccent,
@@ -34,7 +37,7 @@ fun TranspositionSection(viewModel: PianoWeaveViewModel) {
             // An octave each way, marked every half octave
             labels = listOf(-12, -6, 0, 6, 12).associate { it + MAX_TRANSPOSE to if (it > 0) "+$it" else "$it" },
             accent = colorAccent,
-            valueDescription = "Transposition, $valueText"
+            valueDescription = stringResource(R.string.roll_transpose_description, valueText)
         )
     }
 }

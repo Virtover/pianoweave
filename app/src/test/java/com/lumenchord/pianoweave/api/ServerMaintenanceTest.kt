@@ -4,9 +4,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 
 class ServerMaintenanceTest {
+
+    @get:Rule val text = AppTextRule()
 
     private val now = 1_800_000_000L
     private val clock: (Long) -> String = { "T+${it - now}" }

@@ -16,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
+import com.lumenchord.pianoweave.AppLanguage
 import java.util.Locale
 
 private const val TAG = "Announcements"
@@ -98,12 +99,13 @@ private suspend fun fetchAnnouncements(context: Context, server: String) {
 }
 
 /**
- * Language, script and region only: Android's regional preferences add `-u-…` extensions (calendar, units)
- * that can make the tag longer than the server accepts.
+ * The language announcements are asked for in: the one chosen in the settings; else the phone's, also one the app has
+ * no words in. Language, script and region only: Android's regional preferences add `-u-…` extensions (calendar,
+ * units) that can make the tag longer than the server accepts.
  */
 private fun languageTag(): String =
-    runCatching { Locale.Builder().setLocale(com.lumenchord.pianoweave.AppLanguage.phone()).clearExtensions().build().toLanguageTag() }
-        .getOrDefault("en")
+    AppLanguage.chosen?.tag
+        ?: runCatching { Locale.Builder().setLocale(AppLanguage.phone()).clearExtensions().build().toLanguageTag() }.getOrDefault("en")
 
 private fun appVersionCode(context: Context): Long? = runCatching {
     PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))

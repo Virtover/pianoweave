@@ -100,8 +100,8 @@ android {
         minSdk = 26
         targetSdk = 37
 
-        versionCode = 80
-        versionName = "1.4.3"
+        versionCode = 81
+        versionName = "1.5.0"
 
         buildConfigField("String", "UPDATE_SOURCE", "\"$updateSource\"")
         buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepository\"")
@@ -159,6 +159,7 @@ android {
         for (set in listOf("test", "androidTest")) getByName(set).kotlin.directories.add("src/sharedTest/java")
         for (set in listOf(billingSourceSet, updateSourceSet)) {
             getByName("main").kotlin.directories.add("src/$set/java")
+            getByName("main").res.directories.add("src/$set/res")
             getByName("test").kotlin.directories.add("src/test${set.replaceFirstChar(Char::uppercase)}/java")
         }
     }
@@ -166,6 +167,13 @@ android {
     // The example is for people who build the app, not for the package
     androidResources {
         ignoreAssetsPatterns += "config.example.txt"
+    }
+
+    // The language can be chosen in the app: Play would deliver only the phone's languages otherwise
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     buildFeatures {

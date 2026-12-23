@@ -34,44 +34,58 @@ import androidx.compose.ui.window.DialogProperties
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.components.IconBadge
 import com.lumenchord.pianoweave.ui.components.DialogSurface
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.AppLanguage
+import com.lumenchord.pianoweave.Language
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.filled.Language as LanguageIcon
 
-private data class TutorialStep(
+/** A line under a step: its [icon], its words, and the English words to say that it quotes (they stay English in every language). */
+private data class Highlight(val icon: ImageVector, @StringRes val textRes: Int, val said: List<String> = emptyList())
+
+private class TutorialStep(
     val icon: ImageVector,
-    val title: String,
-    val body: String,
-    val highlights: List<Pair<ImageVector, String>> = emptyList()
+    @StringRes val titleRes: Int,
+    @StringRes val bodyRes: Int,
+    val bodySaid: List<String> = emptyList(),
+    val highlights: List<Highlight> = emptyList(),
+    /** Whether this step is about the voice commands, which say in other languages that the words to say are English. */
+    val aboutVoice: Boolean = false
 )
 
 private val tutorialSteps = listOf(
     TutorialStep(
         icon = Icons.Default.TouchApp,
-        title = "Play & scrub",
-        body = "Tap the notes to play or pause. Drag up or down to move through the song. Double-tap to hide the bars."
+        titleRes = R.string.roll_tutorial_play_title,
+        bodyRes = R.string.roll_tutorial_play_body
     ),
     TutorialStep(
         icon = Icons.Default.Timer,
-        title = "Wait mode",
-        body = "The song pauses at each note until you play it, so you can learn at your own pace.",
+        titleRes = R.string.roll_tutorial_wait_title,
+        bodyRes = R.string.roll_tutorial_wait_body,
         highlights = listOf(
-            Icons.Default.Mic to "Works acoustically: it listens to your real piano through the microphone.",
-            Icons.Default.Hearing to "Keep your phone near the piano, in a quiet room, for the best experience.",
-            Icons.Default.Piano to "Have a MIDI keyboard? Plug it in by USB or connect it over Bluetooth (Settings → MIDI & Bluetooth) and it's used instead, with the rest of the song playing along."
+            Highlight(Icons.Default.Mic, R.string.roll_tutorial_wait_acoustic),
+            Highlight(Icons.Default.Hearing, R.string.roll_tutorial_wait_quiet),
+            Highlight(Icons.Default.Piano, R.string.roll_tutorial_wait_midi)
         )
     ),
     TutorialStep(
         icon = Icons.Default.RecordVoiceOver,
-        title = "Voice commands",
-        body = "Keep your hands on the keys: turn on the mic in the toolbar, then say what to do, like “pause”, “wait” or “loop”.",
+        titleRes = R.string.roll_tutorial_voice_title,
+        bodyRes = R.string.roll_tutorial_voice_body,
+        bodySaid = listOf("pause", "wait", "loop"),
         highlights = listOf(
-            Icons.Default.Mic to "Say it on its own, with a short pause around it. A few in a row work too: “full screen, play”.",
-            Icons.AutoMirrored.Filled.Undo to "Misheard? Say “undo” to take it back.",
-            Icons.Default.Tune to "Hold the mic button to see every command. A “Selah” mode for noisy rooms is in settings."
-        )
+            Highlight(Icons.Default.Mic, R.string.roll_tutorial_voice_alone, listOf("full screen, play")),
+            Highlight(Icons.AutoMirrored.Filled.Undo, R.string.roll_voice_tip_undo, listOf("undo")),
+            Highlight(Icons.Default.Tune, R.string.roll_tutorial_voice_all, listOf("Selah"))
+        ),
+        aboutVoice = true
     ),
     TutorialStep(
         icon = Icons.Default.Tune,
-        title = "Make it yours",
-        body = "Change the speed from the toolbar, or hold it to turn the metronome on and off. Loop a section, transpose, or tweak the visuals in settings."
+        titleRes = R.string.roll_tutorial_yours_title,
+        bodyRes = R.string.roll_tutorial_yours_body
     )
 )
 
@@ -132,7 +146,7 @@ internal fun PianoRollTutorialDialog(onDismiss: (TutorialExit) -> Unit) {
                         StepTitle(step, colorGold)
                     }
                     Text(
-                        text = step.body,
+                        text = stringResource(step.bodyRes, *step.bodySaid.toTypedArray()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = if (compact) 19.sp else 22.sp,
@@ -155,7 +169,7 @@ internal fun PianoRollTutorialDialog(onDismiss: (TutorialExit) -> Unit) {
 @Composable
 private fun StepTitle(step: TutorialStep, colorGold: Color) {
     Text(
-        text = step.title,
+        text = stringResource(step.titleRes),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.ExtraBold,
         color = colorGold,
@@ -165,6 +179,10 @@ private fun StepTitle(step: TutorialStep, colorGold: Color) {
 
 @Composable
 private fun StepHighlights(step: TutorialStep, colorGold: Color, compact: Boolean) {
+    // The words to say are English in every language of the app: said here, where the commands are first met
+    val highlights = if (step.aboutVoice && AppLanguage.current != Language.ENGLISH) {
+        step.highlights + Highlight(Icons.Default.LanguageIcon, R.string.roll_voice_tip_english)
+    } else step.highlights
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -172,12 +190,12 @@ private fun StepHighlights(step: TutorialStep, colorGold: Color, compact: Boolea
             .padding(horizontal = if (compact) 12.dp else 14.dp, vertical = if (compact) 8.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp)
     ) {
-        step.highlights.forEach { (icon, text) ->
+        highlights.forEach { (icon, textRes, said) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, contentDescription = null, tint = colorGold, modifier = Modifier.size(if (compact) 18.dp else 20.dp))
                 Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
                 Text(
-                    text = text,
+                    text = stringResource(textRes, *said.toTypedArray()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     lineHeight = if (compact) 16.sp else 18.sp
@@ -215,22 +233,24 @@ private fun StepButtons(
 ) {
     val appTheme = LocalAppTheme.current
     val colorGold = appTheme.primaryColor
-    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    // A row, not words laid over each other: longer words in another language push the dots, never overlap
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (!isLast) {
-            TextButton(onClick = onSkip, modifier = Modifier.align(Alignment.CenterStart)) {
+            TextButton(onClick = onSkip) {
                 // On the first step nothing has been read yet: "Later" keeps the offer for another time
-                Text(text = if (stepIndex == 0) "Later" else "Skip", fontWeight = FontWeight.Bold, color = ColorTextDim)
+                Text(text = stringResource(if (stepIndex == 0) R.string.roll_tutorial_later else R.string.roll_tutorial_skip), fontWeight = FontWeight.Bold, color = ColorTextDim)
             }
         }
-        if (showDots) StepDots(stepIndex, colorGold)
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            if (showDots) StepDots(stepIndex, colorGold)
+        }
         Row(
-            modifier = Modifier.align(Alignment.CenterEnd),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (stepIndex > 0) {
                 TextButton(onClick = onBack) {
-                    Text(text = "Back", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(text = stringResource(R.string.common_back), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
             AccentButton(
@@ -242,7 +262,7 @@ private fun StepButtons(
                 )
             ) {
                 Text(
-                    text = if (isLast) "Got it" else "Next",
+                    text = stringResource(if (isLast) R.string.roll_got_it else R.string.roll_tutorial_next),
                     fontWeight = FontWeight.Black
                 )
             }

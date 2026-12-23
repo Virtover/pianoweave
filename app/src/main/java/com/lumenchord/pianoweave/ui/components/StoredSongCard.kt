@@ -1,4 +1,5 @@
 package com.lumenchord.pianoweave.ui.components
+import com.lumenchord.pianoweave.str
 
 import androidx.compose.foundation.BorderStroke
 import com.lumenchord.pianoweave.ui.theme.PillShape
@@ -139,7 +140,7 @@ fun StoredSongCard(
                             Spacer(Modifier.width(6.dp))
                         }
                         Text(
-                            text = details ?: "MIDI file",
+                            text = details ?: str(R.string.comp_song_midi_file),
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -182,12 +183,14 @@ internal val StoredMidi.madeAs: TranscriptionMode?
 @Composable
 internal fun SongModeTag(mode: TranscriptionMode, compact: Boolean, clip: Clip? = null) {
     val accent = MaterialTheme.colorScheme.secondary
-    val name = when (mode) {
-        TranscriptionMode.Arrangement -> "Arrangement"
-        TranscriptionMode.Ensemble -> "Ensemble"
-        TranscriptionMode.Transcription -> "Piano"
-    }
-    val label = clip?.let { "$name, part ${it.describe()}" } ?: name
+    val name = str(
+        when (mode) {
+            TranscriptionMode.Arrangement -> R.string.comp_song_mode_arrangement
+            TranscriptionMode.Ensemble -> R.string.comp_song_mode_ensemble
+            TranscriptionMode.Transcription -> R.string.comp_song_mode_piano
+        }
+    )
+    val label = clip?.let { str(R.string.comp_song_mode_part_spoken, name, it.describe()) } ?: name
     Row(
         modifier = Modifier
             .clip(PillShape)
@@ -214,7 +217,7 @@ internal fun SongModeTag(mode: TranscriptionMode, compact: Boolean, clip: Clip? 
         if (!compact) {
             Spacer(Modifier.width(3.dp))
             Text(
-                text = clip?.let { "$name · ${it.describe()}" } ?: name,
+                text = clip?.let { str(R.string.comp_song_mode_part, name, it.describe()) } ?: name,
                 color = accent,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
@@ -277,13 +280,13 @@ private fun ExportStatusIcon(exportState: ExportState) {
         )
         ExportState.Done -> Icon(
             Icons.Default.CheckCircle,
-            contentDescription = "Saved to Downloads",
+            contentDescription = str(R.string.comp_song_saved),
             tint = LocalAppTheme.current.successColor,
             modifier = Modifier.size(18.dp)
         )
         ExportState.Failed -> Icon(
             Icons.Default.ErrorOutline,
-            contentDescription = "Export failed",
+            contentDescription = str(R.string.comp_song_export_failed),
             tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(18.dp)
         )
@@ -306,7 +309,7 @@ private fun SongMenu(
         IconButton(onClick = { expanded = true }) {
             Icon(
                 Icons.Default.MoreVert,
-                contentDescription = "More options for $songTitle",
+                contentDescription = str(R.string.comp_song_more_options, songTitle),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -321,7 +324,7 @@ private fun SongMenu(
         ) {
             if (onEditDetails != null) {
                 AppMenuItem(
-                    text = "Edit details",
+                    text = str(R.string.comp_song_edit_details),
                     icon = Icons.Default.Edit,
                     tint = accent,
                     onClick = {
@@ -331,7 +334,7 @@ private fun SongMenu(
                 )
             }
             AppMenuItem(
-                text = if (exportState == ExportState.Failed) "Retry saving to Downloads" else "Save to Downloads",
+                text = str(if (exportState == ExportState.Failed) R.string.comp_song_retry_save else R.string.comp_song_save),
                 icon = Icons.AutoMirrored.Filled.DriveFileMove,
                 tint = accent,
                 enabled = exportState != ExportState.Exporting,
@@ -345,7 +348,7 @@ private fun SongMenu(
                 SheetExportFormat.entries.forEach { format ->
                     AppMenuItem(
                         text = if (format == SheetExportFormat.CHORDS) stringResource(R.string.export_chord_chart)
-                            else "Export sheet music (${format.title})",
+                            else str(R.string.comp_song_export_sheet, format.title),
                         icon = if (format == SheetExportFormat.MUSICXML) Icons.Default.LibraryMusic else Icons.Default.PictureAsPdf,
                         tint = accent,
                         onClick = {
@@ -358,7 +361,7 @@ private fun SongMenu(
             // Set apart, so it isn't hit while reaching for the others
             AppMenuDivider()
             AppMenuItem(
-                text = "Delete",
+                text = str(R.string.common_delete),
                 icon = Icons.Default.Delete,
                 tint = MaterialTheme.colorScheme.error,
                 textColor = MaterialTheme.colorScheme.error,
@@ -417,16 +420,16 @@ fun ExportConfirmationDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     DialogHeader(
-                        title = "Export MIDI File",
+                        title = str(R.string.comp_export_title),
                         icon = Icons.AutoMirrored.Filled.DriveFileMove,
                         onClose = onDismiss,
                         titleColor = colorPrimary
                     )
 
                     val message = if (!songTitle.isNullOrBlank()) {
-                        "Do you want to export \"$songTitle\" as a Standard MIDI file (.mid) to your device's Downloads folder?"
+                        str(R.string.comp_export_body_song, songTitle)
                     } else {
-                        "Do you want to export this track as a Standard MIDI file (.mid) to your device's Downloads folder?"
+                        str(R.string.comp_export_body)
                     }
 
                     Text(
@@ -456,10 +459,10 @@ fun ExportConfirmationDialog(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                         ) {
                             Text(
-                                text = "Cancel",
+                                text = str(R.string.common_cancel),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                maxLines = 1,
+                                maxLines = 2,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -478,10 +481,10 @@ fun ExportConfirmationDialog(
                             )
                         ) {
                             Text(
-                                text = "Export",
+                                text = str(R.string.comp_export_button),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                maxLines = 1,
+                                maxLines = 2,
                                 textAlign = TextAlign.Center
                             )
                         }

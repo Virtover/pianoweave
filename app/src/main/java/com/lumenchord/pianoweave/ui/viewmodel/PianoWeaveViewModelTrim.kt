@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import androidx.lifecycle.viewModelScope
 import com.lumenchord.pianoweave.api.Clip
@@ -67,8 +69,8 @@ private fun PianoWeaveViewModel.readLinkLength(context: Context) {
             rememberLinkCheck(url, cost)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            val serverMessage = (e as? HttpException)?.let { ServerErrors.detailMessage(ServerErrors.errorBody(it)) }
-            trimLengthError = serverMessage ?: connectionMessage(e) ?: "The video's length couldn't be read. Try again in a moment."
+            val serverMessage = (e as? HttpException)?.let { ServerErrors.shownMessage(ServerErrors.errorBody(it)) }
+            trimLengthError = serverMessage ?: connectionMessage(e) ?: str(R.string.trim_length_failed)
         } finally {
             isReadingTrimLength = false
         }

@@ -7,6 +7,9 @@ import android.content.SharedPreferences
 object AppPrefs {
     private const val NAME = "piano_weave_prefs"
 
+    /** The language chosen for the app ("pl"); missing follows the phone. */
+    const val LANGUAGE = "language"
+
     // Identity & auth
     const val USER_ID = "user_id"
     const val GOOGLE_TOKEN = "google_token"

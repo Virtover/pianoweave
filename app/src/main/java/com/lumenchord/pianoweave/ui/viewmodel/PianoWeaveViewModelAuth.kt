@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -43,7 +45,7 @@ internal fun PianoWeaveViewModel.offerBilledServerSignInImpl(context: Context) {
 
 internal fun PianoWeaveViewModel.signInWithGoogleImpl(context: Context, isAutoSignIn: Boolean, onResult: ((Boolean) -> Unit)?) {
     if (isLoading) {
-        googleAuthError = "Cannot switch account during active transcription."
+        googleAuthError = str(R.string.auth_cannot_switch_during_job)
         onResult?.invoke(false)
         return
     }
@@ -117,7 +119,7 @@ internal fun PianoWeaveViewModel.signInWithGoogleImpl(context: Context, isAutoSi
                         onResult?.invoke(false)
                     }
                     else -> {
-                        googleAuthError = err.localizedMessage ?: "Google sign-in failed."
+                        googleAuthError = err.localizedMessage ?: str(R.string.auth_sign_in_failed)
                         if (isAutoSignIn && isBilledServer) {
                             showBilledServerGoogleAccountDialog = true
                         }

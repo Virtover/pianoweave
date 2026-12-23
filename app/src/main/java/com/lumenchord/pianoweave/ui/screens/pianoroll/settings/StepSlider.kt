@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.components.SettingLabel
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
 
 /**
  * A setting's title, a short [subtitle], and its current [value] in a chip. Once the value differs from the
@@ -78,7 +80,7 @@ internal fun SettingHeader(
                 if (!isDefault) {
                     Icon(
                         Icons.Default.RestartAlt,
-                        contentDescription = "Reset $title",
+                        contentDescription = stringResource(R.string.roll_reset, title),
                         tint = accent,
                         modifier = Modifier.size(14.dp)
                     )
@@ -120,7 +122,7 @@ internal fun StepSlider(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top
     ) {
-        StepButton(Icons.Default.Remove, "Decrease", enabled = index > 0, accent = accent) { select(index - 1) }
+        StepButton(Icons.Default.Remove, stringResource(R.string.roll_decrease), enabled = index > 0, accent = accent) { select(index - 1) }
         SliderTrack(
             stepCount = stepCount,
             index = index,
@@ -133,7 +135,7 @@ internal fun StepSlider(
                 .weight(1f)
                 .padding(horizontal = 4.dp)
         )
-        StepButton(Icons.Default.Add, "Increase", enabled = index < stepCount - 1, accent = accent) { select(index + 1) }
+        StepButton(Icons.Default.Add, stringResource(R.string.roll_increase), enabled = index < stepCount - 1, accent = accent) { select(index + 1) }
     }
 }
 

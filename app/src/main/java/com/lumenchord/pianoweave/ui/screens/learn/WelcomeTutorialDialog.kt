@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.annotation.StringRes
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import com.lumenchord.pianoweave.ui.components.AccentButton
@@ -54,8 +58,8 @@ import kotlin.math.roundToInt
 
 private data class WelcomeStep(
     val icon: ImageVector,
-    val title: String,
-    val body: String,
+    @StringRes val title: Int,
+    @StringRes val body: Int,
     /** A small copy of the screen the step talks about, so its buttons are easy to spot afterwards. */
     val picture: @Composable () -> Unit
 )
@@ -68,46 +72,34 @@ private data class WelcomeStep(
 private fun welcomeSteps(withArrangements: Boolean, ensemble: Boolean): List<WelcomeStep> = listOfNotNull(
     WelcomeStep(
         icon = Icons.Default.Piano,
-        title = "Welcome to Piano Weave",
-        body = if (withArrangements) {
-            "Turn a song into notes that fall onto the keys, so you can play along. It takes four simple steps."
-        } else {
-            "Turn a piano video into notes that fall onto the keys, so you can play along. It takes three simple steps."
-        },
+        title = R.string.welcome_title,
+        body = if (withArrangements) R.string.welcome_intro_song else R.string.welcome_intro_video,
         picture = { PianoRollPicture() }
     ),
     WelcomeStep(
         icon = Icons.Default.Link,
-        title = "1. Copy a video's link",
-        body = "Find a ${if (withArrangements) "song" else "piano video"} you like, for example on YouTube. Tap Share under the video, then tap Copy link.",
+        title = R.string.welcome_step_copy,
+        body = if (withArrangements) R.string.welcome_copy_song else R.string.welcome_copy_video,
         picture = { CopyLinkPicture(withArrangements) }
     ),
     WelcomeStep(
         icon = Icons.Default.AutoAwesome,
-        title = "2. Paste it & tap Transcribe",
-        body = if (withArrangements) {
-            "Come back to Piano Weave. Tap the paste button in the link box, then tap Transcribe."
-        } else {
-            "Come back to Piano Weave. Tap the paste button in the link box, then tap Transcribe. In a few minutes, the music turns into notes."
-        },
+        title = R.string.welcome_step_paste,
+        body = if (withArrangements) R.string.welcome_paste_song else R.string.welcome_paste_video,
         picture = { TranscribePicture(withArrangements) }
     ),
     if (withArrangements) {
         WelcomeStep(
             icon = Icons.AutoMirrored.Filled.QueueMusic,
-            title = if (ensemble) "3. Piano or Ensemble" else "3. Transcribe or arrange",
-            body = if (ensemble) {
-                "Piano for piano pieces, or just the piano of a song; Ensemble for a full song with other instruments, as piano versions from beginner to full."
-            } else {
-                "Piano transcription for piano videos, Piano arrangement for any other song."
-            },
+            title = if (ensemble) R.string.welcome_step_mode_ensemble else R.string.welcome_step_mode_arrange,
+            body = if (ensemble) R.string.welcome_mode_ensemble else R.string.welcome_mode_arrange,
             picture = { ChooseModePicture(ensemble) }
         )
     } else null,
     WelcomeStep(
         icon = Icons.Default.PlayArrow,
-        title = if (withArrangements) "4. Play along" else "3. Play along",
-        body = "When it's ready, tap Start practicing and play the falling notes on your piano. Your songs are kept in the Library tab.",
+        title = if (withArrangements) R.string.welcome_step_play_4 else R.string.welcome_step_play_3,
+        body = R.string.welcome_play,
         picture = { PlayAlongPicture(withArrangements) }
     )
 )
@@ -213,14 +205,14 @@ private fun StepText(step: WelcomeStep, iconSize: Dp) {
     val colorGold = LocalAppTheme.current.primaryColor
     IconBadge(step.icon, tint = colorGold, size = iconSize)
     Text(
-        text = step.title,
+        text = str(step.title),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.ExtraBold,
         color = colorGold,
         textAlign = TextAlign.Center
     )
     Text(
-        text = step.body,
+        text = str(step.body),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurface,
         lineHeight = 23.sp,
@@ -317,13 +309,14 @@ private fun MoreBelowHint() {
     ) {
         Icon(
             Icons.Default.KeyboardArrowDown,
-            contentDescription = "Scroll for more",
+            contentDescription = str(R.string.welcome_scroll_more),
             tint = if (LocalAppTheme.current.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(22.dp)
         )
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun StepControls(stepIndex: Int, stepCount: Int, onSkip: () -> Unit, onBack: () -> Unit, onNext: () -> Unit) {
     val appTheme = LocalAppTheme.current
@@ -339,16 +332,18 @@ private fun StepControls(stepIndex: Int, stepCount: Int, onSkip: () -> Unit, onB
                 )
             }
         }
-        Row(
+        // Wraps onto a second line when the words are too long to sit side by side
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             if (isLast) {
                 Spacer(Modifier.width(1.dp))
             } else {
                 TextButton(onClick = onSkip) {
-                    Text(text = "Skip", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = str(R.string.welcome_skip), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Row(
@@ -357,7 +352,7 @@ private fun StepControls(stepIndex: Int, stepCount: Int, onSkip: () -> Unit, onB
             ) {
                 if (stepIndex > 0) {
                     TextButton(onClick = onBack) {
-                        Text(text = "Back", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(text = str(R.string.common_back), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
                 AccentButton(
@@ -369,11 +364,13 @@ private fun StepControls(stepIndex: Int, stepCount: Int, onSkip: () -> Unit, onB
                     )
                 ) {
                     Text(
-                        text = when {
-                            isLast -> "Let's start"
-                            stepIndex == 0 -> "Show me"
-                            else -> "Next"
-                        },
+                        text = str(
+                            when {
+                                isLast -> R.string.welcome_lets_start
+                                stepIndex == 0 -> R.string.welcome_show_me
+                                else -> R.string.welcome_next
+                            }
+                        ),
                         fontWeight = FontWeight.Black
                     )
                 }

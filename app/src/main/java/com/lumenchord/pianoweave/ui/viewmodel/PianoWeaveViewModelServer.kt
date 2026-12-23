@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.midi.PianoLevels
 import android.app.Activity
 import android.content.Context
@@ -49,10 +51,10 @@ internal fun PianoWeaveViewModel.formatRetentionTimeImpl(seconds: Long? = result
     val hours = s / 3600
     val mins = s / 60
     return when {
-        days >= 1 && s % 86400 == 0L -> "$days day${if (days > 1) "s" else ""}"
-        hours >= 1 -> "$hours hour${if (hours > 1) "s" else ""}"
-        mins >= 1 -> "$mins minute${if (mins > 1) "s" else ""}"
-        else -> "$s seconds"
+        days >= 1 && s % 86400 == 0L -> plural(R.plurals.retention_days, days.toInt())
+        hours >= 1 -> plural(R.plurals.retention_hours, hours.toInt())
+        mins >= 1 -> plural(R.plurals.retention_minutes, mins.toInt())
+        else -> plural(R.plurals.retention_seconds, s.toInt())
     }
 }
 
@@ -113,12 +115,7 @@ private fun PianoWeaveViewModel.isOnline(): Boolean = appContext?.let(Connectivi
  */
 internal fun PianoWeaveViewModel.connectionMessage(e: Throwable, target: String? = null): String? =
     if (target != null) ConnectionErrors.message(e, isOnline(), target)
-    else ConnectionErrors.message(
-        e,
-        isOnline(),
-        target = if (isUsingDefaultServer) "the server" else "this server",
-        isCustomServer = !isUsingDefaultServer
-    )
+    else ConnectionErrors.message(e, isOnline(), isCustomServer = !isUsingDefaultServer)
 
 private val ServerStatus.isUnreachable get() = this == ServerStatus.OFFLINE || this == ServerStatus.NO_INTERNET
 

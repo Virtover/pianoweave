@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.update
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -135,7 +137,7 @@ object AppUpdates {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }.onFailure {
             awaitingPermission = null
-            state = State.Failed("Android's setting for installing apps couldn't be opened")
+            state = State.Failed(str(R.string.update_settings_not_opened))
         }
     }
 
@@ -173,7 +175,7 @@ object AppUpdates {
             success -> State.Idle
             // The user said no in Android's prompt: nothing to report
             message == null -> State.Idle
-            else -> State.Failed("The update wasn't installed: $message")
+            else -> State.Failed(str(R.string.update_not_installed, message))
         }
     }
 
@@ -223,7 +225,7 @@ object AppUpdates {
                 val update = release?.let { GithubReleases.pickUpdate(it, buildBilling.id, current) }
                 val later = prefs.getLong(AppPrefs.RELEASE_LATER_VERSION_CODE, 0)
                 when {
-                    update == null -> if (force) state = State.NothingNewer("No newer release than $current")
+                    update == null -> if (force) state = State.NothingNewer(str(R.string.update_nothing_newer, current))
                     state != State.Idle -> Unit
                     !force && (update.versionCode == later || update.versionCode == offeredThisRun) -> Unit
                     else -> {
@@ -291,7 +293,7 @@ object AppUpdates {
                 val refusal = withContext(Dispatchers.IO) { ApkInstaller.refusal(context, apk, update.versionCode) }
                 if (refusal != null) {
                     Log.w(TAG, "Refused the downloaded update: $refusal")
-                    state = State.Failed("The update wasn't installed: $refusal")
+                    state = State.Failed(str(R.string.update_not_installed, refusal))
                     return@launch
                 }
                 withContext(Dispatchers.IO) { ApkInstaller.install(context, apk) }
@@ -302,7 +304,7 @@ object AppUpdates {
                 // Cancelled by the user: the download stops with an error of its own, nothing to report
                 if (!currentCoroutineContext().isActive) return@launch
                 Log.w(TAG, "Update failed", e)
-                state = State.Failed("The update couldn't be downloaded. Try again later.")
+                state = State.Failed(str(R.string.update_download_failed))
             } finally {
                 // The installer session holds its own copy
                 apk.delete()

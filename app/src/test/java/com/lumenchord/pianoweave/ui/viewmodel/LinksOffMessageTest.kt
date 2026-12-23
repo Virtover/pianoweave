@@ -2,9 +2,13 @@ package com.lumenchord.pianoweave.ui.viewmodel
 
 import com.lumenchord.pianoweave.api.httpError
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 
 class LinksOffMessageTest {
+
+    @get:Rule val text = AppTextRule()
 
     private fun refusal(message: String) =
         """{"detail": {"message": "$message", "error_code": "source_temporarily_unavailable"}}"""

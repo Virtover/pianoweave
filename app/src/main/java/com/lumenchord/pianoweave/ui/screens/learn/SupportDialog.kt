@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.theme.SupportRose
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.theme.Ink
@@ -27,7 +29,7 @@ import androidx.compose.ui.window.Dialog
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 
 /** The app's own invitation to support it, unless the official server says its own (SUPPORT_MESSAGE). */
-const val DEFAULT_SUPPORT_MESSAGE = "Transcription is free at the moment. If you'd like to support me, I'd be grateful."
+val DEFAULT_SUPPORT_MESSAGE: String get() = str(R.string.support_default_message)
 
 @Composable
 internal fun SupportDialog(
@@ -65,7 +67,7 @@ internal fun SupportDialog(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     DialogHeader(
-                        title = "Support Piano Weave",
+                        title = str(R.string.support_title),
                         icon = Icons.Default.Favorite,
                         onClose = onDismiss,
                         titleColor = SupportRose.ink,
@@ -99,7 +101,7 @@ internal fun SupportDialog(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
                         ) {
                             Text(
-                                text = "Close",
+                                text = str(R.string.common_close),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 maxLines = 2,
@@ -137,7 +139,7 @@ internal fun SupportDialog(
                             Icon(Icons.Default.Favorite, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = "Support",
+                                text = str(R.string.support_button),
                                 fontWeight = FontWeight.Black,
                                 fontSize = 13.sp,
                                 maxLines = 2,

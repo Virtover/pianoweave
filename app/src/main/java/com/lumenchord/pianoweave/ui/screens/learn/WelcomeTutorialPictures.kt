@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.widthIn
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import androidx.compose.animation.core.LinearEasing
@@ -103,12 +107,12 @@ internal fun CopyLinkPicture(withArrangements: Boolean) {
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
-                Text("${if (withArrangements) "Music" else "Piano"} channel · 120K views", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(str(if (withArrangements) R.string.tut_channel_music else R.string.tut_channel_piano), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 VideoAction(Icons.Default.ThumbUp, "1.2K")
-                TapHint(shape = PillShape, number = 1) { VideoAction(Icons.Default.Share, "Share") }
-                VideoAction(Icons.AutoMirrored.Filled.PlaylistAdd, "Save")
+                TapHint(shape = PillShape, number = 1) { VideoAction(Icons.Default.Share, str(R.string.tut_share)) }
+                VideoAction(Icons.AutoMirrored.Filled.PlaylistAdd, str(R.string.tut_save))
             }
         }
 
@@ -116,12 +120,12 @@ internal fun CopyLinkPicture(withArrangements: Boolean) {
 
         // The share sheet that opens from the bottom of the screen
         ScreenFrame {
-            Text("Share", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text(str(R.string.tut_share), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                TapHint(shape = RoundedCornerShape(12.dp), number = 2) { ShareTarget(Icons.Default.ContentCopy, "Copy link") }
-                ShareTarget(Icons.Default.Sms, "Messages")
-                ShareTarget(Icons.Default.Email, "Email")
-                ShareTarget(Icons.Default.MoreHoriz, "More")
+                TapHint(shape = RoundedCornerShape(12.dp), number = 2) { ShareTarget(Icons.Default.ContentCopy, str(R.string.tut_copy_link)) }
+                ShareTarget(Icons.Default.Sms, str(R.string.tut_messages))
+                ShareTarget(Icons.Default.Email, str(R.string.tut_email))
+                ShareTarget(Icons.Default.MoreHoriz, str(R.string.tut_more))
             }
         }
     }
@@ -137,7 +141,7 @@ internal fun TranscribePicture(withArrangements: Boolean) {
             IconBadge(Icons.Default.AutoAwesome, tint = accent, size = 26.dp)
             Spacer(Modifier.width(8.dp))
             Text(
-                "AI Transcription",
+                str(R.string.input_title),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
                 color = accent,
@@ -165,7 +169,7 @@ internal fun TranscribePicture(withArrangements: Boolean) {
                 .clip(PillShape)
                 .border(1.dp, outline, PillShape)
         ) {
-            listOf(Icons.Default.Link to "Link", Icons.Default.AudioFile to "File", Icons.Default.Mic to "Mic")
+            listOf(Icons.Default.Link to str(R.string.source_link), Icons.Default.AudioFile to str(R.string.source_file), Icons.Default.Mic to str(R.string.source_mic))
                 .forEachIndexed { index, (icon, label) ->
                     val isSelected = index == 0
                     val color = if (isSelected) accent else MaterialTheme.colorScheme.onSurface
@@ -195,7 +199,7 @@ internal fun TranscribePicture(withArrangements: Boolean) {
             Icon(Icons.Default.Link, null, tint = accent, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                if (withArrangements) "Video link" else "Piano cover link",
+                str(if (withArrangements) R.string.input_hint_video else R.string.input_hint_cover),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -219,7 +223,7 @@ internal fun TranscribePicture(withArrangements: Boolean) {
             ) {
                 Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Transcribe", color = MaterialTheme.colorScheme.onSecondary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                Text(str(R.string.input_transcribe), color = MaterialTheme.colorScheme.onSecondary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -231,12 +235,12 @@ internal fun ChooseModePicture(ensemble: Boolean = true) {
     val gold = LocalAppTheme.current.primaryColor
     val onGold = if (LocalAppTheme.current.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
     ScreenFrame(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(if (ensemble) "Piano or Ensemble?" else "Transcribe or Arrange?", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = gold, maxLines = 1)
+        Text(str(if (ensemble) R.string.mode_dialog_title else R.string.mode_dialog_title_arrange), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = gold, maxLines = 2, textAlign = TextAlign.Center)
         TapHint(shape = RoundedCornerShape(12.dp), number = 1, fillWidth = true) {
-            ModeOptionMini(Icons.Default.Piano, if (ensemble) "Piano" else "Piano transcription", if (ensemble) "Piano pieces" else "Piano videos", isSelected = true)
+            ModeOptionMini(Icons.Default.Piano, str(if (ensemble) R.string.mode_piano else R.string.tut_piano_transcription), str(if (ensemble) R.string.mode_piano_best else R.string.tut_piano_videos), isSelected = true)
         }
-        if (ensemble) ModeOptionMini(Icons.Default.LibraryMusic, "Ensemble", "Full songs", isSelected = false)
-        else ModeOptionMini(Icons.AutoMirrored.Filled.QueueMusic, "Piano arrangement", "Any song", isSelected = false)
+        if (ensemble) ModeOptionMini(Icons.Default.LibraryMusic, str(R.string.mode_ensemble), str(R.string.mode_ensemble_best), isSelected = false)
+        else ModeOptionMini(Icons.AutoMirrored.Filled.QueueMusic, str(R.string.mode_arrangement), str(R.string.mode_arrangement_best), isSelected = false)
         TapHint(shape = PillShape, number = 2, fillWidth = true) {
             Row(
                 modifier = Modifier
@@ -248,7 +252,7 @@ internal fun ChooseModePicture(ensemble: Boolean = true) {
             ) {
                 Icon(Icons.Default.AutoAwesome, null, tint = onGold, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Transcribe", color = onGold, fontSize = 13.sp, fontWeight = FontWeight.Black)
+                Text(str(R.string.mode_transcribe), color = onGold, fontSize = 13.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -277,10 +281,10 @@ private fun ModeOptionMini(icon: ImageVector, title: String, bestFor: String, is
                 fontSize = 13.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isSelected) gold else onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(bestFor, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(bestFor, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
         Box(
             modifier = Modifier
@@ -308,7 +312,7 @@ internal fun PlayAlongPicture(withArrangements: Boolean) {
             ) {
                 LivePianoRoll(Modifier.fillMaxSize(), keyboardHeight = 18.dp, rounded = false, animate = false)
             }
-            Text("Transcription ready", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = glory)
+            Text(str(R.string.success_transcription_ready), fontSize = 16.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, color = glory)
             Text(
                 sampleVideoTitle(withArrangements),
                 fontSize = 12.sp,
@@ -327,7 +331,7 @@ internal fun PlayAlongPicture(withArrangements: Boolean) {
                 ) {
                     Icon(Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Start practicing", color = MaterialTheme.colorScheme.onSecondary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(str(R.string.success_start_practicing), color = MaterialTheme.colorScheme.onSecondary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -341,7 +345,7 @@ internal fun PlayAlongPicture(withArrangements: Boolean) {
 }
 
 /** The made-up video the pictures follow: any song where arrangements are offered, else a piano cover. */
-private fun sampleVideoTitle(withArrangements: Boolean) = if (withArrangements) "Beautiful song" else "Beautiful piano cover"
+private fun sampleVideoTitle(withArrangements: Boolean) = str(if (withArrangements) R.string.tut_sample_song else R.string.tut_sample_cover)
 
 /** A rounded patch of screen that a tutorial picture is drawn on. */
 @Composable
@@ -439,7 +443,7 @@ private fun ShareTarget(icon: ImageVector, label: String) {
         ) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
         }
-        Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 64.dp))
     }
 }
 

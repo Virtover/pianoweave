@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.google.gson.annotations.SerializedName
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Response
@@ -99,58 +101,54 @@ object MaintenanceTexts {
     fun title(notice: MaintenanceNotice, nowSec: Long, formatTime: (Long) -> String): String {
         if (notice.hasStarted(nowSec)) {
             return if (notice.isShutdown) {
-                notice.backAt?.takeIf { it > nowSec }?.let { "Server offline until about ${formatTime(it)}" }
-                    ?: "Server offline"
+                notice.backAt?.takeIf { it > nowSec }?.let { str(R.string.maintenance_title_offline_until, formatTime(it)) }
+                    ?: str(R.string.maintenance_title_offline)
             } else {
-                "Server is restarting"
+                str(R.string.maintenance_title_restarting)
             }
         }
         val countdown = countdown(notice.at - nowSec)
-        return if (notice.isShutdown) "Server going offline in $countdown" else "Server restart in $countdown"
+        return str(if (notice.isShutdown) R.string.maintenance_title_going_offline else R.string.maintenance_title_restart_in, countdown)
     }
 
     fun detail(notice: MaintenanceNotice, nowSec: Long, formatTime: (Long) -> String): String {
         val started = notice.hasStarted(nowSec)
         val text = when {
-            !notice.isShutdown && !started ->
-                "Transcriptions in progress continue after it. Long new ones may have to wait until it's back."
-            !notice.isShutdown -> "It should be back in a few minutes. Your transcriptions continue then."
-            !started -> buildString {
-                append("Queued transcriptions continue when it's back")
-                notice.backAt?.let { append(" (about ${formatTime(it)})") }
-                append(".")
-            }
-            else -> "Queued transcriptions continue when it's back."
+            !notice.isShutdown && !started -> str(R.string.maintenance_detail_restart_planned)
+            !notice.isShutdown -> str(R.string.maintenance_detail_restarting)
+            !started -> notice.backAt?.let { str(R.string.maintenance_detail_shutdown_planned_back, formatTime(it)) }
+                ?: str(R.string.maintenance_detail_shutdown_planned)
+            else -> str(R.string.maintenance_detail_offline)
         }
-        return notice.reason?.takeIf { it.isNotBlank() }?.let { "$text Reason: $it" } ?: text
+        return notice.reason?.takeIf { it.isNotBlank() }?.let { str(R.string.maintenance_detail_with_reason, text, it) } ?: text
     }
 
     /** Status line for a running transcription while the server cannot be reached. */
     fun waitingStatus(notice: MaintenanceNotice): String =
-        if (notice.isShutdown) "Server is offline. Your transcription stays queued and continues when it's back..."
-        else "Server is restarting. Your transcription continues when it's back..."
+        str(if (notice.isShutdown) R.string.maintenance_waiting_offline else R.string.maintenance_waiting_restarting)
 
     /** Why a new transcription was refused because of [notice]; [retryAfterSec] is the server's Retry-After. */
     fun refusal(notice: MaintenanceNotice, nowSec: Long, retryAfterSec: Long?, formatTime: (Long) -> String): String {
         val what = if (notice.hasStarted(nowSec)) {
-            if (notice.isShutdown) "The server is shutting down" else "The server is restarting"
+            str(if (notice.isShutdown) R.string.maintenance_refusal_shutting_down else R.string.maintenance_refusal_restarting)
         } else {
             val countdown = countdown(notice.at - nowSec)
-            if (notice.isShutdown) "The server goes offline in $countdown" else "The server restarts in $countdown"
+            str(if (notice.isShutdown) R.string.maintenance_refusal_offline_in else R.string.maintenance_refusal_restart_in, countdown)
         }
         val retry = when {
             retryAfterSec != null && retryAfterSec > 0 ->
-                if (retryAfterSec < 15 * 60) "Try again in about ${countdown(retryAfterSec)}."
-                else "Try again after ${formatTime(nowSec + retryAfterSec)}."
-            notice.backAt != null -> "Try again after ${formatTime(notice.backAt)}."
-            else -> "Try again later."
+                if (retryAfterSec < 15 * 60) str(R.string.maintenance_retry_in, countdown(retryAfterSec))
+                else str(R.string.maintenance_retry_after, formatTime(nowSec + retryAfterSec))
+            notice.backAt != null -> str(R.string.maintenance_retry_after, formatTime(notice.backAt))
+            else -> str(R.string.maintenance_retry_later)
         }
-        return "$what, so new transcriptions are paused. $retry"
+        return str(R.string.maintenance_refusal, what, retry)
     }
 
     /** "45 s" under a minute, otherwise whole minutes rounded to the nearest, like the server. */
     internal fun countdown(seconds: Long): String {
         val s = seconds.coerceAtLeast(0)
-        return if (s < 60) "$s s" else "${floor(s / 60.0 + 0.5).toLong()} min"
+        return if (s < 60) str(R.string.maintenance_countdown_seconds, s.toInt())
+        else str(R.string.maintenance_countdown_minutes, floor(s / 60.0 + 0.5).toLong().toInt())
     }
 }

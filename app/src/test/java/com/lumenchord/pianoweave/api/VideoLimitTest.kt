@@ -5,10 +5,14 @@ import com.lumenchord.pianoweave.billing.longerVideosText
 import com.lumenchord.pianoweave.billing.usablePlans
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 
 /** Plans that allow longer videos, and the limit the app checks before sending. */
 class VideoLimitTest {
+
+    @get:Rule val text = AppTextRule()
 
     private val gson = Gson()
 

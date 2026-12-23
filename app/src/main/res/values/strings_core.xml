@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Server refusals, shown instead of the server's English text when the app speaks another language. Each entry
+         belongs to one error code the server sends. -->
+    <string name="server_err_source_failed">This link couldn\'t be read. Try another link, or upload the file instead.</string>
+    <string name="server_err_source_temporarily_unavailable">Video links can\'t be read at the moment. Try again later, or upload the file instead.</string>
+    <string name="server_err_source_busy">Too many videos are being checked right now. Try again in a moment.</string>
+    <string name="server_err_too_many_failed_links">Too many links couldn\'t be read lately. Try again later, or upload the file instead.</string>
+    <string name="server_err_source_video_unavailable">This video isn\'t available: it may be private, removed or restricted. Try another link, or upload the file instead.</string>
+    <string name="server_err_source_unsupported">This link can\'t be transcribed. Upload the file instead.</string>
+    <string name="server_err_transcription_failed">The transcription failed.</string>
+    <string name="server_err_transcription_interrupted">The server was restarted during the transcription. Its minutes were given back; tap Transcribe to try again.</string>
+    <string name="server_err_result_unavailable">The result couldn\'t be made. Try again.</string>
+    <!-- %1$s: the longest video length in minutes, e.g. 60 or 7.5 -->
+    <string name="server_err_video_too_long">Videos can be up to %1$s minutes long.</string>
+    <string name="server_err_video_too_long_unknown">This video is too long for the server.</string>
+    <string name="server_err_insufficient_minutes">You don\'t have enough minutes for this transcription.</string>
+    <!-- %1$d: the minutes a transcription needs at least -->
+    <plurals name="server_err_insufficient_minutes_needs">
+        <item quantity="one">You need at least %1$d minute to start a transcription.</item>
+        <item quantity="other">You need at least %1$d minutes to start a transcription.</item>
+    </plurals>
+    <string name="server_err_invalid_clip">That part of the recording isn\'t valid. Check its start and end.</string>
+    <string name="server_err_subscription_owned">This subscription belongs to another account.</string>
+    <string name="server_err_sheet_music_limit">Too much sheet music was made lately. Try again later.</string>
+    <string name="server_err_sheet_music_busy">Sheet music is already being made for you. Try again in a moment.</string>
+    <string name="server_err_sheet_music_failed">Sheet music can\'t be made of this MIDI file.</string>
+    <string name="server_err_storage_full">The server is out of storage space. Try again later.</string>
+    <string name="server_err_arrangement_unavailable">This server can\'t make ensemble transcriptions right now.</string>
+    <string name="server_err_variant_unavailable">This transcription has no such version.</string>
+    <string name="server_err_lyrics_unavailable">This transcription has no lyrics.</string>
+    <string name="server_err_database_unavailable">The server\'s database is unavailable now. Try again shortly.</string>
+    <string name="server_err_no_stripe_customer">Nothing was bought with this account here.</string>
+    <string name="server_err_no_subscription">There is no running plan.</string>
+    <string name="server_err_change_unavailable">This plan can\'t be changed now.</string>
+    <string name="server_err_subscription_exists">This plan is running already.</string>
+    <string name="server_err_request_expired">This checkout is no longer current. Start it again.</string>
+    <string name="server_err_subscription_elsewhere">A plan bought through another store is running.</string>
+
+    <!-- Connection failures: one whole sentence for the official server ("the server"), for a server the user typed in
+         ("this server"), and for a named service (%1$s, e.g. Google Drive). -->
+    <string name="conn_err_offline">You\'re offline. Turn on Wi-Fi or mobile data, then try again.</string>
+    <string name="conn_err_unknown_host_official">Couldn\'t reach the server. Check your internet connection and try again.</string>
+    <string name="conn_err_unknown_host_custom">Couldn\'t find this server. Check its address in Server Settings.</string>
+    <string name="conn_err_unknown_host_named">Couldn\'t reach %1$s. Check your internet connection and try again.</string>
+    <string name="conn_err_connect_official">Couldn\'t connect to the server right now. Try again in a moment.</string>
+    <string name="conn_err_connect_custom">Couldn\'t connect to this server. Make sure it\'s running. Check its address in Server Settings.</string>
+    <string name="conn_err_connect_named">Couldn\'t connect to %1$s right now. Try again in a moment.</string>
+    <string name="conn_err_secure_official">Couldn\'t make a secure connection to the server.</string>
+    <string name="conn_err_secure_custom">Couldn\'t make a secure connection to this server. Check whether its address should start with http:// or https://.</string>
+    <string name="conn_err_secure_named">Couldn\'t make a secure connection to %1$s.</string>
+    <string name="conn_err_timeout_official">The server took too long to answer. Try again in a moment.</string>
+    <string name="conn_err_timeout_custom">This server took too long to answer. Try again in a moment.</string>
+    <string name="conn_err_timeout_named">%1$s took too long to answer. Try again in a moment.</string>
+    <string name="conn_err_lost">The connection was lost. Check your internet connection and try again.</string>
+
+    <!-- Server restarts and shutdowns announced by the server. %1$s is a countdown ("45 s", "5 min") or a clock time. -->
+    <!-- %1$d seconds, short, in a countdown -->
+    <string name="maintenance_countdown_seconds">%1$d s</string>
+    <!-- %1$d minutes, short, in a countdown -->
+    <string name="maintenance_countdown_minutes">%1$d min</string>
+    <!-- %1$s: a clock time -->
+    <string name="maintenance_title_offline_until">Server offline until about %1$s</string>
+    <string name="maintenance_title_offline">Server offline</string>
+    <string name="maintenance_title_restarting">Server is restarting</string>
+    <!-- %1$s: a countdown such as "5 min" -->
+    <string name="maintenance_title_going_offline">Server going offline in %1$s</string>
+    <!-- %1$s: a countdown such as "5 min" -->
+    <string name="maintenance_title_restart_in">Server restart in %1$s</string>
+    <string name="maintenance_detail_restart_planned">Transcriptions in progress continue after it. Long new ones may have to wait until it\'s back.</string>
+    <string name="maintenance_detail_restarting">It should be back in a few minutes. Your transcriptions continue then.</string>
+    <!-- %1$s: a clock time -->
+    <string name="maintenance_detail_shutdown_planned_back">Queued transcriptions continue when it\'s back (about %1$s).</string>
+    <string name="maintenance_detail_shutdown_planned">Queued transcriptions continue when it\'s back.</string>
+    <string name="maintenance_detail_offline">Queued transcriptions continue when it\'s back.</string>
+    <!-- %1$s: one of the sentences above; %2$s: the reason the server owner gave -->
+    <string name="maintenance_detail_with_reason">%1$s Reason: %2$s</string>
+    <string name="maintenance_waiting_offline">Server is offline. Your transcription stays queued and continues when it\'s back...</string>
+    <string name="maintenance_waiting_restarting">Server is restarting. Your transcription continues when it\'s back...</string>
+    <string name="maintenance_refusal_shutting_down">The server is shutting down</string>
+    <string name="maintenance_refusal_restarting">The server is restarting</string>
+    <!-- %1$s: a countdown such as "5 min" -->
+    <string name="maintenance_refusal_offline_in">The server goes offline in %1$s</string>
+    <!-- %1$s: a countdown such as "5 min" -->
+    <string name="maintenance_refusal_restart_in">The server restarts in %1$s</string>
+    <!-- %1$s: a clause such as "The server restarts in 5 min"; %2$s: a sentence telling when to try again -->
+    <string name="maintenance_refusal">%1$s, so new transcriptions are paused. %2$s</string>
+    <!-- %1$s: a countdown such as "5 min" -->
+    <string name="maintenance_retry_in">Try again in about %1$s.</string>
+    <!-- %1$s: a clock time -->
+    <string name="maintenance_retry_after">Try again after %1$s.</string>
+    <string name="maintenance_retry_later">Try again later.</string>
+
+    <!-- What a job is called in a sentence, lower case: "this transcription", "this ensemble transcription" -->
+    <string name="job_noun_transcription">transcription</string>
+    <string name="job_noun_ensemble">ensemble transcription</string>
+    <string name="job_noun_arrangement">arrangement</string>
+    <string name="job_failed_arrangement">The server could not arrange this.</string>
+    <string name="job_failed_ensemble">The server could not transcribe this ensemble.</string>
+    <string name="job_failed_transcription">The server could not transcribe this.</string>
+    <!-- %1$s: the server's own explanation without its closing full stop -->
+    <string name="job_failed_interrupted">%1$s. Its minutes were given back; tap Transcribe to try again.</string>
+    <!-- A part of a recording: %1$s the start, %2$s the end, as 0:30 -->
+    <string name="clip_describe">%1$s – %2$s</string>
+    <!-- A part that runs to the end of the recording: %1$s the start, as 0:30 -->
+    <string name="clip_describe_to_end">%1$s – end</string>
+    <!-- Read out by a screen reader for a link's preview; %1$s a video title, a channel name, a length such as 5:44 -->
+    <string name="link_preview_title">Video: %1$s</string>
+    <string name="link_preview_channel">by %1$s</string>
+    <string name="link_preview_length">length %1$s</string>
+
+    <!-- Sign-in and Google Drive sync -->
+    <string name="auth_cannot_switch_during_job">Cannot switch account during active transcription.</string>
+    <string name="auth_sign_in_failed">Google sign-in failed.</string>
+    <string name="sync_preparing">Preparing cloud sync...</string>
+    <string name="sync_sign_in_required">Google account sign-in required for sync.</string>
+    <string name="sync_checking_storage">Checking cloud storage...</string>
+    <!-- %1$s: a song title; %2$s: why it failed -->
+    <string name="sync_failure_delete">Delete \'%1$s\' from Drive: %2$s</string>
+    <!-- %1$s: a song title; %2$s: why it failed -->
+    <string name="sync_failure_upload">Upload \'%1$s\': %2$s</string>
+    <!-- %1$s: a song title; %2$s: why it failed -->
+    <string name="sync_failure_download">Download \'%1$s\': %2$s</string>
+    <!-- %1$s: a song title -->
+    <string name="sync_failure_empty">Downloaded file \'%1$s\' is empty.</string>
+    <string name="sync_unknown_error">Unknown error</string>
+    <!-- Progress line: %1$s what is being done (e.g. "Syncing Song"), %2$d songs done, %3$d songs in all -->
+    <string name="sync_progress_of">%1$s (%2$d of %3$d)</string>
+    <!-- %1$s: a song title -->
+    <string name="sync_progress_song">Syncing %1$s</string>
+    <string name="sync_completed_with_errors">Sync completed with errors:\n\n</string>
+    <!-- %1$s: the Google account\'s e-mail address -->
+    <string name="sync_error_expired">Google Drive access for %1$s has expired or was removed. Sign in again to restore it.</string>
+    <!-- %1$s: the Google account\'s e-mail address -->
+    <string name="sync_error_not_granted">Google Drive access is not granted for %1$s. Sign in again and allow Piano Weave to use its Google Drive data.</string>
+    <!-- %1$s: the reason -->
+    <string name="sync_error_generic">Sync error: %1$s</string>
+    <string name="sync_error_connect">Failed to connect to Google Drive.</string>
+
+    <!-- Names of the levels of a transcription, from full to beginner. In file names they are used in lower case. -->
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_full">Full</string>
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_advanced">Advanced</string>
+    <!-- fits 17: segmented control of levels -->
+    <string name="variant_intermediate">Intermediate</string>
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_easy">Easy</string>
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_beginner">Beginner</string>
+    <!-- The notes of an ensemble transcription before they were made into piano parts; a level name -->
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_raw">Raw</string>
+    <!-- A piano transcription's notes exactly as the pianist played them; a level name -->
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_original">Original</string>
+
+    <!-- Library, import and export of MIDI files -->
+    <!-- %1$s: why it failed -->
+    <string name="sync_failed_delete">Failed to delete file from cloud: %1$s</string>
+    <string name="sync_network_error">Network error</string>
+    <!-- %1$s: a song title; %2$s: why it failed -->
+    <string name="sync_failed_import">Failed to sync \'%1$s\' to cloud: %2$s</string>
+    <!-- %1$s: a song title -->
+    <string name="import_added_to_library">Added to library: %1$s</string>
+    <string name="import_failed">Failed to import file. Please select a valid MIDI file.</string>
+    <!-- A file name for a piano arrangement of a song; %1$s the song title -->
+    <string name="export_file_piano_arrangement">%1$s (piano arrangement)</string>
+    <!-- A file name for an ensemble transcription of a song; %1$s the song title -->
+    <string name="export_file_ensemble">%1$s (ensemble)</string>
+    <!-- Shown after exporting several MIDI files: %1$d files, %2$s the first file name, %3$s the last -->
+    <plurals name="export_files_saved">
+        <item quantity="one">%1$d file, %2$s to %3$s</item>
+        <item quantity="other">%1$d files, %2$s to %3$s</item>
+    </plurals>
+    <!-- %1$s: a file name, or several -->
+    <string name="export_saved_to_downloads">Saved to Downloads: %1$s</string>
+    <!-- %1$s: why it failed -->
+    <string name="export_failed">Export failed: %1$s</string>
+
+    <!-- Which keys the piano roll shows -->
+    <!-- fits 10: segmented control -->
+    <string name="keyboard_range_all">All 88</string>
+    <!-- fits 10: segmented control; the range of keys the song uses -->
+    <string name="keyboard_range_song">Song</string>
+    <!-- fits 10: segmented control; a window of keys that follows the music -->
+    <string name="keyboard_range_follow">Follow</string>
+    <!-- fits 10: segmented control; a range the user chooses -->
+    <string name="keyboard_range_custom">Custom</string>
+    <!-- How the server answers -->
+    <string name="server_status_online">Online</string>
+    <string name="server_status_offline">Offline</string>
+    <string name="server_status_no_internet">No internet</string>
+    <string name="server_status_checking">Checking...</string>
+    <string name="server_status_unknown">Unknown</string>
+    <string name="server_status_password_needed">Password needed</string>
+    <!-- How long the server keeps a finished transcription: "1 day", "3 hours" -->
+    <plurals name="retention_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="retention_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="retention_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="retention_seconds">
+        <item quantity="one">%1$d second</item>
+        <item quantity="other">%1$d seconds</item>
+    </plurals>
+    <string name="trim_length_failed">The video\'s length couldn\'t be read. Try again in a moment.</string>
+    <string name="developer_ended">This account is no longer a developer\'s on this server.</string>
+    <!-- %1$s: the technical reason -->
+    <string name="developer_unreachable">Couldn\'t reach the server: %1$s</string>
+    <!-- Status line of the transcription progress card -->
+    <string name="vm_status_paste_link">Paste a video link above to begin.</string>
+    <string name="vm_status_ready_to_convert">Ready to convert.</string>
+    <string name="vm_status_choose_recording">Choose a recording to begin.</string>
+    <string name="vm_status_recording">Recording...</string>
+    <!-- %1$s: what went wrong, a sentence -->
+    <string name="vm_status_error">Error: %1$s</string>
+    <string name="vm_status_checking_balance">Checking your balance...</string>
+    <string name="vm_status_checking_local">Checking local cache...</string>
+    <string name="vm_status_loaded_local">Loaded from local library cache!</string>
+    <string name="vm_status_checking_cloud">Checking cloud cache...</string>
+    <string name="vm_status_loaded_cloud">Loaded from cloud library!</string>
+    <string name="vm_status_submitting">Submitting request to server...</string>
+    <string name="vm_status_queued">Job successfully queued...</string>
+    <string name="vm_status_ready_to_learn">Ready to learn!</string>
+    <string name="vm_status_resuming">Resuming transcription job...</string>
+    <string name="vm_status_reconnecting">Reconnecting to server...</string>
+    <string name="vm_status_job_queued">Queued in server pipeline...</string>
+    <!-- %1$s: a song title -->
+    <string name="vm_status_arranging_title">Arranging \"%1$s\"...</string>
+    <!-- %1$s: a song title -->
+    <string name="vm_status_transcribing_title">Transcribing \"%1$s\"...</string>
+    <string name="vm_status_ai_arranging">AI model arranging notes...</string>
+    <string name="vm_status_ai_ensemble">AI model transcribing each instrument...</string>
+    <string name="vm_status_ai_transcribing">AI model transcribing notes...</string>
+    <string name="vm_status_arrangement_completed">Arrangement completed.</string>
+    <string name="vm_status_ensemble_completed">Ensemble transcription completed.</string>
+    <string name="vm_status_transcription_completed">Transcription completed.</string>
+    <string name="vm_status_loaded_from_cache">Loaded from library cache!</string>
+    <string name="vm_status_downloading_midi">Downloading completed MIDI file...</string>
+    <string name="vm_status_retrying_download">Retrying MIDI download...</string>
+    <string name="vm_status_cancelling">Cancelling transcription job...</string>
+    <string name="vm_status_cancelled">Transcription cancelled.</string>
+    <string name="vm_job_gone_transcription">This transcription is no longer on the server; it may have expired. Tap Transcribe to start it again.</string>
+    <string name="vm_job_gone_ensemble">This ensemble transcription is no longer on the server; it may have expired. Tap Transcribe to start it again.</string>
+    <string name="vm_job_gone_arrangement">This arrangement is no longer on the server; it may have expired. Tap Transcribe to start it again.</string>
+    <string name="record_mic_failed">The microphone couldn\'t be started. Close other apps using it and try again.</string>
+    <string name="record_too_short">The recording was too short. Record at least a few seconds.</string>
+    <string name="upload_cannot_open">That file couldn\'t be opened.</string>
+    <!-- %1$s: a list of file formats such as MP3, WAV, FLAC -->
+    <string name="upload_type_unsupported">That file type isn\'t supported. Choose one of: %1$s.</string>
+    <string name="upload_no_audio">That file has no audio to transcribe.</string>
+    <!-- %1$s: the size limit in megabytes, a number -->
+    <string name="upload_too_large">That file is larger than the server\'s %1$s MB limit.</string>
+    <!-- %1$s: the length limit in minutes, a number -->
+    <string name="upload_too_long">That recording is longer than the server\'s %1$s minute limit.</string>
+    <!-- %1$s: a file name -->
+    <string name="upload_status">Uploading \"%1$s\"...</string>
+    <!-- %1$s: a file name; %2$d: percent done -->
+    <string name="upload_status_percent">Uploading \"%1$s\"... %2$d%%</string>
+    <string name="err_not_enough_credits">You don\'t have enough credits for this transcription.</string>
+    <string name="err_ensemble_off">This server no longer makes ensemble transcriptions.</string>
+    <string name="err_arrangement_off">This server no longer makes piano arrangements.</string>
+    <string name="err_ensemble_no_room">No room for an ensemble transcription right now. Try again later.</string>
+    <string name="err_arrangement_no_room">No room for a piano arrangement right now. Try again later.</string>
+    <string name="err_already_transcribed_expired">This was already transcribed, but the result has expired on the server. Tap Transcribe to start it again.</string>
+    <string name="err_too_many_in_progress">You have too many transcriptions in progress. Wait for one to finish, then try again.</string>
+    <string name="err_app_version_turned_away">The server turned this app version away. Updating the app should fix it.</string>
+    <string name="err_server_needs_password">This server needs a password. Enter it in Server Settings.</string>
+    <string name="err_server_requires_sign_in">This server requires Google sign-in. Your Google account is only shared with the official server.</string>
+    <!-- %1$d: an HTTP status number such as 500 -->
+    <string name="err_server_http">Server error (HTTP %1$d)</string>
+    <string name="err_connection">Connection error</string>
+    <!-- %1$s: how long, such as "5 minutes" or "about 3 hours" (the words after "in") -->
+    <string name="err_links_off_in">Video links can\'t be read at the moment. Try again in %1$s, or upload the file instead.</string>
+    <string name="err_links_off_later">Video links can\'t be read at the moment. Try again later, or upload the file instead.</string>
+    <!-- A wait, said after "Try again in": "a minute", "25 minutes", "about an hour", "about 3 hours" -->
+    <string name="wait_a_minute">a minute</string>
+    <plurals name="wait_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="wait_about_an_hour">about an hour</string>
+    <plurals name="wait_about_hours">
+        <item quantity="one">about %1$d hour</item>
+        <item quantity="other">about %1$d hours</item>
+    </plurals>
+
+    <!-- Sheet music, as made by the server and exported -->
+    <!-- %1$s: a technical error name -->
+    <string name="sheet_vm_failed">Sheet music couldn\'t be made: %1$s</string>
+    <string name="sheet_vm_too_large">This song\'s sheet music is too large for this device.</string>
+    <string name="sheet_vm_song_too_long">This song is too long to make sheet music of.</string>
+    <string name="sheet_vm_midi_unreadable">This song\'s MIDI file can\'t be read.</string>
+    <string name="sheet_vm_midi_untransposable">This song\'s MIDI file can\'t be transposed.</string>
+    <string name="sheet_vm_needs_newer_app">This server\'s sheet music needs a newer Piano Weave. Update the app to see it.</string>
+    <string name="sheet_vm_incomplete">The server\'s sheet music arrived incomplete. Try again.</string>
+    <string name="sheet_vm_server_too_old">This server can\'t make sheet music yet. Its owner needs to update it.</string>
+    <string name="sheet_vm_sign_in">Sign in to the server to make sheet music.</string>
+    <string name="sheet_vm_server_refused">The server couldn\'t make sheet music of this song.</string>
+    <string name="sheet_vm_server_busy">The server is busy. Try again in a moment.</string>
+    <!-- %1$d: an HTTP status number such as 500 -->
+    <string name="sheet_vm_server_error">The server couldn\'t make sheet music (error %1$d). Try again later.</string>
+    <string name="sheet_vm_first_time_offline">The server makes the sheet music the first time. Check your connection and try again.</string>
+    <string name="sheet_vm_not_ready">The sheet music isn\'t ready yet.</string>
+    <!-- %1$s: a technical error name -->
+    <string name="sheet_vm_prepare_failed">The sheet music couldn\'t be prepared: %1$s</string>
+    <string name="sheet_vm_too_large_export">This song\'s sheet music is too large to export on this device.</string>
+    <string name="sheet_vm_export_none_made">The sheet music couldn\'t be made.</string>
+    <!-- Shown after exporting: %1$d files were saved; %2$s the names of the levels that could not be made -->
+    <plurals name="sheet_vm_export_partial">
+        <item quantity="one">%1$d file; not made: %2$s</item>
+        <item quantity="other">%1$d files; not made: %2$s</item>
+    </plurals>
+    <!-- The name of an exported file when the song has no usable title -->
+    <string name="sheet_vm_default_file_name">Sheet music</string>
+    <string name="sheet_vm_hint_pdf">To print or share</string>
+    <string name="sheet_vm_hint_musicxml">For MuseScore, Sibelius or Finale</string>
+    <!-- In an exported file\'s name, after the title: "Song (up 2 semitones)" -->
+    <plurals name="transpose_up_semitones">
+        <item quantity="one">up %1$d semitone</item>
+        <item quantity="other">up %1$d semitones</item>
+    </plurals>
+    <plurals name="transpose_down_semitones">
+        <item quantity="one">down %1$d semitone</item>
+        <item quantity="other">down %1$d semitones</item>
+    </plurals>
+
+    <!-- The name of a picked recording whose file has no name -->
+    <string name="upload_default_name">Recording</string>
+
+    <!-- Bluetooth MIDI: the phone as a keyboard for a computer, and finding keyboards -->
+    <string name="ble_peripheral_permission">Bluetooth permission needed</string>
+    <string name="ble_peripheral_no_bluetooth">This phone has no Bluetooth</string>
+    <string name="ble_peripheral_off">Bluetooth is off</string>
+    <string name="ble_peripheral_unsupported">This phone can\'t act as a Bluetooth MIDI device</string>
+    <string name="ble_peripheral_no_response">Bluetooth didn\'t respond, try again</string>
+    <!-- %1$d: an Android error number -->
+    <string name="ble_peripheral_visible_error">Couldn\'t make the phone visible (error %1$d)</string>
+    <string name="ble_peripheral_visible_failed">Couldn\'t make the phone visible</string>
+    <string name="ble_pairing_unfinished">Pairing didn\'t finish. Tap the keyboard to try again, and accept the request.</string>
+    <string name="ble_pairing_failed_again">Pairing failed again. Remove this device from the keyboard\'s Bluetooth list (or the computer it runs on), and from this device\'s Bluetooth settings, then tap the keyboard again.</string>
+    <string name="ble_allow_access">Allow Bluetooth access to find keyboards</string>
+    <string name="ble_turn_on">Turn Bluetooth on to find keyboards</string>
+    <!-- %1$d: an Android error number -->
+    <string name="ble_scan_error">Couldn\'t search for keyboards (error %1$d)</string>
+    <string name="ble_scan_failed">Couldn\'t search for keyboards</string>
+    <string name="ble_none_found_location">No keyboard found. Is its Bluetooth on? (On this Android version Location must be on too.)</string>
+    <string name="ble_none_found">No keyboard found. Is its Bluetooth on, and not connected to another device?</string>
+    <string name="ble_not_midi">That device isn\'t a MIDI keyboard.</string>
+    <string name="ble_connect_failed">Couldn\'t connect. Is it on and close by?</string>
+    <string name="ble_no_answer">The keyboard didn\'t answer. Is it on and close by?</string>
+    <!-- %1$s: the keyboard\'s name -->
+    <string name="ble_reconnect_failed">Couldn\'t reconnect to %1$s. Tap it to try again.</string>
+    <!-- %1$s: the keyboard\'s name -->
+    <string name="ble_disconnected">%1$s disconnected. It reconnects when it\'s back.</string>
+    <!-- The name given to a keyboard that has none -->
+    <string name="ble_default_keyboard_name">Bluetooth MIDI keyboard</string>
+    <string name="midi_default_keyboard_name">MIDI keyboard</string>
+    <!-- Notifications while a MIDI file is saved to the Downloads folder -->
+    <string name="export_channel_name">Exports</string>
+    <string name="export_channel_description">MIDI export progress</string>
+    <string name="export_notification_exporting">Exporting to Downloads\u2026</string>
+    <string name="export_failed_no_reason">Export failed</string>
+
+    <string name="export_create_failed">Could not create file in Downloads</string>
+
+</resources>

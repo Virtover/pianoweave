@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.viewmodel.HeaderPillOverride
 import com.lumenchord.pianoweave.api.TranscriptionMode
 import android.content.Context
@@ -310,8 +312,8 @@ fun LearnScreen(
                     }
 
                     // 4. ERROR CARD - Persistent error feedback (dismissible)
-                    if (!viewModel.isLoading && (viewModel.transcriptionError != null || viewModel.status.startsWith("Error"))) {
-                        val errorMsg = viewModel.transcriptionError ?: viewModel.status.removePrefix("Error: ")
+                    if (!viewModel.isLoading && (viewModel.transcriptionError != null || viewModel.transcriptionStatusIsError)) {
+                        val errorMsg = viewModel.transcriptionError ?: viewModel.transcriptionStatusProblem.orEmpty()
                         TranscriptionErrorCard(
                             errorMessage = errorMsg,
                             onErrorDismiss = { viewModel.clearTranscriptionError() },
@@ -335,8 +337,8 @@ fun LearnScreen(
                                 snackbarScope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     val result = snackbarHostState.showSnackbar(
-                                        message = "You can find it in Settings › About",
-                                        actionLabel = "Undo",
+                                        message = str(R.string.learn_hint_hidden),
+                                        actionLabel = str(R.string.learn_undo),
                                         duration = SnackbarDuration.Short
                                     )
                                     if (result == SnackbarResult.ActionPerformed) {

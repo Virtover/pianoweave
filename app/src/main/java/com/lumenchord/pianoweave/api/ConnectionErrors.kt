@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.api
 
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.ConnectException
@@ -17,33 +19,36 @@ object ConnectionErrors {
     /**
      * What went wrong, or null if [e] is not a connection failure (an HTTP refusal has its own message).
      * [isOnline] is [com.lumenchord.pianoweave.util.Connectivity.isOnline]. [target] names what was
-     * reached for, as in "Couldn't reach [target]"; [isCustomServer] adds a hint to check its address.
+     * reached for, as in "Couldn't reach [target]" ("Google Drive"); without it the server is meant, "the server"
+     * or, with [isCustomServer], "this server" with a hint to check its address.
      */
     fun message(
         e: Throwable,
         isOnline: Boolean,
-        target: String = "the server",
+        target: String? = null,
         isCustomServer: Boolean = false
     ): String? {
         val chain = generateSequence(e) { it.cause }.toList()
         if (chain.none { it is IOException }) return null
-        if (!isOnline) return "You're offline. Turn on Wi-Fi or mobile data, then try again."
+        if (!isOnline) return str(R.string.conn_err_offline)
 
-        val checkAddress = if (isCustomServer) " Check its address in Server Settings." else ""
+        // One text for the official server, one for a custom one, one for a named service: sentences, not pieces
+        fun pick(official: Int, custom: Int, named: Int): String = when {
+            target != null -> str(named, target)
+            isCustomServer -> str(custom)
+            else -> str(official)
+        }
         return when {
             chain.any { it is UnknownHostException } ->
-                if (isCustomServer) "Couldn't find $target.$checkAddress"
-                else "Couldn't reach $target. Check your internet connection and try again."
+                pick(R.string.conn_err_unknown_host_official, R.string.conn_err_unknown_host_custom, R.string.conn_err_unknown_host_named)
             chain.any { it is ConnectException || it is NoRouteToHostException } ->
-                if (isCustomServer) "Couldn't connect to $target. Make sure it's running.$checkAddress"
-                else "Couldn't connect to $target right now. Try again in a moment."
+                pick(R.string.conn_err_connect_official, R.string.conn_err_connect_custom, R.string.conn_err_connect_named)
             chain.any { it is SSLException } ->
-                "Couldn't make a secure connection to $target." +
-                        if (isCustomServer) " Check whether its address should start with http:// or https://." else ""
+                pick(R.string.conn_err_secure_official, R.string.conn_err_secure_custom, R.string.conn_err_secure_named)
             // SocketTimeoutException is one of these; an interrupted read is a timeout too
             chain.any { it is InterruptedIOException } ->
-                "${target.replaceFirstChar { it.uppercase() }} took too long to answer. Try again in a moment."
-            else -> "The connection was lost. Check your internet connection and try again."
+                pick(R.string.conn_err_timeout_official, R.string.conn_err_timeout_custom, R.string.conn_err_timeout_named)
+            else -> str(R.string.conn_err_lost)
         }
     }
 }

@@ -1,5 +1,10 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import androidx.compose.foundation.BorderStroke
 import com.lumenchord.pianoweave.ui.theme.Ink
@@ -20,7 +25,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.lumenchord.pianoweave.api.Clip
 import com.lumenchord.pianoweave.api.TranscriptionMode
-import com.lumenchord.pianoweave.api.jobNoun
 import com.lumenchord.pianoweave.api.describe
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.components.DialogSurface
@@ -37,9 +41,17 @@ import com.lumenchord.pianoweave.ui.viewmodel.OverlapWarning
 internal fun PartOverlapDialog(warning: OverlapWarning, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val appTheme = LocalAppTheme.current
     val gold = appTheme.primaryColor
-    val noun = warning.mode.jobNoun
-    val what = warning.clip?.let { "This part (${it.describe()})" } ?: "The whole song"
     val count = warning.overlapping.size
+    val clip = warning.clip?.describe()
+    // One whole sentence for each mode and for a part or the whole song, in the singular or the plural
+    val headline = plural(
+        when (warning.mode) {
+            TranscriptionMode.Arrangement -> if (clip != null) R.plurals.overlap_part_arrangement else R.plurals.overlap_song_arrangement
+            TranscriptionMode.Ensemble -> if (clip != null) R.plurals.overlap_part_ensemble else R.plurals.overlap_song_ensemble
+            TranscriptionMode.Transcription -> if (clip != null) R.plurals.overlap_part_transcription else R.plurals.overlap_song_transcription
+        },
+        count, clip.orEmpty()
+    )
 
     Dialog(onDismissRequest = onDismiss) {
         Box(
@@ -58,9 +70,9 @@ internal fun PartOverlapDialog(warning: OverlapWarning, onConfirm: () -> Unit, o
                     modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    DialogHeader(title = "Already in your library", icon = Icons.Default.ContentCut, onClose = onDismiss, titleColor = gold)
+                    DialogHeader(title = str(R.string.overlap_title), icon = Icons.Default.ContentCut, onClose = onDismiss, titleColor = gold)
                     Text(
-                        text = "$what overlaps ${if (count == 1) "a $noun" else "${noun}s"} of this video you already have:",
+                        text = headline,
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink.copy(alpha = 0.85f),
                         lineHeight = 20.sp
@@ -68,7 +80,7 @@ internal fun PartOverlapDialog(warning: OverlapWarning, onConfirm: () -> Unit, o
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         warning.overlapping.forEach { part ->
                             Text(
-                                text = "•  " + (part?.describe() ?: "The whole song"),
+                                text = "•  " + (part?.describe() ?: str(R.string.overlap_whole_song)),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = gold
@@ -76,22 +88,22 @@ internal fun PartOverlapDialog(warning: OverlapWarning, onConfirm: () -> Unit, o
                         }
                     }
                     Text(
-                        text = "Make it anyway? Both stay in your library.",
+                        text = str(R.string.overlap_make_anyway),
                         style = MaterialTheme.typography.bodySmall,
                         color = Ink.copy(alpha = 0.7f)
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedButton(
                             onClick = onDismiss,
-                            modifier = Modifier.weight(1f).height(46.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                             shape = PillShape,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiaryContainer)
                         ) {
-                            Text("Cancel", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                            Text(str(R.string.common_cancel), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, textAlign = TextAlign.Center)
                         }
                         AccentButton(
                             onClick = onConfirm,
-                            modifier = Modifier.weight(1f).height(46.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                             shape = PillShape,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = gold,
@@ -99,11 +111,11 @@ internal fun PartOverlapDialog(warning: OverlapWarning, onConfirm: () -> Unit, o
                             )
                         ) {
                             Text(
-                                text = if (warning.mode == TranscriptionMode.Arrangement) "Arrange anyway" else "Transcribe anyway",
+                                text = str(if (warning.mode == TranscriptionMode.Arrangement) R.string.overlap_arrange_anyway else R.string.overlap_transcribe_anyway),
                                 fontWeight = FontWeight.Black,
                                 fontSize = 12.sp,
-                                maxLines = 1,
-                                softWrap = false
+                                maxLines = 3,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

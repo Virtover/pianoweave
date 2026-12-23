@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.update
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
@@ -134,11 +136,11 @@ internal fun refuseArchive(
     archiveVersion: Long,
     archiveCertificates: Set<String>
 ): String? = when {
-    archivePackage == null -> "not an app package"
-    archivePackage != packageName -> "another app ($archivePackage)"
-    archiveVersion <= installedVersion -> "not newer than this version ($archiveVersion)"
-    archiveVersion != expectedVersion -> "version $archiveVersion, not the $expectedVersion its name says"
-    installedCertificates.isEmpty() || archiveCertificates.isEmpty() -> "no signing certificate to compare"
-    archiveCertificates != installedCertificates -> "signed by someone else"
+    archivePackage == null -> str(R.string.update_refusal_not_package)
+    archivePackage != packageName -> str(R.string.update_refusal_other_app, archivePackage)
+    archiveVersion <= installedVersion -> str(R.string.update_refusal_not_newer, archiveVersion)
+    archiveVersion != expectedVersion -> str(R.string.update_refusal_wrong_version, archiveVersion, expectedVersion)
+    installedCertificates.isEmpty() || archiveCertificates.isEmpty() -> str(R.string.update_refusal_no_certificate)
+    archiveCertificates != installedCertificates -> str(R.string.update_refusal_other_signer)
     else -> null
 }

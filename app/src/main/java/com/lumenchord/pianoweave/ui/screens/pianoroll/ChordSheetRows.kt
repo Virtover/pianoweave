@@ -85,6 +85,7 @@ import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.litColor
 import kotlin.math.roundToInt
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 
 // The rows of a chord chart as a songbook writes it, drawn by SongbookPainter: for the chord view (read and edited in
 // place) and the settings' preview.
@@ -425,5 +426,5 @@ internal fun ChordField(field: FieldState, painter: SongbookPainter, style: Text
 /** A section's name as a songbook sets it: small bronze capitals, spaced. */
 @Composable
 internal fun SectionLabel(painter: SongbookPainter, name: String, modifier: Modifier = Modifier) {
-    Text(name.uppercase(), style = painter.labelStyle, modifier = modifier.semantics { contentDescription = name })
+    Text(name.uppercase(APP_LOCALE), style = painter.labelStyle, modifier = modifier.semantics { contentDescription = name })
 }

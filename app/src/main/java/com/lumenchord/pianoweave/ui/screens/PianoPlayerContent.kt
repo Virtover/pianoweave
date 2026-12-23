@@ -142,6 +142,9 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 
 @Composable
 internal fun ModernPianoPlayerContent(
@@ -217,7 +220,8 @@ internal fun ModernPianoPlayerContent(
             pinchStart = null
         }
     )
-    val keyWindowLabel = "${noteName(keyWindow.low)}–${noteName(keyWindow.high)}" + if (follows) " · Follow" else ""
+    val keyWindowRange = "${noteName(keyWindow.low)}–${noteName(keyWindow.high)}"
+    val keyWindowLabel = if (follows) str(R.string.roll_keys_follow, keyWindowRange) else keyWindowRange
 
     val songDurationMs = remember(noteEvents) {
         (noteEvents.maxOfOrNull { it.startMs + it.durationMs } ?: 10_000L) + 5000L
@@ -270,7 +274,7 @@ internal fun ModernPianoPlayerContent(
     }
     if (showMicPermissionDialog) {
         MicPermissionDialog(
-            reason = "Acoustic Wait Mode uses the microphone to listen to your piano and automatically pause the sheet music until you strike the correct notes.",
+            reason = stringResource(R.string.roll_mic_reason),
             onDismiss = { showMicPermissionDialog = false },
             icon = Icons.Default.Timer
         )
@@ -897,7 +901,7 @@ internal fun ModernPianoPlayerContent(
         snackbarHostState.currentSnackbarData?.dismiss()
         val result = snackbarHostState.showSnackbar(
             message = voiceModelProblemText(VoiceModelState.FAILED, viewModel.voiceModelError),
-            actionLabel = "Retry",
+            actionLabel = str(R.string.common_retry),
             duration = SnackbarDuration.Long
         )
         if (result == SnackbarResult.ActionPerformed) viewModel.downloadVoiceModel(context)
@@ -935,7 +939,7 @@ internal fun ModernPianoPlayerContent(
     LaunchedEffect(viewModel.isWaitModeEnabled) {
         if (viewModel.isWaitModeEnabled && viewModel.isMetronomeEnabled) {
             viewModel.setMetronomeEnabled(context, false)
-            if (beats.isNotEmpty()) voiceController.showNote("Metronome off for wait mode", Icons.Default.MusicNote)
+            if (beats.isNotEmpty()) voiceController.showNote(str(R.string.roll_metronome_off_for_wait), Icons.Default.MusicNote)
         }
     }
     // A metronome left on from another song gives no "Metronome on" note, so an unstable tempo is said as
@@ -948,7 +952,7 @@ internal fun ModernPianoPlayerContent(
         if (isTempoUnstable && viewModel.isMetronomeEnabled && !viewModel.isWaitModeEnabled) {
             // After the screen has opened, so it isn't missed in the transition
             delay(600)
-            voiceController.showNote("Metronome on · $UNSTABLE_TEMPO_NOTE", Icons.Default.Warning)
+            voiceController.showNote(str(R.string.roll_metronome_on_unstable), Icons.Default.Warning)
         }
     }
     DisposableEffect(lifecycleOwner, isVoiceActive) {
@@ -1029,8 +1033,8 @@ internal fun ModernPianoPlayerContent(
                 coroutineScope.launch {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     val result = snackbarHostState.showSnackbar(
-                        message = "How it works hidden. It's still in Settings.",
-                        actionLabel = "Undo",
+                        message = str(R.string.roll_how_hidden),
+                        actionLabel = str(R.string.roll_undo),
                         duration = SnackbarDuration.Short
                     )
                     if (result == SnackbarResult.ActionPerformed) {
@@ -1053,17 +1057,17 @@ internal fun ModernPianoPlayerContent(
     val toggleMetronome: () -> Unit = {
         when {
             beats.isEmpty() ->
-                voiceController.showNote("No beat information for this piece", Icons.Default.MusicNote)
+                voiceController.showNote(str(R.string.roll_metronome_no_beats), Icons.Default.MusicNote)
             viewModel.isWaitModeEnabled && !viewModel.isMetronomeEnabled ->
-                voiceController.showNote("No metronome in wait mode · turn wait mode off first", Icons.Default.MusicNote)
+                voiceController.showNote(str(R.string.roll_metronome_no_wait), Icons.Default.MusicNote)
             else -> {
                 val on = !viewModel.isMetronomeEnabled
                 viewModel.setMetronomeEnabled(context, on)
                 voiceController.showNote(
                     when {
-                        !on -> "Metronome off"
-                        isTempoUnstable -> "Metronome on · $UNSTABLE_TEMPO_NOTE"
-                        else -> "Metronome on · tap ♪ to turn off"
+                        !on -> str(R.string.roll_metronome_off)
+                        isTempoUnstable -> str(R.string.roll_metronome_on_unstable)
+                        else -> str(R.string.roll_metronome_on)
                     },
                     if (on && isTempoUnstable) Icons.Default.Warning else Icons.Default.MusicNote
                 )
@@ -1298,7 +1302,7 @@ internal fun ModernPianoPlayerContent(
                             // A full-size touch target around the small circle
                             .size(40.dp)
                             .clip(CircleShape)
-                            .clickable(onClickLabel = "Turn off count-in", role = Role.Button) {
+                            .clickable(onClickLabel = stringResource(R.string.roll_countin_turn_off), role = Role.Button) {
                                 // Stops here instead of playing on: the count was the lead-in, and after closing
                                 // it the user starts again when ready (with no count now)
                                 viewModel.isPlaying = false
@@ -1307,9 +1311,8 @@ internal fun ModernPianoPlayerContent(
                                 coroutineScope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
                                     val result = snackbarHostState.showSnackbar(
-                                        message = if (viewModel.isVoiceCommandsEnabled) "Count-in turned off. Bring it back from Settings or say “count”."
-                                        else "Count-in turned off. Bring it back from Settings.",
-                                        actionLabel = "Undo",
+                                        message = if (viewModel.isVoiceCommandsEnabled) str(R.string.roll_countin_off_voice, "count") else str(R.string.roll_countin_off),
+                                        actionLabel = str(R.string.roll_undo),
                                         duration = SnackbarDuration.Short
                                     )
                                     if (result == SnackbarResult.ActionPerformed) {
@@ -1323,7 +1326,7 @@ internal fun ModernPianoPlayerContent(
                         // tap or pulling the eye from the count
                         Icon(
                             Icons.Default.Close,
-                            contentDescription = "Turn off count-in",
+                            contentDescription = stringResource(R.string.roll_countin_turn_off),
                             tint = Ink.copy(alpha = 0.22f),
                             modifier = Modifier.size(12.dp)
                         )
@@ -1362,7 +1365,7 @@ internal fun ModernPianoPlayerContent(
                     },
                     metronome = SpeedChipMetronome(
                         isOn = beats.isNotEmpty() && viewModel.isMetronomeEnabled,
-                        label = beatInfo?.let { "${(it.bpm * viewModel.speedMultiplier).roundToInt()} BPM · ${it.meter}" },
+                        label = beatInfo?.let { stringResource(R.string.roll_bpm_meter, (it.bpm * viewModel.speedMultiplier).roundToInt(), it.meter) },
                         onToggle = toggleMetronome,
                         pulse = {
                             // Bright on each beat, fading over 200 ms of real time; dim while paused
@@ -1383,8 +1386,8 @@ internal fun ModernPianoPlayerContent(
                         coroutineScope.launch {
                             snackbarHostState.currentSnackbarData?.dismiss()
                             val result = snackbarHostState.showSnackbar(
-                                message = "Note banner hidden. Bring it back from the toolbar or Settings.",
-                                actionLabel = "Undo",
+                                message = str(R.string.roll_banner_hidden),
+                                actionLabel = str(R.string.roll_undo),
                                 duration = SnackbarDuration.Short
                             )
                             if (result == SnackbarResult.ActionPerformed) {
@@ -1406,10 +1409,10 @@ internal fun ModernPianoPlayerContent(
                     .padding(top = if (isUiHidden) 12.dp else 58.dp)
             ) {
                 VoiceFeedbackChip(
-                    feedback = VoiceFeedback(VoiceCommand.UNDO, "Voice commands on", canUndo = false),
+                    feedback = VoiceFeedback(VoiceCommand.UNDO, stringResource(R.string.roll_voice_on), canUndo = false),
                     onUndo = { if (voiceController.undoLast(context)) afterVoiceJump() },
                     modifier = Modifier,
-                    linkText = "What can I say?",
+                    linkText = stringResource(R.string.roll_voice_what_can_i_say),
                     onOpenHelp = { showVoiceHelp = true },
                     onOpenSettings = {
                         settingsPage = SettingsPage.VoiceCommands
@@ -1606,7 +1609,7 @@ internal fun ModernPianoPlayerContent(
                     coroutineScope.launch {
                         snackbarHostState.currentSnackbarData?.dismiss()
                         snackbarHostState.showSnackbar(
-                            message = "How it works is in Settings whenever you need it.",
+                            message = str(R.string.roll_how_in_settings),
                             duration = SnackbarDuration.Short
                         )
                     }
@@ -1689,7 +1692,7 @@ private fun DraggableVisibilityButton(
     ) {
         Icon(
             imageVector = if (isUiHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-            contentDescription = if (isUiHidden) "Show UI bars" else "Hide UI bars",
+            contentDescription = stringResource(if (isUiHidden) R.string.roll_ui_show else R.string.roll_ui_hide),
             tint = Color.White.copy(alpha = 0.7f),
             modifier = Modifier.size(20.dp)
         )

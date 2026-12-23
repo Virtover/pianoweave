@@ -18,12 +18,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 /** Trim: parts of a song, their library keys, what is sent, overlaps, and how they survive Drive sync. */
 class ClipsTest {
+
+    @get:Rule val text = AppTextRule()
 
     private val link = "https://www.youtube.com/watch?v=abc"
 

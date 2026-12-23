@@ -29,6 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.lumenchord.pianoweave.ui.theme.AppTheme
@@ -58,7 +62,7 @@ fun AppThemeGrid(
             DayNightToggle(isLight = AppThemeManager.isLight, onSetLight = light.onSetLight)
             if (justUnlocked) {
                 Text(
-                    text = "\u201CLet there be light,\u201D and there was light.",
+                    text = str(R.string.comp_theme_light_found),
                     style = MaterialTheme.typography.bodySmall,
                     fontStyle = FontStyle.Italic,
                     color = LocalAppTheme.current.primaryColor,
@@ -72,7 +76,7 @@ fun AppThemeGrid(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = feeling.uppercase(),
+                    text = str(feeling).uppercase(APP_LOCALE),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
@@ -138,7 +142,7 @@ private fun ThemeTile(
             .clip(shape)
             .then(
                 if (onHold != null) Modifier.clickableWithLongHold(holdMillis = LIGHT_UNLOCK_HOLD_MILLIS, onHold = onHold, onClick = onClick)
-                else Modifier.clickable(onClickLabel = "Use ${theme.name}", onClick = onClick)
+                else Modifier.clickable(onClickLabel = str(R.string.comp_theme_use, theme.name), onClick = onClick)
             ),
         shape = shape,
         color = theme.palette.surface,
@@ -162,7 +166,7 @@ private fun ThemeTile(
                 if (isSelected) {
                     Icon(
                         Icons.Default.Check,
-                        contentDescription = "Selected",
+                        contentDescription = str(R.string.comp_theme_selected),
                         tint = theme.onKeyButton,
                         modifier = Modifier.size(16.dp)
                     )
@@ -200,7 +204,8 @@ private fun DayNightToggle(isLight: Boolean, onSetLight: (Boolean) -> Unit) {
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        listOf(false to "Night", true to "Day").forEach { (light, label) ->
+        listOf(false to R.string.comp_theme_night, true to R.string.comp_theme_day).forEach { (light, labelRes) ->
+            val label = str(labelRes)
             val selected = light == isLight
             val content = if (selected) theme.onKeyButton else Ink.copy(alpha = 0.7f)
             Row(
@@ -208,7 +213,7 @@ private fun DayNightToggle(isLight: Boolean, onSetLight: (Boolean) -> Unit) {
                     .weight(1f)
                     .clip(PillShape)
                     .then(if (selected && theme.fill != null) Modifier.goldLeaf(theme) else Modifier.background(if (selected) theme.primaryColor else Color.Transparent))
-                    .clickable(onClickLabel = "Use the ${label.lowercase()} themes") { onSetLight(light) }
+                    .clickable(onClickLabel = str(if (light) R.string.comp_theme_use_day else R.string.comp_theme_use_night)) { onSetLight(light) }
                     .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
@@ -220,7 +225,7 @@ private fun DayNightToggle(isLight: Boolean, onSetLight: (Boolean) -> Unit) {
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(label, color = content, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(label, color = content, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -266,7 +271,7 @@ fun AppThemeDialog(
                             .weight(1f)
                     ) {
                         DialogHeader(
-                            title = "Theme Settings",
+                            title = str(R.string.comp_theme_title),
                             icon = Icons.Default.Palette,
                             onClose = onDismiss,
                             titleColor = previewTheme.primaryColor
@@ -308,7 +313,7 @@ fun AppThemeDialog(
                         )
                     ) {
                         Text(
-                            "Done",
+                            str(R.string.common_done),
                             fontWeight = FontWeight.Black,
                             fontSize = 14.sp,
                             color = previewTheme.onKeyButton

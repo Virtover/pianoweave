@@ -3,7 +3,9 @@ package com.lumenchord.pianoweave.api
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -11,6 +13,8 @@ import java.net.UnknownHostException
 import javax.net.ssl.SSLHandshakeException
 
 class ConnectionErrorsTest {
+
+    @get:Rule val text = AppTextRule()
 
     private val noAddress = UnknownHostException("Unable to resolve host \"example.org\": No address associated with hostname")
 
@@ -24,7 +28,7 @@ class ConnectionErrorsTest {
 
     @Test
     fun unknownHostWhileOnlinePointsACustomServerToItsAddress() {
-        val message = ConnectionErrors.message(noAddress, isOnline = true, target = "this server", isCustomServer = true)!!
+        val message = ConnectionErrors.message(noAddress, isOnline = true, isCustomServer = true)!!
         assertTrue(message, message.startsWith("Couldn't find this server."))
         assertTrue(message, "Server Settings" in message)
     }

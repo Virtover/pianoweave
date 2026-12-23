@@ -100,7 +100,7 @@ internal fun <T> Segments(options: List<T>, selected: T, choice: ChartChoice<T>,
     Box(propagateMinConstraints = true, modifier = Modifier.selectableGroup().semantics { contentDescription = title }) {
         Box(Modifier.matchParentSize().well())
         Row(Modifier.padding(end = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.padding(start = 11.dp, end = 5.dp).clearAndSetSemantics { }, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 11.sp, maxLines = 1, softWrap = false)
+        Text(title, Modifier.widthIn(max = 96.dp).padding(start = 11.dp, end = 5.dp).clearAndSetSemantics { }, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 11.sp, lineHeight = 13.sp, maxLines = 2)
         JustifiedRows(Modifier.weight(1f), gap = 2.dp) {
             for (option in options) {
                 val isSelected = option == selected

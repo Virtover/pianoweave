@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.annotation.StringRes
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -47,34 +51,34 @@ import com.lumenchord.pianoweave.ui.theme.PillShape
 private data class ModeOption(
     val mode: TranscriptionMode,
     val icon: ImageVector,
-    val title: String,
+    @StringRes val title: Int,
     /** A few words on what it is best for, shown as a tag beside the title. */
-    val bestFor: String,
-    val body: String
+    @StringRes val bestFor: Int,
+    @StringRes val body: Int
 )
 
 private val modeOptions = listOf(
     ModeOption(
         mode = TranscriptionMode.Transcription,
         icon = Icons.Default.Piano,
-        title = "Piano",
-        bestFor = "Piano pieces",
-        body = "For piano pieces, or to take just the piano out of a full song."
+        title = R.string.mode_piano,
+        bestFor = R.string.mode_piano_best,
+        body = R.string.mode_piano_body
     ),
     ModeOption(
         mode = TranscriptionMode.Ensemble,
         icon = Icons.Default.LibraryMusic,
-        title = "Ensemble",
-        bestFor = "Full songs",
-        body = "For a full song with other instruments: piano versions from beginner to full, plus every instrument's own track."
+        title = R.string.mode_ensemble,
+        bestFor = R.string.mode_ensemble_best,
+        body = R.string.mode_ensemble_body
     ),
     // Only old servers: newer ones make ensembles instead
     ModeOption(
         mode = TranscriptionMode.Arrangement,
         icon = Icons.AutoMirrored.Filled.QueueMusic,
-        title = "Piano arrangement",
-        bestFor = "Any song",
-        body = "The whole song, played on piano."
+        title = R.string.mode_arrangement,
+        bestFor = R.string.mode_arrangement_best,
+        body = R.string.mode_arrangement_body
     )
 )
 
@@ -124,8 +128,8 @@ internal fun TranscriptionModeDialog(
                     verticalArrangement = Arrangement.spacedBy(if (isWide) 12.dp else 16.dp)
                 ) {
                     DialogHeroHeader(
-                        title = if (second == TranscriptionMode.Arrangement) "Transcribe or Arrange?" else "Piano or Ensemble?",
-                        subtitle = if (second == TranscriptionMode.Arrangement) "Choose what the AI makes from this song." else "Choose what to make from this song.",
+                        title = str(if (second == TranscriptionMode.Arrangement) R.string.mode_dialog_title_arrange else R.string.mode_dialog_title),
+                        subtitle = str(if (second == TranscriptionMode.Arrangement) R.string.mode_dialog_subtitle_arrange else R.string.mode_dialog_subtitle),
                         icon = Icons.Default.AutoAwesome,
                         onClose = onDismiss,
                         titleColor = colorGold
@@ -201,27 +205,27 @@ private fun ModeOptionCard(
             Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = option.title,
+                    text = str(option.title),
                     color = if (isSelected) gold else onSurface,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = option.bestFor,
+                    text = str(option.bestFor),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 11.sp,
                     letterSpacing = 0.4.sp,
-                    maxLines = 1
+                    maxLines = 2
                 )
             }
             Spacer(Modifier.width(8.dp))
             SelectionMark(isSelected = isSelected, light = light)
         }
         Text(
-            text = option.body,
+            text = str(option.body),
             style = MaterialTheme.typography.bodySmall,
             color = onSurface.copy(alpha = 0.8f),
             lineHeight = 18.sp
@@ -264,7 +268,7 @@ private fun CostNote(cost: Int) {
         Icon(Icons.Default.MonetizationOn, contentDescription = null, tint = muted, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
         Text(
-            text = "Either one uses $cost ${if (cost == 1) "credit" else "credits"}",
+            text = plural(R.plurals.mode_cost_note, cost),
             style = MaterialTheme.typography.labelMedium,
             color = muted,
             textAlign = TextAlign.Center
@@ -292,7 +296,7 @@ private fun ModeDialogButtons(selected: TranscriptionMode, onConfirm: () -> Unit
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiaryContainer),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
         ) {
-            Text("Cancel", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+            Text(str(R.string.common_cancel), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
         }
         AccentButton(
             onClick = onConfirm,
@@ -310,10 +314,12 @@ private fun ModeDialogButtons(selected: TranscriptionMode, onConfirm: () -> Unit
             Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                text = if (selected == TranscriptionMode.Arrangement) "Arrange" else "Transcribe",
+                text = str(if (selected == TranscriptionMode.Arrangement) R.string.mode_arrange else R.string.mode_transcribe),
                 fontWeight = FontWeight.Black,
                 fontSize = 13.sp,
-                maxLines = 1
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
     }

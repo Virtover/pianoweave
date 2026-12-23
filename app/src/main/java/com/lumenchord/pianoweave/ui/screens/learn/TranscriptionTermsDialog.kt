@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.DialogHeroHeader
 import com.lumenchord.pianoweave.ui.theme.Ink
@@ -68,7 +72,7 @@ internal fun TranscriptionTermsDialog(
                 ) {
                     // Stacked: beside the badge and close button the title wrapped onto two lines on phones
                     DialogHeroHeader(
-                        title = "Before You Transcribe",
+                        title = str(R.string.terms_title),
                         icon = Icons.Default.Gavel,
                         onClose = onDismiss,
                         titleColor = colorGold
@@ -77,13 +81,18 @@ internal fun TranscriptionTermsDialog(
                     Text(
                         text = buildAnnotatedString {
                             if (explainPianoOnly) {
-                                append("The AI transcription turns only the piano part into MIDI. ")
-                                append("Vocals and other instruments are left out, so it isn't a full arrangement. ")
-                                append("Solo piano works best.\n\n")
+                                append(str(R.string.terms_piano_only))
+                                append("\n\n")
                             }
-                            append("Only transcribe music you have the right to copy and modify. ")
-                            append("By tapping Agree & Continue, you agree to the ")
-                            appendLink("Terms of Service", AppLinks.TERMS_OF_SERVICE, colorGold)
+                            // The sentence stays whole; the link is found by its words
+                            val link = str(R.string.terms_link)
+                            val sentence = str(R.string.terms_agree_sentence, link)
+                            val at = sentence.indexOf(link)
+                            if (at < 0) append(sentence) else {
+                                append(sentence.substring(0, at))
+                                appendLink(link, AppLinks.TERMS_OF_SERVICE, colorGold)
+                                append(sentence.substring(at + link.length))
+                            }
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink.copy(alpha = 0.85f),
@@ -100,18 +109,18 @@ internal fun TranscriptionTermsDialog(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
+                                .heightIn(min = 46.dp),
                             shape = PillShape,
                             border = BorderStroke(1.dp, colorSlate),
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
                         ) {
                             Text(
-                                text = "Cancel",
+                                text = str(R.string.common_cancel),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                maxLines = 1,
-                                softWrap = false
+                                maxLines = 3,
+                                textAlign = TextAlign.Center
                             )
                         }
 
@@ -119,7 +128,7 @@ internal fun TranscriptionTermsDialog(
                             onClick = onAgree,
                             modifier = Modifier
                                 .weight(1.4f)
-                                .height(46.dp),
+                                .heightIn(min = 46.dp),
                             shape = PillShape,
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -128,11 +137,11 @@ internal fun TranscriptionTermsDialog(
                             )
                         ) {
                             Text(
-                                text = "Agree & Continue",
+                                text = str(R.string.terms_agree),
                                 fontWeight = FontWeight.Black,
                                 fontSize = 13.sp,
-                                maxLines = 1,
-                                softWrap = false
+                                maxLines = 3,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

@@ -29,6 +29,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 
 /** The walkthrough's invite: [onOpen] opens it, [onHide] retires the invite. */
 internal class ToolbarInvite(val onOpen: () -> Unit, val onHide: () -> Unit)
@@ -56,7 +61,7 @@ internal fun PianoRollInvite(invite: ToolbarInvite, onStage: Boolean, modifier: 
                 .clip(RoundedCornerShape(12.dp))
                 .clickable(onClick = invite.onOpen)
                 .semantics(mergeDescendants = true) {
-                    contentDescription = "New here? See how the piano roll works. Opens a short walkthrough"
+                    contentDescription = str(R.string.roll_invite_description)
                     role = Role.Button
                 }
                 .padding(horizontal = if (onStage) 10.dp else 4.dp, vertical = 8.dp),
@@ -65,14 +70,16 @@ internal fun PianoRollInvite(invite: ToolbarInvite, onStage: Boolean, modifier: 
             Icon(Icons.Default.AutoStories, contentDescription = null, tint = tone, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "New here? See how it works ›",
+                text = stringResource(R.string.roll_invite),
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Medium,
                     shadow = if (onStage) Shadow(color = shade, blurRadius = 10f) else null
                 ),
                 color = tone,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                softWrap = false,
+                // A longer line in another language gets smaller instead of being cut
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize)
             )
         }
         // Its own small target, apart from the words, so hiding never opens the walkthrough by mistake
@@ -80,8 +87,8 @@ internal fun PianoRollInvite(invite: ToolbarInvite, onStage: Boolean, modifier: 
             modifier = Modifier
                 .size(32.dp)
                 .clip(CircleShape)
-                .clickable(onClick = invite.onHide, onClickLabel = "Hide")
-                .semantics { contentDescription = "Hide How it works" },
+                .clickable(onClick = invite.onHide, onClickLabel = stringResource(R.string.roll_invite_hide))
+                .semantics { contentDescription = str(R.string.roll_invite_hide_description) },
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Rounded.Close, contentDescription = null, tint = muted.copy(alpha = 0.45f), modifier = Modifier.size(14.dp))

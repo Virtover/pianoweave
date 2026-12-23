@@ -63,5 +63,4 @@ fun ActiveSubscription.isBoughtElsewhere(providerId: String): Boolean =
     (provider?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: LEGACY_PROVIDER) != providerId
 
 /** Why this build can't sell anything on a server that sells through other providers only. */
-const val NOT_OFFERED_TEXT =
-    "Purchases aren't available in this version of the app. Your credits and plan still work here."
+val NOT_OFFERED_TEXT: String get() = com.lumenchord.pianoweave.str(com.lumenchord.pianoweave.R.string.billing_not_offered)

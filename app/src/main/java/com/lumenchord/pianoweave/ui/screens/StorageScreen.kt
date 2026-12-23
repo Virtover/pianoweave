@@ -70,6 +70,10 @@ import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import com.lumenchord.pianoweave.ui.viewmodel.SheetExportFormat
 import com.lumenchord.pianoweave.ui.viewmodel.exportSongSheetMusicToDownloadsImpl
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.plural
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,7 +169,7 @@ fun StorageScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         DialogHeader(
-                            title = "Invalid File Format",
+                            title = stringResource(R.string.storage_invalid_file_title),
                             icon = Icons.Default.ErrorOutline,
                             onClose = onClearImportError,
                             titleColor = MaterialTheme.colorScheme.error
@@ -188,7 +192,7 @@ fun StorageScreen(
                                 else MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
-                            Text("OK", fontWeight = FontWeight.Black, fontSize = 13.sp)
+                            Text(stringResource(R.string.common_ok), fontWeight = FontWeight.Black, fontSize = 13.sp)
                         }
                     }
                 }
@@ -221,14 +225,14 @@ fun StorageScreen(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         DialogHeader(
-                            title = "Delete Track?",
+                            title = stringResource(R.string.storage_delete_title),
                             icon = Icons.Default.Delete,
                             onClose = { songPendingDelete = null },
                             titleColor = colorGold
                         )
 
                         Text(
-                            text = "Are you sure you want to delete '${song.metadata.title}'? The track will be removed from your library.",
+                            text = stringResource(R.string.storage_delete_message, song.metadata.title),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             lineHeight = 22.sp
@@ -253,7 +257,7 @@ fun StorageScreen(
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                             ) {
                                 Text(
-                                    text = "Cancel",
+                                    text = stringResource(R.string.common_cancel),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -272,7 +276,7 @@ fun StorageScreen(
                                 shape = PillShape
                             ) {
                                 Text(
-                                    text = "Delete",
+                                    text = stringResource(R.string.common_delete),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )
@@ -311,7 +315,7 @@ fun StorageScreen(
                 )
             },
             icon = Icons.Default.Add,
-            text = "Import",
+            text = stringResource(R.string.storage_import),
             height = if (isShort) 32.dp else 36.dp
         )
     }
@@ -321,17 +325,17 @@ fun StorageScreen(
         !viewModel.isCloudSyncEnabled -> Triple(
             Icons.Default.CloudOff,
             MaterialTheme.colorScheme.secondary,
-            "Stored on device"
+            stringResource(R.string.storage_on_device)
         )
         viewModel.hasCloudSyncError -> Triple(
             Icons.Default.ErrorOutline,
             MaterialTheme.colorScheme.error,
-            "Sync error"
+            stringResource(R.string.storage_sync_error)
         )
         else -> Triple(
             Icons.Default.Cloud,
             MaterialTheme.colorScheme.secondary,
-            "Online"
+            stringResource(R.string.storage_online)
         )
     }
 
@@ -371,11 +375,11 @@ fun StorageScreen(
     @Composable
     fun BackUpToDriveLink() {
         Text(
-            text = "Back up to Drive",
+            text = stringResource(R.string.storage_back_up_to_drive),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
             color = colorGold,
             modifier = Modifier
                 .clickable { viewModel.requestTurnOnCloudSync(context) }
@@ -400,14 +404,14 @@ fun StorageScreen(
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     Text(
-                        text = "MIDI Library",
+                        text = stringResource(R.string.storage_title),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = libraryTitleColor(),
                         maxLines = 1
                     )
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    FlowRow(
+                        itemVerticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         CloudStatusBadge()
@@ -415,7 +419,7 @@ fun StorageScreen(
                         Text("•", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                         Text(
-                            text = "${songs.size} track${if (songs.size == 1) "" else "s"}",
+                            text = plural(R.plurals.storage_tracks, songs.size),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -451,7 +455,7 @@ fun StorageScreen(
                             } else {
                                 Icon(
                                     Icons.Default.Refresh,
-                                    contentDescription = "Sync Cloud Files",
+                                    contentDescription = stringResource(R.string.storage_sync_cloud),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -470,7 +474,7 @@ fun StorageScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "MIDI Library",
+                    text = stringResource(R.string.storage_title),
                     style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
                     color = libraryTitleColor(),
                     maxLines = 1,
@@ -498,7 +502,7 @@ fun StorageScreen(
                             } else {
                                 Icon(
                                     Icons.Default.Refresh,
-                                    contentDescription = "Sync Cloud Files",
+                                    contentDescription = stringResource(R.string.storage_sync_cloud),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -527,7 +531,7 @@ fun StorageScreen(
                     Text("•", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                     Text(
-                        text = "${songs.size} track${if (songs.size == 1) "" else "s"}",
+                        text = plural(R.plurals.storage_tracks, songs.size),
                         style = MaterialTheme.typography.bodySmall,
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -545,7 +549,7 @@ fun StorageScreen(
         val voiceSearchIntent = remember {
             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a song or artist")
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, str(R.string.storage_voice_prompt))
         }
         val canSearchByVoice = remember {
             voiceSearchIntent.resolveActivity(context.packageManager) != null
@@ -580,7 +584,7 @@ fun StorageScreen(
                     interactionSource = interactionSource,
                     placeholder = {
                         Text(
-                            "Search library...",
+                            stringResource(R.string.storage_search_hint),
                             fontSize = if (isShort) 13.sp else 14.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -601,7 +605,7 @@ fun StorageScreen(
                             ) {
                                 Icon(
                                     Icons.Default.Clear,
-                                    contentDescription = "Clear search",
+                                    contentDescription = stringResource(R.string.storage_clear_search),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
@@ -620,7 +624,7 @@ fun StorageScreen(
                             ) {
                                 Icon(
                                     Icons.Default.Mic,
-                                    contentDescription = "Search by voice",
+                                    contentDescription = stringResource(R.string.storage_search_by_voice),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(if (isShort) 16.dp else 18.dp)
                                 )
@@ -664,7 +668,7 @@ fun StorageScreen(
                         modifier = Modifier.size(if (isShort) 42.dp else 56.dp)
                     )
                     Text(
-                        text = if (songs.isEmpty()) "No saved songs yet." else "No songs match your search query.",
+                        text = stringResource(if (songs.isEmpty()) R.string.storage_empty else R.string.storage_no_match),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

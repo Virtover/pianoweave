@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.AppTextRule
 import com.google.gson.Gson
 import com.lumenchord.pianoweave.api.ActiveSubscription
 import com.lumenchord.pianoweave.api.ServerSubscriptionPlan
@@ -8,6 +9,7 @@ import com.lumenchord.pianoweave.ui.screens.learn.notEnoughCreditsText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import java.util.Calendar
 import java.util.Locale
@@ -16,6 +18,8 @@ import java.util.TimeZone
 private const val ISSUE = "Payment issue — update it"
 
 class SubscriptionsTest {
+    @get:Rule val text = AppTextRule()
+
 
     // --- Account binding ---
 
@@ -95,11 +99,11 @@ class SubscriptionsTest {
 
     @Test
     fun statusTextsByState() {
-        val phrase = { _: Long -> "on Dec 17, 2026" }
+        val phrase = { _: Long -> PeriodEnd(EndKind.Date, "Dec 17, 2026") }
         val active = ActiveSubscription(productId = "p", periodEndsAt = 1, autoRenewing = true, state = "ACTIVE")
         assertEquals("Renews on Dec 17, 2026", subscriptionStatusText(active, ISSUE, phrase))
         assertEquals("Ends on Dec 17, 2026", subscriptionStatusText(active.copy(state = "CANCELED", autoRenewing = false), ISSUE, phrase))
-        assertEquals("Ends today at 21:14", subscriptionStatusText(active.copy(state = "CANCELED"), ISSUE, { "today at 21:14" }))
+        assertEquals("Ends today at 21:14", subscriptionStatusText(active.copy(state = "CANCELED"), ISSUE, { PeriodEnd(EndKind.Today, "21:14") }))
         assertEquals(SubscriptionState.GracePeriod, active.copy(state = "IN_GRACE_PERIOD").subscriptionState)
         assertEquals(ISSUE, subscriptionStatusText(active.copy(state = "IN_GRACE_PERIOD"), ISSUE, phrase))
         // Not renewing without a state from the server still reads as ending
@@ -107,6 +111,12 @@ class SubscriptionsTest {
         assertNull(subscriptionStatusText(active.copy(periodEndsAt = null), ISSUE, phrase))
         assertEquals("Won't renew", subscriptionStatusText(active.copy(state = "CANCELED", periodEndsAt = null), ISSUE, phrase))
     }
+
+    /** [periodEnd] as the words that follow "Renews" or "Ends". */
+    private fun periodEndPhrase(endSeconds: Long, nowMillis: Long, is24Hour: Boolean, zone: TimeZone): String =
+        periodEnd(endSeconds, nowMillis, is24Hour, zone).let {
+            when (it.kind) { EndKind.Today -> "today at ${it.text}"; EndKind.Tomorrow -> "tomorrow at ${it.text}"; EndKind.Date -> "on ${it.text}" }
+        }
 
     private val warsaw = TimeZone.getTimeZone("Europe/Warsaw")
 
@@ -221,22 +231,22 @@ class SubscriptionsTest {
             productId = "sub_unlimited", name = "Unlimited", level = 2, periodEndsAt = 1, autoRenewing = true,
             state = "ACTIVE", nextProductId = "sub_pro", nextName = "Pro"
         )
-        assertEquals("Switches to Pro today at 21:36", subscriptionStatusText(unlimited, ISSUE) { "today at 21:36" })
-        assertEquals("Switches to Pro on Dec 17, 2026", subscriptionStatusText(unlimited, ISSUE) { "on Dec 17, 2026" })
-        assertEquals("Switches to your new plan on Dec 17, 2026", subscriptionStatusText(unlimited.copy(nextName = null), ISSUE) { "on Dec 17, 2026" })
+        assertEquals("Switches to Pro today at 21:36", subscriptionStatusText(unlimited, ISSUE) { PeriodEnd(EndKind.Today, "21:36") })
+        assertEquals("Switches to Pro on Dec 17, 2026", subscriptionStatusText(unlimited, ISSUE) { PeriodEnd(EndKind.Date, "Dec 17, 2026") })
+        assertEquals("Switches to your new plan on Dec 17, 2026", subscriptionStatusText(unlimited.copy(nextName = null), ISSUE) { PeriodEnd(EndKind.Date, "Dec 17, 2026") })
         // A failed payment comes first
         assertEquals(
             ISSUE,
-            subscriptionStatusText(unlimited.copy(state = "IN_GRACE_PERIOD"), ISSUE) { "on Dec 17, 2026" }
+            subscriptionStatusText(unlimited.copy(state = "IN_GRACE_PERIOD"), ISSUE) { PeriodEnd(EndKind.Date, "Dec 17, 2026") }
         )
         // Nothing scheduled: as before
-        assertEquals("Renews on Dec 17, 2026", subscriptionStatusText(unlimited.copy(nextProductId = null), ISSUE) { "on Dec 17, 2026" })
+        assertEquals("Renews on Dec 17, 2026", subscriptionStatusText(unlimited.copy(nextProductId = null), ISSUE) { PeriodEnd(EndKind.Date, "Dec 17, 2026") })
 
         assertEquals(PlanAction.Scheduled, planAction(unlimited, "sub_pro", 1))
         assertEquals(PlanAction.Current, planAction(unlimited, "sub_unlimited", 2))
         assertEquals(PlanAction.Upgrade, planAction(unlimited, "sub_max", 3))
-        assertEquals("Starts today at 21:36", scheduledStartText(unlimited) { "today at 21:36" })
-        assertEquals("Starts at the next renewal", scheduledStartText(unlimited.copy(periodEndsAt = null)) { "x" })
+        assertEquals("Starts today at 21:36", scheduledStartText(unlimited) { PeriodEnd(EndKind.Today, "21:36") })
+        assertEquals("Starts at the next renewal", scheduledStartText(unlimited.copy(periodEndsAt = null)) { PeriodEnd(EndKind.Date, "x") })
     }
 
     @Test
@@ -257,15 +267,15 @@ class SubscriptionsTest {
         // While renewing into it, the scheduled plan is scheduled; once cancelled it won't start, so it is a plain switch
         assertEquals(PlanAction.Scheduled, planAction(scheduled, "sub_pro", 1))
         assertEquals(PlanAction.Switch, planAction(cancelledAfterScheduling, "sub_pro", 1))
-        assertEquals("Switches to Pro today at 21:36", subscriptionStatusText(scheduled, ISSUE) { "today at 21:36" })
-        assertEquals("Ends today at 21:36", subscriptionStatusText(cancelledAfterScheduling, ISSUE) { "today at 21:36" })
+        assertEquals("Switches to Pro today at 21:36", subscriptionStatusText(scheduled, ISSUE) { PeriodEnd(EndKind.Today, "21:36") })
+        assertEquals("Ends today at 21:36", subscriptionStatusText(cancelledAfterScheduling, ISSUE) { PeriodEnd(EndKind.Today, "21:36") })
     }
 
     @Test
     fun scheduledChangeConfirmation() {
         assertEquals(
             "Pro starts at your next renewal (today at 21:36). Until then you keep Unlimited.",
-            scheduledChangeMessage("Pro", "Unlimited", "today at 21:36")
+            scheduledChangeMessage("Pro", "Unlimited", PeriodEnd(EndKind.Today, "21:36"))
         )
         assertEquals("Pro starts at your next renewal.", scheduledChangeMessage("Pro", null, null))
     }

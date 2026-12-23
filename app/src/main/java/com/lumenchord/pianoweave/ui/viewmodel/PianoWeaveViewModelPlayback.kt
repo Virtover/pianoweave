@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.theme.AppThemeManager
 import com.lumenchord.pianoweave.api.isArrangementKey
 import com.lumenchord.pianoweave.api.isEnsembleKey
@@ -38,7 +41,7 @@ internal fun PianoWeaveViewModel.setSelectedThemeImpl(context: Context, themeId:
 internal fun PianoWeaveViewModel.clearTranscriptionErrorImpl() {
     transcriptionError = null
     uploadOfferedFor = null
-    status = if (videoUrl.isNotBlank()) "Ready to convert." else "Paste a video link above to begin."
+    status = if (videoUrl.isNotBlank()) str(R.string.vm_status_ready_to_convert) else str(R.string.vm_status_paste_link)
     progress = 0f
 }
 
@@ -170,7 +173,7 @@ internal fun PianoWeaveViewModel.deleteSongImpl(context: Context, song: StoredMi
                     // The tombstone stays; the next sync (at the latest when the app next comes to the front) pushes it first
                     withContext(Dispatchers.Main) {
                         hasCloudSyncError = true
-                        cloudSyncError = "Failed to delete file from cloud: ${connectionMessage(e, DRIVE) ?: e.localizedMessage ?: "Network error"}"
+                        cloudSyncError = str(R.string.sync_failed_delete, connectionMessage(e, DRIVE) ?: e.localizedMessage ?: str(R.string.sync_network_error))
                         saveCloudSyncState(context, enabled = isCloudSyncEnabled, hasError = true, errorMsg = cloudSyncError)
                         loadSongsImpl(context)
                     }
@@ -199,7 +202,7 @@ internal fun PianoWeaveViewModel.importMidiFileImpl(context: Context, uri: Uri) 
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
                         hasCloudSyncError = true
-                        cloudSyncError = "Failed to sync '${importedMidi.metadata.title}' to cloud: ${e.localizedMessage ?: "Network error"}"
+                        cloudSyncError = str(R.string.sync_failed_import, importedMidi.metadata.title, e.localizedMessage ?: str(R.string.sync_network_error))
                         saveCloudSyncState(context, enabled = isCloudSyncEnabled, hasError = true, errorMsg = cloudSyncError)
                     }
                 }
@@ -209,13 +212,13 @@ internal fun PianoWeaveViewModel.importMidiFileImpl(context: Context, uri: Uri) 
                 loadSongsImpl(context)
                 Toast.makeText(
                     context,
-                    "Added to library: ${importedMidi.metadata.title}",
+                    str(R.string.import_added_to_library, importedMidi.metadata.title),
                     Toast.LENGTH_SHORT
                 ).show()
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
-                importError = e.message ?: "Failed to import file. Please select a valid MIDI file."
+                importError = e.message ?: str(R.string.import_failed)
             }
         }
     }
@@ -261,8 +264,8 @@ internal fun PianoWeaveViewModel.exportLocalSongImpl(context: Context, song: Sto
     launchExport(context, song.file.absolutePath, song.metadata.title) {
         // An arrangement or ensemble shares its title with the piano version of the same link; the file name tells them apart
         val fileTitle = when {
-            song.videoUrl.isArrangementKey -> "${song.metadata.title} (piano arrangement)"
-            song.videoUrl.isEnsembleKey -> "${song.metadata.title} (ensemble)"
+            song.videoUrl.isArrangementKey -> str(R.string.export_file_piano_arrangement, song.metadata.title)
+            song.videoUrl.isEnsembleKey -> str(R.string.export_file_ensemble, song.metadata.title)
             else -> song.metadata.title
         }
         // An ensemble song's piano versions and raw multi-track: one plain MIDI file each, as other apps expect
@@ -273,7 +276,7 @@ internal fun PianoWeaveViewModel.exportLocalSongImpl(context: Context, song: Sto
             val names = variants.map { (variant, bytes) ->
                 MidiExporter.exportToDownloads(context, MidiVariants.exportTitle(song.metadata.title, variant, song.videoUrl.isEnsembleKey)) { bytes.inputStream() }.getOrThrow()
             }
-            "${names.size} files, ${names.first()} to ${names.last()}"
+            plural(R.plurals.export_files_saved, names.size, names.first(), names.last())
         }
     }
 }
@@ -308,8 +311,8 @@ internal fun PianoWeaveViewModel.launchExport(
         Toast.makeText(
             context,
             result.fold(
-                onSuccess = { "Saved to Downloads: $it" },
-                onFailure = { "Export failed: ${it.localizedMessage}" }
+                onSuccess = { str(R.string.export_saved_to_downloads, it) },
+                onFailure = { str(R.string.export_failed, it.localizedMessage.orEmpty()) }
             ),
             Toast.LENGTH_LONG
         ).show()

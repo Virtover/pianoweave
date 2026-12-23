@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode
 import com.lumenchord.pianoweave.api.ServerErrors
 import retrofit2.HttpException
@@ -53,7 +55,7 @@ fun planPriceText(offer: PlanOffer?, locale: Locale = APP_LOCALE): String? {
 }
 
 /** A failed renewal payment, as the shop says it. */
-const val PAYMENT_ISSUE = "Payment issue — update it in Google Play"
+val PAYMENT_ISSUE: String get() = str(R.string.play_payment_issue)
 
 /** Play's subscription page for [productId] of this app; the user cancels, resubscribes or fixes payment there. */
 fun manageSubscriptionUrl(productId: String?, packageName: String): String =
@@ -111,6 +113,4 @@ fun packVerificationOutcome(e: HttpException): VerificationOutcome =
     packVerificationOutcome(e.code(), ServerErrors.detailMessage(ServerErrors.errorBody(e)))
 
 /** What a refused subscription says to the user. */
-const val SUBSCRIPTION_OWNED_MESSAGE =
-    "This Google Play subscription belongs to another account of Piano Weave. Sign in with that account to use it, " +
-        "or manage the subscription in Google Play."
+val SUBSCRIPTION_OWNED_MESSAGE: String get() = str(R.string.play_subscription_owned)

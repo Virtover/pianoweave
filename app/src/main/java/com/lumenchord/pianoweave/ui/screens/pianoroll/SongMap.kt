@@ -22,6 +22,8 @@ import com.lumenchord.pianoweave.midi.Beat
 import com.lumenchord.pianoweave.midi.MidiNoteEvent
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 
 /** One bar of the song map: when it starts and ends, and how many notes begin in it. */
 class SongMapBar(val startMs: Long, val endMs: Long, val notes: Int)
@@ -74,7 +76,7 @@ internal fun SongMap(
         modifier = modifier
             .fillMaxWidth()
             .height(34.dp)
-            .semantics { contentDescription = "Song map: how busy each bar is. Tap or drag to move through the song" }
+            .semantics { contentDescription = str(R.string.roll_songmap_description) }
             .pointerInput(dur) { detectTapGestures { seek((it.x / size.width * dur).toLong().coerceIn(0L, dur)) } }
             .pointerInput(dur) {
                 // A drag that starts on a loop handle moves that end of the loop; anywhere else it moves through the song

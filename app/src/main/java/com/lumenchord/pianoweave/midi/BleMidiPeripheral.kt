@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.midi
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
@@ -182,20 +184,20 @@ object BleMidiPeripheral {
         appContext = context.applicationContext
         problem = null
         if (!BluetoothMidiPermissions.has(context, BluetoothMidiPermissions.forVisibility())) {
-            problem = "Bluetooth permission needed"
+            problem = str(R.string.ble_peripheral_permission)
             return false
         }
         val manager = context.getSystemService(BluetoothManager::class.java)
         val adapter = manager?.adapter
-        if (manager == null || adapter == null) { problem = "This phone has no Bluetooth"; return false }
-        if (!adapter.isEnabled) { problem = "Bluetooth is off"; return false }
+        if (manager == null || adapter == null) { problem = str(R.string.ble_peripheral_no_bluetooth); return false }
+        if (!adapter.isEnabled) { problem = str(R.string.ble_peripheral_off); return false }
         val leAdvertiser = adapter.bluetoothLeAdvertiser
         if (leAdvertiser == null || !adapter.isMultipleAdvertisementSupported) {
-            problem = "This phone can't act as a Bluetooth MIDI device"
+            problem = str(R.string.ble_peripheral_unsupported)
             return false
         }
         val gatt = manager.openGattServer(context.applicationContext, callback)
-        if (gatt == null) { problem = "Bluetooth didn't respond, try again"; return false }
+        if (gatt == null) { problem = str(R.string.ble_peripheral_no_response); return false }
 
         val midi = BluetoothGattCharacteristic(
             BleMidiPacket.CHARACTERISTIC_UUID,
@@ -219,7 +221,7 @@ object BleMidiPeripheral {
         // could connect and find nothing.
         if (!gatt.addService(service)) {
             stop()
-            problem = "Bluetooth didn't respond, try again"
+            problem = str(R.string.ble_peripheral_no_response)
             return false
         }
         return true
@@ -363,7 +365,7 @@ object BleMidiPeripheral {
                 return
             }
             main.post {
-                problem = "Couldn't make the phone visible (error $errorCode)"
+                problem = str(R.string.ble_peripheral_visible_error, errorCode)
                 isRunning = false
                 advertising = false
                 endVisibility()
@@ -388,7 +390,7 @@ object BleMidiPeripheral {
             .build()
         val scanResponse = AdvertiseData.Builder().setIncludeDeviceName(includeName).build()
         runCatching { adv.startAdvertising(settings, data, scanResponse, advertiseCallback) }
-            .onFailure { main.post { problem = "Couldn't make the phone visible" } }
+            .onFailure { main.post { problem = str(R.string.ble_peripheral_visible_failed) } }
     }
 
     /**
@@ -414,7 +416,7 @@ object BleMidiPeripheral {
     private val callback = object : BluetoothGattServerCallback() {
         override fun onServiceAdded(status: Int, service: BluetoothGattService?) {
             if (status == BluetoothGatt.GATT_SUCCESS) main.post(::updateAdvertising)
-            else main.post { problem = "Bluetooth didn't respond, try again"; stop() }
+            else main.post { problem = str(R.string.ble_peripheral_no_response); stop() }
         }
 
         override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {

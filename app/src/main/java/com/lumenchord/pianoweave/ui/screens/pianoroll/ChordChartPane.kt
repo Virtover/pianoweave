@@ -165,6 +165,7 @@ import com.lumenchord.pianoweave.ui.viewmodel.ChartStatus
 import com.lumenchord.pianoweave.ui.viewmodel.SheetMusicState
 import com.lumenchord.pianoweave.ui.viewmodel.SongChartEdits
 import kotlinx.coroutines.delay
+import com.lumenchord.pianoweave.str
 
 /** What the chord view can do, from its screen: kept together so the pane's parameters stay readable. */
 internal class ChartActions(
@@ -1691,7 +1692,7 @@ private fun chartItems(
 private fun sectionSet(
     painter: SongbookPainter, layout: ChordChartLayout, section: SongbookSection, name: String?, song: SongbookPainter.SongSet, room: Float, simple: Boolean, semitones: Int
 ): SongbookPainter.SectionSet = painter.section(
-    layout, section, name?.let { n -> layout.sections[section.section!!].let { if (it.times > 1) "$n ×${it.times}" else n } }, song, room, simple, semitones
+    layout, section, name?.let { n -> layout.sections[section.section!!].let { if (it.times > 1) str(R.string.section_times, n, it.times) else n } }, song, room, simple, semitones
 )
 
 /** A thin rounded frame around a chorus, drawn a little out into the list's margin, one item's part at a time. */

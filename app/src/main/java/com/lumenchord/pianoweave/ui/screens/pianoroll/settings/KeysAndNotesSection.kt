@@ -66,6 +66,9 @@ import androidx.compose.ui.res.stringResource
 import com.lumenchord.pianoweave.ui.viewmodel.PIANO_HIGHEST
 import com.lumenchord.pianoweave.ui.viewmodel.PIANO_LOWEST
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import androidx.annotation.StringRes
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * The song map's switch, under the loop it shows. Its subtitle carries the loop button's gesture, as the speed
@@ -74,8 +77,8 @@ import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 @Composable
 fun SongMapToggle(viewModel: PianoWeaveViewModel, context: Context) {
     SettingToggleRow(
-        title = "Song map",
-        subtitle = "Instead of the progress bar: how busy each bar is, and your loop. Or hold the loop button",
+        title = stringResource(R.string.roll_songmap),
+        subtitle = stringResource(R.string.roll_songmap_help),
         checked = viewModel.isSongMapEnabled,
         onCheckedChange = { viewModel.setSongMapEnabled(context, it) },
         accent = LocalAppTheme.current.primaryColor
@@ -87,7 +90,7 @@ fun SongMapToggle(viewModel: PianoWeaveViewModel, context: Context) {
 fun keysAndNotesSummary(viewModel: PianoWeaveViewModel): String = when (viewModel.rollView) {
     RollView.SHEET_MUSIC -> stringResource(R.string.view_sheet_music)
     RollView.CHORDS -> stringResource(R.string.view_chord_chart)
-    RollView.FALLING_NOTES -> viewModel.keyboardRange.label + if (viewModel.isNoteNamesEnabled) " · names on" else " · names off"
+    RollView.FALLING_NOTES -> stringResource(if (viewModel.isNoteNamesEnabled) R.string.roll_keys_summary_names_on else R.string.roll_keys_summary_names_off, viewModel.keyboardRange.label)
 }
 
 /** [view]'s icon and short word in the switch, and the whole name a screen reader says. */
@@ -211,7 +214,7 @@ private fun VersionButton(text: String, icon: ImageVector, onClick: () -> Unit) 
 @Composable
 private fun NotesSettings(viewModel: PianoWeaveViewModel, context: Context) {
     val theme = LocalAppTheme.current
-    Setting("Keyboard", rangeHelp(viewModel.keyboardRange) + ". Or pinch the notes with two fingers") {
+    Setting(stringResource(R.string.roll_keyboard), stringResource(rangeHelp(viewModel.keyboardRange))) {
         PillChoice(
             options = KeyboardRange.entries,
             selected = viewModel.keyboardRange,
@@ -247,26 +250,27 @@ private fun NotesSettings(viewModel: PianoWeaveViewModel, context: Context) {
                 )
             )
             Row(modifier = Modifier.fillMaxWidth()) {
-                Text("From ${noteName(range.start.toInt())}", fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text("To ${noteName(range.endInclusive.toInt())}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.roll_range_from, noteName(range.start.toInt())), fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.roll_range_to, noteName(range.endInclusive.toInt())), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
 
     SettingToggleRow(
-        title = "Note names",
-        subtitle = "On the falling notes and on the keys being played",
+        title = stringResource(R.string.roll_note_names),
+        subtitle = stringResource(R.string.roll_note_names_help),
         checked = viewModel.isNoteNamesEnabled,
         onCheckedChange = { viewModel.setNoteNamesEnabled(context, it) },
         accent = theme.primaryColor
     )
 }
 
-private fun rangeHelp(range: KeyboardRange): String = when (range) {
-    KeyboardRange.All -> "The whole keyboard"
-    KeyboardRange.Song -> "Just the keys this song uses, in whole octaves"
-    KeyboardRange.Follow -> "Two octaves that move with the music; notes outside show at the edge"
-    KeyboardRange.Custom -> "Your own range; notes outside show at the edge"
+@StringRes
+private fun rangeHelp(range: KeyboardRange): Int = when (range) {
+    KeyboardRange.All -> R.string.roll_range_help_all
+    KeyboardRange.Song -> R.string.roll_range_help_song
+    KeyboardRange.Follow -> R.string.roll_range_help_follow
+    KeyboardRange.Custom -> R.string.roll_range_help_custom
 }
 
 /** A few choices as a recessed well with the chosen one lifted, like Link / File / Mic. */
@@ -314,11 +318,15 @@ internal fun <T> PillChoice(
                 icon?.let { Icon(it(option), contentDescription = null, tint = color, modifier = Modifier.size(16.dp)) }
                 Text(
                     text = label(option),
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    // A longer word in another language takes a second line instead of being cut
+                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 4.dp),
                     fontSize = 13.sp,
+                    lineHeight = 15.sp,
+                    textAlign = TextAlign.Center,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = color,
-                    maxLines = 1
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 }
             }

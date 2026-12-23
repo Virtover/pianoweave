@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.lumenchord.pianoweave.ui.theme.DisplayFontFamily
 import com.lumenchord.pianoweave.ui.theme.LetterFontFamily
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 
 /** The colours a chart is drawn in: the theme's on the screen ([words] its ink), ink on white on paper. */
 data class SongbookColors(
@@ -277,7 +278,7 @@ class SongbookPainter(
     }
 
     /** A section's name as it is drawn. */
-    fun label(name: String): TextLayoutResult = measured(name.uppercase(), labelStyle)
+    fun label(name: String): TextLayoutResult = measured(name.uppercase(APP_LOCALE), labelStyle)
     private fun labelWidth(name: String): Float = label(name).size.width.toFloat()
 
     fun measured(text: String, style: TextStyle): TextLayoutResult = measurer.measure(text, style, softWrap = false, maxLines = 1)

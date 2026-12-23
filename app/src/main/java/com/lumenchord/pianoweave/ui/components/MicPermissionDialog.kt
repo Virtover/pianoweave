@@ -1,4 +1,6 @@
 package com.lumenchord.pianoweave.ui.components
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 
 import androidx.compose.foundation.BorderStroke
 import com.lumenchord.pianoweave.ui.theme.PillShape
@@ -58,14 +60,14 @@ fun MicPermissionDialog(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     DialogHeader(
-                        title = "Microphone Permission Required",
+                        title = str(R.string.comp_mic_title),
                         icon = icon,
                         onClose = onDismiss,
                         titleColor = colorGold
                     )
 
                     Text(
-                        text = "$reason Please open Settings to enable microphone access.",
+                        text = str(R.string.comp_mic_body, reason),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         lineHeight = 22.sp
@@ -90,7 +92,7 @@ fun MicPermissionDialog(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                         ) {
                             Text(
-                                text = "Cancel",
+                                text = str(R.string.common_cancel),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
@@ -115,7 +117,7 @@ fun MicPermissionDialog(
                             )
                         ) {
                             Text(
-                                text = "Open Settings",
+                                text = str(R.string.comp_mic_open_settings),
                                 fontWeight = FontWeight.Black,
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center,

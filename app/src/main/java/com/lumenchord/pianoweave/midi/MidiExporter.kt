@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.midi
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.DownloadManager
@@ -55,7 +57,7 @@ object MidiExporter {
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                ?: error("Could not create file in Downloads")
+                ?: error(str(R.string.export_create_failed))
             try {
                 resolver.openOutputStream(uri)!!.use { out ->
                     openSource().use { it.copyTo(out) }
@@ -93,8 +95,8 @@ object ExportNotifier {
 
     private fun ensureChannel(context: Context) {
         val channel = NotificationChannel(
-            CHANNEL_ID, "Exports", NotificationManager.IMPORTANCE_LOW
-        ).apply { description = "MIDI export progress" }
+            CHANNEL_ID, str(R.string.export_channel_name), NotificationManager.IMPORTANCE_LOW
+        ).apply { description = str(R.string.export_channel_description) }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
     }
 
@@ -117,7 +119,7 @@ object ExportNotifier {
     fun started(context: Context, key: String, title: String) = post(context, idFor(key)) {
         setSmallIcon(android.R.drawable.stat_sys_download)
         setContentTitle(title)
-        setContentText("Exporting to Downloads…")
+        setContentText(str(R.string.export_notification_exporting))
         setProgress(0, 0, true)
         setOngoing(true)
         setOnlyAlertOnce(true)
@@ -132,7 +134,7 @@ object ExportNotifier {
             )
             setSmallIcon(android.R.drawable.stat_sys_download_done)
             setContentTitle(title)
-            setContentText("Saved to Downloads: $fileName")
+            setContentText(str(R.string.export_saved_to_downloads, fileName))
             setProgress(0, 0, false)
             setOngoing(false)
             setAutoCancel(true)
@@ -143,7 +145,7 @@ object ExportNotifier {
         post(context, idFor(key)) {
             setSmallIcon(android.R.drawable.stat_notify_error)
             setContentTitle(title)
-            setContentText("Export failed${reason?.let { ": $it" } ?: ""}")
+            setContentText(if (reason != null) str(R.string.export_failed, reason) else str(R.string.export_failed_no_reason))
             setProgress(0, 0, false)
             setOngoing(false)
             setAutoCancel(true)

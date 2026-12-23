@@ -1,4 +1,8 @@
 package com.lumenchord.pianoweave.ui.components
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -101,7 +105,7 @@ private fun moodOf(severity: AnnouncementSeverity): Mood = when (severity) {
 private fun iconOf(severity: AnnouncementSeverity): ImageVector =
     if (severity == AnnouncementSeverity.CRITICAL) Icons.Default.PriorityHigh else Icons.Default.Campaign
 
-private val Announcement.displayTitle: String get() = title.ifEmpty { "Message" }
+private val Announcement.displayTitle: String get() = title.ifEmpty { str(R.string.comp_ann_message) }
 
 /** The body on one line, for a banner. */
 private val Announcement.preview: String get() = body.replace(Regex("\\s+"), " ").trim()
@@ -294,7 +298,7 @@ private fun AnnouncementBanner(
                 }
                 if (moreCount > 0) {
                     Text(
-                        text = if (moreCount == 1) "1 more message" else "$moreCount more messages",
+                        text = plural(R.plurals.comp_ann_more, moreCount),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = mood.core,
@@ -305,7 +309,7 @@ private fun AnnouncementBanner(
             IconButton(onClick = { onClose(announcement) }, modifier = Modifier.size(36.dp)) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = if (announcement.dismissible) "Dismiss" else "Move to Settings",
+                    contentDescription = if (announcement.dismissible) str(R.string.comp_ann_dismiss) else str(R.string.comp_ann_move_to_settings),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.size(20.dp)
                 )
@@ -388,9 +392,7 @@ private fun DialogButtons(
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -408,9 +410,7 @@ private fun DialogButtons(
                 text = primary,
                 fontWeight = FontWeight.Black,
                 fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -456,8 +456,8 @@ private fun AnnouncementDialog(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
         )
-        val placeAction = onRestore?.let { "Show on the Learn screen again" to it }
-            ?: onMoveToSettings?.let { "Move to Settings" to it }
+        val placeAction = onRestore?.let { str(R.string.comp_ann_restore) to it }
+            ?: onMoveToSettings?.let { str(R.string.comp_ann_move_to_settings) to it }
         if (placeAction != null) {
             Text(
                 text = placeAction.first,
@@ -472,10 +472,10 @@ private fun AnnouncementDialog(
             )
         }
         DialogButtons(
-            secondary = link?.let { it.label ?: "Open link" },
+            secondary = link?.let { it.label ?: str(R.string.comp_ann_open_link) },
             secondaryIcon = Icons.AutoMirrored.Filled.OpenInNew,
             onSecondary = { link?.let { openInBrowser(context, it.url) } },
-            primary = if (announcement.dismissible) "Dismiss" else "Close",
+            primary = if (announcement.dismissible) str(R.string.comp_ann_dismiss) else str(R.string.common_close),
             onPrimary = {
                 if (announcement.dismissible) onDismiss(announcement)
                 onClose()
@@ -497,7 +497,7 @@ private fun AnnouncementListDialog(
     val first = announcements.first()
     AnnouncementDialogFrame(light = moodOf(first.severity).core, onDismissRequest = onClose) {
         DialogHeader(
-            title = "Messages",
+            title = str(R.string.comp_ann_messages),
             icon = Icons.Default.Campaign,
             onClose = onClose,
             titleColor = accent
@@ -512,7 +512,7 @@ private fun AnnouncementListDialog(
                 AnnouncementCard(announcement, onRemove = { onRemove(announcement) })
             }
         }
-        DialogButtons(primary = "Done", onPrimary = onClose, primaryColor = accent, primaryContentColor = onAccent)
+        DialogButtons(primary = str(R.string.common_done), onPrimary = onClose, primaryColor = accent, primaryContentColor = onAccent)
     }
 }
 
@@ -552,7 +552,7 @@ private fun AnnouncementCard(announcement: Announcement, onRemove: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = mood.core, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = link.label ?: "Open link",
+                            text = link.label ?: str(R.string.comp_ann_open_link),
                             color = mood.core,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp,
@@ -563,7 +563,7 @@ private fun AnnouncementCard(announcement: Announcement, onRemove: () -> Unit) {
                 }
                 TextButton(onClick = onRemove) {
                     Text(
-                        text = if (announcement.dismissible) "Dismiss" else "Move to Settings",
+                        text = if (announcement.dismissible) str(R.string.comp_ann_dismiss) else str(R.string.comp_ann_move_to_settings),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
@@ -579,18 +579,17 @@ private fun AnnouncementCard(announcement: Announcement, onRemove: () -> Unit) {
 private fun MoveToSettingsDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
     val (accent, onAccent) = accentColors()
     AnnouncementDialogFrame(light = accent, onDismissRequest = onCancel) {
-        DialogHeader(title = "Hide from Learn?", icon = Icons.Default.VisibilityOff, onClose = onCancel, titleColor = accent)
+        DialogHeader(title = str(R.string.comp_ann_hide_learn_title), icon = Icons.Default.VisibilityOff, onClose = onCancel, titleColor = accent)
         Text(
-            text = "This is still an important message from the server. It moves to the bottom of Settings, " +
-                "where you can read it any time.",
+            text = str(R.string.comp_ann_hide_learn_body),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
             lineHeight = 22.sp
         )
         DialogButtons(
-            secondary = "Move to Settings",
+            secondary = str(R.string.comp_ann_move_to_settings),
             onSecondary = onConfirm,
-            primary = "Keep it here",
+            primary = str(R.string.comp_ann_keep_here),
             onPrimary = onCancel,
             primaryColor = accent,
             primaryContentColor = onAccent
@@ -614,7 +613,7 @@ fun AnnouncementSettingsSection(previewTheme: AppTheme) {
                 modifier = Modifier.padding(bottom = 6.dp)
             )
             Text(
-                text = "IMPORTANT MESSAGES",
+                text = str(R.string.comp_ann_important_messages).uppercase(APP_LOCALE),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -623,7 +622,7 @@ fun AnnouncementSettingsSection(previewTheme: AppTheme) {
                 LinkRow(
                     icon = iconOf(announcement.severity),
                     title = announcement.displayTitle,
-                    subtitle = announcement.preview.ifEmpty { "From the server" },
+                    subtitle = announcement.preview.ifEmpty { str(R.string.comp_ann_from_server) },
                     previewTheme = previewTheme.copy(primaryColor = Moods.Lament.core),
                     onClick = { open = announcement },
                     trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
@@ -746,7 +745,7 @@ private fun CriticalAnnouncementScreen(announcement: Announcement, onHideAnyway:
                             IconBadge(icon = iconOf(announcement.severity), tint = mood.core, size = 52.dp)
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                text = "IMPORTANT MESSAGE",
+                                text = str(R.string.comp_ann_important_message).uppercase(APP_LOCALE),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp,
@@ -774,7 +773,7 @@ private fun CriticalAnnouncementScreen(announcement: Announcement, onHideAnyway:
                                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(17.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = link.label ?: "Open link",
+                                    text = link.label ?: str(R.string.comp_ann_open_link),
                                     fontWeight = FontWeight.Black,
                                     fontSize = 14.sp,
                                     maxLines = 1,
@@ -787,7 +786,7 @@ private fun CriticalAnnouncementScreen(announcement: Announcement, onHideAnyway:
                 Spacer(Modifier.height(14.dp))
                 TextButton(onClick = { confirmHide = true }) {
                     Text(
-                        text = "Hide this message",
+                        text = str(R.string.comp_ann_hide_message),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )
@@ -828,18 +827,17 @@ private fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () -
     }
 
     AnnouncementDialogFrame(light = error, onDismissRequest = onCancel, border = dangerBorder(alpha = 0.5f)) {
-        DialogHeader(title = "Hide this message?", icon = Icons.Default.Warning, onClose = onCancel, titleColor = error)
+        DialogHeader(title = str(R.string.comp_ann_hide_confirm_title), icon = Icons.Default.Warning, onClose = onCancel, titleColor = error)
         DangerCard(shape = RoundedCornerShape(14.dp)) {
             Text(
-                text = "The server marked it as critical. It may be the only way to learn how to keep Piano " +
-                    "Weave working, for example where to get updates if the app leaves Google Play.",
+                text = str(R.string.comp_ann_hide_confirm_body),
                 style = MaterialTheme.typography.bodyMedium,
                 lineHeight = 21.sp,
                 modifier = Modifier.padding(14.dp)
             )
         }
         Text(
-            text = "It will move to a banner on the Learn screen.",
+            text = str(R.string.comp_ann_hide_confirm_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -857,7 +855,7 @@ private fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () -
                 colors = CheckboxDefaults.colors(checkedColor = error, checkmarkColor = MaterialTheme.colorScheme.surface)
             )
             Text(
-                text = "I understand I may miss something important",
+                text = str(R.string.comp_ann_understand),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -877,7 +875,7 @@ private fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () -
                     .heightIn(min = 46.dp)
             ) {
                 Text(
-                    text = if (remaining > 0) "Hide ($remaining)" else "Hide",
+                    text = if (remaining > 0) str(R.string.comp_ann_hide_wait, remaining) else str(R.string.comp_ann_hide),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center
@@ -893,7 +891,7 @@ private fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () -
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent)
             ) {
-                Text("Keep it", fontWeight = FontWeight.Black, fontSize = 13.sp)
+                Text(str(R.string.comp_ann_keep_it), fontWeight = FontWeight.Black, fontSize = 13.sp)
             }
         }
     }

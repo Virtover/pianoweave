@@ -4,9 +4,13 @@ import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 
 class LinkPreviewTest {
+
+    @get:Rule val text = AppTextRule()
 
     private fun parse(json: String) = Gson().fromJson(json, BillingCostResponse::class.java).toLinkPreview()
 

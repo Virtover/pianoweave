@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.app.Activity
 import android.content.Context
 import com.android.billingclient.api.BillingClient
@@ -309,7 +311,7 @@ fun purchaseUpdateAction(responseCode: Int, hasPurchases: Boolean): PurchaseUpda
 
 private fun purchaseErrorText(result: BillingResult): String =
     result.debugMessage.takeIf { it.isNotBlank() }
-        ?: "Google Play couldn't complete the purchase (code: ${result.responseCode})."
+        ?: str(R.string.play_purchase_failed, result.responseCode)
 
 /**
  * True if Play's purchase JSON is a subscription's: only those carry "autoRenewing". Credit packs must never be

@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.theme.Ink
@@ -21,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.lumenchord.pianoweave.api.TranscriptionMode
-import com.lumenchord.pianoweave.api.jobNoun
 import com.lumenchord.pianoweave.ui.components.DangerButton
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 
@@ -63,21 +66,23 @@ internal fun CancelTranscriptionDialog(
                 ) {
                     DialogHeader(
                         title = when (mode) {
-                            TranscriptionMode.Arrangement -> "Cancel Arrangement?"
-                            TranscriptionMode.Ensemble -> "Cancel Ensemble?"
-                            TranscriptionMode.Transcription -> "Cancel Transcription?"
+                            TranscriptionMode.Arrangement -> str(R.string.cancel_title_arrangement)
+                            TranscriptionMode.Ensemble -> str(R.string.cancel_title_ensemble)
+                            TranscriptionMode.Transcription -> str(R.string.cancel_title_transcription)
                         },
                         icon = Icons.Default.StopCircle,
                         onClose = onDismiss,
                         titleColor = colorGold
                     )
 
-                    val job = mode.jobNoun
-                    val bodyText = if (isBilledServer) {
-                        "Are you sure you want to cancel this $job job? Progress ($progressPercent%) will be lost and part of your credits will be consumed for the work already processed."
-                    } else {
-                        "Are you sure you want to cancel this $job job? Progress ($progressPercent%) will be lost."
-                    }
+                    val bodyText = str(
+                        when (mode) {
+                            TranscriptionMode.Arrangement -> if (isBilledServer) R.string.cancel_body_arrangement_billed else R.string.cancel_body_arrangement
+                            TranscriptionMode.Ensemble -> if (isBilledServer) R.string.cancel_body_ensemble_billed else R.string.cancel_body_ensemble
+                            TranscriptionMode.Transcription -> if (isBilledServer) R.string.cancel_body_transcription_billed else R.string.cancel_body_transcription
+                        },
+                        progressPercent
+                    )
 
                     Text(
                         text = bodyText,
@@ -96,7 +101,7 @@ internal fun CancelTranscriptionDialog(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
+                                .heightIn(min = 46.dp),
                             shape = PillShape,
                             contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -105,11 +110,11 @@ internal fun CancelTranscriptionDialog(
                             )
                         ) {
                             Text(
-                                text = if (mode == TranscriptionMode.Arrangement) "Keep Arranging" else "Keep Transcribing",
+                                text = str(if (mode == TranscriptionMode.Arrangement) R.string.cancel_keep_arranging else R.string.cancel_keep_transcribing),
                                 fontWeight = FontWeight.Black,
                                 fontSize = 12.sp,
-                                maxLines = 1,
-                                softWrap = false
+                                maxLines = 3,
+                                textAlign = TextAlign.Center
                             )
                         }
 
@@ -117,15 +122,15 @@ internal fun CancelTranscriptionDialog(
                             onClick = onConfirmCancel,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(46.dp),
+                                .heightIn(min = 46.dp),
                             shape = PillShape
                         ) {
                             Text(
-                                text = "Cancel Job",
+                                text = str(R.string.cancel_job),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                maxLines = 1,
-                                softWrap = false
+                                maxLines = 3,
+                                textAlign = TextAlign.Center
                             )
                         }
                     }

@@ -1,4 +1,6 @@
 package com.lumenchord.pianoweave.ui.components
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 
 import android.content.Context
 import com.lumenchord.pianoweave.ui.theme.Ink
@@ -76,14 +78,14 @@ fun BilledServerGoogleAccountDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     DialogHeader(
-                        title = "Google Account Needed",
+                        title = str(R.string.comp_billed_google_title),
                         icon = Icons.Default.AccountCircle,
                         onClose = onDismiss,
                         titleColor = appTheme.primaryColor
                     )
 
                     Text(
-                        text = "This server requires a Google account to verify access, manage your credits, and perform transcriptions.\n\nPlease sign in with a Google account to use this server.",
+                        text = str(R.string.comp_billed_google_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink.copy(alpha = 0.85f),
                         lineHeight = 20.sp
@@ -110,7 +112,7 @@ fun BilledServerGoogleAccountDialog(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
                         ) {
                             Text(
-                                text = "Not now",
+                                text = str(R.string.common_not_now),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 maxLines = 2,
@@ -135,7 +137,7 @@ fun BilledServerGoogleAccountDialog(
                             )
                         ) {
                             Text(
-                                text = "Sign in",
+                                text = str(R.string.comp_billed_google_sign_in),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 maxLines = 2,

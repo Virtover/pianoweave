@@ -1,5 +1,11 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Brush
@@ -67,9 +73,9 @@ internal fun SourceSelector(
     modifier: Modifier = Modifier
 ) {
     val options = listOf(
-        Triple(TranscriptionSource.Link, "Link", Icons.Default.Link),
-        Triple(TranscriptionSource.File, "File", Icons.Default.AudioFile),
-        Triple(TranscriptionSource.Record, "Mic", Icons.Default.Mic)
+        Triple(TranscriptionSource.Link, str(R.string.source_link), Icons.Default.Link),
+        Triple(TranscriptionSource.File, str(R.string.source_file), Icons.Default.AudioFile),
+        Triple(TranscriptionSource.Record, str(R.string.source_mic), Icons.Default.Mic)
     )
     val accent = MaterialTheme.colorScheme.secondary
     val outline = MaterialTheme.colorScheme.outlineVariant
@@ -84,7 +90,7 @@ internal fun SourceSelector(
         val segmentWidth = (maxWidth - SegmentDivider * (options.size - 1)) / options.size
         // With the icons if the labels fit beside them at the smallest size, else the icons give way: a label is
         // never cut (a narrow card, a large font scale, a long translation)
-        val fit = remember(segmentWidth, labelStyle, density) {
+        val fit = remember(segmentWidth, labelStyle, density, options.map { it.second }) {
             fun fontSizeFor(iconRoom: Dp): Float? {
                 val labelWidthsPx = options.indices.map { index ->
                     val padding = segmentPadding(isFirst = index == 0, isLast = index == options.lastIndex)
@@ -182,8 +188,8 @@ internal fun rememberSourceSelectorMinWidth(): Dp {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labelStyle = MaterialTheme.typography.labelLarge.copy(fontSize = LabelMinFontSize.sp, fontWeight = FontWeight.Bold)
-    return remember(density, labelStyle) {
-        val labels = listOf("Link", "File", "Mic")
+    return remember(density, labelStyle, str(R.string.source_link), str(R.string.source_file), str(R.string.source_mic)) {
+        val labels = listOf(str(R.string.source_link), str(R.string.source_file), str(R.string.source_mic))
         val segment = labels.mapIndexed { index, label ->
             val textPx = textMeasurer.measure(label, labelStyle, maxLines = 1).size.width
             with(density) { textPx.toDp() } + SegmentIconWithGap + segmentPadding(index == 0, index == labels.lastIndex)
@@ -212,8 +218,8 @@ internal fun ChooseFileArea(
 ) {
     val accent = MaterialTheme.colorScheme.secondary
     val limits = listOfNotNull(
-        maxSizeMb?.let { "up to ${"%.0f".format(it)} MB" },
-        maxMinutes?.let { "${"%.0f".format(it)} minutes" }
+        maxSizeMb?.let { str(R.string.source_limit_size, it.roundToInt()) },
+        maxMinutes?.let { plural(R.plurals.source_limit_minutes, it.roundToInt()) }
     ).joinToString(" · ")
 
     Column(
@@ -237,14 +243,14 @@ internal fun ChooseFileArea(
     ) {
         Icon(Icons.Default.UploadFile, contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
         Text(
-            text = "Choose a recording",
+            text = str(R.string.source_choose_recording),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = accent
         )
         // No format list: the picker only offers files the server accepts.
         if (limits.isNotEmpty()) {
             Text(
-                text = limits.replaceFirstChar { it.uppercase() },
+                text = limits,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
             )
@@ -259,8 +265,8 @@ internal fun SelectedFileRow(
     onChange: () -> Unit,
     onClear: () -> Unit,
     icon: ImageVector = Icons.Default.AudioFile,
-    changeLabel: String = "Change",
-    clearLabel: String = "Remove file"
+    changeLabel: String = str(R.string.source_change),
+    clearLabel: String = str(R.string.source_remove_file)
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -287,7 +293,7 @@ internal fun SelectedFileRow(
                 )
                 val details = listOfNotNull(
                     file.durationSeconds?.let { formatFileDuration(it) },
-                    file.sizeBytes?.let { "%.1f MB".format(it / (1024.0 * 1024.0)) }
+                    file.sizeBytes?.let { str(R.string.source_size_mb, it / (1024.0 * 1024.0)) }
                 ).joinToString(" · ")
                 Text(
                     text = buildAnnotatedString {
@@ -335,7 +341,7 @@ internal fun StartRecordingArea(
                     )
                 )
             }
-            .clickable(onClickLabel = "Start recording", onClick = onClick)
+            .clickable(onClickLabel = str(R.string.source_start_recording), onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -356,13 +362,13 @@ internal fun StartRecordingArea(
         }
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Tap to record",
+            text = str(R.string.source_tap_to_record),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = MaterialTheme.colorScheme.onSurface
         )
         maxMinutes?.let {
             Text(
-                text = "Up to ${"%.0f".format(it)} minutes",
+                text = plural(R.plurals.source_up_to_minutes, it.roundToInt()),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
             )
@@ -408,7 +414,7 @@ internal fun RecordingArea(
                         .background(RecordRed, CircleShape)
                 )
                 Text(
-                    text = "Recording",
+                    text = str(R.string.source_recording),
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
@@ -425,26 +431,26 @@ internal fun RecordingArea(
                     onClick = onDiscard,
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp),
+                        .heightIn(min = 44.dp),
                     shape = PillShape,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Discard",
+                        text = str(R.string.discard_action),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 3,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                 }
                 Button(
                     onClick = onStop,
                     modifier = Modifier
                         .weight(1.4f)
-                        .height(44.dp),
+                        .heightIn(min = 44.dp),
                     shape = PillShape,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = RecordRed, contentColor = Color.White)
@@ -452,12 +458,12 @@ internal fun RecordingArea(
                     Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Stop",
+                        text = str(R.string.source_stop),
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 3,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                 }
             }

@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.dp
 import com.lumenchord.pianoweave.ui.components.SettingToggleRow
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
 
 /**
  * The click and count-in. The metronome follows the song's own beats ([hasBeats]), and once on says so
@@ -29,16 +31,16 @@ fun MetronomeSection(viewModel: PianoWeaveViewModel, hasBeats: Boolean, isTempoU
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SettingToggleRow(
-            title = "Metronome",
+            title = stringResource(R.string.roll_metronome),
             subtitle = when {
-                !hasBeats -> "No beat information for this piece"
-                isWaitMode -> "Not available in wait mode"
+                !hasBeats -> stringResource(R.string.roll_metronome_no_beats)
+                isWaitMode -> stringResource(R.string.roll_not_in_wait)
                 // Said once it's on, as the clicks start to follow it
                 isMetronomeOn && isTempoUnstable ->
-                    "Clicks on every beat of the recording. Warning: this recording has an unstable tempo, so the clicks will vary in speed"
-                isMetronomeOn -> "Clicks on every beat of the recording"
+                    stringResource(R.string.roll_metronome_setting_unstable)
+                isMetronomeOn -> stringResource(R.string.roll_metronome_setting_on)
                 // The quick switch is worth knowing while it's off, which is when someone would want it
-                else -> "Clicks on every beat of the recording. While playing, hold the speed button"
+                else -> stringResource(R.string.roll_metronome_setting_off)
             },
             checked = isMetronomeOn,
             onCheckedChange = { viewModel.setMetronomeEnabled(context, it) },
@@ -47,8 +49,8 @@ fun MetronomeSection(viewModel: PianoWeaveViewModel, hasBeats: Boolean, isTempoU
         )
         if (isMetronomeOn) {
             SettingToggleRow(
-                title = "Silent until the first note",
-                subtitle = "No clicks over the quiet start of the recording",
+                title = stringResource(R.string.roll_metronome_silent),
+                subtitle = stringResource(R.string.roll_metronome_silent_help),
                 checked = viewModel.isMetronomeLeadInSilent,
                 onCheckedChange = { viewModel.setMetronomeLeadInSilent(context, it) },
                 accent = accent,
@@ -56,11 +58,11 @@ fun MetronomeSection(viewModel: PianoWeaveViewModel, hasBeats: Boolean, isTempoU
             )
         }
         SettingToggleRow(
-            title = "Count-in",
+            title = stringResource(R.string.roll_countin),
             subtitle = when {
-                isWaitMode -> "Not available in wait mode"
-                isMetronomeOn -> "One bar of clicks before playing, starting on a beat"
-                else -> "A 3-second countdown before playing"
+                isWaitMode -> stringResource(R.string.roll_not_in_wait)
+                isMetronomeOn -> stringResource(R.string.roll_countin_bar)
+                else -> stringResource(R.string.roll_countin_seconds)
             },
             checked = !isWaitMode && viewModel.isCountInEnabled,
             onCheckedChange = { viewModel.setCountInEnabled(context, it) },

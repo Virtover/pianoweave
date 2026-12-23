@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import com.lumenchord.pianoweave.ui.components.AccentButton
@@ -90,9 +92,9 @@ internal fun TrimDialog(
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    DialogHeader(title = "Trim", icon = Icons.Default.ContentCut, onClose = onDismiss, titleColor = gold)
+                    DialogHeader(title = str(R.string.trim_title), icon = Icons.Default.ContentCut, onClose = onDismiss, titleColor = gold)
                     Text(
-                        text = if (isBilled) "Transcribe only a part. Only its length is charged." else "Transcribe only a part.",
+                        text = str(if (isBilled) R.string.trim_intro_billed else R.string.trim_intro),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
                     )
@@ -117,10 +119,10 @@ private fun LengthPending(error: String?, onRetry: () -> Unit) {
     ) {
         if (error == null) {
             CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-            Text("Reading the video's length…", style = MaterialTheme.typography.bodySmall)
+            Text(str(R.string.trim_reading_length), style = MaterialTheme.typography.bodySmall)
         } else {
             Text(error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            OutlinedButton(onClick = onRetry, shape = PillShape) { Text("Try again") }
+            OutlinedButton(onClick = onRetry, shape = PillShape) { Text(str(R.string.trim_try_again)) }
         }
     }
 }
@@ -145,14 +147,18 @@ private fun TrimRange(total: Int, totalSeconds: Float, initial: Clip?, onApply: 
 
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         TimeBox(
-            label = "Start",
+            label = str(R.string.trim_start),
+            earlierDescription = str(R.string.trim_start_earlier),
+            laterDescription = str(R.string.trim_start_later),
             value = start,
             range = 0..(end - Clip.MIN_SECONDS),
             onValue = { start = it },
             modifier = Modifier.weight(1f)
         )
         TimeBox(
-            label = "End",
+            label = str(R.string.trim_end),
+            earlierDescription = str(R.string.trim_end_earlier),
+            laterDescription = str(R.string.trim_end_later),
             value = end,
             range = (start + Clip.MIN_SECONDS)..total,
             onValue = { end = it },
@@ -161,7 +167,7 @@ private fun TrimRange(total: Int, totalSeconds: Float, initial: Clip?, onApply: 
     }
 
     Text(
-        text = "Part: ${formatClipTime(end - start)} of ${formatClipTime(total)}",
+        text = str(R.string.trim_part_of, formatClipTime(end - start), formatClipTime(total)),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth(),
@@ -179,7 +185,7 @@ private fun TrimRange(total: Int, totalSeconds: Float, initial: Clip?, onApply: 
             shape = PillShape,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiaryContainer)
         ) {
-            Text("Whole song", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+            Text(str(R.string.trim_whole_song), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
         }
         AccentButton(
             onClick = { onApply(Clip.within(start, end, totalSeconds)) },
@@ -190,7 +196,7 @@ private fun TrimRange(total: Int, totalSeconds: Float, initial: Clip?, onApply: 
                 contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
             )
         ) {
-            Text(if (isWhole) "Done" else "Use this part", fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 1)
+            Text(str(if (isWhole) R.string.common_done else R.string.trim_use_part), fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
         }
     }
 }
@@ -239,7 +245,7 @@ private fun PartSlider(start: Int, end: Int, total: Int, onChange: (Int, Int) ->
  * anything else is marked and dropped when the field is left.
  */
 @Composable
-private fun TimeBox(label: String, value: Int, range: IntRange, onValue: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun TimeBox(label: String, earlierDescription: String, laterDescription: String, value: Int, range: IntRange, onValue: (Int) -> Unit, modifier: Modifier = Modifier) {
     var text by remember { mutableStateOf(formatClipTime(value)) }
     var focused by remember { mutableStateOf(false) }
     // The slider and the nudges move the value; what is being typed is left alone
@@ -275,7 +281,7 @@ private fun TimeBox(label: String, value: Int, range: IntRange, onValue: (Int) -
                 .border(1.dp, borderColor, RoundedCornerShape(14.dp)),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            NudgeButton(Icons.Default.Remove, "$label a second earlier", enabled = value > range.first) { nudge(-1) }
+            NudgeButton(Icons.Default.Remove, earlierDescription, enabled = value > range.first) { nudge(-1) }
             BasicTextField(
                 value = text,
                 onValueChange = { changed ->
@@ -298,7 +304,7 @@ private fun TimeBox(label: String, value: Int, range: IntRange, onValue: (Int) -
                         if (!it.isFocused) text = formatClipTime(value)
                     }
             )
-            NudgeButton(Icons.Default.Add, "$label a second later", enabled = value < range.last) { nudge(1) }
+            NudgeButton(Icons.Default.Add, laterDescription, enabled = value < range.last) { nudge(1) }
         }
     }
 }

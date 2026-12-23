@@ -23,6 +23,10 @@ import com.lumenchord.pianoweave.ui.screens.pianoroll.parseTimeToMs
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.components.SettingToggleRow
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 
 @Composable
 fun LoopingSection(
@@ -41,8 +45,8 @@ fun LoopingSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SettingToggleRow(
-            title = "Loop",
-            subtitle = "Repeat a section",
+            title = stringResource(R.string.roll_loop),
+            subtitle = stringResource(R.string.roll_loop_subtitle),
             checked = isLooping,
             onCheckedChange = {
                 onLoopingChange(it)
@@ -70,7 +74,7 @@ fun LoopingSection(
                                 viewModel.loopStartMs = parsed.coerceIn(0L, songDurationMs)
                             }
                         },
-                        label = { Text("Start (mm:ss)") },
+                        label = { Text(stringResource(R.string.roll_loop_start_field), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink),
@@ -93,7 +97,7 @@ fun LoopingSection(
                                 viewModel.loopEndMs = parsed.coerceIn(0L, songDurationMs)
                             }
                         },
-                        label = { Text("End (mm:ss)") },
+                        label = { Text(stringResource(R.string.roll_loop_end_field), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         textStyle = LocalTextStyle.current.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Ink),
@@ -121,13 +125,13 @@ fun LoopingSection(
                         },
                         modifier = Modifier
                             .weight(1f)
-                            .height(38.dp),
+                            .heightIn(min = 38.dp),
                         shape = PillShape,
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                         border = BorderStroke(1.dp, colorAccent.copy(alpha = 0.6f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = colorAccent)
                     ) {
-                        Text("Start = Current", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.roll_loop_start_now), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
 
                     OutlinedButton(
@@ -138,13 +142,13 @@ fun LoopingSection(
                         },
                         modifier = Modifier
                             .weight(1f)
-                            .height(38.dp),
+                            .heightIn(min = 38.dp),
                         shape = PillShape,
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                         border = BorderStroke(1.dp, colorAccent.copy(alpha = 0.6f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = colorAccent)
                     ) {
-                        Text("End = Current", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.roll_loop_end_now), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
             }

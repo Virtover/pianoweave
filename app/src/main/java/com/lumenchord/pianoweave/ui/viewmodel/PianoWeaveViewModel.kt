@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
+
 import androidx.compose.runtime.mutableIntStateOf
 import com.lumenchord.pianoweave.api.Clip
 import com.lumenchord.pianoweave.api.TranscriptionMode
@@ -39,8 +42,31 @@ class PianoWeaveViewModel : ViewModel() {
     var videoUrl by mutableStateOf("")
         internal set
 
-    var status by mutableStateOf("Paste a video link above to begin.")
+    /** Null while nothing has happened yet, so the resting text follows a change of the language. */
+    private var statusText by mutableStateOf<String?>(null)
+
+    /** What the progress card says. Setting it clears [transcriptionStatusIsError]; [setErrorStatus] sets it. */
+    var status: String
+        get() = statusText ?: str(R.string.vm_status_paste_link)
+        internal set(value) {
+            statusText = value
+            transcriptionStatusIsError = false
+            transcriptionStatusProblem = null
+        }
+
+    /** True while [status] tells of an error: its words are translated, so no code may look at them. */
+    var transcriptionStatusIsError by mutableStateOf(false)
         internal set
+
+    /** The problem alone, without "Error: ", while [transcriptionStatusIsError]. */
+    var transcriptionStatusProblem by mutableStateOf<String?>(null)
+        internal set
+
+    internal fun setErrorStatus(problem: String) {
+        statusText = str(R.string.vm_status_error, problem)
+        transcriptionStatusIsError = true
+        transcriptionStatusProblem = problem
+    }
 
     var progress by mutableFloatStateOf(0f)
         internal set

@@ -77,25 +77,24 @@ import kotlinx.coroutines.delay
  */
 internal enum class PianoRollHint(
     val key: String,
-    val text: String,
+    /** The words, from string resources: it is a caption of a line or two, as wide as the words need up to 260 dp. */
+    @StringRes val textRes: Int,
     val waits: Boolean = false,
     /** The small sign before the words: the same light for every tip, but a gesture's shows the gesture. */
-    val icon: ImageVector = Icons.Outlined.Lightbulb,
-    /** The words from string resources, where they are there (newer tips); [text] otherwise. */
-    @StringRes val textRes: Int? = null
+    val icon: ImageVector = Icons.Outlined.Lightbulb
 ) {
     /** The second pause by tapping the notes in one open: the hands keep leaving the keys, and needn't. */
-    VOICE_COMMANDS(AppPrefs.HINT_VOICE_COMMANDS, "Voice commands: say “pause” or “loop” as you play"),
+    VOICE_COMMANDS(AppPrefs.HINT_VOICE_COMMANDS, R.string.hint_voice_commands),
     /** Voice commands turned on for the second time. */
-    VOICE_HELP(AppPrefs.HINT_VOICE_HELP, "Hold the mic to see all voice commands"),
+    VOICE_HELP(AppPrefs.HINT_VOICE_HELP, R.string.hint_voice_help),
     /** Loop turned on: the map shows where in the song a section is. */
-    SONG_MAP(AppPrefs.HINT_SONG_MAP, "Hold the loop button for the song map"),
+    SONG_MAP(AppPrefs.HINT_SONG_MAP, R.string.hint_song_map),
     /** A slower or faster speed chosen: steady practice goes well with a click. */
-    METRONOME(AppPrefs.HINT_METRONOME, "Hold the speed button for the metronome"),
+    METRONOME(AppPrefs.HINT_METRONOME, R.string.roll_speed_metronome_tip),
     /** A song with levels slowed down: an easier level may be the better help. */
-    DIFFICULTY(AppPrefs.HINT_DIFFICULTY, "You can change difficulty in settings", waits = true),
+    DIFFICULTY(AppPrefs.HINT_DIFFICULTY, R.string.hint_difficulty, waits = true),
     /** The falling notes scrolled through by hand a good way: sheet music and chords show the place at a glance, a swipe away. */
-    SHEET_SWIPE(AppPrefs.HINT_SHEET_SWIPE, "Swipe left or right for sheet music and chords", icon = Icons.Outlined.Swipe, textRes = R.string.hint_views_swipe),
+    SHEET_SWIPE(AppPrefs.HINT_SHEET_SWIPE, R.string.hint_views_swipe, icon = Icons.Outlined.Swipe),
 }
 
 /**
@@ -197,7 +196,7 @@ internal fun BoxScope.HintAnchor(hint: PianoRollHint, below: Boolean, shape: Sha
         properties = PopupProperties(focusable = false, dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
         AnimatedVisibility(visibleState = visible, enter = fadeIn(tween(260)), exit = fadeOut(tween(220))) {
-            HintCaption(hint.textRes?.let { stringResource(it) } ?: hint.text, hint.icon, sways = hint == PianoRollHint.SHEET_SWIPE, below = below, caretX = { position.caretX }, onClick = hints::dismiss)
+            HintCaption(if (hint == PianoRollHint.VOICE_COMMANDS) stringResource(hint.textRes, "pause", "loop") else stringResource(hint.textRes), hint.icon, sways = hint == PianoRollHint.SHEET_SWIPE, below = below, caretX = { position.caretX }, onClick = hints::dismiss)
         }
     }
 }
@@ -262,7 +261,7 @@ private fun HintCaption(text: String, icon: ImageVector, sways: Boolean, below: 
             shape = RoundedCornerShape(12.dp),
             color = surface,
             border = BorderStroke(0.5.dp, Ink.copy(alpha = 0.12f)),
-            modifier = Modifier.clickable(onClickLabel = "Close tip", onClick = onClick)
+            modifier = Modifier.clickable(onClickLabel = stringResource(R.string.roll_tip_close), onClick = onClick)
         ) {
             Row(
                 modifier = Modifier.padding(start = 10.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),

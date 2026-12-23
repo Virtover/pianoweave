@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import androidx.annotation.StringRes
+import com.lumenchord.pianoweave.str
 import android.widget.Toast
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.sheet.ChartLyrics
@@ -12,8 +14,10 @@ import com.lumenchord.pianoweave.util.AppPrefs
  * Which keys the piano roll shows. [All] is the whole keyboard, as always (the default); [Song] the range the song
  * uses, in whole octaves; [Follow] a two-octave window that moves with the music; [Custom] a range of one's own.
  */
-enum class KeyboardRange(val label: String) {
-    All("All 88"), Song("Song"), Follow("Follow"), Custom("Custom");
+enum class KeyboardRange(@StringRes private val labelRes: Int) {
+    All(R.string.keyboard_range_all), Song(R.string.keyboard_range_song), Follow(R.string.keyboard_range_follow), Custom(R.string.keyboard_range_custom);
+
+    val label: String get() = str(labelRes)
 
     companion object {
         fun fromName(name: String?): KeyboardRange = entries.firstOrNull { it.name == name } ?: All

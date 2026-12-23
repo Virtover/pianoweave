@@ -1,4 +1,6 @@
 package com.lumenchord.pianoweave.ui.components
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 
 import android.content.Context
 import com.lumenchord.pianoweave.ui.theme.PillShape
@@ -61,14 +63,14 @@ fun CloudSyncDialogs(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         DialogHeader(
-                            title = "Turn on Cloud Sync?",
+                            title = str(R.string.comp_sync_on_title),
                             icon = Icons.Default.Cloud,
                             onClose = { viewModel.showTurnOnCloudSyncConfirmDialog = false },
                             titleColor = colorPrimary
                         )
 
                         Text(
-                            text = "Turning on cloud sync will back up your local MIDI tracks to Google Drive and keep your library synced across all your devices.",
+                            text = str(R.string.comp_sync_on_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             lineHeight = 22.sp
@@ -92,7 +94,7 @@ fun CloudSyncDialogs(
                                 border = BorderStroke(1.dp, colorSlate)
                             ) {
                                 Text(
-                                    text = "Cancel",
+                                    text = str(R.string.common_cancel),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -112,7 +114,7 @@ fun CloudSyncDialogs(
                                 )
                             ) {
                                 Text(
-                                    text = "Turn On",
+                                    text = str(R.string.comp_sync_turn_on),
                                     fontWeight = FontWeight.Black,
                                     fontSize = 13.sp
                                 )
@@ -149,14 +151,14 @@ fun CloudSyncDialogs(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         DialogHeader(
-                            title = "Turn off Cloud Sync?",
+                            title = str(R.string.comp_sync_off_title),
                             icon = Icons.Default.CloudOff,
                             onClose = { viewModel.showTurnOffCloudSyncConfirmDialog = false },
                             titleColor = MaterialTheme.colorScheme.error
                         )
 
                         Text(
-                            text = "Your songs will remain stored locally on this device, but won't be synced to Google Drive.",
+                            text = str(R.string.comp_sync_off_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             lineHeight = 22.sp
@@ -183,7 +185,7 @@ fun CloudSyncDialogs(
                                 )
                             ) {
                                 Text(
-                                    text = "Keep On",
+                                    text = str(R.string.comp_sync_keep_on),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )
@@ -198,7 +200,7 @@ fun CloudSyncDialogs(
                                 shape = PillShape
                             ) {
                                 Text(
-                                    text = "Turn Off",
+                                    text = str(R.string.comp_sync_turn_off),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )
@@ -241,7 +243,7 @@ fun CloudSyncDialogs(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         DialogHeader(
-                            title = "Syncing with Cloud",
+                            title = str(R.string.comp_sync_progress_title),
                             icon = Icons.Default.Sync,
                             onClose = null,
                             titleColor = colorPrimary
@@ -292,14 +294,14 @@ fun CloudSyncDialogs(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         DialogHeader(
-                            title = "Cloud Sync Failed",
+                            title = str(R.string.comp_sync_failed_title),
                             icon = Icons.Default.ErrorOutline,
                             onClose = { viewModel.showCloudSyncErrorDialog = false },
                             titleColor = MaterialTheme.colorScheme.error
                         )
 
                         Text(
-                            text = viewModel.cloudSyncError ?: "Some files failed to sync with cloud storage.",
+                            text = viewModel.cloudSyncError ?: str(R.string.comp_sync_failed_body),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             lineHeight = 22.sp,
@@ -323,7 +325,7 @@ fun CloudSyncDialogs(
                                 border = BorderStroke(1.dp, colorSlate)
                             ) {
                                 Text(
-                                    text = "Close",
+                                    text = str(R.string.common_close),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -345,7 +347,7 @@ fun CloudSyncDialogs(
                                 )
                             ) {
                                 Text(
-                                    text = "Retry",
+                                    text = str(R.string.common_retry),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )

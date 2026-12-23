@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.AppLanguage
 import com.google.gson.JsonElement
 import com.lumenchord.pianoweave.api.ServerErrors
@@ -111,10 +114,9 @@ fun usableOffers(offers: List<ServerOffer>?): List<ServerOffer> =
     offers.orEmpty().filter { (it.productId as String?)?.isNotBlank() == true && it.transcriptionMinutes > 0 && it.priceMinor != null }
 
 /** A failed renewal payment, as the shop says it. */
-const val PAYMENT_ISSUE = "Payment issue — update your payment details"
+val PAYMENT_ISSUE: String get() = str(R.string.stripe_payment_issue)
 
-const val BOUGHT_IN_PLAY_NOTE =
-    "Your plan was bought through Google Play. To change or cancel it, use Google Play; it can't be changed here."
+val BOUGHT_IN_PLAY_NOTE: String get() = str(R.string.stripe_bought_in_play)
 
 /** The server's error codes. */
 const val SUBSCRIPTION_ELSEWHERE = "subscription_elsewhere"
@@ -127,39 +129,38 @@ class OtherAccountException : IllegalStateException()
 
 /** What the server's refusal of a purchase, or of the page to manage one, says to the user. */
 fun paymentErrorText(code: Int, errorCode: String?, retryAfterSeconds: Long?): String = when {
-    errorCode == SUBSCRIPTION_ELSEWHERE ->
-        "You already have a plan bought through Google Play. Cancel it in Google Play first; once it ends, you can subscribe here."
-    errorCode == SUBSCRIPTION_EXISTS -> "You already have a plan. Use its card in the shop to change, manage or cancel it."
-    errorCode == "no_subscription" -> "There is no running plan any more."
-    errorCode == "change_unavailable" -> "Your plan can't be changed right now. Nothing was charged; try again later."
-    errorCode == REQUEST_EXPIRED -> "The price or offer changed meanwhile. Nothing was charged; check the shop's current prices and try again."
-    errorCode == NO_STRIPE_CUSTOMER -> "This account has no payments to manage yet."
-    code == 400 || code == 404 || code == 422 -> "This isn't on offer any more. Close the shop and open it again to see what is."
-    code == 401 || code == 403 -> "Your sign-in couldn't be confirmed. Sign in again and try once more."
-    code == 409 -> "This isn't possible for your account right now. Nothing was charged."
-    code == 429 -> "Too many tries in a short time. Try again ${waitText(retryAfterSeconds)}."
-    code == 502 || code == 504 -> "The payment service can't be reached right now. Nothing was charged; try again in a few minutes."
-    code == 503 -> "Purchases are switched off on the server right now. Nothing was charged; try again later."
-    code >= 500 -> "The server has a problem right now. Nothing was charged; try again in a few minutes."
-    else -> "The server refused this (code $code). Nothing was charged."
+    errorCode == SUBSCRIPTION_ELSEWHERE -> str(R.string.stripe_err_elsewhere)
+    errorCode == SUBSCRIPTION_EXISTS -> str(R.string.stripe_err_exists)
+    errorCode == "no_subscription" -> str(R.string.stripe_err_no_subscription)
+    errorCode == "change_unavailable" -> str(R.string.stripe_err_change_unavailable)
+    errorCode == REQUEST_EXPIRED -> str(R.string.stripe_err_expired)
+    errorCode == NO_STRIPE_CUSTOMER -> str(R.string.stripe_err_no_customer)
+    code == 400 || code == 404 || code == 422 -> str(R.string.stripe_err_not_offered)
+    code == 401 || code == 403 -> str(R.string.stripe_err_sign_in)
+    code == 409 -> str(R.string.stripe_err_conflict)
+    code == 429 -> tooManyTries(retryAfterSeconds)
+    code == 502 || code == 504 -> str(R.string.stripe_err_unreachable)
+    code == 503 -> str(R.string.stripe_err_switched_off)
+    code >= 500 -> str(R.string.stripe_err_server)
+    else -> str(R.string.stripe_err_refused, code)
 }
 
 fun paymentErrorText(e: HttpException): String =
     paymentErrorText(e.code(), ServerErrors.errorCode(ServerErrors.errorBody(e)), ServerErrors.retryAfterSeconds(e.response()?.headers()))
 
-private fun waitText(seconds: Long?): String {
-    val s = seconds?.takeIf { it > 0 } ?: return "in a few minutes"
-    if (s < 60) return "in $s second${if (s == 1L) "" else "s"}"
-    val minutes = (s + 59) / 60
-    return "in $minutes minute${if (minutes == 1L) "" else "s"}"
+private fun tooManyTries(seconds: Long?): String {
+    val s = seconds?.takeIf { it > 0 } ?: return str(R.string.stripe_err_too_many_later)
+    if (s < 60) return plural(R.plurals.stripe_err_too_many_seconds, s.toInt())
+    return plural(R.plurals.stripe_err_too_many_minutes, ((s + 59) / 60).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
 }
 
 /** What a confirmed payment says. */
 fun paidText(isPlan: Boolean, creditedMinutes: Int?): String {
-    val credited = creditedMinutes?.takeIf { it > 0 }?.let { "$it ${if (it == 1) "credit was" else "credits were"} added." }
+    val credited = creditedMinutes?.takeIf { it > 0 }
     return when {
-        isPlan -> listOfNotNull("Your plan is active.", credited).joinToString(" ")
-        credited != null -> "Payment received. $credited"
-        else -> "Payment received. Your credits are in your balance."
+        isPlan && credited != null -> plural(R.plurals.stripe_paid_plan_credited, credited)
+        isPlan -> str(R.string.stripe_paid_plan)
+        credited != null -> plural(R.plurals.stripe_paid_credited, credited)
+        else -> str(R.string.stripe_paid)
     }
 }

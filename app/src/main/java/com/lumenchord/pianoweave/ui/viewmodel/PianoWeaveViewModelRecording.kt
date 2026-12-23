@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.media.MediaRecorder
@@ -51,9 +53,9 @@ internal fun PianoWeaveViewModel.startRecordingImpl(context: Context) {
     } catch (_: Exception) {
         recorder.release()
         file.delete()
-        val problem = "The microphone couldn't be started. Close other apps using it and try again."
+        val problem = str(R.string.record_mic_failed)
         transcriptionError = problem
-        status = "Error: $problem"
+        setErrorStatus(problem)
         return
     }
 
@@ -62,7 +64,7 @@ internal fun PianoWeaveViewModel.startRecordingImpl(context: Context) {
     isRecording = true
     recordingElapsedMs = 0L
     recordingLevel = 0f
-    status = "Recording..."
+    status = str(R.string.vm_status_recording)
 
     val maxMs = maxVideoLengthMinutes?.let { (it * 60_000f).toLong() }
     val startedAt = System.currentTimeMillis()
@@ -97,9 +99,9 @@ internal fun PianoWeaveViewModel.stopRecordingImpl() {
     recorder.release()
     if (file == null || !stopped || elapsed < MIN_RECORDING_MS || !file.exists()) {
         file?.delete()
-        val problem = "The recording was too short. Record at least a few seconds."
+        val problem = str(R.string.record_too_short)
         transcriptionError = problem
-        status = "Error: $problem"
+        setErrorStatus(problem)
         return
     }
 
@@ -114,12 +116,12 @@ internal fun PianoWeaveViewModel.stopRecordingImpl() {
         limitProblem(media)?.let { problem ->
             file.delete()
             transcriptionError = problem
-            status = "Error: $problem"
+            setErrorStatus(problem)
             return@launch
         }
         recordedMediaFile = media
         transcriptionError = null
-        status = "Ready to convert."
+        status = str(R.string.vm_status_ready_to_convert)
         progress = 0f
         if (transcriptionSource == TranscriptionSource.Record) calculateCostForFile(media)
     }

@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.viewmodel
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.util.AppPrefs
 import com.lumenchord.pianoweave.midi.PianoLevels
 import android.content.Context
@@ -70,7 +72,7 @@ internal fun PianoWeaveViewModel.resumeActiveJobIfAnyImpl(context: Context) {
     if (storedFile != null) {
         ActiveJobStore.clear(context)
         selectLocalSong(context, storedFile)
-        status = "Ready to learn!"
+        status = str(R.string.vm_status_ready_to_learn)
         progress = 1f
         return
     }
@@ -82,7 +84,7 @@ internal fun PianoWeaveViewModel.resumeActiveJobIfAnyImpl(context: Context) {
     savedUrl.libraryKeyClip?.let { clip -> if (!source.isUploadSourceKey) trimChoice = TrimChoice(source, clip) }
     currentJobId = savedJobId
     isLoading = true
-    status = "Resuming transcription job..."
+    status = str(R.string.vm_status_resuming)
 
     enqueueTranscriptionWorker(context, savedJobId, savedUrl)
 
@@ -100,7 +102,7 @@ internal suspend fun PianoWeaveViewModel.pollTranscriptionJob(context: Context, 
             if (job == null) {
                 // During an announced restart or shutdown the job is kept on the server; say so instead of an error
                 val notice = ServerMaintenance.notice
-                status = notice?.let(MaintenanceTexts::waitingStatus) ?: "Reconnecting to server..."
+                status = notice?.let(MaintenanceTexts::waitingStatus) ?: str(R.string.vm_status_reconnecting)
                 val isOffline = notice != null && notice.isShutdown && notice.hasStarted(System.currentTimeMillis() / 1000)
                 delay(if (isOffline) OFFLINE_POLL_INTERVAL_MS else POLL_INTERVAL_MS)
                 continue
@@ -140,8 +142,13 @@ private suspend fun PianoWeaveViewModel.fetchJobStatusOrNull(context: Context, j
 /** The job or its MIDI expired on the server (or was removed): waiting longer would never end. */
 private fun PianoWeaveViewModel.failGoneJob(context: Context) {
     showTranscriptionError(
-        "This ${transcriptionMode.jobNoun} is no longer " +
-            "on the server; it may have expired. Tap Transcribe to start it again.",
+        str(
+            when (transcriptionMode) {
+                TranscriptionMode.Transcription -> R.string.vm_job_gone_transcription
+                TranscriptionMode.Ensemble -> R.string.vm_job_gone_ensemble
+                TranscriptionMode.Arrangement -> R.string.vm_job_gone_arrangement
+            }
+        ),
         offerUpload = false
     )
     finishActiveJob(context)
@@ -155,24 +162,26 @@ private fun PianoWeaveViewModel.applyJobStatus(job: TranscriptionStatusResponse)
 
     val isArrangement = transcriptionMode == TranscriptionMode.Arrangement
     val isEnsemble = transcriptionMode == TranscriptionMode.Ensemble
+    if (job.status == "failed") {
+        val errMsg = job.failureMessage
+        transcriptionError = errMsg
+        uploadOfferedFor = errMsg.takeIf { ServerErrors.uploadMayWork(job.errorCode) && canOfferUpload() }
+        setErrorStatus(errMsg)
+        return
+    }
     status = when (job.status) {
-        "queued" -> "Queued in server pipeline..."
+        "queued" -> str(R.string.vm_status_job_queued)
         "running", "processing" -> when {
-            job.metadata != null -> "${if (isArrangement) "Arranging" else "Transcribing"} \"${job.metadata.title}\"..."
-            isArrangement -> "AI model arranging notes..."
-            isEnsemble -> "AI model transcribing each instrument..."
-            else -> "AI model transcribing notes..."
+            job.metadata != null ->
+                str(if (isArrangement) R.string.vm_status_arranging_title else R.string.vm_status_transcribing_title, job.metadata.title)
+            isArrangement -> str(R.string.vm_status_ai_arranging)
+            isEnsemble -> str(R.string.vm_status_ai_ensemble)
+            else -> str(R.string.vm_status_ai_transcribing)
         }
         "completed" -> when {
-            isArrangement -> "Arrangement completed."
-            isEnsemble -> "Ensemble transcription completed."
-            else -> "Transcription completed."
-        }
-        "failed" -> {
-            val errMsg = job.failureMessage
-            transcriptionError = errMsg
-            uploadOfferedFor = errMsg.takeIf { ServerErrors.uploadMayWork(job.errorCode) && canOfferUpload() }
-            "Error: $errMsg"
+            isArrangement -> str(R.string.vm_status_arrangement_completed)
+            isEnsemble -> str(R.string.vm_status_ensemble_completed)
+            else -> str(R.string.vm_status_transcription_completed)
         }
         else -> job.status
     }
@@ -187,20 +196,20 @@ private suspend fun PianoWeaveViewModel.handleCompletedJob(
     val existingLocal = MidiStorage.find(context, stableUrl)
     if (existingLocal != null) {
         progress = 1f
-        status = "Loaded from library cache!"
+        status = str(R.string.vm_status_loaded_from_cache)
         selectLocalSong(context, existingLocal)
         transcriptionError = null
         finishActiveJob(context)
         return
     }
 
-    status = "Downloading completed MIDI file..."
+    status = str(R.string.vm_status_downloading_midi)
     val savedMidi = downloadMidiWithRetry(context, jobId, stableUrl, job) ?: return
 
     progress = 1f
     songs = MidiStorage.list(context)
     readySong = savedMidi
-    status = "Ready to learn!"
+    status = str(R.string.vm_status_ready_to_learn)
     transcriptionError = null
     finishActiveJob(context)
 }
@@ -245,7 +254,7 @@ private suspend fun PianoWeaveViewModel.downloadMidiWithRetry(
                 failGoneJob(context)
                 return null
             }
-            status = "Retrying MIDI download..."
+            status = str(R.string.vm_status_retrying_download)
             delay(POLL_INTERVAL_MS)
         }
     }
@@ -300,7 +309,7 @@ private fun PianoWeaveViewModel.finishActiveJob(context: Context) {
 internal fun PianoWeaveViewModel.cancelTranscriptionImpl(context: Context) {
     if (isCancelling) return
     isCancelling = true
-    status = "Cancelling transcription job..."
+    status = str(R.string.vm_status_cancelling)
 
     viewModelScope.launch {
         activeUpload?.cancel()
@@ -318,7 +327,7 @@ internal fun PianoWeaveViewModel.cancelTranscriptionImpl(context: Context) {
         isLoading = false
         isCancelling = false
         progress = 0f
-        status = "Transcription cancelled."
+        status = str(R.string.vm_status_cancelled)
         transcriptionError = null
         ActiveJobStore.clear(context)
     }

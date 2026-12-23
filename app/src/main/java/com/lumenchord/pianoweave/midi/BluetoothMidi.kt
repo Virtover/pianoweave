@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.midi
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -59,9 +61,7 @@ object BluetoothMidiPermissions {
  * for keys this device no longer has), which only forgetting it there ends.
  */
 internal fun pairingFailureMessage(failures: Int): String =
-    if (failures < 2) "Pairing didn't finish. Tap the keyboard to try again, and accept the request."
-    else "Pairing failed again. Remove this device from the keyboard's Bluetooth list (or the computer " +
-        "it runs on), and from this device's Bluetooth settings, then tap the keyboard again."
+    str(if (failures < 2) R.string.ble_pairing_unfinished else R.string.ble_pairing_failed_again)
 
 /**
  * Bluetooth MIDI: finding and connecting Bluetooth LE MIDI keyboards (the app's own LE connection,
@@ -216,13 +216,13 @@ object BluetoothMidi {
         message = null
         if (!isEnabled) return
         if (!BluetoothMidiPermissions.has(context, BluetoothMidiPermissions.forKeyboards())) {
-            message = "Allow Bluetooth access to find keyboards"
+            message = str(R.string.ble_allow_access)
             return
         }
 
         val scanner = adapter(context)?.takeIf { it.isEnabled }?.bluetoothLeScanner
         if (scanner == null) {
-            message = "Turn Bluetooth on to find keyboards"
+            message = str(R.string.ble_turn_on)
             return
         }
         if (isScanning) return
@@ -246,7 +246,7 @@ object BluetoothMidi {
                 val address = result.device.address
                 val name = result.scanRecord?.deviceName?.takeIf(String::isNotBlank)
                     ?: runCatching { result.device.name }.getOrNull()?.takeIf(String::isNotBlank)
-                    ?: "Bluetooth MIDI keyboard"
+                    ?: str(R.string.ble_default_keyboard_name)
                 main.post {
                     if (scanCallback !== callback) return@post
                     seenDevices[address] = result.device
@@ -262,7 +262,7 @@ object BluetoothMidi {
                 main.post {
                     if (scanCallback !== callback) return@post
                     stopScan()
-                    message = "Couldn't search for keyboards (error $errorCode)"
+                    message = str(R.string.ble_scan_error, errorCode)
                 }
             }
         }
@@ -275,7 +275,7 @@ object BluetoothMidi {
             }
             .onFailure {
                 if (scanCallback === callback) { scanCallback = null; activeScanner = null }
-                message = "Couldn't search for keyboards"
+                message = str(R.string.ble_scan_failed)
             }
     }
 
@@ -306,11 +306,9 @@ object BluetoothMidi {
             runCatching { (scanner ?: appContext?.let { adapter(it)?.bluetoothLeScanner })?.stopScan(callback) }
         }
         if (wasScanning && reportNothingFound && found.isEmpty() && message == null) {
-            message = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                "No keyboard found. Is its Bluetooth on? (On this Android version Location must be on too.)"
-            } else {
-                "No keyboard found. Is its Bluetooth on, and not connected to another device?"
-            }
+            message = str(
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) R.string.ble_none_found_location else R.string.ble_none_found
+            )
         }
     }
 
@@ -358,8 +356,8 @@ object BluetoothMidi {
                             pairingFailures[address] = failures
                             pairingFailureMessage(failures)
                         }
-                        BleMidiLink.Failure.NotMidi -> "That device isn't a MIDI keyboard."
-                        else -> "Couldn't connect. Is it on and close by?"
+                        BleMidiLink.Failure.NotMidi -> str(R.string.ble_not_midi)
+                        else -> str(R.string.ble_connect_failed)
                     }
                 }
                 onKeyboardClosed(context, closed, failure)
@@ -369,7 +367,7 @@ object BluetoothMidi {
             if (connectingAddress == address) {
                 connectingAddress = null
                 isPairing = false
-                message = "The keyboard didn't answer. Is it on and close by?"
+                message = str(R.string.ble_no_answer)
                 pending.close()
             }
         }
@@ -503,7 +501,7 @@ object BluetoothMidi {
 
     /** The remembered keyboard, listed to be tapped, with why it isn't connecting by itself. */
     private fun offerTap(name: String, address: String) {
-        message = "Couldn't reconnect to $name. Tap it to try again."
+        message = str(R.string.ble_reconnect_failed, name)
         if (found.none { it.address == address }) found.add(0, FoundKeyboard(address, name, 0))
     }
 
@@ -517,7 +515,7 @@ object BluetoothMidi {
             keyboard = null
             if (connectedAddress == closed.address) connectedAddress = null
             if (failure == BleMidiLink.Failure.Lost) {
-                message = "${closed.name} disconnected. It reconnects when it's back."
+                message = str(R.string.ble_disconnected, closed.name)
                 announce(message!!)
                 lostAddress = closed.address
                 if (isVisible) ConnectionChime.prepare(context) // ready by the time "lost" may sound
@@ -540,7 +538,7 @@ object BluetoothMidi {
     private fun nameOf(address: String, device: BluetoothDevice): String =
         found.firstOrNull { it.address == address }?.name
             ?: runCatching { device.name }.getOrNull()?.takeIf(String::isNotBlank)
-            ?: "Bluetooth MIDI keyboard"
+            ?: str(R.string.ble_default_keyboard_name)
 
     /** Ends the keyboard connection and the background wait (Bluetooth off, Bluetooth MIDI off); remembers it. */
     private fun closeConnections() {

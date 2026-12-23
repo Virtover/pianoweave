@@ -1,5 +1,9 @@
 package com.lumenchord.pianoweave.api
 
+import com.lumenchord.pianoweave.Language
+import com.lumenchord.pianoweave.AppLanguage
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.google.gson.JsonElement
 import com.google.gson.annotations.SerializedName
 
@@ -57,9 +61,9 @@ enum class TranscriptionMode(val apiValue: String) {
 /** What a job in this mode is called in messages: "transcription", "ensemble transcription" or "arrangement". */
 val TranscriptionMode.jobNoun: String
     get() = when (this) {
-        TranscriptionMode.Transcription -> "transcription"
-        TranscriptionMode.Ensemble -> "ensemble transcription"
-        TranscriptionMode.Arrangement -> "arrangement"
+        TranscriptionMode.Transcription -> str(R.string.job_noun_transcription)
+        TranscriptionMode.Ensemble -> str(R.string.job_noun_ensemble)
+        TranscriptionMode.Arrangement -> str(R.string.job_noun_arrangement)
     }
 
 /**
@@ -239,14 +243,16 @@ data class DeveloperWorkersState(
 val TranscriptionStatusResponse.failureMessage: String
     get() {
         val fallback = when (TranscriptionMode.fromApiValue(mode)) {
-            TranscriptionMode.Arrangement -> "The server could not arrange this."
-            TranscriptionMode.Ensemble -> "The server could not transcribe this ensemble."
-            TranscriptionMode.Transcription -> "The server could not transcribe this."
+            TranscriptionMode.Arrangement -> str(R.string.job_failed_arrangement)
+            TranscriptionMode.Ensemble -> str(R.string.job_failed_ensemble)
+            TranscriptionMode.Transcription -> str(R.string.job_failed_transcription)
         }
+        // The app's own words for the failure, where it speaks another language than the server's English
+        if (AppLanguage.current != Language.ENGLISH) ServerErrors.ownMessage(errorCode)?.let { return it }
         val message = error?.trim()?.takeIf { it.isNotEmpty() } ?: fallback
         // Nothing was wrong with the song: it can simply be sent again, at no loss
         return if (errorCode == ServerErrors.TRANSCRIPTION_INTERRUPTED) {
-            "${message.trimEnd('.')}. Its minutes were given back; tap Transcribe to try again."
+            str(R.string.job_failed_interrupted, message.trimEnd('.'))
         } else message
     }
 

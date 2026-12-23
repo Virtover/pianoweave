@@ -1,5 +1,8 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import com.lumenchord.pianoweave.plural
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -39,8 +42,8 @@ import com.lumenchord.pianoweave.ui.theme.SupportRose
 /** "45 minutes", "1.5 minutes": a limit as the dialog says it. */
 internal fun videoMinutesText(minutes: Float): String {
     val whole = minutes.toInt()
-    val number = if (minutes == whole.toFloat()) whole.toString() else "%.1f".format(java.util.Locale.US, minutes)
-    return "$number ${if (number == "1") "minute" else "minutes"}"
+    if (minutes == whole.toFloat()) return plural(R.plurals.title_minutes, whole)
+    return str(R.string.title_minutes_fraction, "%.1f".format(java.util.Locale.US, minutes))
 }
 
 /**
@@ -63,7 +66,7 @@ internal fun TitleDialog(
     val colorGold = appTheme.primaryColor
     val accent = MaterialTheme.colorScheme.secondary
     val colorSlate = MaterialTheme.colorScheme.tertiaryContainer
-    val shownTitle = title.title ?: "Unlimited"
+    val shownTitle = title.title ?: str(R.string.shop_unlimited)
 
     Dialog(onDismissRequest = onDismiss) {
         Box(
@@ -90,7 +93,7 @@ internal fun TitleDialog(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     DialogHeader(
-                        title = "Your title",
+                        title = str(R.string.title_dialog_title),
                         icon = Icons.Rounded.Diamond,
                         onClose = onDismiss
                     )
@@ -108,7 +111,7 @@ internal fun TitleDialog(
 
                     title.reason?.let { reason ->
                         Text(
-                            text = "“$reason”",
+                            text = str(R.string.title_reason_quote, reason),
                             style = MaterialTheme.typography.bodyLarge,
                             fontStyle = FontStyle.Italic,
                             color = Ink.copy(alpha = 0.85f),
@@ -119,7 +122,7 @@ internal fun TitleDialog(
                     }
 
                     Text(
-                        text = "Thank you for being part of Piano Weave.",
+                        text = str(R.string.title_thanks),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Ink.copy(alpha = 0.9f),
                         textAlign = TextAlign.Center,
@@ -128,8 +131,8 @@ internal fun TitleDialog(
 
                     if (title.unlimited || maxVideoMinutes != null) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (title.unlimited) TitlePerk(Icons.Rounded.AllInclusive, "Unlimited transcriptions", accent)
-                            maxVideoMinutes?.let { TitlePerk(Icons.Rounded.Timer, "Videos up to ${videoMinutesText(it)}", accent) }
+                            if (title.unlimited) TitlePerk(Icons.Rounded.AllInclusive, str(R.string.plan_unlimited_transcriptions), accent)
+                            maxVideoMinutes?.let { TitlePerk(Icons.Rounded.Timer, str(R.string.title_perk_videos, videoMinutesText(it)), accent) }
                         }
                     }
 
@@ -149,7 +152,7 @@ internal fun TitleDialog(
                         ) {
                             Icon(Icons.Rounded.ShoppingBag, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Open the shop", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(str(R.string.title_open_shop), fontWeight = FontWeight.Bold, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
                         }
                     }
 
@@ -170,7 +173,7 @@ internal fun TitleDialog(
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
                         ) {
-                            Text("Close", fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+                            Text(str(R.string.common_close), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
                         }
 
                         if (canSupport) {
@@ -196,7 +199,7 @@ internal fun TitleDialog(
                                 Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    text = "Support",
+                                    text = str(R.string.support_button),
                                     fontWeight = FontWeight.Black,
                                     fontSize = 13.sp,
                                     maxLines = 2,

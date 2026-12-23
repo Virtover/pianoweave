@@ -1,0 +1,387 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dialogs: microphone, Google account -->
+    <string name="comp_mic_title">Microphone Permission Required</string>
+    <!-- %1$s: one sentence saying why the microphone is needed, written by the app, "Voice commands need the microphone." -->
+    <string name="comp_mic_body">%1$s Please open Settings to enable microphone access.</string>
+    <!-- fits 24: a half-width button, wraps to two lines; opens the phone's settings -->
+    <string name="comp_mic_open_settings">Open Settings</string>
+    <string name="comp_nogoogle_title">No Google Account</string>
+    <string name="comp_nogoogle_body">Piano Weave needs a Google account on this device to sign in. Add one in your device settings, then come back and try again.</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_nogoogle_add">Add account</string>
+    <string name="comp_billed_google_title">Google Account Needed</string>
+    <string name="comp_billed_google_body">This server requires a Google account to verify access, manage your credits, and perform transcriptions.\n\nPlease sign in with a Google account to use this server.</string>
+    <!-- fits 24: a half-width button, wraps to two lines; verb -->
+    <string name="comp_billed_google_sign_in">Sign in</string>
+
+    <!-- Settings -->
+    <!-- The settings dialog's title -->
+    <string name="comp_settings_title">Settings</string>
+    <!-- A small heading, shown in capitals, beside the chosen theme's name -->
+    <string name="comp_settings_app_theme">App theme</string>
+    <!-- After the heading "App theme": %1$s is the chosen theme's name -->
+    <string name="comp_settings_app_theme_name" translatable="false">· %1$s</string>
+    <string name="comp_signout_title">Sign Out?</string>
+    <string name="comp_signout_body">Are you sure you want to sign out of your Google account?</string>
+    <!-- A button that signs out of the Google account (verb) -->
+    <!-- fits 14: a small button in the account card, and a half-width button -->
+    <string name="comp_signout_button">Sign Out</string>
+
+    <!-- Settings: About -->
+    <!-- A small heading, shown in capitals -->
+    <string name="comp_about_heading">About</string>
+    <string name="comp_about_how_title">How it works</string>
+    <string name="comp_about_how_subtitle">From a link to playing along, in three steps</string>
+    <string name="comp_about_discord_title">Join our Discord</string>
+    <string name="comp_about_discord_subtitle">Community, help and feedback</string>
+    <string name="comp_about_feedback_title">Suggestions &amp; Bug Reports</string>
+    <string name="comp_about_feedback_subtitle">Share an idea or tell us what went wrong</string>
+    <string name="comp_about_privacy_title">Privacy Policy</string>
+    <string name="comp_about_privacy_subtitle">What data is used and how</string>
+    <string name="comp_about_terms_title">Terms of Service</string>
+    <string name="comp_about_terms_subtitle">Rules for using the app and credits</string>
+    <!-- fits 30: a small link under the About rows, one line -->
+    <string name="comp_about_delete_account">Delete account &amp; data</string>
+
+    <!-- Settings: Google account and cloud sync -->
+    <!-- A small heading, shown in capitals -->
+    <string name="comp_account_heading">Google account</string>
+    <string name="comp_account_not_signed_in">Not signed in</string>
+    <string name="comp_account_signed_in">Signed in</string>
+    <!-- Under "Not signed in": invites to sign in -->
+    <string name="comp_account_select">Select account</string>
+    <!-- A small button: switch to another Google account (verb) -->
+    <!-- fits 10: a small pill button beside "Sign Out" -->
+    <string name="comp_account_switch">Switch</string>
+    <!-- A small button (verb) -->
+    <!-- fits 10: a small pill button -->
+    <string name="comp_account_sign_in">Sign In</string>
+    <string name="comp_account_switch_disabled">Account switching disabled during transcription</string>
+    <!-- A small heading, shown in capitals -->
+    <string name="comp_cloud_heading">Cloud sync</string>
+    <string name="comp_cloud_title">Cloud Library Sync</string>
+    <string name="comp_cloud_on">Syncing library with Google Drive</string>
+    <string name="comp_cloud_off">Cloud sync is turned off</string>
+
+    <!-- Cloud sync dialogs -->
+    <string name="comp_sync_on_title">Turn on Cloud Sync?</string>
+    <string name="comp_sync_on_body">Turning on cloud sync will back up your local MIDI tracks to Google Drive and keep your library synced across all your devices.</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_sync_turn_on">Turn On</string>
+    <string name="comp_sync_off_title">Turn off Cloud Sync?</string>
+    <string name="comp_sync_off_body">Your songs will remain stored locally on this device, but won\'t be synced to Google Drive.</string>
+    <!-- Answer to "Turn off Cloud Sync?": leave it on -->
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_sync_keep_on">Keep On</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_sync_turn_off">Turn Off</string>
+    <string name="comp_sync_progress_title">Syncing with Cloud</string>
+    <string name="comp_sync_failed_title">Cloud Sync Failed</string>
+    <string name="comp_sync_failed_body">Some files failed to sync with cloud storage.</string>
+
+    <!-- Edit song details -->
+    <string name="comp_edit_title">Edit Song Details</string>
+    <!-- A text field's label: the song's title -->
+    <string name="comp_edit_label_title">Title</string>
+    <string name="comp_edit_title_required">A title is required</string>
+    <!-- A text field's label -->
+    <string name="comp_edit_label_artist">Artist (optional)</string>
+
+    <!-- Navigation -->
+    <!-- The main screen's tab: turn a video or recording into notes (verb) -->
+    <!-- fits 14: bottom bar and side rail label under an icon; shrinks a little when longer -->
+    <string name="comp_nav_transcribe">Transcribe</string>
+    <!-- The saved-songs tab (noun) -->
+    <!-- fits 14: bottom bar and side rail label under an icon; shrinks a little when longer -->
+    <string name="comp_nav_library">Library</string>
+    <!-- Spoken description of the logo, which opens the settings -->
+    <string name="comp_nav_open_settings">Piano Weave Settings</string>
+    <!-- Spoken description of the gear icon -->
+    <string name="comp_nav_settings">Settings</string>
+
+    <!-- Server connection dialog -->
+    <string name="comp_conn_offline_title">You\'re offline</string>
+    <string name="comp_conn_offline_body">Piano Weave needs the internet to turn videos into notes. Turn on Wi-Fi or mobile data.</string>
+    <string name="comp_conn_unreachable_own_title">Can\'t reach your server</string>
+    <string name="comp_conn_unreachable_title">Can\'t reach the server</string>
+    <string name="comp_conn_unreachable_own_body">Your server isn\'t answering. Make sure it\'s running and its address in Server Settings is right.</string>
+    <string name="comp_conn_unreachable_body">The server isn\'t answering right now. It may be down for a short while. Please try again in a moment.</string>
+    <string name="comp_conn_password_title">Server password needed</string>
+    <string name="comp_conn_password_body">This server is protected by a password. Enter it in Server Settings.</string>
+    <string name="comp_conn_locked_title">Official server is locked</string>
+    <string name="comp_conn_locked_body">The official server can\'t be used from this version of the app. Update Piano Weave, or pick another server in Server Settings.</string>
+    <string name="comp_conn_library_plays">Songs in your Library still play without it.</string>
+    <string name="comp_conn_library_keeps_trying">Songs in your Library still play without it. The app keeps trying and this closes once it\'s connected.</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_conn_try_again">Try again</string>
+    <!-- fits 24: a half-width button, wraps to two lines; opens the phone's Wi-Fi panel -->
+    <string name="comp_conn_internet_settings">Internet settings</string>
+    <!-- fits 24: a half-width button, wraps to two lines; opens the app's server settings -->
+    <string name="comp_conn_server_settings">Server settings</string>
+
+    <!-- Stored songs (Library) -->
+    <!-- Shown where an imported song has no artist or length -->
+    <string name="comp_song_midi_file">MIDI file</string>
+    <!-- A tag on a song made as a piano transcription -->
+    <!-- fits 15: a small tag; the long name is hidden in portrait -->
+    <string name="comp_song_mode_piano">Piano</string>
+    <!-- A tag on a song made with several instruments -->
+    <!-- fits 15: a small tag -->
+    <string name="comp_song_mode_ensemble">Ensemble</string>
+    <!-- A tag on an older song made as a piano arrangement -->
+    <!-- fits 15: a small tag -->
+    <string name="comp_song_mode_arrangement">Arrangement</string>
+    <!-- A tag: %1$s is Piano/Ensemble/Arrangement, %2$s the part's time range -->
+    <string name="comp_song_mode_part" translatable="false">%1$s · %2$s</string>
+    <!-- Spoken description of that tag: %1$s is Piano/Ensemble/Arrangement, %2$s the time range of the part cut from the video -->
+    <string name="comp_song_mode_part_spoken">%1$s, part %2$s</string>
+    <!-- Spoken description of a check icon -->
+    <string name="comp_song_saved">Saved to Downloads</string>
+    <!-- Spoken description of an error icon -->
+    <string name="comp_song_export_failed">Export failed</string>
+    <!-- Spoken description of the three-dot button; %1$s is the song's title -->
+    <string name="comp_song_more_options">More options for %1$s</string>
+    <!-- A menu item -->
+    <string name="comp_song_edit_details">Edit details</string>
+    <!-- A menu item -->
+    <string name="comp_song_save">Save to Downloads</string>
+    <!-- A menu item -->
+    <string name="comp_song_retry_save">Retry saving to Downloads</string>
+    <!-- A menu item; %1$s is the file format, "PDF" or "MusicXML" -->
+    <string name="comp_song_export_sheet">Export sheet music (%1$s)</string>
+    <string name="comp_export_title">Export MIDI File</string>
+    <!-- %1$s: the song's title -->
+    <string name="comp_export_body_song">Do you want to export \"%1$s\" as a Standard MIDI file (.mid) to your device\'s Downloads folder?</string>
+    <string name="comp_export_body">Do you want to export this track as a Standard MIDI file (.mid) to your device\'s Downloads folder?</string>
+    <!-- A button (verb) -->
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_export_button">Export</string>
+
+    <!-- Announcements from the server (the server's own texts are shown as they come) -->
+    <!-- The title of a message from the server that has none -->
+    <string name="comp_ann_message">Message</string>
+    <!-- Button and spoken description: remove this message for good -->
+    <!-- fits 24: a button, wraps to two lines -->
+    <string name="comp_ann_dismiss">Dismiss</string>
+    <!-- Button and spoken description: the message moves to the bottom of the settings -->
+    <!-- fits 24: a button, wraps to two lines -->
+    <string name="comp_ann_move_to_settings">Move to Settings</string>
+    <!-- A small link; "Learn" is the name of the app's first screen -->
+    <string name="comp_ann_restore">Show on the Learn screen again</string>
+    <!-- A button: opens a web page -->
+    <!-- fits 24: a button beside another; wraps to two lines -->
+    <string name="comp_ann_open_link">Open link</string>
+    <!-- A dialog's title: several messages from the server -->
+    <string name="comp_ann_messages">Messages</string>
+    <!-- "Learn" is the name of the app's first screen -->
+    <string name="comp_ann_hide_learn_title">Hide from Learn?</string>
+    <string name="comp_ann_hide_learn_body">This is still an important message from the server. It moves to the bottom of Settings, where you can read it any time.</string>
+    <!-- Answer: the message stays where it is -->
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_ann_keep_here">Keep it here</string>
+    <!-- A small heading, shown in capitals -->
+    <string name="comp_ann_important_messages">Important messages</string>
+    <!-- Shown under a message's title when it has no preview -->
+    <string name="comp_ann_from_server">From the server</string>
+    <!-- A small heading above a message's title, shown in capitals -->
+    <string name="comp_ann_important_message">Important message</string>
+    <!-- A small, quiet link -->
+    <string name="comp_ann_hide_message">Hide this message</string>
+    <string name="comp_ann_hide_confirm_title">Hide this message?</string>
+    <string name="comp_ann_hide_confirm_body">The server marked it as critical. It may be the only way to learn how to keep Piano Weave working, for example where to get updates if the app leaves Google Play.</string>
+    <!-- "Learn" is the name of the app's first screen -->
+    <string name="comp_ann_hide_confirm_note">It will move to a banner on the Learn screen.</string>
+    <!-- A checkbox's label -->
+    <string name="comp_ann_understand">I understand I may miss something important</string>
+    <!-- A button that is disabled while a count-down runs; %1$d: seconds left -->
+    <!-- fits 14: a half-width button, wraps to two lines -->
+    <string name="comp_ann_hide_wait">Hide (%1$d)</string>
+    <!-- A button (verb) -->
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_ann_hide">Hide</string>
+    <!-- Answer: do not hide the message -->
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_ann_keep_it">Keep it</string>
+
+    <!-- Terms and Privacy Policy update notice -->
+    <string name="comp_terms_title_both">Terms and Privacy Update</string>
+    <string name="comp_terms_title_terms">Terms of Service Update</string>
+    <string name="comp_terms_title_privacy">Privacy Policy Update</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_terms_read_terms">Read New Terms</string>
+    <!-- Beside "Read New Terms"; "Policy" is the Privacy Policy -->
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_terms_read_policy">Read New Policy</string>
+    <!-- fits 32: a half-width button, wraps to two lines -->
+    <string name="comp_terms_read_privacy">Read New Privacy Policy</string>
+    <!-- A button that closes the notice -->
+    <!-- fits 24: a full-width or half-width button -->
+    <string name="comp_terms_got_it">Got It</string>
+    <!-- The notice's paragraphs. %1$s and %2$s are dates written out in the app's language ("December 23, 2026"). The paragraphs are joined by the app with a space or a blank line. -->
+    <!-- Both documents change on the same date %1$s -->
+    <string name="comp_terms_notice_both_same">New Terms of Service and a new Privacy Policy take effect on %1$s. What changes is listed at the top of each.\n\nUntil then, the current ones apply.</string>
+    <!-- %1$s: the Terms' date; %2$s: the Privacy Policy's date -->
+    <string name="comp_terms_notice_both">New Terms of Service take effect on %1$s, and a new Privacy Policy on %2$s. What changes is listed at the top of each.\n\nUntil then, the current ones apply.</string>
+    <string name="comp_terms_notice_terms">New Terms of Service take effect on %1$s. What changes is listed at the top of the new Terms.\n\nUntil then, the current Terms apply.</string>
+    <string name="comp_terms_notice_privacy">A new Privacy Policy takes effect on %1$s. What changes is listed at the top of the new Policy.\n\nUntil then, the current Privacy Policy applies.</string>
+    <!-- Follows the paragraph above, after a space -->
+    <string name="comp_terms_leave_before">If you don\'t agree, you can stop using the App and delete your account before %1$s.</string>
+    <!-- When a change has already taken effect: one sentence that tells it in the past, the future, or both. %1$s and %2$s are dates. -->
+    <string name="comp_terms_effect_both_same_past">New Terms of Service and a new Privacy Policy took effect on %1$s.</string>
+    <string name="comp_terms_effect_both_same_future">New Terms of Service and a new Privacy Policy take effect on %1$s.</string>
+    <string name="comp_terms_effect_both_past_past">New Terms of Service took effect on %1$s, and a new Privacy Policy took effect on %2$s.</string>
+    <string name="comp_terms_effect_both_past_future">New Terms of Service took effect on %1$s, and a new Privacy Policy takes effect on %2$s.</string>
+    <string name="comp_terms_effect_both_future_past">New Terms of Service takes effect on %1$s, and a new Privacy Policy took effect on %2$s.</string>
+    <string name="comp_terms_effect_both_future_future">New Terms of Service takes effect on %1$s, and a new Privacy Policy takes effect on %2$s.</string>
+    <string name="comp_terms_effect_terms_past">New Terms of Service took effect on %1$s.</string>
+    <string name="comp_terms_effect_terms_future">New Terms of Service takes effect on %1$s.</string>
+    <string name="comp_terms_effect_privacy_past">A new Privacy Policy took effect on %1$s.</string>
+    <string name="comp_terms_effect_privacy_future">A new Privacy Policy takes effect on %1$s.</string>
+    <string name="comp_terms_where_both">What changes is listed at the top of each.</string>
+    <string name="comp_terms_where_terms">What changes is listed at the top of the new Terms.</string>
+    <string name="comp_terms_where_privacy">What changes is listed at the top of the new Policy.</string>
+    <string name="comp_terms_applies_one">The one already in effect applies now.</string>
+    <string name="comp_terms_applies_both">They apply now.</string>
+    <string name="comp_terms_applies_it">It applies now.</string>
+    <string name="comp_terms_consent">You\'ll be asked to agree to the new Terms before your next transcription.</string>
+    <!-- %1$s: the date of the change that has not taken effect yet -->
+    <string name="comp_terms_leave_upcoming">If you don\'t agree, you can stop using the App and delete your account; for the change on %1$s, before that date.</string>
+    <string name="comp_terms_leave">If you don\'t agree, you can stop using the App and delete your account.</string>
+
+    <!-- Colour themes: the picker -->
+    <string name="comp_theme_title">Theme Settings</string>
+    <!-- Shown once when the day themes are found; the verse from Genesis 1:3, in the translator's usual Bible translation -->
+    <string name="comp_theme_light_found">“Let there be light,” and there was light.</string>
+    <!-- One side of a two-way switch beside a moon icon: the dark themes -->
+    <!-- fits 10: half of a segmented control -->
+    <string name="comp_theme_night">Night</string>
+    <!-- The other side beside a sun icon: the light themes -->
+    <!-- fits 10: half of a segmented control -->
+    <string name="comp_theme_day">Day</string>
+    <!-- Spoken action of the "Night" switch side -->
+    <string name="comp_theme_use_night">Use the night themes</string>
+    <!-- Spoken action of the "Day" switch side -->
+    <string name="comp_theme_use_day">Use the day themes</string>
+    <!-- Spoken action of a theme's colour swatch; %1$s is the theme's name -->
+    <string name="comp_theme_use">Use %1$s</string>
+    <!-- Spoken description of a check mark on the chosen theme -->
+    <string name="comp_theme_selected">Selected</string>
+
+    <!-- Colour themes: names -->
+    <!-- Short names after Bible images; shown on a line of their own under the theme's row, and beside the heading "App theme" -->
+    <!-- fits 30 -->
+    <string name="theme_lamplight">Lamplight</string>
+    <!-- fits 30 -->
+    <string name="theme_gold">Classic Gold</string>
+    <!-- fits 30 -->
+    <string name="theme_sunburst">Morning Joy</string>
+    <!-- fits 30 -->
+    <string name="theme_orange">Dayspring</string>
+    <!-- fits 30 -->
+    <string name="theme_solar">Burning Bush</string>
+    <!-- fits 30 -->
+    <string name="theme_goldenrod">Harvest</string>
+    <!-- fits 30 -->
+    <string name="theme_crimson">Scarlet Cord</string>
+    <!-- fits 30 -->
+    <string name="theme_rose">Rose of Sharon</string>
+    <!-- fits 30 -->
+    <string name="theme_cherry">Almond Blossom</string>
+    <!-- fits 30 -->
+    <string name="theme_lavender">Lavender</string>
+    <!-- fits 30 -->
+    <string name="theme_electric_purple">Iris</string>
+    <!-- fits 30 -->
+    <string name="theme_royal_violet">Royal Robe</string>
+    <!-- fits 30 -->
+    <string name="theme_deep_velvet">Night Watch</string>
+    <!-- fits 30 -->
+    <string name="theme_indigo">Evening Prayer</string>
+    <!-- fits 30 -->
+    <string name="theme_cyan">Living Water</string>
+    <!-- fits 30 -->
+    <string name="theme_neon_cyan">Morning Dew</string>
+    <!-- fits 30 -->
+    <string name="theme_aqua">Still Waters</string>
+    <!-- fits 30 -->
+    <string name="theme_mint">Spring Rain</string>
+    <!-- fits 30 -->
+    <string name="theme_emerald">Green Pastures</string>
+    <!-- fits 30 -->
+    <string name="theme_lime">New Growth</string>
+    <!-- fits 30 -->
+    <string name="theme_olive">Olive Tree</string>
+    <!-- fits 30 -->
+    <string name="theme_champagne">Fine Linen</string>
+    <!-- fits 30 -->
+    <string name="theme_titanium">Rock of Refuge</string>
+    <!-- fits 30 -->
+    <string name="theme_deep_waters">Deep Waters</string>
+    <!-- fits 30 -->
+    <string name="theme_upper_room">Upper Room</string>
+    <!-- fits 30 -->
+    <string name="theme_sowing_in_tears">Sowing in Tears</string>
+    <!-- fits 30 -->
+    <string name="theme_man_of_sorrows">Man of Sorrows</string>
+    <!-- fits 30 -->
+    <string name="theme_storm_on_the_lake">Storm on the Lake</string>
+    <!-- fits 30 -->
+    <string name="theme_zeal">Zeal for Your House</string>
+    <!-- fits 30 -->
+    <string name="theme_the_cup">The Cup</string>
+    <!-- fits 30 -->
+    <string name="theme_out_of_the_depths">Out of the Depths</string>
+    <!-- fits 30 -->
+    <string name="theme_sparrow_alone">Sparrow on the Roof</string>
+    <!-- fits 30 -->
+    <string name="theme_wayfarer">Wayfarer</string>
+    <!-- fits 30 -->
+    <string name="theme_sleeper">Sleeper</string>
+    <!-- fits 30 -->
+    <string name="theme_glass_darkly">Through a Glass Darkly</string>
+    <!-- fits 30 -->
+    <string name="theme_broom_tree">Under the Broom Tree</string>
+    <!-- fits 30 -->
+    <string name="theme_whiter_than_snow">Whiter than Snow</string>
+    <!-- fits 30 -->
+    <string name="theme_way_home">The Way Home</string>
+    <!-- fits 30 -->
+    <string name="theme_charcoal_fire">Charcoal Fire</string>
+    <!-- fits 30 -->
+    <string name="theme_radiance">Radiance</string>
+    <!-- fits 30 -->
+    <string name="theme_fan_into_flame">Fan into Flame</string>
+    <!-- fits 30 -->
+    <string name="theme_rise_up">Rise Up</string>
+    <!-- fits 30 -->
+    <string name="theme_morning_watch">Morning Watch</string>
+
+    <!-- Colour themes: the feelings they are grouped by (headings above a row of themes, shown in capitals) -->
+    <!-- fits 24 -->
+    <string name="theme_group_joy_glory">Joy &amp; Glory</string>
+    <!-- fits 24 -->
+    <string name="theme_group_valley">Through the Valley</string>
+    <!-- fits 24 -->
+    <string name="theme_group_depths">Out of the Depths</string>
+    <!-- fits 24 -->
+    <string name="theme_group_mercy">Mercy &amp; Return</string>
+    <!-- fits 24 -->
+    <string name="theme_group_hope_love">Hope &amp; Love</string>
+    <!-- fits 24 -->
+    <string name="theme_group_awe_wonder">Awe &amp; Wonder</string>
+    <!-- fits 24 -->
+    <string name="theme_group_peace_rest">Peace &amp; Rest</string>
+    <!-- fits 24 -->
+    <string name="theme_group_faithfulness">Faithfulness</string>
+    <!-- fits 24 -->
+    <string name="theme_group_evening_night">Evening &amp; Night</string>
+    <!-- fits 24 -->
+    <string name="theme_group_watch_faithfulness">Watch &amp; Faithfulness</string>
+
+    <plurals name="comp_ann_more">
+        <!-- Under a message: how many more messages wait. %1$d is the count -->
+        <item quantity="one">%1$d more message</item>
+        <item quantity="other">%1$d more messages</item>
+    </plurals>
+</resources>

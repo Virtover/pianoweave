@@ -6,9 +6,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 
 class GithubReleasesTest {
+
+    @get:Rule val text = AppTextRule()
 
     private fun release(vararg assets: Pair<String, Long>, draft: Boolean = false, prerelease: Boolean = false) = """
         {"tag_name": "v1.3", "name": "Piano Weave 1.3", "body": "Notes <b>here</b>", "draft": $draft,

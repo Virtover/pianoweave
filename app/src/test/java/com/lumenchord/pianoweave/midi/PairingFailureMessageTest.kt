@@ -1,9 +1,13 @@
 package com.lumenchord.pianoweave.midi
 
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 
 class PairingFailureMessageTest {
+
+    @get:Rule val text = AppTextRule()
 
     @Test
     fun theFirstFailureAsksToAcceptTheRequest() {

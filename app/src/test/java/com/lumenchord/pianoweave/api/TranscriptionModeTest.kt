@@ -7,12 +7,16 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 import retrofit2.HttpException
 import retrofit2.Response
 
 /** Piano arrangements: what is sent, how their songs are keyed in the library, and the server's refusals. */
 class TranscriptionModeTest {
+
+    @get:Rule val text = AppTextRule()
 
     private val link = "https://www.youtube.com/watch?v=abc"
 

@@ -12,7 +12,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
@@ -31,6 +33,8 @@ internal fun httpError(code: Int, body: String = "", vararg headers: String): Ht
 }
 
 class ServerErrorsTest {
+
+    @get:Rule val text = AppTextRule()
 
     private val busy = """{"detail": "The server is checking too many videos right now; try again in a moment"}"""
     private val maintenance = """{"detail": {"message": "Restarting soon", "maintenance": {"kind": "restart", "starts_at": 1}}}"""
@@ -277,5 +281,48 @@ class ServerErrorsTest {
         }
         assertEquals("job-1", result)
         assertEquals(listOf(5000L, 5000L), waits)
+    }
+
+    // --- The app's own texts for the server's error codes ---
+
+    /** Every `error_code` the server sends (app/errors.py and the routes). */
+    private val knownCodes = listOf(
+        "source_failed", "source_temporarily_unavailable", "source_busy", "too_many_failed_links", "source_video_unavailable",
+        "source_unsupported", "transcription_failed", "transcription_interrupted", "result_unavailable", "video_too_long",
+        "insufficient_minutes", "invalid_clip", "subscription_owned", "sheet_music_limit", "sheet_music_busy", "sheet_music_failed",
+        "storage_full", "arrangement_unavailable", "variant_unavailable", "lyrics_unavailable", "database_unavailable",
+        "no_stripe_customer", "no_subscription", "change_unavailable", "subscription_exists", "request_expired", "subscription_elsewhere"
+    )
+
+    @Test
+    fun everyKnownCodeHasTheAppsOwnText() {
+        for (code in knownCodes) {
+            val text = ServerErrors.ownMessage(code)
+            assertTrue("$code has no text", !text.isNullOrBlank())
+        }
+    }
+
+    @Test
+    fun unknownOrMissingCodesHaveNoOwnText() {
+        assertNull(ServerErrors.ownMessage(null))
+        assertNull(ServerErrors.ownMessage("something_new"))
+    }
+
+    @Test
+    fun ownTextsUseTheValuesTheServerSent() {
+        val values = com.google.gson.JsonParser.parseString("""{"max_video_length_minutes": 7.5, "required_minutes": 3}""").asJsonObject
+        assertEquals("Videos can be up to 7.5 minutes long.", ServerErrors.ownMessage("video_too_long", values))
+        assertEquals("Videos can be up to 45 minutes long.", ServerErrors.ownMessage("video_too_long", null, knownLimitMinutes = 45f))
+        assertEquals("This video is too long for the server.", ServerErrors.ownMessage("video_too_long"))
+        assertEquals("You need at least 3 minutes to start a transcription.", ServerErrors.ownMessage("insufficient_minutes", values))
+        assertEquals("You don't have enough minutes for this transcription.", ServerErrors.ownMessage("insufficient_minutes"))
+    }
+
+    @Test
+    fun englishAlwaysShowsTheServersOwnWords() {
+        val body = """{"detail": {"message": "Insufficient transcription minutes", "error_code": "insufficient_minutes", "required_minutes": 2}}"""
+        assertEquals("Insufficient transcription minutes", ServerErrors.shownMessage(body))
+        assertEquals("Plain words", ServerErrors.shownMessage("""{"detail": "Plain words"}"""))
+        assertNull(ServerErrors.shownMessage("not json"))
     }
 }

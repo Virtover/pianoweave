@@ -13,13 +13,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import com.lumenchord.pianoweave.AppTextRule
 import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 /** What the app sends and reads, against a fake server that answers every request with one canned response. */
 class PianoApiRequestsTest {
+
+    @get:Rule val text = AppTextRule()
 
     private var lastRequest: Request? = null
 

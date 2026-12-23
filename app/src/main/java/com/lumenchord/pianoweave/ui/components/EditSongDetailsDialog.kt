@@ -1,4 +1,6 @@
 package com.lumenchord.pianoweave.ui.components
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.str
 
 import android.content.res.Configuration
 import com.lumenchord.pianoweave.ui.theme.PillShape
@@ -94,7 +96,7 @@ fun EditSongDetailsDialog(
                     verticalArrangement = Arrangement.spacedBy(if (isLandscape) 10.dp else 14.dp)
                 ) {
                     DialogHeader(
-                        title = "Edit Song Details",
+                        title = str(R.string.comp_edit_title),
                         icon = Icons.Default.Edit,
                         onClose = onDismiss,
                         titleColor = colorPrimary
@@ -154,10 +156,10 @@ fun EditSongDetailsDialog(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                         ) {
                             Text(
-                                text = "Cancel",
+                                text = str(R.string.common_cancel),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                maxLines = 1,
+                                maxLines = 2,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -177,10 +179,10 @@ fun EditSongDetailsDialog(
                             )
                         ) {
                             Text(
-                                text = "Save",
+                                text = str(R.string.common_save),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                maxLines = 1,
+                                maxLines = 2,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -201,11 +203,11 @@ private fun TitleField(
     OutlinedTextField(
         value = title,
         onValueChange = onTitleChange,
-        label = { Text("Title") },
+        label = { Text(str(R.string.comp_edit_label_title)) },
         singleLine = true,
         isError = title.isBlank(),
         supportingText = if (title.isBlank()) {
-            { Text("A title is required") }
+            { Text(str(R.string.comp_edit_title_required)) }
         } else null,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
@@ -228,7 +230,7 @@ private fun ArtistField(
     OutlinedTextField(
         value = artist,
         onValueChange = onArtistChange,
-        label = { Text("Artist (optional)") },
+        label = { Text(str(R.string.comp_edit_label_artist)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Words,

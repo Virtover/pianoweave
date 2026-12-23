@@ -60,6 +60,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import com.lumenchord.pianoweave.str
 
 /**
  * The song as sheet music, in place of the falling notes: drawn in the theme's colors, with a line that moves
@@ -111,7 +112,7 @@ internal fun SheetMusicPane(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 RibbonLoader(size = 120.dp)
-                Text("Writing out the sheet music…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.roll_sheet_writing), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             is SheetMusicState.Failed -> Column(
                 modifier = Modifier
@@ -128,7 +129,7 @@ internal fun SheetMusicPane(
                     style = MaterialTheme.typography.bodySmall
                 )
                 if (state.canRetry) {
-                    RollButton(onClick = onRetry, horizontalPadding = 18.dp) { Text("Try again") }
+                    RollButton(onClick = onRetry, horizontalPadding = 18.dp) { Text(stringResource(R.string.chords_try_again)) }
                 }
             }
             is SheetMusicState.Ready -> {
@@ -251,7 +252,7 @@ private fun SheetCanvas(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .semantics { contentDescription = "Sheet music, bar ${score.measures[score.measureAt(cursor)].number}" }
+                .semantics { contentDescription = str(R.string.roll_sheet_bar, score.measures[score.measureAt(cursor)].number) }
                 .pointerInput(layout) {
                     detectTapGestures(
                         onTap = { point ->

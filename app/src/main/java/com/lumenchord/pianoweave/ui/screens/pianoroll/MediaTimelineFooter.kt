@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import androidx.compose.ui.text.style.TextOverflow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,7 +120,7 @@ internal fun MediaTimelineFooter(
             ) {
                 Icon(
                     imageVector = if (viewModel.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    contentDescription = if (viewModel.isPlaying) "Pause" else "Play",
+                    contentDescription = stringResource(if (viewModel.isPlaying) R.string.roll_pause else R.string.roll_play),
                     tint = if (appTheme.isLight) appTheme.onKeyButton else if (appTheme.isLightAccent) Color.Black else Color.White,
                     modifier = Modifier.size(32.dp)
                 )
@@ -130,7 +133,7 @@ internal fun MediaTimelineFooter(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Replay,
-                        contentDescription = "Back to start",
+                        contentDescription = stringResource(R.string.roll_back_to_start),
                         tint = Ink,
                         modifier = Modifier.size(22.dp)
                     )
@@ -322,22 +325,23 @@ internal fun MediaTimelineFooter(
             ) {
                 val elapsed = formatTime(viewModel.playheadMs.coerceIn(0L, dur.coerceAtLeast(0L)))
                 val bar = if (showSongMap) barAt(songBars, viewModel.playheadMs) else null
-                val elapsedText = if (bar != null) "Bar $bar / ${songBars.size} · $elapsed" else elapsed
+                val elapsedText = if (bar != null) stringResource(R.string.roll_bar_of, bar, songBars.size, elapsed) else elapsed
                 if (isCompact) {
                     // Back to start, on the time itself: a small chip, as there is no room for a button of its own
                     Row(
                         modifier = Modifier
+                            .weight(1f, fill = false)
                             .clip(PillShape)
                             .background(ColorSlate.copy(alpha = 0.6f))
-                            .clickable(onClickLabel = "Back to start") { onResetHead() }
+                            .clickable(onClickLabel = stringResource(R.string.roll_back_to_start)) { onResetHead() }
                             .padding(start = 4.dp, end = 7.dp, top = 1.dp, bottom = 1.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Default.SkipPrevious, contentDescription = null, tint = Ink.copy(alpha = 0.7f), modifier = Modifier.size(13.dp))
-                        Text(elapsedText, style = timeStyle)
+                        Text(elapsedText, style = timeStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 } else {
-                    Text(elapsedText, style = timeStyle)
+                    Text(elapsedText, style = timeStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp))
                 }
                 Text(formatTime(dur), style = timeStyle)
             }
@@ -354,14 +358,14 @@ internal fun MediaTimelineFooter(
                     hints?.found(PianoRollHint.SONG_MAP)
                     viewModel.setSongMapEnabled(context, !viewModel.isSongMapEnabled)
                 },
-                onLongClickLabel = if (viewModel.isSongMapEnabled) "Hide the song map" else "Show the song map",
+                onLongClickLabel = stringResource(if (viewModel.isSongMapEnabled) R.string.roll_songmap_hide else R.string.roll_songmap_show),
                 role = Role.Switch,
                 size = 44.dp,
                 shape = CircleShape
             ) {
                 Icon(
                     imageVector = Icons.Default.Repeat,
-                    contentDescription = if (viewModel.isLoopingEnabled) "Turn off loop" else "Loop a section",
+                    contentDescription = stringResource(if (viewModel.isLoopingEnabled) R.string.roll_loop_turn_off else R.string.roll_loop_a_section),
                     modifier = Modifier.size(22.dp)
                 )
             }

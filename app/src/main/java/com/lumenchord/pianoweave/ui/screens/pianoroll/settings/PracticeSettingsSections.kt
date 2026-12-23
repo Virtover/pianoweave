@@ -24,6 +24,9 @@ import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.viewmodel.PLAYBACK_SPEEDS
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 
 /**
  * Playback speed as one row: the current speed in a pill that opens the same list as the toolbar's speed
@@ -40,8 +43,8 @@ fun SpeedSection(viewModel: PianoWeaveViewModel, context: Context) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         SettingLabel(
-            title = "Speed",
-            subtitle = "Slow down to learn, speed up to challenge",
+            title = stringResource(R.string.roll_speed_setting),
+            subtitle = stringResource(R.string.roll_speed_setting_help),
             modifier = Modifier
                 .weight(1f)
                 .padding(end = 12.dp)
@@ -54,14 +57,14 @@ fun SpeedSection(viewModel: PianoWeaveViewModel, context: Context) {
                 contentPadding = PaddingValues(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
             ) {
                 Text(
-                    text = if (speed == 1.0f) "Normal" else formatSpeed(speed),
+                    text = if (speed == 1.0f) stringResource(R.string.roll_speed_normal) else formatSpeed(speed),
                     color = colorAccent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 )
                 Icon(
                     Icons.Default.ArrowDropDown,
-                    contentDescription = "Playback speed",
+                    contentDescription = stringResource(R.string.roll_speed),
                     tint = colorAccent,
                     modifier = Modifier.size(20.dp)
                 )
@@ -69,13 +72,13 @@ fun SpeedSection(viewModel: PianoWeaveViewModel, context: Context) {
             AppDropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                heading = "Playback speed",
+                heading = stringResource(R.string.roll_speed),
                 containerColor = ColorSurface
             ) {
                 PLAYBACK_SPEEDS.forEach { option ->
                     AppMenuItem(
                         text = formatSpeed(option),
-                        hint = if (option == 1.0f) "Normal" else null,
+                        hint = if (option == 1.0f) stringResource(R.string.roll_speed_normal) else null,
                         selected = option == speed,
                         tint = colorAccent,
                         role = Role.RadioButton,
@@ -96,8 +99,8 @@ fun WaitModeSection(viewModel: PianoWeaveViewModel, context: Context) {
     val colorAccent = LocalAppTheme.current.primaryColor
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SettingToggleRow(
-            title = "Strike Overlay",
-            subtitle = "Show the notes to play while waiting",
+            title = stringResource(R.string.roll_strike_title),
+            subtitle = stringResource(R.string.roll_strike_help),
             // Read straight from the view model: the banner can also be hidden from the toolbar or by swiping it away
             checked = viewModel.isStrikeOverlayEnabled,
             onCheckedChange = { viewModel.setStrikeOverlayEnabled(context, it) },
@@ -110,4 +113,4 @@ fun WaitModeSection(viewModel: PianoWeaveViewModel, context: Context) {
 
 /** "0.25x", "0.5x", "1x", "1.25x": no trailing zeros, so speeds stay short. */
 private fun formatSpeed(speed: Float): String =
-    String.format(Locale.US, "%.2f", speed).trimEnd('0').trimEnd('.') + "x"
+    String.format(APP_LOCALE, "%.2f", speed).trimEnd('0').trimEnd('.') + "x"

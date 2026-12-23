@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.components.DialogSurface
@@ -52,7 +54,7 @@ internal fun ServerSettingsDialog(
     var customClientIdText by remember { mutableStateOf(viewModel.customGoogleClientId) }
     var passwordText by remember { mutableStateOf(viewModel.customServerPassword) }
     var isPasswordVisible by remember { mutableStateOf(false) }
-    var urlError by remember { mutableStateOf<String?>(null) }
+    var urlError by remember { mutableStateOf<Int?>(null) }
     var dialogTestStatus by remember { mutableStateOf(ServerStatus.CHECKING) }
 
     val ColorSurface = MaterialTheme.colorScheme.surface
@@ -90,12 +92,12 @@ internal fun ServerSettingsDialog(
         }
         val trimmed = url.trim()
         if (trimmed.isBlank()) {
-            urlError = "Custom server URL cannot be empty"
+            urlError = R.string.server_url_empty
             return false
         }
         val lowercase = trimmed.lowercase()
         if (lowercase.contains("://") && !lowercase.startsWith("http://") && !lowercase.startsWith("https://")) {
-            urlError = "Must use http:// or https://"
+            urlError = R.string.server_url_scheme
             return false
         }
         urlError = null
@@ -140,14 +142,14 @@ internal fun ServerSettingsDialog(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         DialogHeader(
-                            title = "Server Settings",
+                            title = str(R.string.server_title),
                             icon = Icons.Default.Dns,
                             onClose = onDismiss,
                             titleColor = ColorGold
                         )
 
                         Text(
-                            text = "Select the backend server used for turning songs into MIDI.",
+                            text = str(R.string.server_intro),
                             style = MaterialTheme.typography.bodySmall,
                             color = Ink.copy(alpha = 0.7f),
                             lineHeight = 18.sp
@@ -247,17 +249,17 @@ internal fun ServerSettingsDialog(
                                     Spacer(Modifier.width(8.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Custom Server",
+                                            text = str(R.string.server_custom),
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
                                             color = Ink,
-                                            maxLines = 1
+                                            maxLines = 2
                                         )
                                         Text(
-                                            text = "Connect to custom server instance",
+                                            text = str(R.string.server_custom_subtitle),
                                             fontSize = 12.sp,
                                             color = ColorTextDim,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -277,15 +279,15 @@ internal fun ServerSettingsDialog(
                                             viewModel.updateServerSettings(context, true, it, customClientIdText)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("Server URL") },
+                                        label = { Text(str(R.string.server_url_label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                         placeholder = { Text("http://192.168.1.100:8000/") },
                                         singleLine = true,
                                         isError = urlError != null,
                                         supportingText = {
                                             if (urlError != null) {
-                                                Text(urlError!!, color = MaterialTheme.colorScheme.error)
+                                                Text(str(urlError!!), color = MaterialTheme.colorScheme.error)
                                             } else {
-                                                Text("E.g. http://10.0.2.2:8000/")
+                                                Text(str(R.string.server_url_example))
                                             }
                                         },
                                         trailingIcon = {
@@ -293,7 +295,7 @@ internal fun ServerSettingsDialog(
                                                 IconButton(onClick = {
                                                     updateSettings(true, "", customClientIdText)
                                                 }) {
-                                                    Icon(Icons.Default.Clear, "Clear", tint = ColorTextDim)
+                                                    Icon(Icons.Default.Clear, str(R.string.server_clear), tint = ColorTextDim)
                                                 }
                                             }
                                         },
@@ -317,7 +319,7 @@ internal fun ServerSettingsDialog(
                                             viewModel.updateServerPassword(context, it)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text("Password (optional)", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        label = { Text(str(R.string.server_password_label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                         singleLine = true,
                                         isError = passwordRejected,
                                         visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -326,7 +328,7 @@ internal fun ServerSettingsDialog(
                                             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                                 Icon(
                                                     if (isPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                                    contentDescription = if (isPasswordVisible) "Hide password" else "Show password",
+                                                    contentDescription = str(if (isPasswordVisible) R.string.server_hide_password else R.string.server_show_password),
                                                     tint = ColorTextDim
                                                 )
                                             }
@@ -334,10 +336,10 @@ internal fun ServerSettingsDialog(
                                         supportingText = {
                                             when {
                                                 passwordRejected && passwordText.isEmpty() ->
-                                                    Text("This server needs a password", color = MaterialTheme.colorScheme.error)
-                                                passwordRejected -> Text("Incorrect password", color = MaterialTheme.colorScheme.error)
+                                                    Text(str(R.string.server_password_needed), color = MaterialTheme.colorScheme.error)
+                                                passwordRejected -> Text(str(R.string.server_password_wrong), color = MaterialTheme.colorScheme.error)
                                                 // Short enough for one line on a narrow phone
-                                                else -> Text("Only if the server has one")
+                                                else -> Text(str(R.string.server_password_hint))
                                             }
                                         },
                                         shape = RoundedCornerShape(8.dp),
@@ -408,7 +410,7 @@ internal fun ServerSettingsDialog(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Target Endpoint:",
+                                        text = str(R.string.server_target),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = ColorTextDim
                                     )
@@ -466,7 +468,7 @@ private fun CustomServerHelpButton(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
         tooltip = {
             RichTooltip(
-                title = { Text("Run your own server") },
+                title = { Text(str(R.string.server_help_title)) },
                 action = {
                     TextButton(
                         onClick = {
@@ -474,18 +476,12 @@ private fun CustomServerHelpButton(
                             context.openUrl(AppLinks.CUSTOM_SERVER_SETUP)
                         }
                     ) {
-                        Text("Open setup guide on GitHub", color = accentColor, fontWeight = FontWeight.Bold)
+                        Text(str(R.string.server_help_open), color = accentColor, fontWeight = FontWeight.Bold)
                     }
                 }
             ) {
                 Text(
-                    text = "Host the open-source Piano Transcription Server on your own computer:\n" +
-                        "1. Install Docker and clone piano-transcription-server.\n" +
-                        "2. Copy .env.example to .env and run: docker compose up --build\n" +
-                        "3. Enter its address here, e.g. http://192.168.1.100:8000/ " +
-                        "(same Wi-Fi) or http://10.0.2.2:8000/ (emulator).\n\n" +
-                        "Your Google account is never sent to custom servers; " +
-                        "they only see an anonymous app ID.",
+                    text = str(R.string.server_help_text),
                     lineHeight = 18.sp
                 )
             }
@@ -499,7 +495,7 @@ private fun CustomServerHelpButton(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                contentDescription = "How to set up a custom server",
+                contentDescription = str(R.string.server_help_description),
                 tint = iconTint
             )
         }

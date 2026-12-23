@@ -13,6 +13,8 @@ import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.R
 
 /** What a voice command (or another quick control, with its own [icon]) just did, shown briefly over the falling notes. */
 internal data class VoiceFeedback(
@@ -101,7 +103,7 @@ internal class VoiceCommandController(
 
     /** "Selah" alone was heard: the next words within a few seconds are taken as commands. */
     fun showWoke() {
-        feedback = VoiceFeedback(VoiceCommand.UNDO, "Selah · listening…", canUndo = false)
+        feedback = VoiceFeedback(VoiceCommand.UNDO, str(R.string.roll_voice_listening, "Selah"), canUndo = false)
     }
 
     /** A note from a control that isn't spoken (holding the speed button), in the same place as command feedback. */
@@ -123,49 +125,49 @@ internal class VoiceCommandController(
             VoiceCommand.PLAY -> {
                 if (viewModel.isPlaying) return null
                 viewModel.isPlaying = true
-                "Playing"
+                str(R.string.roll_voice_playing)
             }
             VoiceCommand.PAUSE -> {
                 if (!viewModel.isPlaying) return null
                 viewModel.isPlaying = false
-                "Paused"
+                str(R.string.roll_voice_paused)
             }
             VoiceCommand.WAIT -> {
                 // PianoRollScreen starts or stops the microphone note detection when this changes
                 viewModel.isWaitModeEnabled = !viewModel.isWaitModeEnabled
-                if (viewModel.isWaitModeEnabled) "Wait mode on" else "Wait mode off"
+                str(if (viewModel.isWaitModeEnabled) R.string.roll_voice_wait_on else R.string.roll_voice_wait_off)
             }
             VoiceCommand.FULLSCREEN -> {
                 setFullscreen(!isFullscreen())
-                if (isFullscreen()) "Full screen" else "Bars shown"
+                str(if (isFullscreen()) R.string.roll_voice_fullscreen else R.string.roll_voice_bars_shown)
             }
             VoiceCommand.LOOP -> {
                 viewModel.isLoopingEnabled = !viewModel.isLoopingEnabled
                 if (viewModel.isLoopingEnabled) {
-                    "Loop on · ${formatTime(viewModel.loopStartMs)}–${formatTime(viewModel.loopEndMs)}"
+                    str(R.string.roll_voice_loop_on, formatTime(viewModel.loopStartMs), formatTime(viewModel.loopEndMs))
                 } else {
-                    "Loop off"
+                    str(R.string.roll_voice_loop_off)
                 }
             }
             VoiceCommand.LOOP_START -> {
                 markMs = viewModel.playheadMs
-                "Loop start ${formatTime(viewModel.playheadMs)} · say “loop end” at its end"
+                str(R.string.roll_voice_loop_start, formatTime(viewModel.playheadMs), "loop end")
             }
             VoiceCommand.LOOP_END -> {
-                val start = markMs ?: return Step("Say “loop start” first", changed = false)
+                val start = markMs ?: return Step(str(R.string.roll_voice_loop_start_first, "loop start"), changed = false)
                 val head = viewModel.playheadMs
-                if (abs(head - start) < MIN_LOOP_MS) return Step("Too short for a loop", changed = false)
+                if (abs(head - start) < MIN_LOOP_MS) return Step(str(R.string.roll_voice_loop_short), changed = false)
                 markMs = null
                 viewModel.loopStartMs = min(start, head)
                 viewModel.loopEndMs = max(start, head)
                 viewModel.isLoopingEnabled = true
-                "Looping ${formatTime(viewModel.loopStartMs)}–${formatTime(viewModel.loopEndMs)}"
+                str(R.string.roll_voice_looping, formatTime(viewModel.loopStartMs), formatTime(viewModel.loopEndMs))
             }
             VoiceCommand.AGAIN -> {
                 val fromLoop = viewModel.isLoopingEnabled
                 viewModel.playheadMs = if (fromLoop) viewModel.loopStartMs else 0L
                 jumped = true
-                if (fromLoop) "From the loop start" else "From the top"
+                str(if (fromLoop) R.string.roll_voice_from_loop else R.string.roll_voice_from_top)
             }
             VoiceCommand.BACK, VoiceCommand.FORWARD -> {
                 val back = command == VoiceCommand.BACK
@@ -178,44 +180,44 @@ internal class VoiceCommandController(
                     loopEndMs = viewModel.loopEndMs
                 )
                 jumped = true
-                if (back) "Back 5 s" else "Forward 5 s"
+                str(if (back) R.string.roll_voice_back else R.string.roll_voice_forward)
             }
             VoiceCommand.SLOWER, VoiceCommand.FASTER -> {
                 val current = PLAYBACK_SPEEDS.indices.minBy { abs(PLAYBACK_SPEEDS[it] - viewModel.speedMultiplier) }
                 val next = (current + if (command == VoiceCommand.FASTER) 1 else -1).coerceIn(PLAYBACK_SPEEDS.indices)
                 if (next == current) {
-                    return Step(if (next == 0) "Already the slowest" else "Already the fastest", changed = false)
+                    return Step(str(if (next == 0) R.string.roll_voice_slowest else R.string.roll_voice_fastest), changed = false)
                 }
                 viewModel.selectPlaybackSpeed(context, PLAYBACK_SPEEDS[next])
-                "Speed ${formatSpeed(PLAYBACK_SPEEDS[next])}"
+                str(R.string.roll_voice_speed, formatSpeed(PLAYBACK_SPEEDS[next]))
             }
             VoiceCommand.NORMAL -> {
                 // Shown even when nothing changes, so the word is seen to have been heard
-                if (viewModel.speedMultiplier == 1.0f) return Step("Already normal speed", changed = false)
+                if (viewModel.speedMultiplier == 1.0f) return Step(str(R.string.roll_voice_already_normal), changed = false)
                 viewModel.selectPlaybackSpeed(context, 1.0f)
-                "Normal speed"
+                str(R.string.roll_voice_normal)
             }
             VoiceCommand.METRONOME -> {
                 val on = !viewModel.isMetronomeEnabled
                 when {
-                    !hasBeats() -> return Step("No beat information for this piece", changed = false)
+                    !hasBeats() -> return Step(str(R.string.roll_metronome_no_beats), changed = false)
                     // Wait mode stops at every chord, so it has no metronome (see PianoPlayerContent)
-                    on && viewModel.isWaitModeEnabled -> return Step("No metronome in wait mode", changed = false)
+                    on && viewModel.isWaitModeEnabled -> return Step(str(R.string.roll_voice_no_metronome_wait), changed = false)
                 }
                 viewModel.setMetronomeEnabled(context, on)
                 when {
-                    !on -> "Metronome off"
-                    isTempoUnstable() -> "Metronome on · $UNSTABLE_TEMPO_NOTE"
-                    else -> "Metronome on"
+                    !on -> str(R.string.roll_voice_metronome_off)
+                    isTempoUnstable() -> str(R.string.roll_metronome_on_unstable)
+                    else -> str(R.string.roll_voice_metronome_on)
                 }
             }
             VoiceCommand.COUNT_IN -> {
                 val on = !viewModel.isCountInEnabled
                 // Wait mode starts at each chord on its own, so there's nothing to count into. Without beats
                 // it still counts, on screen
-                if (on && viewModel.isWaitModeEnabled) return Step("No count-in in wait mode", changed = false)
+                if (on && viewModel.isWaitModeEnabled) return Step(str(R.string.roll_voice_no_countin_wait), changed = false)
                 viewModel.setCountInEnabled(context, on)
-                if (on) "Count-in on" else "Count-in off"
+                str(if (on) R.string.roll_voice_countin_on else R.string.roll_voice_countin_off)
             }
             VoiceCommand.UNDO -> return null
         }
@@ -241,7 +243,7 @@ internal class VoiceCommandController(
         markMs = last.markMs
         // Only a jump is undone in time; undoing "loop" must not also rewind the seconds played since
         if (last.restoresPlayhead) viewModel.playheadMs = last.playheadMs
-        feedback = VoiceFeedback(VoiceCommand.UNDO, "Undone", canUndo = false)
+        feedback = VoiceFeedback(VoiceCommand.UNDO, str(R.string.roll_voice_undone), canUndo = false)
         return last.restoresPlayhead
     }
 

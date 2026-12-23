@@ -258,7 +258,7 @@ internal fun EditBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Default.Check, contentDescription = null, tint = theme.primaryColor, modifier = Modifier.size(20.dp))
-            Text(stringResource(R.string.edit_sections_done), color = theme.primaryColor, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+            Text(stringResource(R.string.edit_sections_done), Modifier.widthIn(max = 96.dp), color = theme.primaryColor, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp))
         }
         BasicText(
             status?.let { AnnotatedString(it) } ?: buildAnnotatedString {
@@ -281,7 +281,7 @@ internal fun EditBar(
         pager?.invoke()
         // The message's own button stands in place of the arrows: after an edit there is nothing else to undo or redo first
         if (onStatusUndo != null) TextButton(onStatusUndo) {
-            Text(stringResource(R.string.edit_undo), color = theme.primaryColor, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+            Text(stringResource(R.string.edit_undo), Modifier.widthIn(max = 80.dp), color = theme.primaryColor, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp))
         }
         else {
             EditIcon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.edit_undo_shortcut), enabled = canUndo, onClick = onUndo)

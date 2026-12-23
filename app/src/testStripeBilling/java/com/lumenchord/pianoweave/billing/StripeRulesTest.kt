@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.billing
 
+import com.lumenchord.pianoweave.AppTextRule
 import com.google.gson.Gson
 import com.lumenchord.pianoweave.api.CheckoutRequest
 import com.lumenchord.pianoweave.api.CheckoutStatusRequest
@@ -21,12 +22,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.Locale
 
 class StripeRulesTest {
+    @get:Rule val text = AppTextRule()
+
 
     private val gson = Gson()
 
