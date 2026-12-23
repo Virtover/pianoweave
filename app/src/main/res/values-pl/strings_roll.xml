@@ -161,7 +161,7 @@
     <string name="roll_voice_help_alone">Powiedz samo polecenie, z krótką przerwą przed i po:</string>
     <string name="roll_got_it">Rozumiem</string>
 
-    <string name="roll_voice_setting_listening">Nasłuchuje na ekranie ćwiczeń. Mikrofon na pasku narzędzi rozjaśnia się, gdy Cię słyszy.</string>
+    <string name="roll_voice_setting_listening">Nasłuchuje, gdy masz otwarty utwór. Mikrofon na pasku narzędzi rozjaśnia się, gdy Cię słyszy.</string>
     <string name="roll_voice_setting_off">Steruj ćwiczeniem głosem, aby ręce zostały na klawiszach. Działa offline.</string>
     <string name="roll_voice_mode_words_help">Mów samo polecenie, np. „%1$s”.</string>
     <string name="roll_voice_mode_selah_help">Zacznij od %1$s, np. „%2$s”. Inne rozmowy są ignorowane, co przydaje się w hałaśliwych miejscach lub na lekcjach.</string>
@@ -207,7 +207,7 @@
     <string name="roll_midi_bluetooth">MIDI i Bluetooth</string>
     <string name="roll_theme">Motyw</string>
     <string name="roll_how_it_works">Jak to działa</string>
-    <string name="roll_how_it_works_subtitle">Ekran ćwiczeń w czterech krokach</string>
+    <string name="roll_how_it_works_subtitle">Cztery krótkie kroki</string>
     <string name="roll_strike_on">Baner z nutami włączony</string>
     <string name="roll_strike_off">Baner z nutami wyłączony</string>
     <string name="roll_midi_over_bluetooth">%1$s · przez Bluetooth</string>
