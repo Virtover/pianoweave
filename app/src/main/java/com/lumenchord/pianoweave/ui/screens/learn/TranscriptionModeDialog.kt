@@ -45,6 +45,7 @@ import com.lumenchord.pianoweave.api.TranscriptionMode
 import com.lumenchord.pianoweave.ui.components.DialogHeroHeader
 import com.lumenchord.pianoweave.ui.components.DialogSurface
 import com.lumenchord.pianoweave.ui.components.IconBadge
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
 
@@ -210,7 +211,8 @@ private fun ModeOptionCard(
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = wholeWords(15.sp)
                 )
                 Text(
                     text = str(option.bestFor),
@@ -296,7 +298,7 @@ private fun ModeDialogButtons(selected: TranscriptionMode, onConfirm: () -> Unit
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiaryContainer),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
         ) {
-            Text(str(R.string.common_cancel), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+            Text(str(R.string.common_cancel), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, autoSize = wholeWords(13.sp))
         }
         AccentButton(
             onClick = onConfirm,
@@ -319,7 +321,8 @@ private fun ModeDialogButtons(selected: TranscriptionMode, onConfirm: () -> Unit
                 fontSize = 13.sp,
                 maxLines = 2,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f, fill = false)
+                modifier = Modifier.weight(1f, fill = false),
+                autoSize = wholeWords(13.sp)
             )
         }
     }

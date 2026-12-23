@@ -67,7 +67,8 @@ fun DifficultySection(viewModel: PianoWeaveViewModel, song: StoredMidi, context:
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(stringResource(R.string.roll_difficulty), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            if (MidiVariants.RAW in variants) {
+            // Only what is chosen is explained: at the other levels, Raw's words would read as a warning about them
+            if (selected == MidiVariants.RAW) {
                 TooltipBox(
                     positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
                     tooltip = {

@@ -6,6 +6,8 @@ import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.DialogHeader
+import com.lumenchord.pianoweave.ui.components.GrowingButton
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.components.DialogSurface
 import androidx.compose.foundation.BorderStroke
@@ -80,43 +82,51 @@ internal fun DiscardRecordingDialog(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        AccentButton(
-                            onClick = onDismiss,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 46.dp),
-                            shape = PillShape,
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colorGold,
-                                contentColor = if (appTheme.isLightAccent) Color.Black else Color.White
-                            )
-                        ) {
-                            Text(
-                                text = str(if (isRecording) R.string.discard_keep_recording else R.string.discard_keep_it),
-                                fontWeight = FontWeight.Black,
-                                fontSize = 12.sp,
-                                maxLines = 3,
-                                textAlign = TextAlign.Center
-                            )
+                        GrowingButton {
+                            AccentButton(
+                                onClick = onDismiss,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 46.dp),
+                                shape = PillShape,
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colorGold,
+                                    contentColor = if (appTheme.isLightAccent) Color.Black else Color.White
+                                )
+                            ) {
+                                Text(
+                                    text = str(if (isRecording) R.string.discard_keep_recording else R.string.discard_keep_it),
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 12.sp,
+                                    maxLines = 3,
+                                    textAlign = TextAlign.Center,
+                                    autoSize = wholeWords(12.sp)
+                                )
+                            }
                         }
 
-                        DangerButton(
-                            onClick = onConfirm,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 46.dp),
-                            shape = PillShape
-                        ) {
-                            Text(
-                                text = str(if (isRecording) R.string.discard_action else R.string.common_delete),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                maxLines = 3,
-                                textAlign = TextAlign.Center
-                            )
+                        GrowingButton {
+                            DangerButton(
+                                onClick = onConfirm,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 46.dp),
+                                shape = PillShape,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                            ) {
+                                Text(
+                                    text = str(if (isRecording) R.string.discard_action else R.string.common_delete),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 3,
+                                    textAlign = TextAlign.Center,
+                                    autoSize = wholeWords(13.sp)
+                                )
+                            }
                         }
                     }
                 }

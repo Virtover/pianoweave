@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -223,7 +224,8 @@ private fun Step(step: PathStep, glow: Float, gold: Color, muted: Color, modifie
             color = muted.copy(alpha = 0.75f + 0.25f * glow),
             textAlign = TextAlign.Center,
             maxLines = 3,
-            modifier = Modifier.padding(top = 6.dp)
+            modifier = Modifier.padding(top = 6.dp),
+            autoSize = wholeWords(MaterialTheme.typography.labelSmall.fontSize)
         )
     }
 }

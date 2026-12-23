@@ -4,6 +4,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import com.lumenchord.pianoweave.plural
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.SupportRose
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
 
@@ -300,7 +301,8 @@ fun SupportPill(
             color = SupportRose.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 130.dp)
+            modifier = Modifier.widthIn(max = 130.dp),
+            autoSize = wholeWords(MaterialTheme.typography.labelMedium.fontSize)
         )
     }
 }

@@ -7,6 +7,8 @@ import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.billing.MIN_BALANCE_TO_TRANSCRIBE
+import com.lumenchord.pianoweave.ui.components.GrowingButton
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.billing.owedMinutes
 import com.lumenchord.pianoweave.ui.components.DialogHeader
@@ -87,45 +89,51 @@ internal fun NotEnoughCreditsDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 46.dp),
-                            shape = PillShape,
-                            border = BorderStroke(1.dp, ColorSlate),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                contentColor = Ink
-                            )
-                        ) {
-                            Text(
-                                text = str(R.string.common_cancel),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                textAlign = TextAlign.Center
-                            )
+                        GrowingButton {
+                            OutlinedButton(
+                                onClick = onDismiss,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 46.dp),
+                                shape = PillShape,
+                                border = BorderStroke(1.dp, ColorSlate),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    contentColor = Ink
+                                )
+                            ) {
+                                Text(
+                                    text = str(R.string.common_cancel),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    textAlign = TextAlign.Center,
+                                    autoSize = wholeWords(13.sp)
+                                )
+                            }
                         }
 
-                        AccentButton(
-                            onClick = {
-                                onDismiss()
-                                onBuyCredits()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 46.dp),
-                            shape = PillShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ColorGold,
-                                contentColor = if (appTheme.isLightAccent) Color.Black else Color.White
-                            )
-                        ) {
-                            Text(
-                                text = str(if (plansAvailable) R.string.credits_needed_open_shop else R.string.credits_needed_buy),
-                                fontWeight = FontWeight.Black,
-                                fontSize = 13.sp,
-                                textAlign = TextAlign.Center
-                            )
+                        GrowingButton {
+                            AccentButton(
+                                onClick = {
+                                    onDismiss()
+                                    onBuyCredits()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 46.dp),
+                                shape = PillShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ColorGold,
+                                    contentColor = if (appTheme.isLightAccent) Color.Black else Color.White
+                                )
+                            ) {
+                                Text(
+                                    text = str(if (plansAvailable) R.string.credits_needed_open_shop else R.string.credits_needed_buy),
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 13.sp,
+                                    textAlign = TextAlign.Center,
+                                    autoSize = wholeWords(13.sp)
+                                )
+                            }
                         }
                     }
                 }

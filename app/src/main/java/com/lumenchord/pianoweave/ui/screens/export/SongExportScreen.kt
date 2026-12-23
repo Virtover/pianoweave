@@ -28,8 +28,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -91,6 +89,7 @@ import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.sheet.ChartLyrics
 import com.lumenchord.pianoweave.sheet.PdfPages
 import com.lumenchord.pianoweave.ui.components.AccentButton
+import com.lumenchord.pianoweave.ui.components.OneLineTitle
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.ChartChoices
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
@@ -251,12 +250,15 @@ fun SongExportScreen(
                 }
             } else {
                 val most = maxHeight * 0.3f
+                // In large type on a small phone the button leaves the title no room
+                val isTight = maxWidth < 300.dp * LocalDensity.current.fontScale
                 Column(Modifier.fillMaxSize()) {
                     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         BackButton(onClose)
                         Titles(title, song.metadata.title, Modifier.weight(1f).padding(horizontal = 4.dp))
-                        save(Modifier)
+                        if (!isTight) save(Modifier)
                     }
+                    if (isTight) save(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 4.dp))
                     Preview(pages, pager, problem, isWide = false, onRetry = { tries++ }, onEnlarge = { isEnlarged = true }, modifier = Modifier.weight(1f).fillMaxWidth())
                     settings(Modifier.fillMaxWidth().heightIn(min = 108.dp, max = most).verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp))
                 }
@@ -277,8 +279,7 @@ private fun BackButton(onClose: () -> Unit, modifier: Modifier = Modifier) = Ico
 private fun Titles(title: String, song: String, modifier: Modifier) = Column(modifier) {
     // On a small phone, or in large type, smaller rather than cut off
     val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-    BasicText(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() },
-        autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp))
+    OneLineTitle(title, style, minFontSize = 9.sp, modifier = Modifier.semantics { heading() }, stepSize = 0.5.sp)
     Text(song, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

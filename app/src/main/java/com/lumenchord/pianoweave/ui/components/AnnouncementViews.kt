@@ -392,7 +392,8 @@ private fun DialogButtons(
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    autoSize = wholeWords(13.sp)
                 )
             }
         }
@@ -410,7 +411,8 @@ private fun DialogButtons(
                 text = primary,
                 fontWeight = FontWeight.Black,
                 fontSize = 13.sp,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                autoSize = wholeWords(13.sp)
             )
         }
     }
@@ -430,7 +432,7 @@ private fun accentColors(): Pair<Color, Color> {
  * [onMoveToSettings] the way there (for a hidden critical one on the Learn screen).
  */
 @Composable
-private fun AnnouncementDialog(
+internal fun AnnouncementDialog(
     announcement: Announcement,
     onClose: () -> Unit,
     onDismiss: (Announcement) -> Unit,
@@ -488,7 +490,7 @@ private fun AnnouncementDialog(
 
 /** Several announcements, each in its own card with its own actions. */
 @Composable
-private fun AnnouncementListDialog(
+internal fun AnnouncementListDialog(
     announcements: List<Announcement>,
     onClose: () -> Unit,
     onRemove: (Announcement) -> Unit
@@ -576,7 +578,7 @@ private fun AnnouncementCard(announcement: Announcement, onRemove: () -> Unit) {
 
 /** Moving a hidden critical message off the Learn screen: a light check, as it stays readable in Settings. */
 @Composable
-private fun MoveToSettingsDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
+internal fun MoveToSettingsDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
     val (accent, onAccent) = accentColors()
     AnnouncementDialogFrame(light = accent, onDismissRequest = onCancel) {
         DialogHeader(title = str(R.string.comp_ann_hide_learn_title), icon = Icons.Default.VisibilityOff, onClose = onCancel, titleColor = accent)
@@ -814,7 +816,7 @@ private const val HIDE_COUNTDOWN_SEC = 5
  * holds the button back a few seconds. Hiding moves the message to the Learn screen; it isn't gone.
  */
 @Composable
-private fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
+internal fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
     val (accent, onAccent) = accentColors()
     val error = MaterialTheme.colorScheme.error
     var understood by remember { mutableStateOf(false) }
@@ -828,37 +830,40 @@ private fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () -
 
     AnnouncementDialogFrame(light = error, onDismissRequest = onCancel, border = dangerBorder(alpha = 0.5f)) {
         DialogHeader(title = str(R.string.comp_ann_hide_confirm_title), icon = Icons.Default.Warning, onClose = onCancel, titleColor = error)
-        DangerCard(shape = RoundedCornerShape(14.dp)) {
+        // Scrolls where the words are longer than a small screen, so the buttons stay
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            DangerCard(shape = RoundedCornerShape(14.dp)) {
+                Text(
+                    text = str(R.string.comp_ann_hide_confirm_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    lineHeight = 21.sp,
+                    modifier = Modifier.padding(14.dp)
+                )
+            }
             Text(
-                text = str(R.string.comp_ann_hide_confirm_body),
-                style = MaterialTheme.typography.bodyMedium,
-                lineHeight = 21.sp,
-                modifier = Modifier.padding(14.dp)
+                text = str(R.string.comp_ann_hide_confirm_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-        Text(
-            text = str(R.string.comp_ann_hide_confirm_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { understood = !understood }
-                .padding(end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = understood,
-                onCheckedChange = { understood = it },
-                colors = CheckboxDefaults.colors(checkedColor = error, checkmarkColor = MaterialTheme.colorScheme.surface)
-            )
-            Text(
-                text = str(R.string.comp_ann_understand),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { understood = !understood }
+                    .padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = understood,
+                    onCheckedChange = { understood = it },
+                    colors = CheckboxDefaults.colors(checkedColor = error, checkmarkColor = MaterialTheme.colorScheme.surface)
+                )
+                Text(
+                    text = str(R.string.comp_ann_understand),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
         Row(
             modifier = Modifier
@@ -878,7 +883,8 @@ private fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () -
                     text = if (remaining > 0) str(R.string.comp_ann_hide_wait, remaining) else str(R.string.comp_ann_hide),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    autoSize = wholeWords(13.sp)
                 )
             }
             // The safe choice is the prominent one
@@ -891,7 +897,7 @@ private fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () -
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent)
             ) {
-                Text(str(R.string.comp_ann_keep_it), fontWeight = FontWeight.Black, fontSize = 13.sp)
+                Text(str(R.string.comp_ann_keep_it), fontWeight = FontWeight.Black, fontSize = 13.sp, autoSize = wholeWords(13.sp))
             }
         }
     }

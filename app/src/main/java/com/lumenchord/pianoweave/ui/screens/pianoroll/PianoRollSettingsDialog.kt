@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import com.lumenchord.pianoweave.ui.components.OneLineTitle
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.keysAndNotesSummary
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.KeysAndNotesSection
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.SongMapToggle
@@ -362,13 +363,10 @@ private fun PageHeader(title: String, onBack: () -> Unit, onClose: () -> Unit) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.roll_back_to_settings), tint = LocalAppTheme.current.primaryColor)
         }
         Spacer(Modifier.width(8.dp))
-        Text(
+        OneLineTitle(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = LocalAppTheme.current.primaryColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, color = LocalAppTheme.current.primaryColor),
+            minFontSize = 16.sp,
             modifier = Modifier.weight(1f)
         )
         IconButton(onClick = onClose, modifier = Modifier.size(32.dp)) {

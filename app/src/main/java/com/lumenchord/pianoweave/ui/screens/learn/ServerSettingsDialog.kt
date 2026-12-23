@@ -1,8 +1,11 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.material3.LocalTextStyle
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.DialogHeader
+import com.lumenchord.pianoweave.ui.components.OneLineTitle
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.components.DialogSurface
 import android.content.Context
@@ -253,13 +256,15 @@ internal fun ServerSettingsDialog(
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp,
                                             color = Ink,
-                                            maxLines = 2
+                                            maxLines = 2,
+                                            autoSize = wholeWords(14.sp)
                                         )
                                         Text(
                                             text = str(R.string.server_custom_subtitle),
                                             fontSize = 12.sp,
                                             color = ColorTextDim,
-                                            maxLines = 2,
+                                            maxLines = 4,
+                                            lineHeight = 16.sp,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -319,7 +324,7 @@ internal fun ServerSettingsDialog(
                                             viewModel.updateServerPassword(context, it)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { Text(str(R.string.server_password_label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        label = { OneLineTitle(str(R.string.server_password_label), LocalTextStyle.current, minFontSize = 10.sp) },
                                         singleLine = true,
                                         isError = passwordRejected,
                                         visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),

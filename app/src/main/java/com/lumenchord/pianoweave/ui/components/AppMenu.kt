@@ -70,7 +70,8 @@ fun AppDropdownMenu(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .widthIn(max = 260.dp)
-                    .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 6.dp)
+                    .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 6.dp),
+                autoSize = if (headingIsName) null else wholeWords(10.sp)
             )
         }
         content()

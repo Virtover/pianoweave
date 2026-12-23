@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.ui.components.GrowingButton
+import com.lumenchord.pianoweave.ui.components.RowOrColumn
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
 
 import com.lumenchord.pianoweave.api.TranscriptionMode
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -68,7 +71,8 @@ fun TranscriptionProgressCard(
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
                     color = accent,
                     maxLines = 1,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    autoSize = wholeWords(17.sp)
                 )
                 if (progress > 0f) {
                     Text(
@@ -79,7 +83,7 @@ fun TranscriptionProgressCard(
                 }
             }
             Column {
-                Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, maxLines = 2)
+                Text(status, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary, maxLines = 4)
                 if (progress < 1f) {
                     Spacer(Modifier.height(8.dp))
                     TranscriptionProgressBar(progress = progress, color = accent)
@@ -115,60 +119,62 @@ fun TranscriptionProgressCard(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp),
-                    shape = PillShape,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        disabledContainerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
-                        disabledContentColor = MaterialTheme.colorScheme.onSecondary
-                    )
-                ) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSecondary)
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = str(R.string.progress_processing),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.sp,
-                        maxLines = 3,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                }
-
-                DangerButton(
-                    onClick = onCancelClick,
-                    enabled = !viewModel.isCancelling,
-                    modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 150.dp),
-                    shape = PillShape
-                ) {
-                    if (viewModel.isCancelling) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onErrorContainer)
+            RowOrColumn(8.dp) { part ->
+                GrowingButton {
+                    Button(
+                        onClick = {},
+                        enabled = false,
+                        modifier = part(1f).heightIn(min = 48.dp),
+                        shape = PillShape,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            disabledContainerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f),
+                            disabledContentColor = MaterialTheme.colorScheme.onSecondary
+                        )
+                    ) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSecondary)
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = str(R.string.progress_cancelling),
-                            fontWeight = FontWeight.Bold,
+                            text = str(R.string.progress_processing),
+                            fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.sp,
                             maxLines = 3,
-                            modifier = Modifier.weight(1f, fill = false)
+                            modifier = Modifier.weight(1f, fill = false),
+                            autoSize = wholeWords(13.sp)
                         )
-                    } else {
-                        Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = str(R.string.common_cancel),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            maxLines = 3,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
+                    }
+                }
+
+                GrowingButton {
+                    DangerButton(
+                        onClick = onCancelClick,
+                        enabled = !viewModel.isCancelling,
+                        modifier = part(0f).heightIn(min = 48.dp),
+                        shape = PillShape
+                    ) {
+                        if (viewModel.isCancelling) {
+                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onErrorContainer)
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = str(R.string.progress_cancelling),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                maxLines = 3,
+                                modifier = Modifier.weight(1f, fill = false),
+                                autoSize = wholeWords(13.sp)
+                            )
+                        } else {
+                            Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = str(R.string.common_cancel),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                maxLines = 3,
+                                modifier = Modifier.weight(1f, fill = false),
+                                autoSize = wholeWords(13.sp)
+                            )
+                        }
                     }
                 }
             }
@@ -232,9 +238,10 @@ fun TranscriptionErrorCard(
                     text = str(R.string.progress_failed),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
                     color = MaterialTheme.colorScheme.onErrorContainer,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    autoSize = wholeWords(17.sp)
                 )
                 IconButton(
                     onClick = onErrorDismiss,

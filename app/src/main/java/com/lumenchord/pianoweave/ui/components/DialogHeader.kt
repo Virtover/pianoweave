@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -58,8 +57,10 @@ fun DialogHeader(
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.ExtraBold,
             color = titleColor,
-            maxLines = 2,
+            // Two in English; four hold a longer title of another language on a small phone
+            maxLines = 4,
             overflow = TextOverflow.Ellipsis,
+            autoSize = wholeWords(MaterialTheme.typography.titleLarge.fontSize),
             modifier = Modifier.weight(1f)
         )
         if (onClose != null) {
@@ -80,7 +81,7 @@ private val BadgeSize = 40.dp
 /**
  * A dialog's title stacked under its [icon], centred, for titles too long to share a narrow phone's row
  * with the badge and close button: there, [DialogHeader] wraps them onto two lines. The title keeps to one
- * line, stepping its size down a little on the narrowest screens or with large fonts. [subtitle] says in a
+ * line, stepping its size down a little on the narrowest screens or with large fonts, and wraps only then. [subtitle] says in a
  * line what the dialog is for. A wide dialog (landscape) has room for the usual row, so it gets that.
  */
 @Composable
@@ -109,15 +110,10 @@ fun DialogHeroHeader(
             IconBadge(icon, tint = titleColor, size = HeroBadgeSize)
             Spacer(Modifier.height(12.dp))
             val titleStyle = MaterialTheme.typography.titleLarge
-            Text(
+            OneLineTitle(
                 text = title,
-                style = titleStyle,
-                fontWeight = FontWeight.ExtraBold,
-                color = titleColor,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = titleStyle.fontSize),
+                style = titleStyle.copy(fontWeight = FontWeight.ExtraBold, color = titleColor, textAlign = TextAlign.Center),
+                minFontSize = 16.sp,
                 modifier = Modifier.semantics { heading() }
             )
             if (subtitle != null) {

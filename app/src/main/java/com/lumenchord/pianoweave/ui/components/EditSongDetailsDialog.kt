@@ -160,7 +160,8 @@ fun EditSongDetailsDialog(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 maxLines = 2,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
+                                autoSize = wholeWords(13.sp)
                             )
                         }
 
@@ -183,7 +184,8 @@ fun EditSongDetailsDialog(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 maxLines = 2,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
+                                autoSize = wholeWords(13.sp)
                             )
                         }
                     }

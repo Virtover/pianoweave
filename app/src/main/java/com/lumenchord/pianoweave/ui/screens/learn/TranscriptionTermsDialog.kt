@@ -6,6 +6,8 @@ import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import com.lumenchord.pianoweave.ui.components.DialogHeroHeader
+import com.lumenchord.pianoweave.ui.components.GrowingButton
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.components.DialogSurface
 import androidx.compose.foundation.BorderStroke
@@ -105,44 +107,50 @@ internal fun TranscriptionTermsDialog(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 46.dp),
-                            shape = PillShape,
-                            border = BorderStroke(1.dp, colorSlate),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
-                        ) {
-                            Text(
-                                text = str(R.string.common_cancel),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                maxLines = 3,
-                                textAlign = TextAlign.Center
-                            )
+                        GrowingButton {
+                            OutlinedButton(
+                                onClick = onDismiss,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 46.dp),
+                                shape = PillShape,
+                                border = BorderStroke(1.dp, colorSlate),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
+                            ) {
+                                Text(
+                                    text = str(R.string.common_cancel),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 3,
+                                    textAlign = TextAlign.Center,
+                                    autoSize = wholeWords(13.sp)
+                                )
+                            }
                         }
 
-                        AccentButton(
-                            onClick = onAgree,
-                            modifier = Modifier
-                                .weight(1.4f)
-                                .heightIn(min = 46.dp),
-                            shape = PillShape,
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colorGold,
-                                contentColor = if (appTheme.isLightAccent) Color.Black else Color.White
-                            )
-                        ) {
-                            Text(
-                                text = str(R.string.terms_agree),
-                                fontWeight = FontWeight.Black,
-                                fontSize = 13.sp,
-                                maxLines = 3,
-                                textAlign = TextAlign.Center
-                            )
+                        GrowingButton {
+                            AccentButton(
+                                onClick = onAgree,
+                                modifier = Modifier
+                                    .weight(1.4f)
+                                    .heightIn(min = 46.dp),
+                                shape = PillShape,
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colorGold,
+                                    contentColor = if (appTheme.isLightAccent) Color.Black else Color.White
+                                )
+                            ) {
+                                Text(
+                                    text = str(R.string.terms_agree),
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 13.sp,
+                                    maxLines = 3,
+                                    textAlign = TextAlign.Center,
+                                    autoSize = wholeWords(13.sp)
+                                )
+                            }
                         }
                     }
                 }

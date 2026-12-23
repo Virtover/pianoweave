@@ -38,30 +38,32 @@ fun PillButton(
     height: Dp = 34.dp,
     trailing: (@Composable RowScope.() -> Unit)? = null
 ) {
-    Surface(
-        onClick = onClick,
-        // A minimum, so a longer word in another language wraps to a second line instead of being cut
-        modifier = modifier.heightIn(min = height),
-        shape = RoundedCornerShape(percent = 50),
-        color = tint.copy(alpha = 0.10f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.22f))
-    ) {
-        Row(
-            modifier = Modifier.padding(start = 12.dp, end = if (trailing != null) 10.dp else 14.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+    GrowingButton {
+        Surface(
+            onClick = onClick,
+            // A minimum, so a longer word in another language wraps to a second line instead of being cut
+            modifier = modifier.heightIn(min = height),
+            shape = RoundedCornerShape(percent = 50),
+            color = tint.copy(alpha = 0.10f),
+            border = BorderStroke(1.dp, tint.copy(alpha = 0.22f))
         ) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                // By day the label in the accent like its icon: ink there looked too black on the light pill
-                color = if (AppThemeManager.isLight) tint else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            trailing?.invoke(this)
+            Row(
+                modifier = Modifier.padding(start = 12.dp, end = if (trailing != null) 10.dp else 14.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(16.dp))
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    // By day the label in the accent like its icon: ink there looked too black on the light pill
+                    color = if (AppThemeManager.isLight) tint else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                trailing?.invoke(this)
+            }
         }
     }
 }

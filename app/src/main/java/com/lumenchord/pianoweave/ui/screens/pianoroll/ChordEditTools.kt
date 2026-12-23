@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
@@ -91,10 +92,12 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -116,6 +119,7 @@ import com.lumenchord.pianoweave.sheet.SheetScore
 import com.lumenchord.pianoweave.sheet.SongbookPainter
 import com.lumenchord.pianoweave.sheet.SongbookSizes
 import com.lumenchord.pianoweave.ui.components.AppDropdownMenu
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.DisplayFontFamily
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
@@ -260,24 +264,32 @@ internal fun EditBar(
             Icon(Icons.Default.Check, contentDescription = null, tint = theme.primaryColor, modifier = Modifier.size(20.dp))
             Text(stringResource(R.string.edit_sections_done), Modifier.widthIn(max = 96.dp), color = theme.primaryColor, fontFamily = DisplayFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp))
         }
-        BasicText(
-            status?.let { AnnotatedString(it) } ?: buildAnnotatedString {
-                append(stringResource(R.string.edit_title))
-                facts?.let { append(stringResource(R.string.header_separator)); append(it) }
-            },
-            modifier = Modifier.weight(1f).padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyMedium.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontFamily = DisplayFontFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
-                lineHeight = 1.2.em,
-                textAlign = if (facts != null) TextAlign.Start else TextAlign.Center
-            ),
-            maxLines = if (onStatusUndo != null) 3 else 2,
-            overflow = TextOverflow.Ellipsis,
-            autoSize = if (onStatusUndo != null) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp) else null
-        )
+        BoxWithConstraints(Modifier.weight(1f).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+            // Only a word for what the bar is: left out where it doesn't fit, rather than broken
+            val title = stringResource(R.string.edit_title)
+            val room = constraints.maxWidth
+            val measurer = rememberTextMeasurer()
+            val smallest = TextStyle(fontFamily = DisplayFontFamily, fontWeight = FontWeight.Medium, fontSize = 9.sp)
+            val isTitleShown = remember(title, room, measurer) { measurer.measure(title, smallest, maxLines = 1).size.width <= room }
+            BasicText(
+                status?.let { AnnotatedString(it) } ?: buildAnnotatedString {
+                    if (isTitleShown) append(title)
+                    facts?.let { if (isTitleShown) append(stringResource(R.string.header_separator)); append(it) }
+                },
+                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = DisplayFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp,
+                    lineHeight = 1.2.em,
+                    textAlign = if (facts != null) TextAlign.Start else TextAlign.Center
+                ),
+                maxLines = if (onStatusUndo != null) 3 else 2,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = if (onStatusUndo != null) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp) else wholeWords(13.sp)
+            )
+        }
         pager?.invoke()
         // The message's own button stands in place of the arrows: after an edit there is nothing else to undo or redo first
         if (onStatusUndo != null) TextButton(onStatusUndo) {

@@ -49,6 +49,7 @@ import com.lumenchord.pianoweave.midi.BleMidiPeripheral
 import com.lumenchord.pianoweave.midi.BluetoothMidi
 import com.lumenchord.pianoweave.midi.BluetoothMidiPermissions
 import com.lumenchord.pianoweave.midi.MidiInputManager
+import com.lumenchord.pianoweave.ui.components.GrowingButton
 import com.lumenchord.pianoweave.ui.components.SettingToggleRow
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
@@ -267,7 +268,7 @@ private fun ConnectionCard(accent: Color) {
                 Icon(icon, contentDescription = null, tint = if (connected) accent else accent.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurface)
                 Text(subtitle, fontSize = 12.sp, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
             if (connected) LiveDot(accent)
@@ -296,10 +297,12 @@ private fun SearchButton(accent: Color, onSearch: () -> Unit) {
             Text(stringResource(R.string.roll_ble_searching), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     } else {
-        TextButton(onClick = onSearch, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.heightIn(min = 28.dp)) {
-            Icon(Icons.Default.Refresh, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(R.string.roll_ble_search), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        GrowingButton {
+            TextButton(onClick = onSearch, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.heightIn(min = 28.dp)) {
+                Icon(Icons.Default.Refresh, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(4.dp))
+                Text(stringResource(R.string.roll_ble_search), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
         }
     }
 }
@@ -315,18 +318,20 @@ private fun TurnOnCard(accent: Color, onTurnOn: () -> Unit) {
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Hint(stringResource(R.string.roll_ble_turn_on_help))
-            AccentButton(
-                onClick = onTurnOn,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accent,
-                    contentColor = if (LocalAppTheme.current.isLightAccent) Color.Black else Color.White
-                ),
-                shape = RoundedCornerShape(percent = 50)
-            ) {
-                Icon(Icons.Default.Bluetooth, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.roll_ble_turn_on), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            GrowingButton {
+                AccentButton(
+                    onClick = onTurnOn,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = if (LocalAppTheme.current.isLightAccent) Color.Black else Color.White
+                    ),
+                    shape = RoundedCornerShape(percent = 50)
+                ) {
+                    Icon(Icons.Default.Bluetooth, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.roll_ble_turn_on), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
             }
         }
     }
@@ -453,12 +458,14 @@ private fun ConnectComputerRow(context: Context, accent: Color) {
                 }
             }
             Spacer(Modifier.width(8.dp))
-            TextButton(
-                onClick = { BleMidiPeripheral.setDiscoverable(context, !visible) },
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                modifier = Modifier.heightIn(min = 28.dp)
-            ) {
-                Text(stringResource(if (visible) R.string.roll_ble_stop else R.string.roll_ble_make_visible), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            GrowingButton {
+                TextButton(
+                    onClick = { BleMidiPeripheral.setDiscoverable(context, !visible) },
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                    modifier = Modifier.heightIn(min = 28.dp)
+                ) {
+                    Text(stringResource(if (visible) R.string.roll_ble_stop else R.string.roll_ble_make_visible), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
             }
         }
     }

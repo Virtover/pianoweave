@@ -32,6 +32,7 @@ import org.junit.runner.RunWith
 class MusicOfferBarInstrumentedTest {
 
     @get:Rule val rule = createComposeRule()
+    @get:Rule val app = AppSpeaks()
 
     private val both = setOf(MusicPart.CHART, MusicPart.SCORE)
     private val offer = MusicOffer(MusicUpdates(Revisions(2, 3), both, both), null, emptySet())
@@ -41,7 +42,7 @@ class MusicOfferBarInstrumentedTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 Box(Modifier.requiredWidth(width)) {
-                    MusicOfferBar(shown, MusicPart.CHART, isPlaying = false, isCovered = false, onAnswer = { _, _ -> }, onNoteDone = {})
+                    app.Words { MusicOfferBar(shown, MusicPart.CHART, isPlaying = false, isCovered = false, onAnswer = { _, _ -> }, onNoteDone = {}) }
                 }
             }
         }

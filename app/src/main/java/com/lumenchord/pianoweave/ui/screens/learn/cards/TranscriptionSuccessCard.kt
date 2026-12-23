@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.heightIn
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
+import com.lumenchord.pianoweave.ui.components.GrowingButton
 import com.lumenchord.pianoweave.ui.components.rememberWindowRoom
 
 import com.lumenchord.pianoweave.api.isArrangementKey
@@ -169,20 +170,22 @@ fun TranscriptionSuccessCard(
                 )
             }
             Spacer(Modifier.height(if (isShort) 10.dp else 16.dp))
-            AccentButton(
-                onClick = { onSongSelect(song) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = if (isShort) 42.dp else 52.dp),
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accent,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                )
-            ) {
-                Icon(Icons.Default.PlayArrow, null, Modifier.size(if (isShort) 20.dp else 24.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(str(R.string.success_start_practicing), fontWeight = FontWeight.ExtraBold, fontSize = if (isShort) 14.sp else 16.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+            GrowingButton {
+                AccentButton(
+                    onClick = { onSongSelect(song) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = if (isShort) 42.dp else 52.dp),
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = MaterialTheme.colorScheme.onSecondary
+                    )
+                ) {
+                    Icon(Icons.Default.PlayArrow, null, Modifier.size(if (isShort) 20.dp else 24.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(str(R.string.success_start_practicing), fontWeight = FontWeight.ExtraBold, fontSize = if (isShort) 14.sp else 16.sp, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
+                }
             }
             if (onEditDetails != null) {
                 TextButton(

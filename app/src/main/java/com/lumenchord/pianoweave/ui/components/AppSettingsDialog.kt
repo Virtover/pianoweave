@@ -133,7 +133,8 @@ fun AppSettingsDialog(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 fontWeight = FontWeight.Bold,
-                                color = previewTheme.primaryColor
+                                color = previewTheme.primaryColor,
+                                autoSize = wholeWords(MaterialTheme.typography.labelSmall.fontSize)
                             )
                         }
 
@@ -276,45 +277,51 @@ fun AppSettingsDialog(
                                 .height(IntrinsicSize.Min),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            AccentButton(
-                                onClick = { showSignOutConfirm = false },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .heightIn(min = 46.dp),
-                                shape = PillShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = previewTheme.primaryColor,
-                                    contentColor = if (previewTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
-                                )
-                            ) {
-                                Text(
-                                    text = str(R.string.common_cancel),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    maxLines = 2,
-                                    textAlign = TextAlign.Center
-                                )
+                            GrowingButton {
+                                AccentButton(
+                                    onClick = { showSignOutConfirm = false },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 46.dp),
+                                    shape = PillShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = previewTheme.primaryColor,
+                                        contentColor = if (previewTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
+                                    )
+                                ) {
+                                    Text(
+                                        text = str(R.string.common_cancel),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        autoSize = wholeWords(13.sp)
+                                    )
+                                }
                             }
 
-                            DangerButton(
-                                onClick = {
-                                    showSignOutConfirm = false
-                                    viewModel.signOutGoogle(context)
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .heightIn(min = 46.dp),
-                                shape = PillShape
-                            ) {
-                                Text(
-                                    text = str(R.string.comp_signout_button),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    maxLines = 2,
-                                    textAlign = TextAlign.Center
-                                )
+                            GrowingButton {
+                                DangerButton(
+                                    onClick = {
+                                        showSignOutConfirm = false
+                                        viewModel.signOutGoogle(context)
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 46.dp),
+                                    shape = PillShape
+                                ) {
+                                    Text(
+                                        text = str(R.string.comp_signout_button),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        autoSize = wholeWords(13.sp)
+                                    )
+                                }
                             }
                         }
                     }

@@ -1,6 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
 import androidx.compose.ui.graphics.lerp
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.litColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -338,10 +339,10 @@ internal fun MediaTimelineFooter(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(Icons.Default.SkipPrevious, contentDescription = null, tint = Ink.copy(alpha = 0.7f), modifier = Modifier.size(13.dp))
-                        Text(elapsedText, style = timeStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(elapsedText, style = timeStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = wholeWords(timeStyle.fontSize))
                     }
                 } else {
-                    Text(elapsedText, style = timeStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp))
+                    Text(elapsedText, style = timeStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = wholeWords(timeStyle.fontSize), modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp))
                 }
                 Text(formatTime(dur), style = timeStyle)
             }

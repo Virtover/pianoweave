@@ -8,10 +8,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonElevation
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
@@ -51,3 +54,12 @@ fun AccentButton(
         content = content
     )
 }
+
+/**
+ * Around one button whose height is a least one (`heightIn(min = …)`), so longer or larger words can make it higher: it
+ * is then exactly as high as it says or its words need. Without this, Material counts the 48 dp a finger needs as the
+ * button's own height, and a small pill grows into a circle. It still answers a touch in all of the 48 dp.
+ */
+@Composable
+fun GrowingButton(button: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified, content = button)

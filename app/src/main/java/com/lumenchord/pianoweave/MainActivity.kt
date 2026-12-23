@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowInsetsCompat
@@ -270,7 +271,8 @@ private fun PianoWeaveApp(
     val scope = rememberCoroutineScope()
     val selectedTab = AppTab.entries[pagerState.currentPage]
     val selectTab = { tab: AppTab -> scope.launch { pagerState.animateScrollToPage(tab.ordinal) }; Unit }
-    var showSettingsDialog by remember { mutableStateOf(false) }
+    // Saved: changing the language makes the screen again, and the settings stay open in it
+    var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
     var showVerseOfLight by remember { mutableStateOf(false) }
     // The first discovery takes a longer hold; once found, shorter is enough
     // Read again when the account's progress arrives (or the debug switch changes it)

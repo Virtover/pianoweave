@@ -71,6 +71,14 @@ class TranslationsTest {
     }
 
     @Test
+    fun `languages are listed by their own names, explained in the one set`() {
+        assertEquals(listOf("Deutsch", "English", "Español", "Français", "Polski", "Português (Brasil)"), Language.byName.map { it.endonym })
+        assertEquals("Niemiecki", Language.GERMAN.nameIn(Language.POLISH))
+        assertEquals("Polnisch", Language.POLISH.nameIn(Language.GERMAN))
+        assertEquals(null, Language.POLISH.nameIn(Language.POLISH))
+    }
+
+    @Test
     fun `the phone's language is followed, else English`() {
         fun best(vararg tags: String) = Language.best(tags.map(Locale::forLanguageTag))
         assertEquals(Language.POLISH, best("pl-PL", "en-US"))

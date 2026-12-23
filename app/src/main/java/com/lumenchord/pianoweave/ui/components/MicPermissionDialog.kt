@@ -122,7 +122,8 @@ fun MicPermissionDialog(
                                 fontSize = 13.sp,
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                autoSize = wholeWords(13.sp)
                             )
                         }
                     }

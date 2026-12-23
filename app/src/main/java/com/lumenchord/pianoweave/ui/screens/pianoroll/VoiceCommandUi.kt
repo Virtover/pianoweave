@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import com.lumenchord.pianoweave.ui.components.AccentButton
@@ -364,7 +365,7 @@ private val INTRO_EXAMPLES = listOf("pause", "play", "loop", "slower", "full scr
  * the content scrolls while the buttons stay pinned below it.
  */
 @Composable
-private fun VoiceCommandsIntroDialog(needsDownload: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+internal fun VoiceCommandsIntroDialog(needsDownload: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val appTheme = LocalAppTheme.current
     val accent = appTheme.primaryColor
     val colorSlate = MaterialTheme.colorScheme.tertiaryContainer
@@ -432,7 +433,7 @@ private fun VoiceCommandsIntroDialog(needsDownload: Boolean, onConfirm: () -> Un
                                 contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
-                            Text(stringResource(if (needsDownload) R.string.roll_voice_download_and_turn_on else R.string.roll_voice_turn_on_button), fontWeight = FontWeight.Black)
+                            Text(stringResource(if (needsDownload) R.string.roll_voice_download_and_turn_on else R.string.roll_voice_turn_on_button), fontWeight = FontWeight.Black, autoSize = wholeWords())
                         }
                     }
                 }
@@ -503,7 +504,7 @@ private fun IntroTips(tips: List<Pair<ImageVector, String>>, accent: Color, comp
 
 /** Voice commands are on but have no model: why (from [voiceModelProblemText]), then download or turn off. */
 @Composable
-private fun VoiceModelProblemDialog(
+internal fun VoiceModelProblemDialog(
     state: VoiceModelState,
     error: VoiceModelError?,
     onDownload: () -> Unit,
@@ -546,7 +547,7 @@ private fun VoiceModelProblemDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onTurnOff) {
-                        Text(stringResource(R.string.roll_voice_turn_off_button), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.roll_voice_turn_off_button), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, autoSize = wholeWords())
                     }
                     AccentButton(
                         onClick = onDownload,
@@ -558,7 +559,8 @@ private fun VoiceModelProblemDialog(
                     ) {
                         Text(
                             stringResource(if (state == VoiceModelState.FAILED) R.string.chords_try_again else R.string.roll_voice_download),
-                            fontWeight = FontWeight.Black
+                            fontWeight = FontWeight.Black,
+                            autoSize = wholeWords()
                         )
                     }
                 }

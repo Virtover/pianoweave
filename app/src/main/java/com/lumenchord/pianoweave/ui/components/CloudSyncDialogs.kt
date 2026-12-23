@@ -97,7 +97,8 @@ fun CloudSyncDialogs(
                                     text = str(R.string.common_cancel),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    autoSize = wholeWords(13.sp)
                                 )
                             }
 
@@ -116,7 +117,8 @@ fun CloudSyncDialogs(
                                 Text(
                                     text = str(R.string.comp_sync_turn_on),
                                     fontWeight = FontWeight.Black,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    autoSize = wholeWords(13.sp)
                                 )
                             }
                         }
@@ -187,7 +189,8 @@ fun CloudSyncDialogs(
                                 Text(
                                     text = str(R.string.comp_sync_keep_on),
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    autoSize = wholeWords(13.sp)
                                 )
                             }
 
@@ -202,7 +205,8 @@ fun CloudSyncDialogs(
                                 Text(
                                     text = str(R.string.comp_sync_turn_off),
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
+                                    fontSize = 13.sp,
+                                    autoSize = wholeWords(13.sp)
                                 )
                             }
                         }
@@ -312,45 +316,51 @@ fun CloudSyncDialogs(
 
                         Spacer(Modifier.height(4.dp))
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { viewModel.showCloudSyncErrorDialog = false },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp),
-                                shape = PillShape,
-                                border = BorderStroke(1.dp, colorSlate)
+                        GrowingButton {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text(
-                                    text = str(R.string.common_close),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
+                                OutlinedButton(
+                                    onClick = { viewModel.showCloudSyncErrorDialog = false },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 46.dp),
+                                    shape = PillShape,
+                                    border = BorderStroke(1.dp, colorSlate)
+                                ) {
+                                    Text(
+                                        text = str(R.string.common_close),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        autoSize = wholeWords(13.sp)
+                                    )
+                                }
 
-                            AccentButton(
-                                onClick = {
-                                    viewModel.showCloudSyncErrorDialog = false
-                                    viewModel.enableCloudSync(context)
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(46.dp),
-                                shape = PillShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = colorPrimary,
-                                    contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
-                                )
-                            ) {
-                                Text(
-                                    text = str(R.string.common_retry),
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp
-                                )
+                                AccentButton(
+                                    onClick = {
+                                        viewModel.showCloudSyncErrorDialog = false
+                                        viewModel.enableCloudSync(context)
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .heightIn(min = 46.dp),
+                                    shape = PillShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = colorPrimary,
+                                        contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
+                                    )
+                                ) {
+                                    Text(
+                                        text = str(R.string.common_retry),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 13.sp,
+                                        autoSize = wholeWords(13.sp)
+                                    )
+                                }
                             }
                         }
                     }

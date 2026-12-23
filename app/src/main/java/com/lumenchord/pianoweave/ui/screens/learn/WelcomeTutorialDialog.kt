@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.annotation.StringRes
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import com.lumenchord.pianoweave.ui.components.AccentButton
@@ -371,7 +372,8 @@ private fun StepControls(stepIndex: Int, stepCount: Int, onSkip: () -> Unit, onB
                                 else -> R.string.welcome_next
                             }
                         ),
-                        fontWeight = FontWeight.Black
+                        fontWeight = FontWeight.Black,
+                        autoSize = wholeWords()
                     )
                 }
             }

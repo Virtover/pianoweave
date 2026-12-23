@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll.settings
 
+import com.lumenchord.pianoweave.ui.components.GrowingButton
 import com.lumenchord.pianoweave.ui.theme.Ink
 import androidx.compose.animation.AnimatedVisibility
 import com.lumenchord.pianoweave.ui.theme.PillShape
@@ -117,38 +118,42 @@ fun LoopingSection(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedButton(
-                        onClick = {
-                            val currentFormatted = formatTime(viewModel.playheadMs)
-                            onStartTextChange(currentFormatted)
-                            viewModel.loopStartMs = viewModel.playheadMs
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 38.dp),
-                        shape = PillShape,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                        border = BorderStroke(1.dp, colorAccent.copy(alpha = 0.6f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colorAccent)
-                    ) {
-                        Text(stringResource(R.string.roll_loop_start_now), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    GrowingButton {
+                        OutlinedButton(
+                            onClick = {
+                                val currentFormatted = formatTime(viewModel.playheadMs)
+                                onStartTextChange(currentFormatted)
+                                viewModel.loopStartMs = viewModel.playheadMs
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 38.dp),
+                            shape = PillShape,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                            border = BorderStroke(1.dp, colorAccent.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colorAccent)
+                        ) {
+                            Text(stringResource(R.string.roll_loop_start_now), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        }
                     }
 
-                    OutlinedButton(
-                        onClick = {
-                            val currentFormatted = formatTime(viewModel.playheadMs)
-                            onEndTextChange(currentFormatted)
-                            viewModel.loopEndMs = viewModel.playheadMs
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 38.dp),
-                        shape = PillShape,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                        border = BorderStroke(1.dp, colorAccent.copy(alpha = 0.6f)),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colorAccent)
-                    ) {
-                        Text(stringResource(R.string.roll_loop_end_now), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    GrowingButton {
+                        OutlinedButton(
+                            onClick = {
+                                val currentFormatted = formatTime(viewModel.playheadMs)
+                                onEndTextChange(currentFormatted)
+                                viewModel.loopEndMs = viewModel.playheadMs
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 38.dp),
+                            shape = PillShape,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                            border = BorderStroke(1.dp, colorAccent.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colorAccent)
+                        ) {
+                            Text(stringResource(R.string.roll_loop_end_now), fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        }
                     }
                 }
             }

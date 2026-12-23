@@ -34,6 +34,7 @@ import androidx.compose.ui.window.Dialog
 import com.lumenchord.pianoweave.billing.AccountTitle
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.components.DialogSurface
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
@@ -204,7 +205,8 @@ internal fun TitleDialog(
                                     fontSize = 13.sp,
                                     maxLines = 2,
                                     textAlign = TextAlign.Center,
-                                    modifier = Modifier.weight(1f, fill = false)
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    autoSize = wholeWords(13.sp)
                                 )
                             }
                         }

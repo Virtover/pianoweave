@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumenchord.pianoweave.sheet.MusicPart
 import com.lumenchord.pianoweave.ui.components.SettingToggleRow
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.screens.pianoroll.noteName
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
@@ -319,14 +320,15 @@ internal fun <T> PillChoice(
                 Text(
                     text = label(option),
                     // A longer word in another language takes a second line instead of being cut
-                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 4.dp),
+                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp),
                     fontSize = 13.sp,
                     lineHeight = 15.sp,
                     textAlign = TextAlign.Center,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = color,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = wholeWords(13.sp)
                 )
                 }
             }

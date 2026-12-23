@@ -43,7 +43,8 @@ fun SettingLabel(title: String, subtitle: String?, modifier: Modifier = Modifier
             text = title,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
-            fontSize = 14.sp
+            fontSize = 14.sp,
+            autoSize = wholeWords(14.sp)
         )
         if (subtitle != null) {
             Text(

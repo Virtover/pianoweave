@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Color
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.components.DialogSurface
 import android.Manifest
+import com.lumenchord.pianoweave.ui.components.OneLineTitle
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -407,7 +409,8 @@ fun StorageScreen(
                         text = stringResource(R.string.storage_title),
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = libraryTitleColor(),
-                        maxLines = 1
+                        maxLines = 1,
+                        autoSize = wholeWords(MaterialTheme.typography.titleLarge.fontSize)
                     )
 
                     FlowRow(
@@ -423,7 +426,8 @@ fun StorageScreen(
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                            maxLines = 1,
+                            autoSize = wholeWords(11.sp)
                         )
 
                         if (!viewModel.isCloudSyncEnabled) {
@@ -468,19 +472,17 @@ fun StorageScreen(
             }
         } else {
             // Portrait Header
-            Row(
+            // In large type, or on the smallest phones, the buttons go under the title
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
+                OneLineTitle(
                     text = stringResource(R.string.storage_title),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = libraryTitleColor(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    // In large type the button stays whole and the title gives way
-                    modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, color = libraryTitleColor()),
+                    minFontSize = 16.sp,
+                    modifier = Modifier.padding(end = 8.dp)
                 )
 
                 Row(
@@ -535,7 +537,8 @@ fun StorageScreen(
                         style = MaterialTheme.typography.bodySmall,
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
+                        maxLines = 1,
+                        autoSize = wholeWords(11.sp)
                     )
                 }
 
@@ -586,7 +589,9 @@ fun StorageScreen(
                         Text(
                             stringResource(R.string.storage_search_hint),
                             fontSize = if (isShort) 13.sp else 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            autoSize = wholeWords(if (isShort) 13.sp else 14.sp)
                         )
                     },
                     leadingIcon = {

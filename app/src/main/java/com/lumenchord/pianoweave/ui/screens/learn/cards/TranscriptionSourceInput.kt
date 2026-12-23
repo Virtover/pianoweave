@@ -1,11 +1,14 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import com.lumenchord.pianoweave.ui.components.RowOrColumn
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.heightIn
 import com.lumenchord.pianoweave.plural
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.ui.components.GrowingButton
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Brush
@@ -91,7 +94,7 @@ internal fun SourceSelector(
         // With the icons if the labels fit beside them at the smallest size, else the icons give way: a label is
         // never cut (a narrow card, a large font scale, a long translation)
         val fit = remember(segmentWidth, labelStyle, density, options.map { it.second }) {
-            fun fontSizeFor(iconRoom: Dp): Float? {
+            fun fontSizeFor(iconRoom: Dp, least: Float = LabelMinFontSize): Float? {
                 val labelWidthsPx = options.indices.map { index ->
                     val padding = segmentPadding(isFirst = index == 0, isLast = index == options.lastIndex)
                     with(density) { (segmentWidth - padding - iconRoom).toPx() }
@@ -101,14 +104,16 @@ internal fun SourceSelector(
                         textMeasurer.measure(options[index].second, labelStyle.copy(fontSize = size.sp), maxLines = 1)
                             .size.width > labelWidthsPx[index]
                     }) {
-                    if (size <= LabelMinFontSize) return null
+                    if (size <= least) return null
                     size -= 0.5f
                 }
                 return size
             }
             fontSizeFor(SegmentIconWithGap)?.let { it to true }
                 ?: fontSizeFor(0.dp)?.let { it to false }
-                ?: (LabelMinFontSize to false)
+                // Large type on a small phone
+                ?: fontSizeFor(0.dp, LabelLastFontSize)?.let { it to false }
+                ?: (LabelLastFontSize to false)
         }
         val labelFontSize = fit.first.sp
         val showIcons = fit.second
@@ -202,8 +207,11 @@ internal fun rememberSourceSelectorMinWidth(): Dp {
 private val SegmentDivider = 1.dp
 /** Icon (18dp) plus the gap before the label. */
 private val SegmentIconWithGap = 24.dp
+/** What the three icons take of [rememberSourceSelectorMinWidth]. */
+internal val SourceIconsWidth = SegmentIconWithGap * 3
 private const val LabelMaxFontSize = 14f
 private const val LabelMinFontSize = 10f
+private const val LabelLastFontSize = 7f
 /** Matches the segment padding: the outer ends keep clear of the pill's curve. */
 private fun segmentPadding(isFirst: Boolean, isLast: Boolean): Dp = segmentSidePadding(isFirst, isLast) * 2
 
@@ -306,8 +314,9 @@ internal fun SelectedFileRow(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = wholeWords(MaterialTheme.typography.bodySmall.fontSize)
                 )
             }
             if (enabled) {
@@ -403,22 +412,22 @@ internal fun RecordingArea(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .graphicsLayer { alpha = pulse }
-                        .background(RecordRed, CircleShape)
-                )
-                Text(
-                    text = str(R.string.source_recording),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
+            RowOrColumn(10.dp, least = 215.dp) { part ->
+                Row(part(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(10.dp)
+                            .graphicsLayer { alpha = pulse }
+                            .background(RecordRed, CircleShape)
+                    )
+                    Text(
+                        text = str(R.string.source_recording),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                        autoSize = wholeWords(MaterialTheme.typography.titleSmall.fontSize)
+                    )
+                }
                 Text(
                     text = elapsed + limit,
                     style = MaterialTheme.typography.titleSmall.copy(fontFamily = FontFamily.Monospace),
@@ -426,45 +435,47 @@ internal fun RecordingArea(
                 )
             }
             ProgressLine(fraction = level, color = RecordRed)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onDiscard,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 44.dp),
-                    shape = PillShape,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                ) {
-                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = str(R.string.discard_action),
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp,
-                        maxLines = 3,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
+            RowOrColumn(8.dp, least = 215.dp) { part ->
+                GrowingButton {
+                    OutlinedButton(
+                        onClick = onDiscard,
+                        modifier = part(1f).heightIn(min = 44.dp),
+                        shape = PillShape,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = str(R.string.discard_action),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            maxLines = 3,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f, fill = false),
+                            autoSize = wholeWords(13.sp)
+                        )
+                    }
                 }
-                Button(
-                    onClick = onStop,
-                    modifier = Modifier
-                        .weight(1.4f)
-                        .heightIn(min = 44.dp),
-                    shape = PillShape,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = RecordRed, contentColor = Color.White)
-                ) {
-                    Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = str(R.string.source_stop),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.sp,
-                        maxLines = 3,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
+                GrowingButton {
+                    Button(
+                        onClick = onStop,
+                        modifier = part(1.4f).heightIn(min = 44.dp),
+                        shape = PillShape,
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = RecordRed, contentColor = Color.White)
+                    ) {
+                        Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = str(R.string.source_stop),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp,
+                            maxLines = 3,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f, fill = false),
+                            autoSize = wholeWords(13.sp)
+                        )
+                    }
                 }
             }
         }

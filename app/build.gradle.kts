@@ -157,6 +157,8 @@ android {
     sourceSets {
         // What tests on the JVM and on a device both use
         for (set in listOf("test", "androidTest")) getByName(set).kotlin.directories.add("src/sharedTest/java")
+        // Answers of the server, as the JVM tests read them
+        getByName("androidTest").assets.directories.add("src/test/resources")
         for (set in listOf(billingSourceSet, updateSourceSet)) {
             getByName("main").kotlin.directories.add("src/$set/java")
             getByName("main").res.directories.add("src/$set/res")

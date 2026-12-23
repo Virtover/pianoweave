@@ -1,9 +1,12 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.widthIn
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import androidx.compose.animation.core.LinearEasing
@@ -107,9 +110,9 @@ internal fun CopyLinkPicture(withArrangements: Boolean) {
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
-                Text(str(if (withArrangements) R.string.tut_channel_music else R.string.tut_channel_piano), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(str(if (withArrangements) R.string.tut_channel_music else R.string.tut_channel_piano), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, autoSize = wholeWords(11.sp))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 VideoAction(Icons.Default.ThumbUp, "1.2K")
                 TapHint(shape = PillShape, number = 1) { VideoAction(Icons.Default.Share, str(R.string.tut_share)) }
                 VideoAction(Icons.AutoMirrored.Filled.PlaylistAdd, str(R.string.tut_save))
@@ -147,7 +150,8 @@ internal fun TranscribePicture(withArrangements: Boolean) {
                 color = accent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                autoSize = wholeWords(15.sp)
             )
             Row(
                 modifier = Modifier
@@ -183,7 +187,7 @@ internal fun TranscribePicture(withArrangements: Boolean) {
                     ) {
                         Icon(icon, null, tint = color, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(label, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(label, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, autoSize = wholeWords(12.sp))
                     }
                 }
         }
@@ -203,7 +207,8 @@ internal fun TranscribePicture(withArrangements: Boolean) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 maxLines = 1,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                autoSize = wholeWords(12.sp)
             )
             TapHint(shape = CircleShape, number = 1) {
                 Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
@@ -282,7 +287,8 @@ private fun ModeOptionMini(icon: ImageVector, title: String, bestFor: String, is
                 fontWeight = FontWeight.ExtraBold,
                 color = if (isSelected) gold else onSurface,
                 maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                autoSize = wholeWords(13.sp)
             )
             Text(bestFor, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
@@ -394,7 +400,7 @@ private fun TapHint(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = 6.dp, y = (-6).dp)
-                    .size(18.dp)
+                    .size(18.dp * LocalDensity.current.fontScale.coerceAtLeast(1f))
                     .goldLeaf(LocalAppTheme.current, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
@@ -424,7 +430,7 @@ private fun VideoAction(icon: ImageVector, label: String) {
     ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(15.dp))
         Spacer(Modifier.width(5.dp))
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, autoSize = wholeWords(12.sp))
     }
 }
 
@@ -443,7 +449,7 @@ private fun ShareTarget(icon: ImageVector, label: String) {
         ) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
         }
-        Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 64.dp))
+        Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 64.dp), autoSize = wholeWords(10.sp))
     }
 }
 

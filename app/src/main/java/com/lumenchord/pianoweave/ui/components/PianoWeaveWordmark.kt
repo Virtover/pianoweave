@@ -107,6 +107,7 @@ private fun WordmarkLine(
         style = style,
         maxLines = 1,
         softWrap = false,
+        autoSize = wholeWords(style.fontSize),
         overflow = TextOverflow.Clip,
         modifier = modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }

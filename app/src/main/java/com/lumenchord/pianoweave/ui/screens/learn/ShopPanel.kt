@@ -5,6 +5,8 @@ import com.lumenchord.pianoweave.billing.APP_LOCALE
 import com.lumenchord.pianoweave.plural
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.ui.components.RowOrColumn
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.litColor
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -79,6 +82,7 @@ import com.lumenchord.pianoweave.billing.owedMinutes
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.components.DialogSurface
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
+import com.lumenchord.pianoweave.ui.components.GrowingButton
 import com.lumenchord.pianoweave.ui.theme.Moods
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import androidx.compose.material3.SegmentedButton
@@ -221,11 +225,14 @@ private fun ShopTabs(selected: ShopTab, onSelect: (ShopTab) -> Unit) {
         inactiveBorderColor = slate
     )
     val tabs = listOf(ShopTab.Plans to R.string.shop_tab_plans, ShopTab.Packs to R.string.shop_tab_packs)
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().testTag(ShopTags.TABS)) {
+    // Both as high as the one with more lines; the padding is what a finger's 48 dp add around a tab of 40
+    GrowingButton { SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).height(IntrinsicSize.Min).testTag(ShopTags.TABS)) {
         tabs.forEachIndexed { index, (tab, labelRes) ->
             SegmentedButton(
                 selected = selected == tab,
                 onClick = { onSelect(tab) },
+                modifier = Modifier.fillMaxHeight(),
+                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = tabs.size),
                 colors = colors,
                 icon = {}
@@ -233,7 +240,7 @@ private fun ShopTabs(selected: ShopTab, onSelect: (ShopTab) -> Unit) {
                 Text(str(labelRes), fontWeight = FontWeight.SemiBold, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 16.sp)
             }
         }
-    }
+    } }
 }
 
 /** The shop lists many lit buttons at once: at night their glows would add up, so each glows softly. */
@@ -403,7 +410,7 @@ private fun ExplainedLine(
                 text = text,
                 style = MaterialTheme.typography.bodySmall,
                 color = if (warn) Moods.Watch.light else dim,
-                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                maxLines = if (singleLine) 2 else Int.MAX_VALUE,
                 overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
                 modifier = Modifier.weight(1f, fill = false)
             )
@@ -590,15 +597,11 @@ private fun PlanCard(
             }
             Spacer(Modifier.weight(1f))
             val status = if (isCurrent || isScheduled) plan.status else null
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            RowOrColumn(10.dp, Modifier.padding(top = 6.dp)) { part ->
                 if (status != null) {
                     val warn = plan.state == SubscriptionState.GracePeriod
                     Row(
-                        modifier = Modifier.weight(1f),
+                        modifier = part(1f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -607,7 +610,8 @@ private fun PlanCard(
                             text = status,
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
-                            color = if (warn) Moods.Watch.light else MaterialTheme.colorScheme.secondary
+                            color = if (warn) Moods.Watch.light else MaterialTheme.colorScheme.secondary,
+                            autoSize = wholeWords(MaterialTheme.typography.bodySmall.fontSize)
                         )
                     }
                 } else {
@@ -615,7 +619,8 @@ private fun PlanCard(
                         text = plan.price.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f)
+                        modifier = part(1f),
+                        autoSize = wholeWords(MaterialTheme.typography.bodyMedium.fontSize)
                     )
                 }
                 // Managing, resubscribing and fixing payment happen on the provider's page, so they always work
@@ -663,7 +668,7 @@ private fun PlanChip(text: String, scheduled: Boolean = false) {
             tint = tint,
             modifier = Modifier.size(12.dp)
         )
-        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = tint, maxLines = 1, autoSize = wholeWords(MaterialTheme.typography.labelSmall.fontSize))
     }
 }
 
@@ -686,7 +691,7 @@ private fun ActionPill(text: String, enabled: Boolean, busy: Boolean, outlined: 
         contentColor = content,
         border = if (outlined) BorderStroke(1.dp, gold.copy(alpha = 0.7f)) else null,
         modifier = Modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = if (busy) 36.dp else 40.dp)
             .widthIn(max = 170.dp)
             .then(if (lit) Modifier.goldLeaf(theme, glowStrength = shopGlow(theme)) else Modifier)
     ) {
@@ -694,7 +699,7 @@ private fun ActionPill(text: String, enabled: Boolean, busy: Boolean, outlined: 
             if (busy) {
                 CircularProgressIndicator(color = content, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
             } else {
-                Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 16.sp)
+                Text(text, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 16.sp, autoSize = wholeWords(13.sp))
             }
         }
     }
@@ -732,7 +737,8 @@ private fun PacksList(state: ShopUiState, onPack: (ShopPack) -> Unit) {
                         Text(
                             text = plural(R.plurals.shop_pack_minutes, pack.credits),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.tertiary
+                            color = MaterialTheme.colorScheme.tertiary,
+                            autoSize = wholeWords(MaterialTheme.typography.bodySmall.fontSize)
                         )
                     }
                     val theme = LocalAppTheme.current

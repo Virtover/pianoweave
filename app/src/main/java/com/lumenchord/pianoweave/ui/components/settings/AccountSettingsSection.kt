@@ -1,8 +1,11 @@
 package com.lumenchord.pianoweave.ui.components.settings
 
 import com.lumenchord.pianoweave.ui.components.AccentButton
+import com.lumenchord.pianoweave.ui.components.GrowingButton
+import com.lumenchord.pianoweave.ui.components.RowOrColumn
 import com.lumenchord.pianoweave.ui.components.SettingToggleRow
 import android.content.Context
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -60,15 +63,11 @@ fun AccountSettingsSection(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    RowOrColumn(6.dp) { part ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = part(1f)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AccountCircle,
@@ -83,85 +82,92 @@ fun AccountSettingsSection(
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    // Never a long address, which ends in "…"
+                                    autoSize = if (viewModel.isGoogleSignedIn) null else wholeWords(13.sp)
                                 )
                                 Text(
                                     text = if (viewModel.isGoogleSignedIn) str(R.string.comp_account_signed_in) else str(R.string.comp_account_select),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 10.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    autoSize = wholeWords(10.sp)
                                 )
                             }
                         }
 
-                        Spacer(Modifier.width(6.dp))
-
                         if (viewModel.isGoogleSignedIn) {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                OutlinedButton(
-                                    onClick = { viewModel.signInWithGoogle(context) },
-                                    enabled = !viewModel.isGoogleAuthLoading && !isTranscribing,
-                                    shape = PillShape,
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                    modifier = Modifier.heightIn(min = 30.dp),
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (isTranscribing) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.tertiaryContainer
-                                    )
-                                ) {
-                                    Text(
-                                        text = str(R.string.comp_account_switch),
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        fontWeight = FontWeight.Medium,
-                                        color = if (isTranscribing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary
-                                    )
-                                }
-
-                                if (showSignOut) {
+                                GrowingButton {
                                     OutlinedButton(
-                                        onClick = onShowSignOutConfirm,
-                                        enabled = !isTranscribing,
+                                        onClick = { viewModel.signInWithGoogle(context) },
+                                        enabled = !viewModel.isGoogleAuthLoading && !isTranscribing,
                                         shape = PillShape,
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                                         modifier = Modifier.heightIn(min = 30.dp),
                                         border = BorderStroke(
                                             1.dp,
-                                            if (isTranscribing) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.error
+                                            if (isTranscribing) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.tertiaryContainer
                                         )
                                     ) {
                                         Text(
-                                            text = str(R.string.comp_signout_button),
+                                            text = str(R.string.comp_account_switch),
                                             fontSize = 11.sp,
                                             maxLines = 1,
                                             softWrap = false,
                                             fontWeight = FontWeight.Medium,
-                                            color = if (isTranscribing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.error
+                                            color = if (isTranscribing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary
                                         )
+                                    }
+                                }
+
+                                if (showSignOut) {
+                                    GrowingButton {
+                                        OutlinedButton(
+                                            onClick = onShowSignOutConfirm,
+                                            enabled = !isTranscribing,
+                                            shape = PillShape,
+                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                            modifier = Modifier.heightIn(min = 30.dp),
+                                            border = BorderStroke(
+                                                1.dp,
+                                                if (isTranscribing) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f) else MaterialTheme.colorScheme.error
+                                            )
+                                        ) {
+                                            Text(
+                                                text = str(R.string.comp_signout_button),
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                fontWeight = FontWeight.Medium,
+                                                color = if (isTranscribing) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f) else MaterialTheme.colorScheme.error
+                                            )
+                                        }
                                     }
                                 }
                             }
                         } else {
-                            AccentButton(
-                                onClick = { viewModel.signInWithGoogle(context) },
-                                enabled = !viewModel.isGoogleAuthLoading,
-                                shape = PillShape,
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                                modifier = Modifier.heightIn(min = 30.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = previewTheme.primaryColor,
-                                    contentColor = if (previewTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
-                                )
-                            ) {
-                                if (viewModel.isGoogleAuthLoading) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(12.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary
+                            GrowingButton {
+                                AccentButton(
+                                    onClick = { viewModel.signInWithGoogle(context) },
+                                    enabled = !viewModel.isGoogleAuthLoading,
+                                    shape = PillShape,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                    modifier = Modifier.heightIn(min = 30.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = previewTheme.primaryColor,
+                                        contentColor = if (previewTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
                                     )
-                                } else {
-                                    Text(str(R.string.comp_account_sign_in), fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                                ) {
+                                    if (viewModel.isGoogleAuthLoading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(12.dp),
+                                            strokeWidth = 2.dp,
+                                            color = MaterialTheme.colorScheme.onPrimary
+                                        )
+                                    } else {
+                                        Text(str(R.string.comp_account_sign_in), fontWeight = FontWeight.Bold, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                                    }
                                 }
                             }
                         }

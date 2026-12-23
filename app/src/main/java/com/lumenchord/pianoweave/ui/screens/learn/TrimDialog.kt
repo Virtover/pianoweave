@@ -2,6 +2,7 @@ package com.lumenchord.pianoweave.ui.screens.learn
 
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
 import com.lumenchord.pianoweave.ui.components.AccentButton
@@ -185,7 +186,7 @@ private fun TrimRange(total: Int, totalSeconds: Float, initial: Clip?, onApply: 
             shape = PillShape,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiaryContainer)
         ) {
-            Text(str(R.string.trim_whole_song), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+            Text(str(R.string.trim_whole_song), fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center, autoSize = wholeWords(13.sp))
         }
         AccentButton(
             onClick = { onApply(Clip.within(start, end, totalSeconds)) },
@@ -196,7 +197,7 @@ private fun TrimRange(total: Int, totalSeconds: Float, initial: Clip?, onApply: 
                 contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
             )
         ) {
-            Text(str(if (isWhole) R.string.common_done else R.string.trim_use_part), fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center)
+            Text(str(if (isWhole) R.string.common_done else R.string.trim_use_part), fontWeight = FontWeight.Black, fontSize = 13.sp, maxLines = 2, textAlign = TextAlign.Center, autoSize = wholeWords(13.sp))
         }
     }
 }

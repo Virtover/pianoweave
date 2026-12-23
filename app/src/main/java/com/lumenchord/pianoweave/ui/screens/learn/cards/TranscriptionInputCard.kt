@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import androidx.compose.material3.LocalTextStyle
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.api.isPastedLink
@@ -18,10 +19,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import coil3.compose.SubcomposeAsyncImage
+import com.lumenchord.pianoweave.ui.components.OneLineTitle
 import com.lumenchord.pianoweave.ui.components.smallThumbnailUrl
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
@@ -257,8 +260,8 @@ fun TranscriptionInputCard(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // The selector shares the title's row when it fits there in full at the current font scale: what the row
         // leaves beside the badge, the title and the status chip (measured, so any width and font scale works) is
-        // compared with what the selector needs. A phone in landscape keeps the shared row however narrow, as it
-        // has no height to spare (the selector then drops its icons rather than cut a label).
+        // compared with what the selector needs. A phone in landscape has no height to spare, so there the
+        // selector shares the row without its icons too.
         val textMeasurer = rememberTextMeasurer()
         val localDensity = LocalDensity.current
         val titleStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -271,7 +274,10 @@ fun TranscriptionInputCard(
         val badge = if (isShort) 26.dp else 30.dp
         // Badge, its gap, the title, the status chip (50dp: dot, icon and padding), the selector's own side padding
         val beside = badge + 10.dp + titleWidth + 50.dp + 32.dp + 4.dp
-        val inlineSelector = isWide && (isShort || maxWidth - cardPadding * 2 - beside >= selectorMinWidth)
+        val besideTitle = maxWidth - cardPadding * 2 - beside
+        // A small phone or large type: the button gives up its icon for its words
+        val isTight = maxWidth - cardPadding * 2 < 230.dp * localDensity.fontScale
+        val inlineSelector = isWide && besideTitle >= if (isShort) selectorMinWidth - SourceIconsWidth else selectorMinWidth
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = cardShape,
@@ -304,13 +310,11 @@ fun TranscriptionInputCard(
                 ) {
                     IconBadge(Icons.Default.AutoAwesome, tint = accent, size = if (isShort) 26.dp else 30.dp)
                     Spacer(Modifier.width(10.dp))
-                    Text(
+                    OneLineTitle(
                         text = titleText,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = if (inlineSelector) Modifier else Modifier.weight(1f),
-                        color = accent
+                        style = titleStyle.copy(color = accent),
+                        minFontSize = 11.sp,
+                        modifier = if (inlineSelector) Modifier else Modifier.weight(1f)
                     )
 
                     // A wide card: the source choice shares the title's row instead of taking its own.
@@ -453,7 +457,7 @@ fun TranscriptionInputCard(
                             viewModel.offersModeChoice -> str(if (isWide) R.string.input_hint_video_wide else R.string.input_hint_video)
                             else -> str(if (isWide) R.string.input_hint_cover_wide else R.string.input_hint_cover)
                         }
-                        Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
+                        OneLineTitle(hint, LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)), minFontSize = 10.sp)
                     },
                     singleLine = true,
                     enabled = !viewModel.isLoading,
@@ -581,7 +585,7 @@ fun TranscriptionInputCard(
                             onClick = onTranscribeClick,
                             enabled = canTranscribe,
                             interactionSource = interaction,
-                            contentPadding = if (showTrim) PaddingValues(start = 20.dp, end = TRIM_SEGMENT_WIDTH + 8.dp)
+                            contentPadding = if (showTrim) PaddingValues(start = if (isTight) 12.dp else 20.dp, end = TRIM_SEGMENT_WIDTH + 8.dp)
                             else ButtonDefaults.ContentPadding,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -604,15 +608,17 @@ fun TranscriptionInputCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
-                                Icon(Icons.Default.AutoAwesome, null, Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
+                                if (!isTight) {
+                                    Icon(Icons.Default.AutoAwesome, null, Modifier.size(20.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                }
                                 if (isBilled && viewModel.isCalculatingCost) {
-                                    Text(str(R.string.input_calculating), fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp))
+                                    Text(str(R.string.input_calculating), fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = wholeWords(14.sp))
                                 } else {
                                     // A chosen part is said under the label, so the button tells all that will be sent
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f, fill = false)) {
                                         // Steps down a little for longer words instead of being cut
-                                        Text(buttonLabel, fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp))
+                                        Text(buttonLabel, fontWeight = FontWeight.ExtraBold, maxLines = 1, autoSize = wholeWords(14.sp))
                                         clip?.let {
                                             Text(
                                                 text = it.describe(),
@@ -709,7 +715,8 @@ private fun ServerPasswordNotice(isOfficialServer: Boolean, onClick: () -> Unit)
                 Text(
                     text = str(if (isOfficialServer) R.string.input_server_locked else R.string.input_password_needed),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    autoSize = wholeWords(MaterialTheme.typography.bodyMedium.fontSize)
                 )
                 // Wraps rather than cutting off on narrow phones or with large system fonts
                 Text(

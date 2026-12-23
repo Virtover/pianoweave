@@ -50,6 +50,9 @@ class ShopPanelInstrumentedTest {
     @get:Rule
     val rule = createComposeRule()
 
+    @get:Rule
+    val app = AppSpeaks()
+
     private val freeBalance = ShopBalance(total = 34, periodCredits = 10, paidCredits = 24, freeMinutes = 30, freeEvery = "every 30 days")
 
     private fun pro(action: PlanAction = PlanAction.Subscribe, canBuy: Boolean = true) = ShopPlan(

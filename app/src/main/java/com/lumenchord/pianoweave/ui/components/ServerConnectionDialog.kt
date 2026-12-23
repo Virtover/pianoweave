@@ -147,7 +147,8 @@ fun ServerConnectionDialog(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Center,
+                                autoSize = wholeWords(13.sp)
                             )
                         }
 
@@ -177,7 +178,8 @@ fun ServerConnectionDialog(
                                     text = actionLabel(text.primary),
                                     fontWeight = FontWeight.Black,
                                     fontSize = 13.sp,
-                                    textAlign = TextAlign.Center
+                                    textAlign = TextAlign.Center,
+                                    autoSize = wholeWords(13.sp)
                                 )
                             }
                         }

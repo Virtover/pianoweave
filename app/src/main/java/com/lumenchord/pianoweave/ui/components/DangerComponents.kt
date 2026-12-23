@@ -1,6 +1,7 @@
 package com.lumenchord.pianoweave.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -40,6 +41,7 @@ fun DangerButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = PillShape,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit
 ) {
     OutlinedButton(
@@ -54,6 +56,7 @@ fun DangerButton(
             disabledContainerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
             disabledContentColor = Color.Gray
         ),
+        contentPadding = contentPadding,
         content = content
     )
 }

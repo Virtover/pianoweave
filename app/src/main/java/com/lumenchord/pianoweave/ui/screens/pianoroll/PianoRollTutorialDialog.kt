@@ -1,7 +1,11 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.platform.LocalDensity
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import androidx.compose.foundation.BorderStroke
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -233,17 +237,13 @@ private fun StepButtons(
 ) {
     val appTheme = LocalAppTheme.current
     val colorGold = appTheme.primaryColor
-    // A row, not words laid over each other: longer words in another language push the dots, never overlap
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (!isLast) {
-            TextButton(onClick = onSkip) {
-                // On the first step nothing has been read yet: "Later" keeps the offer for another time
-                Text(text = stringResource(if (stepIndex == 0) R.string.roll_tutorial_later else R.string.roll_tutorial_skip), fontWeight = FontWeight.Bold, color = ColorTextDim)
-            }
+    val skip = @Composable {
+        TextButton(onClick = onSkip) {
+            // On the first step nothing has been read yet: "Later" keeps the offer for another time
+            Text(text = stringResource(if (stepIndex == 0) R.string.roll_tutorial_later else R.string.roll_tutorial_skip), fontWeight = FontWeight.Bold, color = ColorTextDim)
         }
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            if (showDots) StepDots(stepIndex, colorGold)
-        }
+    }
+    val steps = @Composable {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -263,9 +263,23 @@ private fun StepButtons(
             ) {
                 Text(
                     text = stringResource(if (isLast) R.string.roll_got_it else R.string.roll_tutorial_next),
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Black,
+                    autoSize = wholeWords()
                 )
             }
         }
     }
+    // Never words laid over each other: longer ones in another language push the dots, or without them take a second line
+    BoxWithConstraints { if (showDots && maxWidth >= 260.dp * LocalDensity.current.fontScale) Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (!isLast) skip()
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { StepDots(stepIndex, colorGold) }
+        steps()
+    } else FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
+        if (isLast) Spacer(Modifier.width(1.dp)) else skip()
+        steps()
+    } }
 }

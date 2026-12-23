@@ -315,7 +315,7 @@ class ServerErrorsTest {
         assertEquals("Videos can be up to 45 minutes long.", ServerErrors.ownMessage("video_too_long", null, knownLimitMinutes = 45f))
         assertEquals("This video is too long for the server.", ServerErrors.ownMessage("video_too_long"))
         assertEquals("You need at least 3 credits to start a transcription.", ServerErrors.ownMessage("insufficient_minutes", values))
-        assertEquals("You don't have enough minutes for this transcription.", ServerErrors.ownMessage("insufficient_minutes"))
+        assertEquals("You don't have enough credits for this transcription.", ServerErrors.ownMessage("insufficient_minutes"))
     }
 
     @Test

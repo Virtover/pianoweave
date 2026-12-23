@@ -33,7 +33,9 @@ import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.billing.APP_LOCALE
 import androidx.compose.ui.unit.sp
+import com.lumenchord.pianoweave.ui.components.GrowingButton
 import com.lumenchord.pianoweave.ui.components.TermsChangeDialog
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.AppTheme
 import com.lumenchord.pianoweave.util.LegalChanges
 import com.lumenchord.pianoweave.util.AppLinks
@@ -107,18 +109,20 @@ fun AboutSettingsSection(
 
         if (isSignedIn) {
             // Kept deliberately low-key; the actual deletion happens on the web page.
-            TextButton(
-                onClick = { context.openUrl(AppLinks.ACCOUNT_DELETION) },
-                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                modifier = Modifier
-                    .align(Alignment.End)
-                    .heightIn(min = 28.dp)
-            ) {
-                Text(
-                    text = str(R.string.comp_about_delete_account),
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            GrowingButton {
+                TextButton(
+                    onClick = { context.openUrl(AppLinks.ACCOUNT_DELETION) },
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .align(Alignment.End)
+                        .heightIn(min = 28.dp)
+                ) {
+                    Text(
+                        text = str(R.string.comp_about_delete_account),
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -159,7 +163,8 @@ internal fun LinkRow(
                     text = title,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
                     fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    autoSize = wholeWords(13.sp)
                 )
                 Text(
                     text = subtitle,

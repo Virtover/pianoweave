@@ -49,7 +49,14 @@ enum class Language(val tag: String, val endonym: String) {
 
     val locale: Locale = Locale.forLanguageTag(tag)
 
+    /** Its name in [other], such as "Niemiecki" for German in Polish; null in itself. The region is in [endonym]. */
+    fun nameIn(other: Language): String? =
+        if (this == other) null else locale.getDisplayLanguage(other.locale).replaceFirstChar { it.titlecase(other.locale) }
+
     companion object {
+        /** In the order to list them: by their own names, the same whatever the language set. */
+        val byName: List<Language> = entries.sortedBy { it.endonym }
+
         fun of(tag: String?): Language? = entries.firstOrNull { it.tag == tag }
 
         /** The first of the phone's languages the app speaks (any Portuguese, any Spanish), else English. */
@@ -69,9 +76,9 @@ object AppLanguage {
     var chosen: Language? = null
         private set
 
-    /** What the app speaks now. English until the app has started (unit tests). */
+    /** What the app speaks now. English until the app has started (unit tests). Set only here and by tests on a device. */
     var current: Language = Language.ENGLISH
-        private set
+        internal set
 
     fun load(context: Context) {
         chosen = Language.of(AppPrefs.get(context).getString(AppPrefs.LANGUAGE, null))

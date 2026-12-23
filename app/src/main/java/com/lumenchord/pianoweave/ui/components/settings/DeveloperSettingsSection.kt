@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.AppTheme
 import com.lumenchord.pianoweave.ui.theme.PillShape
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
@@ -43,7 +44,7 @@ fun DeveloperLookChoice(
                     onClick = { if (developerLook != value) onChange(value) },
                     shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
                     colors = SegmentedButtonDefaults.colors(activeContainerColor = accent.copy(alpha = 0.22f))
-                ) { Text(label) }
+                ) { Text(label, maxLines = 1, autoSize = wholeWords()) }
             }
         }
         Text(

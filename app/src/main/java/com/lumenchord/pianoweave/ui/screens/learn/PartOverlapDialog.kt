@@ -7,6 +7,8 @@ import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import androidx.compose.foundation.BorderStroke
+import com.lumenchord.pianoweave.ui.components.GrowingButton
+import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.Ink
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -93,30 +95,36 @@ internal fun PartOverlapDialog(warning: OverlapWarning, onConfirm: () -> Unit, o
                         color = Ink.copy(alpha = 0.7f)
                     )
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
-                            onClick = onDismiss,
-                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                            shape = PillShape,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiaryContainer)
-                        ) {
-                            Text(str(R.string.common_cancel), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, textAlign = TextAlign.Center)
+                        GrowingButton {
+                            OutlinedButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                shape = PillShape,
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiaryContainer)
+                            ) {
+                                Text(str(R.string.common_cancel), fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, textAlign = TextAlign.Center, autoSize = wholeWords(13.sp))
+                            }
                         }
-                        AccentButton(
-                            onClick = onConfirm,
-                            modifier = Modifier.weight(1f).heightIn(min = 46.dp),
-                            shape = PillShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = gold,
-                                contentColor = if (appTheme.isLightAccent) Color.Black else Color.White
-                            )
-                        ) {
-                            Text(
-                                text = str(if (warning.mode == TranscriptionMode.Arrangement) R.string.overlap_arrange_anyway else R.string.overlap_transcribe_anyway),
-                                fontWeight = FontWeight.Black,
-                                fontSize = 12.sp,
-                                maxLines = 3,
-                                textAlign = TextAlign.Center
-                            )
+                        GrowingButton {
+                            AccentButton(
+                                onClick = onConfirm,
+                                modifier = Modifier.weight(1f).heightIn(min = 46.dp),
+                                shape = PillShape,
+                                contentPadding = PaddingValues(horizontal = 8.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = gold,
+                                    contentColor = if (appTheme.isLightAccent) Color.Black else Color.White
+                                )
+                            ) {
+                                Text(
+                                    text = str(if (warning.mode == TranscriptionMode.Arrangement) R.string.overlap_arrange_anyway else R.string.overlap_transcribe_anyway),
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 12.sp,
+                                    maxLines = 3,
+                                    textAlign = TextAlign.Center,
+                                    autoSize = wholeWords(12.sp)
+                                )
+                            }
                         }
                     }
                 }
