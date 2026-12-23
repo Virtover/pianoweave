@@ -1,10 +1,10 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.style.TextAlign
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.components.DialogHeader
-import com.lumenchord.pianoweave.ui.components.OneLineTitle
+import com.lumenchord.pianoweave.ui.components.FieldHint
 import com.lumenchord.pianoweave.ui.components.wholeWords
 import com.lumenchord.pianoweave.ui.theme.Ink
 import com.lumenchord.pianoweave.ui.components.DialogSurface
@@ -285,7 +285,7 @@ internal fun ServerSettingsDialog(
                                         },
                                         modifier = Modifier.fillMaxWidth(),
                                         label = { Text(str(R.string.server_url_label), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                        placeholder = { Text("http://192.168.1.100:8000/") },
+                                        placeholder = { FieldHint("http://192.168.1.100:8000/") },
                                         singleLine = true,
                                         isError = urlError != null,
                                         supportingText = {
@@ -324,7 +324,7 @@ internal fun ServerSettingsDialog(
                                             viewModel.updateServerPassword(context, it)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        label = { OneLineTitle(str(R.string.server_password_label), LocalTextStyle.current, minFontSize = 10.sp) },
+                                        label = { FieldHint(str(R.string.server_password_label)) },
                                         singleLine = true,
                                         isError = passwordRejected,
                                         visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
@@ -481,7 +481,7 @@ private fun CustomServerHelpButton(
                             context.openUrl(AppLinks.CUSTOM_SERVER_SETUP)
                         }
                     ) {
-                        Text(str(R.string.server_help_open), color = accentColor, fontWeight = FontWeight.Bold)
+                        Text(str(R.string.server_help_open), color = accentColor, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
             ) {

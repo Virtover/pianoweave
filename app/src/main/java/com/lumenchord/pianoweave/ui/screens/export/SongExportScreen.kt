@@ -297,7 +297,7 @@ private fun Preview(pages: PdfPages?, pager: PagerState, problem: String?, isWid
         when {
             problem != null -> Column(Modifier.widthIn(max = 420.dp).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(problem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-                OutlinedButton(onClick = onRetry, shape = PillShape) { Text(stringResource(R.string.export_retry)) }
+                OutlinedButton(onClick = onRetry, shape = PillShape) { Text(stringResource(R.string.export_retry), textAlign = TextAlign.Center) }
             }
             pages == null -> CircularProgressIndicator(Modifier.size(32.dp), strokeWidth = 3.dp)
             else -> {

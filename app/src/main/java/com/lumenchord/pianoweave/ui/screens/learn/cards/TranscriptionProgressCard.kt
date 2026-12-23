@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.learn.cards
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import com.lumenchord.pianoweave.str
@@ -140,7 +141,8 @@ fun TranscriptionProgressCard(
                             fontSize = 13.sp,
                             maxLines = 3,
                             modifier = Modifier.weight(1f, fill = false),
-                            autoSize = wholeWords(13.sp)
+                            autoSize = wholeWords(13.sp),
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -268,7 +270,7 @@ fun TranscriptionErrorCard(
                 ) {
                     Icon(Icons.Default.UploadFile, contentDescription = null, tint = lament, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(str(R.string.progress_upload_instead), fontWeight = FontWeight.Bold, color = lament)
+                    Text(str(R.string.progress_upload_instead), fontWeight = FontWeight.Bold, color = lament, textAlign = TextAlign.Center)
                 }
             }
         }

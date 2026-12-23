@@ -166,7 +166,8 @@ private fun MidiLoadingScreen() {
                     fontFamily = DisplayFontFamily,
                     fontWeight = FontWeight.Light,
                     letterSpacing = 0.08.em
-                )
+                ),
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -197,7 +198,8 @@ private fun MidiErrorScreen(song: StoredMidi, error: String, onBack: () -> Unit)
                 text = stringResource(R.string.roll_midi_error_title),
                 style = MaterialTheme.typography.headlineSmall,
                 color = Ink,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
             )
             Text(
                 text = song.metadata.title,
@@ -217,7 +219,7 @@ private fun MidiErrorScreen(song: StoredMidi, error: String, onBack: () -> Unit)
                 onClick = onBack,
                 colors = ButtonDefaults.buttonColors(containerColor = ColorSurface)
             ) {
-                Text(stringResource(R.string.roll_return_to_library))
+                Text(stringResource(R.string.roll_return_to_library), textAlign = TextAlign.Center)
             }
         }
     }

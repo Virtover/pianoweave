@@ -357,15 +357,15 @@ internal object LanguageScreens {
     // --- The player ---
 
     @Composable
-    private fun Stage.Player(view: RollView = RollView.FALLING_NOTES, with: Stage.() -> Unit = {}) {
+    private fun Stage.Player(view: RollView = RollView.FALLING_NOTES, beatCount: Int = 64, with: Stage.() -> Unit = {}) {
         remember {
             vm.songVariants = LEVELS
             vm.selectedVariant = "advanced"
             vm.rollView = view
             with()
         }
-        val notes = remember { (0 until 64).map { MidiNoteEvent(48 + it * 7 % 36, it * 500L, 400L, 80) } }
-        val beats = remember { (0 until 64).map { Beat(it * 500L, it % 4 == 0) } }
+        val notes = remember { (0 until beatCount).map { MidiNoteEvent(48 + it * 7 % 36, it * 500L, 400L, 80) } }
+        val beats = remember { (0 until beatCount).map { Beat(it * 500L, it % 4 == 0) } }
         ModernPianoPlayerContent(song, notes, beats, vm) {}
     }
 
@@ -397,6 +397,8 @@ internal object LanguageScreens {
 
     private fun player() = buildList {
         for (lying in listOf(false, true)) {
+            // Three digits of bars and ten minutes: the longest the time under the bar becomes
+            add(Screen("player long", lying) { Player(beatCount = 1240) { vm.isSongMapEnabled = true; vm.playheadMs = 615_000L } })
             add(Screen("player", lying, listOf(Step(R.string.roll_speed)), shot = true) { Player { vm.isSongMapEnabled = true } })
             add(Screen("player at work", lying) {
                 Player {

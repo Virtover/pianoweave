@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.sp
 /** One text laid out badly: where in the tree ([place], the same in every language), [what] is wrong, and the words. */
 data class TextFault(val place: String, val what: String, val text: String, val detail: String = "")
 
-/** Every text of the window under [root], checked by its real layout. [dp]: pixels of one. */
-class TextFaults(private val root: SemanticsNode, private val name: String, private val dp: Float) {
+/** Every text of the window under [root], checked by its real layout. [dp]: pixels of one. [oneLine]: texts that must not wrap, nor shrink much. */
+class TextFaults(private val root: SemanticsNode, private val name: String, private val dp: Float, private val oneLine: Set<String> = emptySet()) {
     private class Box(val node: SemanticsNode, val place: String, val text: String, val whole: Rect, val seen: Rect, val scroller: Int?)
 
     private val window: LayoutCoordinates = root.layoutInfo.coordinates
@@ -116,6 +116,9 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
         fun dp(px: Float) = "%.0f".format(px / dp)
 
         if (isCut(layout)) fault("cut", "${dp(layout.size.width.toFloat())} x ${dp(layout.size.height.toFloat())} dp, ${layout.lineCount} lines")
+        if (text in oneLine && layout.lineCount > 1) fault("more than one line", "${layout.lineCount}")
+        val size = layout.layoutInput.run { style.fontSize.value * density.fontScale }
+        if (text in oneLine && size < LEAST_SIZE) fault("too small", "%.1f dp".format(size))
         brokenAt(layout)?.let { at ->
             fault("broken word", text.substring(0, at).takeLastWhile { it.isLetterOrDigit() } + "|" + text.substring(at).takeWhile { it.isLetterOrDigit() })
         }
@@ -127,6 +130,8 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
         val whole = Rect(from, window.localPositionOf(own, letters.bottomRight))
         texts += Box(node, place, text, whole, whole.intersect(node.boundsInRoot), scroller)
 
+        // A step's number in its small circle hangs over the corner of what it marks, by design
+        val over = (if (text.length == 1 && text[0].isDigit()) 6 else 2) * dp
         var checkAcross = true
         var checkDown = true
         // A field's label lies on its border
@@ -137,7 +142,7 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
             val room = window.localBoundingBoxOf(parent.coordinates, false)
             val overX = maxOf(room.left - whole.left, whole.right - room.right)
             val overY = maxOf(room.top - whole.top, whole.bottom - room.bottom)
-            if (checkAcross && overX > 2 * dp || checkDown && overY > 2 * dp) {
+            if (checkAcross && overX > over || checkDown && overY > over) {
                 fault("outside its place", "by ${dp(overX)} x ${dp(overY)} dp")
                 break
             }
@@ -155,5 +160,10 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
         if (both.width > 2 * dp && both.height > 4 * dp) {
             faults += TextFault("${a.place}/${b.place}", "overlap", a.text, "with \"${b.text}\", ${"%.0f x %.0f".format(both.width / dp, both.height / dp)} dp")
         }
+    }
+
+    private companion object {
+        /** The least a text of one line may shrink to, as it is seen: in dp, so with the font scale. */
+        const val LEAST_SIZE = 11f
     }
 }

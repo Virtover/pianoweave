@@ -307,7 +307,7 @@ internal fun ChordChartPane(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     RibbonLoader(size = 120.dp)
-                    Text(stringResource(R.string.chords_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.chords_loading), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -1757,7 +1757,7 @@ private fun Problem(message: String, onRetry: (() -> Unit)?) {
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodySmall
             )
-            if (onRetry != null) RollButton(onClick = onRetry, horizontalPadding = 18.dp) { Text(stringResource(R.string.chords_try_again)) }
+            if (onRetry != null) RollButton(onClick = onRetry, horizontalPadding = 18.dp) { Text(stringResource(R.string.chords_try_again), textAlign = TextAlign.Center) }
         }
     }
 }

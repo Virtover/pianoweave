@@ -14,10 +14,9 @@
     <string name="common_continue">Continue</string>
     <string name="common_back">Back</string>
 
-    <!-- App settings: the app's language. %1$s: a language's name in itself, "Polski" -->
+    <!-- App settings: the app's language -->
     <string name="language_title">Language</string>
     <string name="language_system">System default</string>
-    <string name="language_of_phone">System default · %1$s</string>
 
     <!-- Piano roll views: the swipe cycles through them, the settings choose one -->
     <string name="view_falling_notes">Falling notes</string>

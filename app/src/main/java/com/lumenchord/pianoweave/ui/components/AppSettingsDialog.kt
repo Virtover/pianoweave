@@ -96,6 +96,9 @@ fun AppSettingsDialog(
                             onShowSignOutConfirm = { showSignOutConfirm = true }
                         )
 
+                        // --- Language --- (under cloud sync, near the top: found without reading the language set now)
+                        androidx.activity.compose.LocalActivity.current?.let { LanguageSettings(it, previewTheme) }
+
                         if (viewModel.isDeveloper) {
                             DeveloperSettingsSection(
                                 viewModel = viewModel,
@@ -145,11 +148,6 @@ fun AppSettingsDialog(
                             },
                             light = rememberLightThemeControl(viewModel, context)
                         )
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f))
-
-                        // --- Language ---
-                        androidx.activity.compose.LocalActivity.current?.let { LanguageSettings(it, previewTheme) }
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f))
 
@@ -204,7 +202,7 @@ fun AppSettingsDialog(
                             else if (previewTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        Text(str(R.string.common_done), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                        Text(str(R.string.common_done), fontWeight = FontWeight.Black, fontSize = 14.sp, textAlign = TextAlign.Center)
                     }
                 }
             }

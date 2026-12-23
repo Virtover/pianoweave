@@ -112,7 +112,7 @@ internal fun SheetMusicPane(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 RibbonLoader(size = 120.dp)
-                Text(stringResource(R.string.roll_sheet_writing), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.roll_sheet_writing), color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
             is SheetMusicState.Failed -> Column(
                 modifier = Modifier
@@ -129,7 +129,7 @@ internal fun SheetMusicPane(
                     style = MaterialTheme.typography.bodySmall
                 )
                 if (state.canRetry) {
-                    RollButton(onClick = onRetry, horizontalPadding = 18.dp) { Text(stringResource(R.string.chords_try_again)) }
+                    RollButton(onClick = onRetry, horizontalPadding = 18.dp) { Text(stringResource(R.string.chords_try_again), textAlign = TextAlign.Center) }
                 }
             }
             is SheetMusicState.Ready -> {

@@ -404,7 +404,7 @@ private fun TapHint(
                     .goldLeaf(LocalAppTheme.current, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text("$number", color = onGold, fontSize = 11.sp, fontWeight = FontWeight.Black)
+                Text("$number", color = onGold, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Black)
             }
         } else {
             Icon(

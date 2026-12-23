@@ -327,7 +327,7 @@
     <string name="input_hint_video_wide">Cole o link de um vídeo</string>
     <string name="input_hint_video">Link do vídeo</string>
     <string name="input_hint_cover_wide">Link de um cover de piano</string>
-    <string name="input_hint_cover">Link do cover de piano</string>
+    <string name="input_hint_cover">Link do cover</string>
     <string name="input_clear">Limpar</string>
     <string name="input_paste_link">Colar link</string>
     <string name="input_sites_song">Cole o link de um vídeo de música, por exemplo de %1$s, %2$s ou %3$s.</string>

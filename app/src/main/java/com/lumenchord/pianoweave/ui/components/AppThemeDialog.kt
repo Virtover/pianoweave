@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.components
 
+import androidx.compose.ui.text.style.TextAlign
 import com.lumenchord.pianoweave.ui.theme.onKeyButton
 import com.lumenchord.pianoweave.ui.theme.keyButtonContainer
 import com.lumenchord.pianoweave.ui.theme.goldLeaf
@@ -316,7 +317,8 @@ fun AppThemeDialog(
                             str(R.string.common_done),
                             fontWeight = FontWeight.Black,
                             fontSize = 14.sp,
-                            color = previewTheme.onKeyButton
+                            color = previewTheme.onKeyButton,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }

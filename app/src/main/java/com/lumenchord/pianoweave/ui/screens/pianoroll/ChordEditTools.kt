@@ -427,7 +427,7 @@ internal fun ChordTools(
         )
         val description = stringResource(R.string.chord_discard_description)
         TextButton(onClick = onDiscard, modifier = Modifier.semantics { contentDescription = description }) {
-            Text(stringResource(R.string.chord_discard), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.chord_discard), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
     @Composable

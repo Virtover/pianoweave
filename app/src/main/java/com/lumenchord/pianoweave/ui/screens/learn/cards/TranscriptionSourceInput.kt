@@ -90,7 +90,7 @@ internal fun SourceSelector(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // One size for every label, the largest at which all of them fit, so the segments read as a set
         // rather than each shrinking on its own.
-        val segmentWidth = (maxWidth - SegmentDivider * (options.size - 1)) / options.size
+        val segmentWidth = (maxWidth - WellPadding * 2 - SegmentDivider * (options.size - 1)) / options.size
         // With the icons if the labels fit beside them at the smallest size, else the icons give way: a label is
         // never cut (a narrow card, a large font scale, a long translation)
         val fit = remember(segmentWidth, labelStyle, density, options.map { it.second }) {
@@ -101,7 +101,8 @@ internal fun SourceSelector(
                 }
                 var size = LabelMaxFontSize
                 while (options.indices.any { index ->
-                        textMeasurer.measure(options[index].second, labelStyle.copy(fontSize = size.sp), maxLines = 1)
+                        // Bold, as the chosen one is written
+                        textMeasurer.measure(options[index].second, labelStyle.copy(fontSize = size.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                             .size.width > labelWidthsPx[index]
                     }) {
                     if (size <= least) return null
@@ -109,14 +110,27 @@ internal fun SourceSelector(
                 }
                 return size
             }
-            fontSizeFor(SegmentIconWithGap)?.let { it to true }
-                ?: fontSizeFor(0.dp)?.let { it to false }
-                // Large type on a small phone
-                ?: fontSizeFor(0.dp, LabelLastFontSize)?.let { it to false }
-                ?: (LabelLastFontSize to false)
+            // Without icons, and where equal segments would make the labels small, each as wide as its label needs
+            fun byLabel(): SelectorFit {
+                val room = with(density) { (segmentWidth * options.size).toPx() }
+                val paddings = options.indices.map { with(density) { segmentPadding(it == 0, it == options.lastIndex).toPx() } }
+                var size = LabelMaxFontSize
+                while (true) {
+                    val needed = options.indices.map { index ->
+                        paddings[index] + textMeasurer.measure(options[index].second, labelStyle.copy(fontSize = size.sp, fontWeight = FontWeight.Bold), maxLines = 1).size.width
+                    }
+                    val spare = (room - needed.sum()) / options.size
+                    if (spare >= 0f || size <= LabelLastFontSize) return SelectorFit(size, false, needed.map { it + spare.coerceAtLeast(0f) })
+                    size -= 0.5f
+                }
+            }
+            val equal = options.map { 1f }
+            fontSizeFor(SegmentIconWithGap)?.let { SelectorFit(it, true, equal) }
+                ?: fontSizeFor(0.dp, LabelEqualFontSize)?.let { SelectorFit(it, false, equal) }
+                ?: byLabel()
         }
-        val labelFontSize = fit.first.sp
-        val showIcons = fit.second
+        val labelFontSize = fit.fontSize.sp
+        val showIcons = fit.showIcons
 
         // A recessed well, the chosen part lifted out of it: in warm light by day, in the theme's gold by night
         val theme = LocalAppTheme.current
@@ -128,7 +142,7 @@ internal fun SourceSelector(
                 .clip(pill)
                 .background(well, pill)
                 .border(1.dp, outline.copy(alpha = 0.5f), pill)
-                .padding(3.dp)
+                .padding(WellPadding)
                 .selectableGroup()
         ) {
             options.forEachIndexed { index, (source, label, icon) ->
@@ -142,7 +156,7 @@ internal fun SourceSelector(
                 if (!isFirst) Spacer(Modifier.width(SegmentDivider))
                 Row(
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(fit.shares[index])
                         .fillMaxHeight()
                         .then(
                             // Lit like the key buttons: gold leaf by day, the accent lit from above by night
@@ -199,17 +213,24 @@ internal fun rememberSourceSelectorMinWidth(): Dp {
             val textPx = textMeasurer.measure(label, labelStyle, maxLines = 1).size.width
             with(density) { textPx.toDp() } + SegmentIconWithGap + segmentPadding(index == 0, index == labels.lastIndex)
         }.max()
-        // 3dp of padding at each end of the well, and a little to spare for rounding
-        segment * labels.size + SegmentDivider * (labels.size - 1) + 6.dp + 2.dp
+        // The well's padding at each end, and a little to spare for rounding
+        segment * labels.size + SegmentDivider * (labels.size - 1) + WellPadding * 2 + 2.dp
     }
 }
 
+/** How [SourceSelector] fits its card: the labels' size, and the segments' shares of the width. */
+private class SelectorFit(val fontSize: Float, val showIcons: Boolean, val shares: List<Float>)
+
 private val SegmentDivider = 1.dp
+/** Between the well's edge and the segments. */
+private val WellPadding = 3.dp
 /** Icon (18dp) plus the gap before the label. */
 private val SegmentIconWithGap = 24.dp
 /** What the three icons take of [rememberSourceSelectorMinWidth]. */
 internal val SourceIconsWidth = SegmentIconWithGap * 3
 private const val LabelMaxFontSize = 14f
+/** Without icons, equal segments may bring the labels down to this. */
+private const val LabelEqualFontSize = 12f
 private const val LabelMinFontSize = 10f
 private const val LabelLastFontSize = 7f
 /** Matches the segment padding: the outer ends keep clear of the pill's curve. */
@@ -253,14 +274,16 @@ internal fun ChooseFileArea(
         Text(
             text = str(R.string.source_choose_recording),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = accent
+            color = accent,
+            textAlign = TextAlign.Center
         )
         // No format list: the picker only offers files the server accepts.
         if (limits.isNotEmpty()) {
             Text(
                 text = limits,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -373,13 +396,15 @@ internal fun StartRecordingArea(
         Text(
             text = str(R.string.source_tap_to_record),
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center
         )
         maxMinutes?.let {
             Text(
                 text = plural(R.plurals.source_up_to_minutes, it.roundToInt()),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                textAlign = TextAlign.Center
             )
         }
     }

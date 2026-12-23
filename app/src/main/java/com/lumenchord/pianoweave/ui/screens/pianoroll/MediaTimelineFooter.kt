@@ -1,7 +1,8 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
 import androidx.compose.ui.graphics.lerp
-import com.lumenchord.pianoweave.ui.components.wholeWords
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import com.lumenchord.pianoweave.ui.theme.litColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.*
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -317,35 +319,14 @@ internal fun MediaTimelineFooter(
                 )
                 }
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .offset(y = (-4).dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val elapsed = formatTime(viewModel.playheadMs.coerceIn(0L, dur.coerceAtLeast(0L)))
-                val bar = if (showSongMap) barAt(songBars, viewModel.playheadMs) else null
-                val elapsedText = if (bar != null) stringResource(R.string.roll_bar_of, bar, songBars.size, elapsed) else elapsed
-                if (isCompact) {
-                    // Back to start, on the time itself: a small chip, as there is no room for a button of its own
-                    Row(
-                        modifier = Modifier
-                            .weight(1f, fill = false)
-                            .clip(PillShape)
-                            .background(ColorSlate.copy(alpha = 0.6f))
-                            .clickable(onClickLabel = stringResource(R.string.roll_back_to_start)) { onResetHead() }
-                            .padding(start = 4.dp, end = 7.dp, top = 1.dp, bottom = 1.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.SkipPrevious, contentDescription = null, tint = Ink.copy(alpha = 0.7f), modifier = Modifier.size(13.dp))
-                        Text(elapsedText, style = timeStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = wholeWords(timeStyle.fontSize))
-                    }
-                } else {
-                    Text(elapsedText, style = timeStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = wholeWords(timeStyle.fontSize), modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp))
-                }
-                Text(formatTime(dur), style = timeStyle)
-            }
+            TimeRow(
+                elapsed = formatTime(viewModel.playheadMs.coerceIn(0L, dur.coerceAtLeast(0L))),
+                total = formatTime(dur),
+                bar = if (showSongMap) barAt(songBars, viewModel.playheadMs) else null,
+                bars = songBars.size,
+                style = timeStyle,
+                onResetHead = if (isCompact) onResetHead else null
+            )
         }
         Spacer(modifier = Modifier.width(14.dp))
         Box {
@@ -375,3 +356,54 @@ internal fun MediaTimelineFooter(
         }
     }
 }
+
+/**
+ * Under the bar: the time played, with the bar number beside a song map, and the song's length. One line in every
+ * language: smaller where the longest it becomes in this song needs it, so that its size never changes while playing.
+ */
+@Composable
+internal fun TimeRow(
+    elapsed: String,
+    total: String,
+    /** The bar playing and how many there are; null without a song map. */
+    bar: Int?,
+    bars: Int,
+    style: TextStyle,
+    /** With it, the time played is a small chip that goes back to the start: where there is no room for a button of its own. */
+    onResetHead: (() -> Unit)?
+) = BoxWithConstraints(Modifier.fillMaxWidth().offset(y = (-4).dp)) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val longest = if (bar != null) stringResource(R.string.roll_bar_of, bars, bars, total) else total
+    // The chip's icon and padding, and the gap before the song's length
+    val room = with(density) { (maxWidth - (if (onResetHead != null) 24.dp else 0.dp) - 10.dp).toPx() }
+    val fitted = remember(longest, total, room, style, density) {
+        fun width(size: Float) = listOf(longest, total).sumOf { measurer.measure(it, style.copy(fontSize = size.sp), maxLines = 1, softWrap = false).size.width }
+        var size = style.fontSize.value
+        while (size > SMALLEST_TIME && width(size) > room) size -= 0.25f
+        style.copy(fontSize = size.sp)
+    }
+    val text = if (bar != null) stringResource(R.string.roll_bar_of, bar, bars, elapsed) else elapsed
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        if (onResetHead != null) {
+            Row(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .clip(PillShape)
+                    .background(ColorSlate.copy(alpha = 0.6f))
+                    .clickable(onClickLabel = stringResource(R.string.roll_back_to_start)) { onResetHead() }
+                    .padding(start = 4.dp, end = 7.dp, top = 1.dp, bottom = 1.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.SkipPrevious, contentDescription = null, tint = Ink.copy(alpha = 0.7f), modifier = Modifier.size(13.dp))
+                Text(text, style = fitted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            }
+        } else {
+            Text(text, style = fitted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        }
+        Text(total, style = fitted, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+/** The smallest the times get, in sp. */
+private const val SMALLEST_TIME = 6f

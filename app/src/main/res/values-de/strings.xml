@@ -13,7 +13,6 @@
 
     <string name="language_title">Sprache</string>
     <string name="language_system">Systemstandard</string>
-    <string name="language_of_phone">Systemstandard · %1$s</string>
 
     <string name="view_falling_notes">Fallende Noten</string>
     <string name="view_sheet_music">Notenblatt</string>

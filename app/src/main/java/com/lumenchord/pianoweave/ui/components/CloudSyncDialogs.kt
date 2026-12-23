@@ -1,4 +1,5 @@
 package com.lumenchord.pianoweave.ui.components
+import androidx.compose.ui.text.style.TextAlign
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.str
 
@@ -98,7 +99,8 @@ fun CloudSyncDialogs(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    autoSize = wholeWords(13.sp)
+                                    autoSize = wholeWords(13.sp),
+                                    textAlign = TextAlign.Center
                                 )
                             }
 
@@ -118,7 +120,8 @@ fun CloudSyncDialogs(
                                     text = str(R.string.comp_sync_turn_on),
                                     fontWeight = FontWeight.Black,
                                     fontSize = 13.sp,
-                                    autoSize = wholeWords(13.sp)
+                                    autoSize = wholeWords(13.sp),
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -190,7 +193,8 @@ fun CloudSyncDialogs(
                                     text = str(R.string.comp_sync_keep_on),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
-                                    autoSize = wholeWords(13.sp)
+                                    autoSize = wholeWords(13.sp),
+                                    textAlign = TextAlign.Center
                                 )
                             }
 
@@ -335,7 +339,8 @@ fun CloudSyncDialogs(
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
                                         color = MaterialTheme.colorScheme.onSurface,
-                                        autoSize = wholeWords(13.sp)
+                                        autoSize = wholeWords(13.sp),
+                                        textAlign = TextAlign.Center
                                     )
                                 }
 
@@ -358,7 +363,8 @@ fun CloudSyncDialogs(
                                         text = str(R.string.common_retry),
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp,
-                                        autoSize = wholeWords(13.sp)
+                                        autoSize = wholeWords(13.sp),
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }

@@ -1,11 +1,6 @@
 package com.lumenchord.pianoweave.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.LocalTextStyle
@@ -15,13 +10,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -56,14 +54,51 @@ fun OneLineTitle(text: String, style: TextStyle, minFontSize: TextUnit, modifier
     )
 }
 
+/** The hint in an empty one-line field: always one line, as what is typed there, smaller where it must be. */
+@Composable
+fun FieldHint(text: String, color: Color = Color.Unspecified, minFontSize: TextUnit = 8.sp) = Text(
+    text = text,
+    color = color,
+    maxLines = 1,
+    softWrap = false,
+    overflow = TextOverflow.Ellipsis,
+    autoSize = TextAutoSize.StepBased(
+        // In large type the smallest is still as large as it is in normal type
+        minFontSize = minFontSize / LocalDensity.current.fontScale.coerceIn(1f, 1.3f),
+        maxFontSize = LocalTextStyle.current.fontSize,
+        stepSize = 0.25.sp
+    )
+)
+
 /**
  * Side by side, or one under another where that leaves too little room for words: on the smallest phones and in large type.
- * [content] gives its parts the modifier it is called with, by their weight in the row (0: as wide as it needs, at most 150 dp).
+ * [content] gives its parts the modifier it is called with, by their weight in the row (0: as wide as it needs, at most half the row or 150 dp).
+ * A layout of its own, not BoxWithConstraints, so that it can stand in a row of cards of one height (IntrinsicSize).
  */
 @Composable
-fun RowOrColumn(spacing: Dp, modifier: Modifier = Modifier, least: Dp = 240.dp, content: @Composable (part: (Float) -> Modifier) -> Unit) = BoxWithConstraints(modifier.fillMaxWidth()) {
-    if (maxWidth < least * LocalDensity.current.fontScale) Column(verticalArrangement = Arrangement.spacedBy(spacing)) { content { Modifier.fillMaxWidth() } }
-    else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(spacing), Alignment.CenterVertically) { content { if (it > 0f) Modifier.weight(it) else Modifier.widthIn(max = 150.dp) } }
+fun RowOrColumn(spacing: Dp, modifier: Modifier = Modifier, least: Dp = 240.dp, content: @Composable (part: (Float) -> Modifier) -> Unit) = Layout(
+    content = { content { Modifier.layoutId(it) } },
+    modifier = modifier.fillMaxWidth()
+) { parts, constraints ->
+    val width = constraints.maxWidth
+    val gap = spacing.roundToPx()
+    if (width < least.toPx() * fontScale) {
+        val placed = parts.map { it.measure(Constraints(minWidth = if (it.layoutId is Float) width else 0, maxWidth = width)) }
+        layout(width, placed.sumOf { it.height } + gap * (placed.size - 1).coerceAtLeast(0)) {
+            var y = 0
+            for (part in placed) { part.place(0, y); y += part.height + gap }
+        }
+    } else {
+        val weights = parts.map { it.layoutId as? Float ?: 0f }
+        val own = parts.mapIndexed { i, part -> if (weights[i] > 0f) null else part.measure(Constraints(maxWidth = minOf(width, maxOf(width / 2, 150.dp.roundToPx())))) }
+        val rest = (width - own.sumOf { it?.width ?: 0 } - gap * (parts.size - 1).coerceAtLeast(0)).coerceAtLeast(0)
+        val placed = parts.mapIndexed { i, part -> own[i] ?: part.measure(Constraints.fixedWidth((rest * weights[i] / weights.sum()).toInt())) }
+        val height = placed.maxOfOrNull { it.height } ?: 0
+        layout(width, height) {
+            var x = 0
+            for (part in placed) { part.place(x, (height - part.height) / 2); x += part.width + gap }
+        }
+    }
 }
 
 private const val SMALLEST = 0.6f

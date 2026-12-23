@@ -194,7 +194,7 @@ fun TranscriptionSuccessCard(
                 ) {
                     Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = accent)
                     Spacer(Modifier.width(6.dp))
-                    Text(str(R.string.success_edit_details), color = accent, fontWeight = FontWeight.SemiBold)
+                    Text(str(R.string.success_edit_details), color = accent, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 }
             }
         }

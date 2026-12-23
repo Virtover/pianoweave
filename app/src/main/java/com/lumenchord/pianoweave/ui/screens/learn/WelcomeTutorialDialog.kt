@@ -344,7 +344,7 @@ private fun StepControls(stepIndex: Int, stepCount: Int, onSkip: () -> Unit, onB
                 Spacer(Modifier.width(1.dp))
             } else {
                 TextButton(onClick = onSkip) {
-                    Text(text = str(R.string.welcome_skip), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = str(R.string.welcome_skip), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
             Row(
@@ -353,7 +353,7 @@ private fun StepControls(stepIndex: Int, stepCount: Int, onSkip: () -> Unit, onB
             ) {
                 if (stepIndex > 0) {
                     TextButton(onClick = onBack) {
-                        Text(text = str(R.string.common_back), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(text = str(R.string.common_back), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
                     }
                 }
                 AccentButton(
@@ -373,7 +373,8 @@ private fun StepControls(stepIndex: Int, stepCount: Int, onSkip: () -> Unit, onB
                             }
                         ),
                         fontWeight = FontWeight.Black,
-                        autoSize = wholeWords()
+                        autoSize = wholeWords(),
+                        textAlign = TextAlign.Center
                     )
                 }
             }

@@ -199,9 +199,10 @@ class LanguageLayoutTest {
         fun look(step: String) {
             settle()
             val dp = stage.phone.resources.displayMetrics.density
+            val oneLine = ONE_LINE.map { str(it) }.toSet()
             var count = 0
             rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).forEachIndexed { i, root ->
-                val faults = rule.runOnUiThread { TextFaults(root, "$i", dp).run { find().also { count += this.count } } }
+                val faults = rule.runOnUiThread { TextFaults(root, "$i", dp, oneLine).run { find().also { count += this.count } } }
                 faults.mapTo(found) { step to it }
             }
             assertTrue("nothing drawn", count > 0)
@@ -280,5 +281,12 @@ class LanguageLayoutTest {
         assertTrue("${problems.size} faults:\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
-    private companion object { const val TAG = "LanguageLayoutTest" }
+    private companion object {
+        const val TAG = "LanguageLayoutTest"
+
+        /** The transcription card's title and its empty link field: on one line in every language, also in large type. */
+        val ONE_LINE = listOf(
+            R.string.input_title, R.string.input_hint_video, R.string.input_hint_video_wide, R.string.input_hint_cover, R.string.input_hint_cover_wide
+        )
+    }
 }

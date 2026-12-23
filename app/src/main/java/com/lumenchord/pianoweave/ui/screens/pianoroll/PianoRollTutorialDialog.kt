@@ -240,7 +240,7 @@ private fun StepButtons(
     val skip = @Composable {
         TextButton(onClick = onSkip) {
             // On the first step nothing has been read yet: "Later" keeps the offer for another time
-            Text(text = stringResource(if (stepIndex == 0) R.string.roll_tutorial_later else R.string.roll_tutorial_skip), fontWeight = FontWeight.Bold, color = ColorTextDim)
+            Text(text = stringResource(if (stepIndex == 0) R.string.roll_tutorial_later else R.string.roll_tutorial_skip), fontWeight = FontWeight.Bold, color = ColorTextDim, textAlign = TextAlign.Center)
         }
     }
     val steps = @Composable {
@@ -250,7 +250,7 @@ private fun StepButtons(
         ) {
             if (stepIndex > 0) {
                 TextButton(onClick = onBack) {
-                    Text(text = stringResource(R.string.common_back), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(text = stringResource(R.string.common_back), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
                 }
             }
             AccentButton(
@@ -264,7 +264,8 @@ private fun StepButtons(
                 Text(
                     text = stringResource(if (isLast) R.string.roll_got_it else R.string.roll_tutorial_next),
                     fontWeight = FontWeight.Black,
-                    autoSize = wholeWords()
+                    autoSize = wholeWords(),
+                    textAlign = TextAlign.Center
                 )
             }
         }

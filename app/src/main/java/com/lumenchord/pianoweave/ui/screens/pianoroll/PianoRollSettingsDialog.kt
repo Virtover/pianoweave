@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import androidx.compose.ui.text.style.TextAlign
 import com.lumenchord.pianoweave.ui.components.OneLineTitle
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.keysAndNotesSummary
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.KeysAndNotesSection
@@ -289,7 +290,7 @@ internal fun SettingsDialog(
                                     ),
                                     shape = PillShape
                                 ) {
-                                    Text(stringResource(R.string.common_done), fontWeight = FontWeight.Black, fontSize = 14.sp)
+                                    Text(stringResource(R.string.common_done), fontWeight = FontWeight.Black, fontSize = 14.sp, textAlign = TextAlign.Center)
                                 }
                             }
 

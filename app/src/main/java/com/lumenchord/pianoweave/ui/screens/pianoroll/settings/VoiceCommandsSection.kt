@@ -164,7 +164,8 @@ private fun VoiceDownloadStatus(viewModel: PianoWeaveViewModel, accent: Color) {
             ) {
                 Text(
                     stringResource(if (state == VoiceModelState.FAILED) R.string.common_retry else R.string.roll_voice_download),
-                    color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp
+                    color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                    textAlign = TextAlign.Center
                 )
             }
         }

@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll.settings
 
+import androidx.compose.ui.text.style.TextAlign
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -60,7 +61,8 @@ fun SpeedSection(viewModel: PianoWeaveViewModel, context: Context) {
                     text = if (speed == 1.0f) stringResource(R.string.roll_speed_normal) else formatSpeed(speed),
                     color = colorAccent,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
                 )
                 Icon(
                     Icons.Default.ArrowDropDown,

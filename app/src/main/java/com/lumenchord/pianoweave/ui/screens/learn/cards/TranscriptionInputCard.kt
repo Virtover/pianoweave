@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import coil3.compose.SubcomposeAsyncImage
+import com.lumenchord.pianoweave.ui.components.FieldHint
 import com.lumenchord.pianoweave.ui.components.OneLineTitle
 import com.lumenchord.pianoweave.ui.components.smallThumbnailUrl
 import androidx.compose.ui.text.style.TextAlign
@@ -313,7 +314,7 @@ fun TranscriptionInputCard(
                     OneLineTitle(
                         text = titleText,
                         style = titleStyle.copy(color = accent),
-                        minFontSize = 11.sp,
+                        minFontSize = 9.sp,
                         modifier = if (inlineSelector) Modifier else Modifier.weight(1f)
                     )
 
@@ -457,7 +458,7 @@ fun TranscriptionInputCard(
                             viewModel.offersModeChoice -> str(if (isWide) R.string.input_hint_video_wide else R.string.input_hint_video)
                             else -> str(if (isWide) R.string.input_hint_cover_wide else R.string.input_hint_cover)
                         }
-                        OneLineTitle(hint, LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)), minFontSize = 10.sp)
+                        FieldHint(hint, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f))
                     },
                     singleLine = true,
                     enabled = !viewModel.isLoading,

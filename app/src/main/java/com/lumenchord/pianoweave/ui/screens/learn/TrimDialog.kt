@@ -120,10 +120,10 @@ private fun LengthPending(error: String?, onRetry: () -> Unit) {
     ) {
         if (error == null) {
             CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-            Text(str(R.string.trim_reading_length), style = MaterialTheme.typography.bodySmall)
+            Text(str(R.string.trim_reading_length), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
         } else {
             Text(error, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            OutlinedButton(onClick = onRetry, shape = PillShape) { Text(str(R.string.trim_try_again)) }
+            OutlinedButton(onClick = onRetry, shape = PillShape) { Text(str(R.string.trim_try_again), textAlign = TextAlign.Center) }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.learn
 
+import androidx.compose.ui.text.style.TextAlign
 import com.lumenchord.pianoweave.plural
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.R
@@ -313,7 +314,7 @@ internal fun BillingMessageDialog(
                             contentColor = MaterialTheme.colorScheme.onSecondary
                         )
                     ) {
-                        Text(text = str(R.string.common_ok), fontWeight = FontWeight.Black, fontSize = 13.sp)
+                        Text(text = str(R.string.common_ok), fontWeight = FontWeight.Black, fontSize = 13.sp, textAlign = TextAlign.Center)
                     }
                 }
             }

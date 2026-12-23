@@ -423,7 +423,7 @@ internal fun VoiceCommandsIntroDialog(needsDownload: Boolean, onConfirm: () -> U
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.common_not_now), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                            Text(stringResource(R.string.common_not_now), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
                         }
                         AccentButton(
                             onClick = onConfirm,
@@ -433,7 +433,7 @@ internal fun VoiceCommandsIntroDialog(needsDownload: Boolean, onConfirm: () -> U
                                 contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
-                            Text(stringResource(if (needsDownload) R.string.roll_voice_download_and_turn_on else R.string.roll_voice_turn_on_button), fontWeight = FontWeight.Black, autoSize = wholeWords())
+                            Text(stringResource(if (needsDownload) R.string.roll_voice_download_and_turn_on else R.string.roll_voice_turn_on_button), fontWeight = FontWeight.Black, autoSize = wholeWords(), textAlign = TextAlign.Center)
                         }
                     }
                 }
@@ -547,7 +547,7 @@ internal fun VoiceModelProblemDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onTurnOff) {
-                        Text(stringResource(R.string.roll_voice_turn_off_button), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, autoSize = wholeWords())
+                        Text(stringResource(R.string.roll_voice_turn_off_button), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, autoSize = wholeWords(), textAlign = TextAlign.Center)
                     }
                     AccentButton(
                         onClick = onDownload,
@@ -560,7 +560,8 @@ internal fun VoiceModelProblemDialog(
                         Text(
                             stringResource(if (state == VoiceModelState.FAILED) R.string.chords_try_again else R.string.roll_voice_download),
                             fontWeight = FontWeight.Black,
-                            autoSize = wholeWords()
+                            autoSize = wholeWords(),
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -695,7 +696,7 @@ internal fun VoiceCommandsHelpDialog(viewModel: PianoWeaveViewModel, onDismiss: 
                             contentColor = if (appTheme.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
-                        Text(stringResource(R.string.roll_got_it), fontWeight = FontWeight.Black, fontSize = 13.sp)
+                        Text(stringResource(R.string.roll_got_it), fontWeight = FontWeight.Black, fontSize = 13.sp, textAlign = TextAlign.Center)
                     }
                 }
             }

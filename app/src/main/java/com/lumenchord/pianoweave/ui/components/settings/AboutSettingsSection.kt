@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.components.settings
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.Favorite
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
@@ -120,7 +121,8 @@ fun AboutSettingsSection(
                     Text(
                         text = str(R.string.comp_about_delete_account),
                         fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -128,7 +130,10 @@ fun AboutSettingsSection(
     }
 }
 
-/** A tappable row with an icon, a title and a one-line subtitle, leading somewhere else (in or out of the app). */
+/**
+ * A tappable row with an icon, a title and a one-line subtitle (none if empty), leading somewhere else (in or out of the
+ * app). [iconDescription] is for a title that does not say by itself what the row is.
+ */
 @Composable
 internal fun LinkRow(
     icon: ImageVector,
@@ -136,7 +141,8 @@ internal fun LinkRow(
     subtitle: String,
     previewTheme: AppTheme,
     onClick: () -> Unit,
-    trailingIcon: ImageVector = Icons.AutoMirrored.Filled.OpenInNew
+    trailingIcon: ImageVector = Icons.AutoMirrored.Filled.OpenInNew,
+    iconDescription: String? = null
 ) {
     Surface(
         onClick = onClick,
@@ -154,7 +160,7 @@ internal fun LinkRow(
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = null,
+                contentDescription = iconDescription,
                 tint = previewTheme.primaryColor,
                 modifier = Modifier.size(24.dp)
             )
@@ -166,7 +172,7 @@ internal fun LinkRow(
                     color = MaterialTheme.colorScheme.onSurface,
                     autoSize = wholeWords(13.sp)
                 )
-                Text(
+                if (subtitle.isNotEmpty()) Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 10.sp,

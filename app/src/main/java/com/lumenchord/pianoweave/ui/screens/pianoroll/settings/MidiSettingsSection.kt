@@ -150,7 +150,7 @@ internal fun MidiSettingsSection(viewModel: PianoWeaveViewModel, context: Contex
                                 context.startActivity(
                                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
                                 )
-                            }) { Text(stringResource(R.string.roll_app_settings), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                            }) { Text(stringResource(R.string.roll_app_settings), fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center) }
                         }
                     }
                 }
@@ -301,7 +301,7 @@ private fun SearchButton(accent: Color, onSearch: () -> Unit) {
             TextButton(onClick = onSearch, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.heightIn(min = 28.dp)) {
                 Icon(Icons.Default.Refresh, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.roll_ble_search), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                Text(stringResource(R.string.roll_ble_search), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
             }
         }
     }
@@ -464,7 +464,7 @@ private fun ConnectComputerRow(context: Context, accent: Color) {
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     modifier = Modifier.heightIn(min = 28.dp)
                 ) {
-                    Text(stringResource(if (visible) R.string.roll_ble_stop else R.string.roll_ble_make_visible), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(stringResource(if (visible) R.string.roll_ble_stop else R.string.roll_ble_make_visible), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -503,7 +503,7 @@ private fun DeviceRow(
             when {
                 isConnecting -> CircularProgressIndicator(modifier = Modifier.padding(end = 8.dp).size(18.dp), strokeWidth = 2.dp, color = accent)
                 isConnected -> TextButton(onClick = onDisconnect, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                    Text(stringResource(R.string.roll_ble_disconnect), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(stringResource(R.string.roll_ble_disconnect), color = accent, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
                 rssi != 0 -> Icon(
                     signalIcon(rssi),

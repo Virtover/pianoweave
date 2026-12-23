@@ -44,24 +44,37 @@ import androidx.compose.ui.window.Dialog
 import com.lumenchord.pianoweave.AppLanguage
 import com.lumenchord.pianoweave.Language
 import com.lumenchord.pianoweave.R
+import com.lumenchord.pianoweave.billing.APP_LOCALE
 import com.lumenchord.pianoweave.str
 import com.lumenchord.pianoweave.ui.components.DialogHeader
 import com.lumenchord.pianoweave.ui.components.DialogSurface
 import com.lumenchord.pianoweave.ui.theme.AppTheme
 
-/** The app's language: the row in the settings, and the choice it opens. */
+/**
+ * The app's language, a section of its own: its heading, the row, and the choice it opens. The row says the language in
+ * its own words, so it is found by someone who can't read the one set now.
+ */
 @Composable
 fun LanguageSettings(activity: Activity, previewTheme: AppTheme) {
     var isChoosing by remember { mutableStateOf(false) }
     val chosen = AppLanguage.chosen
-    LinkRow(
-        icon = Icons.Default.Language,
-        title = str(R.string.language_title),
-        subtitle = chosen?.endonym ?: str(R.string.language_of_phone, AppLanguage.current.endonym),
-        previewTheme = previewTheme,
-        onClick = { isChoosing = true },
-        trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
-    )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = str(R.string.language_title).uppercase(APP_LOCALE),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        LinkRow(
+            icon = Icons.Default.Language,
+            iconDescription = str(R.string.language_title),
+            title = AppLanguage.current.endonym,
+            subtitle = if (chosen == null) str(R.string.language_system) else "",
+            previewTheme = previewTheme,
+            onClick = { isChoosing = true },
+            trailingIcon = Icons.AutoMirrored.Filled.KeyboardArrowRight
+        )
+    }
     if (isChoosing) {
         LanguageDialog(chosen, previewTheme, onDismiss = { isChoosing = false }) { language ->
             isChoosing = false

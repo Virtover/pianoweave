@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,14 +82,17 @@ fun AdaptiveNavigation(
     val barColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)
 
     if (useRail) {
+        // A camera beside the rail takes its room from the screen, not from the rail's labels
+        val railInsets = NavigationRailDefaults.windowInsets
+        val railInset = railInsets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
         Row(modifier = Modifier.fillMaxSize().then(sky)) {
             NavigationRail(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .widthIn(min = if (isLarge) 104.dp else 88.dp, max = if (isLarge) 120.dp else 110.dp)
+                    .widthIn(min = if (isLarge) 104.dp else 88.dp, max = (if (isLarge) 120.dp else 110.dp) + railInset)
                     .drawBehind { edgeLight(accent, vertical = true) },
                 containerColor = barColor,
-                windowInsets = NavigationRailDefaults.windowInsets,
+                windowInsets = railInsets,
                 header = {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,

@@ -568,7 +568,8 @@ private fun AnnouncementCard(announcement: Announcement, onRemove: () -> Unit) {
                         text = if (announcement.dismissible) str(R.string.comp_ann_dismiss) else str(R.string.comp_ann_move_to_settings),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -751,7 +752,8 @@ private fun CriticalAnnouncementScreen(announcement: Announcement, onHideAnyway:
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.5.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
@@ -790,7 +792,8 @@ private fun CriticalAnnouncementScreen(announcement: Announcement, onHideAnyway:
                     Text(
                         text = str(R.string.comp_ann_hide_message),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -897,7 +900,7 @@ internal fun HideCriticalAnnouncementDialog(onConfirm: () -> Unit, onCancel: () 
                 shape = PillShape,
                 colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent)
             ) {
-                Text(str(R.string.comp_ann_keep_it), fontWeight = FontWeight.Black, fontSize = 13.sp, autoSize = wholeWords(13.sp))
+                Text(str(R.string.comp_ann_keep_it), fontWeight = FontWeight.Black, fontSize = 13.sp, autoSize = wholeWords(13.sp), textAlign = TextAlign.Center)
             }
         }
     }

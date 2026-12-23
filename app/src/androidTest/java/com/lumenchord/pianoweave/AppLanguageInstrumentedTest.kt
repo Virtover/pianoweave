@@ -6,15 +6,18 @@ import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.text.format.DateFormat
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -169,15 +172,15 @@ class AppLanguageInstrumentedTest {
     private fun settingsAt(language: Language): Float {
         rule.waitUntil(15_000) {
             AppLanguage.current == language && rule.onAllNodes(hasText(str(R.string.comp_settings_title))).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() &&
-                rule.onAllNodes(hasText(str(R.string.language_title))).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
+                rule.onAllNodes(hasContentDescription(str(R.string.language_title))).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1
         }
-        return rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(hasText(str(R.string.language_title))))
+        return rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(hasContentDescription(str(R.string.language_title))))
             .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
     }
 
     /** `-e shots true` keeps a picture of the open choice. */
     private fun chooseInDialog(name: String, picture: String) {
-        rule.onNodeWithText(str(R.string.language_title)).performScrollTo().performClick()
+        rule.onNodeWithContentDescription(str(R.string.language_title)).performScrollTo().performClick()
         rule.onNode(languageRow(name)).assertExists()
         if (InstrumentationRegistry.getArguments().getString("shots") == "true") {
             Thread.sleep(700)
@@ -193,7 +196,11 @@ class AppLanguageInstrumentedTest {
         choose(Language.ENGLISH)
         ActivityScenario.launch(MainActivity::class.java as Class<out Activity>).use {
             rule.onNodeWithContentDescription(str(R.string.comp_nav_open_settings)).performClick()
-            rule.onNodeWithText(str(R.string.language_title)).performScrollTo()
+            settingsAt(Language.ENGLISH)
+            // A little, so the row, near the top, stays in sight
+            rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange) and hasAnyDescendant(hasContentDescription(str(R.string.language_title))))
+                .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 90f) }
+            rule.waitForIdle()
             val before = settingsAt(Language.ENGLISH)
             assertTrue("scrolled down", before > 0f)
 
@@ -205,7 +212,7 @@ class AppLanguageInstrumentedTest {
             chooseInDialog(str(R.string.language_system), "lang_pl.png")
             settingsAt(AppLanguage.ofPhone())
             rule.waitUntil(5_000) { AppLanguage.chosen == null }
-            rule.onNodeWithText(str(R.string.language_of_phone, AppLanguage.ofPhone().endonym)).assertExists()
+            rule.onNodeWithText(str(R.string.language_system)).assertExists()
         }
     }
 }

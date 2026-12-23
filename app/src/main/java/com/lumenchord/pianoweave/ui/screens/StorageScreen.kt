@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import com.lumenchord.pianoweave.ui.components.AccentButton
@@ -194,7 +195,7 @@ fun StorageScreen(
                                 else MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
-                            Text(stringResource(R.string.common_ok), fontWeight = FontWeight.Black, fontSize = 13.sp)
+                            Text(stringResource(R.string.common_ok), fontWeight = FontWeight.Black, fontSize = 13.sp, textAlign = TextAlign.Center)
                         }
                     }
                 }
@@ -262,7 +263,8 @@ fun StorageScreen(
                                     text = stringResource(R.string.common_cancel),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center
                                 )
                             }
 
@@ -675,7 +677,8 @@ fun StorageScreen(
                     Text(
                         text = stringResource(if (songs.isEmpty()) R.string.storage_empty else R.string.storage_no_match),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
