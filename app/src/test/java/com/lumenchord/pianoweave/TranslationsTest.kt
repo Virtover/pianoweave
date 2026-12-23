@@ -2,6 +2,7 @@ package com.lumenchord.pianoweave
 
 import com.lumenchord.pianoweave.billing.formatMoney
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.util.Locale
@@ -57,6 +58,16 @@ class TranslationsTest {
         }
         assertEquals(emptyList<String>(), english.values.mapNotNull { entry -> tooLong(entry)?.let { "en ${entry.name}: $it" } })
         assertEquals(emptyList<String>(), problems { _, _, text -> tooLong(text) })
+    }
+
+    /** What the user agrees to by tapping it, so the sentence must name the button as it is. */
+    @Test
+    fun `the terms name their button`() {
+        for (language in Language.entries) {
+            val texts = TextFiles.read(language.tag)
+            fun words(name: String) = texts.getValue("main" to name).text
+            assertTrue(language.tag, words("terms_agree") in words("terms_agree_sentence"))
+        }
     }
 
     @Test

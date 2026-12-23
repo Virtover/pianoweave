@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_err_source_failed">Ce lien n’a pas pu être lu. Essayez un autre lien, ou importez plutôt le fichier.</string>
+    <string name="server_err_source_temporarily_unavailable">Les liens vidéo ne peuvent pas être lus pour le moment. Réessayez plus tard, ou importez plutôt le fichier.</string>
+    <string name="server_err_source_busy">Trop de vidéos sont en cours de vérification. Réessayez dans un instant.</string>
+    <string name="server_err_too_many_failed_links">Trop de liens n’ont pas pu être lus récemment. Réessayez plus tard, ou importez plutôt le fichier.</string>
+    <string name="server_err_source_video_unavailable">Cette vidéo n’est pas disponible : elle est peut-être privée, supprimée ou restreinte. Essayez un autre lien, ou importez plutôt le fichier.</string>
+    <string name="server_err_source_unsupported">Ce lien ne peut pas être transcrit. Importez plutôt le fichier.</string>
+    <string name="server_err_transcription_failed">La transcription a échoué.</string>
+    <string name="server_err_transcription_interrupted">Le serveur a redémarré pendant la transcription. Vos crédits ont été rendus ; touchez Transcrire pour réessayer.</string>
+    <string name="server_err_result_unavailable">Le résultat n’a pas pu être créé. Réessayez.</string>
+    <string name="server_err_video_too_long">Les vidéos peuvent durer jusqu’à %1$s minutes.</string>
+    <string name="server_err_video_too_long_unknown">Cette vidéo est trop longue pour le serveur.</string>
+    <string name="server_err_insufficient_minutes">Vous n’avez pas assez de crédits pour cette transcription.</string>
+    <plurals name="server_err_insufficient_minutes_needs">
+        <item quantity="one">Il vous faut au moins %1$d crédit pour lancer une transcription.</item>
+        <item quantity="other">Il vous faut au moins %1$d crédits pour lancer une transcription.</item>
+    </plurals>
+    <string name="server_err_invalid_clip">Cet extrait de l’enregistrement n’est pas valide. Vérifiez son début et sa fin.</string>
+    <string name="server_err_subscription_owned">Cet abonnement appartient à un autre compte.</string>
+    <string name="server_err_sheet_music_limit">Trop de partitions ont été créées récemment. Réessayez plus tard.</string>
+    <string name="server_err_sheet_music_busy">Une partition est déjà en cours de création pour vous. Réessayez dans un instant.</string>
+    <string name="server_err_sheet_music_failed">Impossible de créer une partition à partir de ce fichier MIDI.</string>
+    <string name="server_err_storage_full">Le serveur n’a plus d’espace de stockage. Réessayez plus tard.</string>
+    <string name="server_err_arrangement_unavailable">Ce serveur ne peut pas créer de transcriptions d’ensemble pour le moment.</string>
+    <string name="server_err_variant_unavailable">Cette transcription n’a pas cette version.</string>
+    <string name="server_err_lyrics_unavailable">Cette transcription n’a pas de paroles.</string>
+    <string name="server_err_database_unavailable">La base de données du serveur est indisponible. Réessayez dans un instant.</string>
+    <string name="server_err_no_stripe_customer">Rien n’a été acheté ici avec ce compte.</string>
+    <string name="server_err_no_subscription">Aucune formule n’est en cours.</string>
+    <string name="server_err_change_unavailable">Cette formule ne peut pas être modifiée pour le moment.</string>
+    <string name="server_err_subscription_exists">Cette formule est déjà en cours.</string>
+    <string name="server_err_request_expired">Cette page de paiement n’est plus valable. Recommencez l’achat.</string>
+    <string name="server_err_subscription_elsewhere">Une formule achetée dans une autre boutique est en cours.</string>
+
+    <string name="conn_err_offline">Vous êtes hors ligne. Activez le Wi-Fi ou les données mobiles, puis réessayez.</string>
+    <string name="conn_err_unknown_host_official">Impossible de joindre le serveur. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="conn_err_unknown_host_custom">Ce serveur est introuvable. Vérifiez son adresse dans les paramètres du serveur.</string>
+    <string name="conn_err_unknown_host_named">Impossible de joindre %1$s. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="conn_err_connect_official">Impossible de se connecter au serveur pour le moment. Réessayez dans un instant.</string>
+    <string name="conn_err_connect_custom">Impossible de se connecter à ce serveur. Vérifiez qu’il est en marche, ainsi que son adresse dans les paramètres du serveur.</string>
+    <string name="conn_err_connect_named">Impossible de se connecter à %1$s pour le moment. Réessayez dans un instant.</string>
+    <string name="conn_err_secure_official">Impossible d’établir une connexion sécurisée avec le serveur.</string>
+    <string name="conn_err_secure_custom">Impossible d’établir une connexion sécurisée avec ce serveur. Vérifiez si son adresse doit commencer par http:// ou https://.</string>
+    <string name="conn_err_secure_named">Impossible d’établir une connexion sécurisée avec %1$s.</string>
+    <string name="conn_err_timeout_official">Le serveur a mis trop de temps à répondre. Réessayez dans un instant.</string>
+    <string name="conn_err_timeout_custom">Ce serveur a mis trop de temps à répondre. Réessayez dans un instant.</string>
+    <string name="conn_err_timeout_named">%1$s a mis trop de temps à répondre. Réessayez dans un instant.</string>
+    <string name="conn_err_lost">La connexion a été perdue. Vérifiez votre connexion Internet et réessayez.</string>
+
+    <string name="maintenance_countdown_seconds">%1$d s</string>
+    <string name="maintenance_countdown_minutes">%1$d min</string>
+    <string name="maintenance_title_offline_until">Serveur hors ligne jusqu’à %1$s environ</string>
+    <string name="maintenance_title_offline">Serveur hors ligne</string>
+    <string name="maintenance_title_restarting">Le serveur redémarre</string>
+    <string name="maintenance_title_going_offline">Serveur hors ligne dans %1$s</string>
+    <string name="maintenance_title_restart_in">Redémarrage du serveur dans %1$s</string>
+    <string name="maintenance_detail_restart_planned">Les transcriptions en cours se poursuivront ensuite. Les nouvelles transcriptions longues devront peut-être attendre son retour.</string>
+    <string name="maintenance_detail_restarting">Il devrait revenir dans quelques minutes. Vos transcriptions se poursuivront alors.</string>
+    <string name="maintenance_detail_shutdown_planned_back">Les transcriptions en attente se poursuivront à son retour (vers %1$s).</string>
+    <string name="maintenance_detail_shutdown_planned">Les transcriptions en attente se poursuivront à son retour.</string>
+    <string name="maintenance_detail_offline">Les transcriptions en attente se poursuivront à son retour.</string>
+    <string name="maintenance_detail_with_reason">%1$s Motif : %2$s</string>
+    <string name="maintenance_waiting_offline">Le serveur est hors ligne. Votre transcription reste en attente et se poursuivra à son retour…</string>
+    <string name="maintenance_waiting_restarting">Le serveur redémarre. Votre transcription se poursuivra à son retour…</string>
+    <string name="maintenance_refusal_shutting_down">Le serveur s’arrête</string>
+    <string name="maintenance_refusal_restarting">Le serveur redémarre</string>
+    <string name="maintenance_refusal_offline_in">Le serveur sera hors ligne dans %1$s</string>
+    <string name="maintenance_refusal_restart_in">Le serveur redémarre dans %1$s</string>
+    <string name="maintenance_refusal">%1$s : les nouvelles transcriptions sont donc suspendues. %2$s</string>
+    <string name="maintenance_retry_in">Réessayez dans %1$s environ.</string>
+    <string name="maintenance_retry_after">Réessayez après %1$s.</string>
+    <string name="maintenance_retry_later">Réessayez plus tard.</string>
+
+    <string name="job_noun_transcription">transcription</string>
+    <string name="job_noun_ensemble">transcription d’ensemble</string>
+    <string name="job_noun_arrangement">arrangement</string>
+    <string name="job_failed_arrangement">Le serveur n’a pas pu créer cet arrangement.</string>
+    <string name="job_failed_ensemble">Le serveur n’a pas pu transcrire cet ensemble.</string>
+    <string name="job_failed_transcription">Le serveur n’a pas pu transcrire ce morceau.</string>
+    <string name="job_failed_interrupted">%1$s. Vos crédits ont été rendus ; touchez Transcrire pour réessayer.</string>
+    <string name="clip_describe">%1$s – %2$s</string>
+    <string name="clip_describe_to_end">%1$s – fin</string>
+    <string name="link_preview_title">Vidéo : %1$s</string>
+    <string name="link_preview_channel">de %1$s</string>
+    <string name="link_preview_length">durée %1$s</string>
+
+    <string name="auth_cannot_switch_during_job">Impossible de changer de compte pendant une transcription.</string>
+    <string name="auth_sign_in_failed">Échec de la connexion avec Google.</string>
+    <string name="sync_preparing">Préparation de la synchronisation cloud…</string>
+    <string name="sync_sign_in_required">Connexion à un compte Google requise pour la synchronisation.</string>
+    <string name="sync_checking_storage">Vérification du stockage cloud…</string>
+    <string name="sync_failure_delete">Suppression de « %1$s » sur Drive : %2$s</string>
+    <string name="sync_failure_upload">Envoi de « %1$s » : %2$s</string>
+    <string name="sync_failure_download">Téléchargement de « %1$s » : %2$s</string>
+    <string name="sync_failure_empty">Le fichier téléchargé « %1$s » est vide.</string>
+    <string name="sync_unknown_error">Erreur inconnue</string>
+    <string name="sync_progress_of">%1$s (%2$d sur %3$d)</string>
+    <string name="sync_progress_song">Synchronisation de %1$s</string>
+    <string name="sync_completed_with_errors">Synchronisation terminée avec des erreurs :\n\n</string>
+    <string name="sync_error_expired">L’accès à Google Drive pour %1$s a expiré ou a été retiré. Reconnectez-vous pour le rétablir.</string>
+    <string name="sync_error_not_granted">L’accès à Google Drive n’est pas accordé pour %1$s. Reconnectez-vous et autorisez Piano Weave à utiliser ses données Google Drive.</string>
+    <string name="sync_error_generic">Erreur de synchronisation : %1$s</string>
+    <string name="sync_error_connect">Impossible de se connecter à Google Drive.</string>
+
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_full">Complet</string>
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_advanced">Avancé</string>
+    <!-- fits 17: segmented control of levels -->
+    <string name="variant_intermediate">Intermédiaire</string>
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_easy">Facile</string>
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_beginner">Débutant</string>
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_raw">Brut</string>
+    <!-- fits 14: segmented control of levels -->
+    <string name="variant_original">Original</string>
+
+    <string name="sync_failed_delete">Impossible de supprimer le fichier du cloud : %1$s</string>
+    <string name="sync_network_error">Erreur réseau</string>
+    <string name="sync_failed_import">Impossible de synchroniser « %1$s » avec le cloud : %2$s</string>
+    <string name="import_added_to_library">Ajouté à la bibliothèque : %1$s</string>
+    <string name="import_failed">Impossible d’importer le fichier. Choisissez un fichier MIDI valide.</string>
+    <string name="export_file_piano_arrangement">%1$s (arrangement piano)</string>
+    <string name="export_file_ensemble">%1$s (ensemble)</string>
+    <plurals name="export_files_saved">
+        <item quantity="one">%1$d fichier, de %2$s à %3$s</item>
+        <item quantity="other">%1$d fichiers, de %2$s à %3$s</item>
+    </plurals>
+    <string name="export_saved_to_downloads">Enregistré dans Téléchargements : %1$s</string>
+    <string name="export_failed">Échec de l’export : %1$s</string>
+
+    <!-- fits 10: segmented control -->
+    <string name="keyboard_range_all">Les 88</string>
+    <!-- fits 10: segmented control; the range of keys the song uses -->
+    <string name="keyboard_range_song">Morceau</string>
+    <!-- fits 10: segmented control; a window of keys that follows the music -->
+    <string name="keyboard_range_follow">Suivre</string>
+    <!-- fits 10: segmented control; a range the user chooses -->
+    <string name="keyboard_range_custom">Perso</string>
+    <string name="server_status_online">En ligne</string>
+    <string name="server_status_offline">Hors ligne</string>
+    <string name="server_status_no_internet">Pas d’Internet</string>
+    <string name="server_status_checking">Vérification…</string>
+    <string name="server_status_unknown">Inconnu</string>
+    <string name="server_status_password_needed">Mot de passe requis</string>
+    <plurals name="retention_days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
+    <plurals name="retention_hours">
+        <item quantity="one">%1$d heure</item>
+        <item quantity="other">%1$d heures</item>
+    </plurals>
+    <plurals name="retention_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <plurals name="retention_seconds">
+        <item quantity="one">%1$d seconde</item>
+        <item quantity="other">%1$d secondes</item>
+    </plurals>
+    <string name="trim_length_failed">La durée de la vidéo n’a pas pu être lue. Réessayez dans un instant.</string>
+    <string name="developer_ended">Ce compte n’est plus un compte développeur sur ce serveur.</string>
+    <string name="developer_unreachable">Impossible de joindre le serveur : %1$s</string>
+    <string name="vm_status_paste_link">Collez un lien vidéo ci-dessus pour commencer.</string>
+    <string name="vm_status_ready_to_convert">Prêt pour la conversion.</string>
+    <string name="vm_status_choose_recording">Choisissez un enregistrement pour commencer.</string>
+    <string name="vm_status_recording">Enregistrement…</string>
+    <string name="vm_status_error">Erreur : %1$s</string>
+    <string name="vm_status_checking_balance">Vérification de votre solde…</string>
+    <string name="vm_status_checking_local">Recherche dans le cache local…</string>
+    <string name="vm_status_loaded_local">Chargé depuis le cache de la bibliothèque !</string>
+    <string name="vm_status_checking_cloud">Recherche dans le cache cloud…</string>
+    <string name="vm_status_loaded_cloud">Chargé depuis la bibliothèque cloud !</string>
+    <string name="vm_status_submitting">Envoi de la demande au serveur…</string>
+    <string name="vm_status_queued">Tâche mise en file d’attente…</string>
+    <string name="vm_status_ready_to_learn">À vous de jouer !</string>
+    <string name="vm_status_resuming">Reprise de la transcription…</string>
+    <string name="vm_status_reconnecting">Reconnexion au serveur…</string>
+    <string name="vm_status_job_queued">En attente dans la file du serveur…</string>
+    <string name="vm_status_arranging_title">Arrangement de « %1$s »…</string>
+    <string name="vm_status_transcribing_title">Transcription de « %1$s »…</string>
+    <string name="vm_status_ai_arranging">Le modèle d’IA arrange les notes…</string>
+    <string name="vm_status_ai_ensemble">Le modèle d’IA transcrit chaque instrument…</string>
+    <string name="vm_status_ai_transcribing">Le modèle d’IA transcrit les notes…</string>
+    <string name="vm_status_arrangement_completed">Arrangement terminé.</string>
+    <string name="vm_status_ensemble_completed">Transcription d’ensemble terminée.</string>
+    <string name="vm_status_transcription_completed">Transcription terminée.</string>
+    <string name="vm_status_loaded_from_cache">Chargé depuis le cache de la bibliothèque !</string>
+    <string name="vm_status_downloading_midi">Téléchargement du fichier MIDI…</string>
+    <string name="vm_status_retrying_download">Nouvelle tentative de téléchargement du MIDI…</string>
+    <string name="vm_status_cancelling">Annulation de la transcription…</string>
+    <string name="vm_status_cancelled">Transcription annulée.</string>
+    <string name="vm_job_gone_transcription">Cette transcription n’est plus sur le serveur ; elle a peut-être expiré. Touchez Transcrire pour la relancer.</string>
+    <string name="vm_job_gone_ensemble">Cette transcription d’ensemble n’est plus sur le serveur ; elle a peut-être expiré. Touchez Transcrire pour la relancer.</string>
+    <string name="vm_job_gone_arrangement">Cet arrangement n’est plus sur le serveur ; il a peut-être expiré. Touchez Transcrire pour le relancer.</string>
+    <string name="record_mic_failed">Le microphone n’a pas pu être démarré. Fermez les autres applis qui l’utilisent et réessayez.</string>
+    <string name="record_too_short">L’enregistrement était trop court. Enregistrez au moins quelques secondes.</string>
+    <string name="upload_cannot_open">Ce fichier n’a pas pu être ouvert.</string>
+    <string name="upload_type_unsupported">Ce type de fichier n’est pas pris en charge. Choisissez parmi : %1$s.</string>
+    <string name="upload_no_audio">Ce fichier ne contient pas d’audio à transcrire.</string>
+    <string name="upload_too_large">Ce fichier dépasse la limite de %1$s Mo du serveur.</string>
+    <string name="upload_too_long">Cet enregistrement dépasse la limite de %1$s minutes du serveur.</string>
+    <string name="upload_status">Envoi de « %1$s »…</string>
+    <string name="upload_status_percent">Envoi de « %1$s »… %2$d %%</string>
+    <string name="err_not_enough_credits">Vous n’avez pas assez de crédits pour cette transcription.</string>
+    <string name="err_ensemble_off">Ce serveur ne crée plus de transcriptions d’ensemble.</string>
+    <string name="err_arrangement_off">Ce serveur ne crée plus d’arrangements piano.</string>
+    <string name="err_ensemble_no_room">Pas de place pour une transcription d’ensemble pour le moment. Réessayez plus tard.</string>
+    <string name="err_arrangement_no_room">Pas de place pour un arrangement piano pour le moment. Réessayez plus tard.</string>
+    <string name="err_already_transcribed_expired">Ce morceau a déjà été transcrit, mais le résultat a expiré sur le serveur. Touchez Transcrire pour relancer.</string>
+    <string name="err_too_many_in_progress">Vous avez trop de transcriptions en cours. Attendez la fin de l’une d’elles, puis réessayez.</string>
+    <string name="err_app_version_turned_away">Le serveur a refusé cette version de l’appli. Une mise à jour devrait régler le problème.</string>
+    <string name="err_server_needs_password">Ce serveur demande un mot de passe. Saisissez-le dans les paramètres du serveur.</string>
+    <string name="err_server_requires_sign_in">Ce serveur exige une connexion Google. Votre compte Google n’est partagé qu’avec le serveur officiel.</string>
+    <string name="err_server_http">Erreur du serveur (HTTP %1$d)</string>
+    <string name="err_connection">Erreur de connexion</string>
+    <string name="err_links_off_in">Les liens vidéo ne peuvent pas être lus pour le moment. Réessayez dans %1$s, ou importez plutôt le fichier.</string>
+    <string name="err_links_off_later">Les liens vidéo ne peuvent pas être lus pour le moment. Réessayez plus tard, ou importez plutôt le fichier.</string>
+    <string name="wait_a_minute">une minute</string>
+    <plurals name="wait_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
+    <string name="wait_about_an_hour">environ une heure</string>
+    <plurals name="wait_about_hours">
+        <item quantity="one">environ %1$d heure</item>
+        <item quantity="other">environ %1$d heures</item>
+    </plurals>
+
+    <string name="sheet_vm_failed">La partition n’a pas pu être créée : %1$s</string>
+    <string name="sheet_vm_too_large">La partition de ce morceau est trop volumineuse pour cet appareil.</string>
+    <string name="sheet_vm_song_too_long">Ce morceau est trop long pour en faire une partition.</string>
+    <string name="sheet_vm_midi_unreadable">Le fichier MIDI de ce morceau est illisible.</string>
+    <string name="sheet_vm_midi_untransposable">Le fichier MIDI de ce morceau ne peut pas être transposé.</string>
+    <string name="sheet_vm_needs_newer_app">La partition de ce serveur nécessite une version plus récente de Piano Weave. Mettez l’appli à jour pour la voir.</string>
+    <string name="sheet_vm_incomplete">La partition du serveur est arrivée incomplète. Réessayez.</string>
+    <string name="sheet_vm_server_too_old">Ce serveur ne peut pas encore créer de partitions. Son propriétaire doit le mettre à jour.</string>
+    <string name="sheet_vm_sign_in">Connectez-vous au serveur pour créer des partitions.</string>
+    <string name="sheet_vm_server_refused">Le serveur n’a pas pu créer de partition pour ce morceau.</string>
+    <string name="sheet_vm_server_busy">Le serveur est occupé. Réessayez dans un instant.</string>
+    <string name="sheet_vm_server_error">Le serveur n’a pas pu créer la partition (erreur %1$d). Réessayez plus tard.</string>
+    <string name="sheet_vm_first_time_offline">Le serveur crée la partition la première fois. Vérifiez votre connexion et réessayez.</string>
+    <string name="sheet_vm_not_ready">La partition n’est pas encore prête.</string>
+    <string name="sheet_vm_prepare_failed">La partition n’a pas pu être préparée : %1$s</string>
+    <string name="sheet_vm_too_large_export">La partition de ce morceau est trop volumineuse pour être exportée sur cet appareil.</string>
+    <string name="sheet_vm_export_none_made">La partition n’a pas pu être créée.</string>
+    <plurals name="sheet_vm_export_partial">
+        <item quantity="one">%1$d fichier ; non créés : %2$s</item>
+        <item quantity="other">%1$d fichiers ; non créés : %2$s</item>
+    </plurals>
+    <string name="sheet_vm_default_file_name">Partition</string>
+    <string name="sheet_vm_hint_pdf">Pour imprimer ou partager</string>
+    <string name="sheet_vm_hint_musicxml">Pour MuseScore, Sibelius ou Finale</string>
+    <plurals name="transpose_up_semitones">
+        <item quantity="one">%1$d demi-ton plus haut</item>
+        <item quantity="other">%1$d demi-tons plus haut</item>
+    </plurals>
+    <plurals name="transpose_down_semitones">
+        <item quantity="one">%1$d demi-ton plus bas</item>
+        <item quantity="other">%1$d demi-tons plus bas</item>
+    </plurals>
+
+    <string name="upload_default_name">Enregistrement</string>
+
+    <string name="ble_peripheral_permission">Autorisation Bluetooth requise</string>
+    <string name="ble_peripheral_no_bluetooth">Ce téléphone n’a pas de Bluetooth</string>
+    <string name="ble_peripheral_off">Le Bluetooth est désactivé</string>
+    <string name="ble_peripheral_unsupported">Ce téléphone ne peut pas faire office d’appareil Bluetooth MIDI</string>
+    <string name="ble_peripheral_no_response">Le Bluetooth n’a pas répondu, réessayez</string>
+    <string name="ble_peripheral_visible_error">Impossible de rendre le téléphone visible (erreur %1$d)</string>
+    <string name="ble_peripheral_visible_failed">Impossible de rendre le téléphone visible</string>
+    <string name="ble_pairing_unfinished">L’appairage n’a pas abouti. Touchez le clavier pour réessayer, puis acceptez la demande.</string>
+    <string name="ble_pairing_failed_again">L’appairage a de nouveau échoué. Retirez cet appareil de la liste Bluetooth du clavier (ou de l’ordinateur sur lequel il fonctionne), retirez le clavier des paramètres Bluetooth de cet appareil, puis touchez de nouveau le clavier.</string>
+    <string name="ble_allow_access">Autorisez l’accès Bluetooth pour trouver des claviers</string>
+    <string name="ble_turn_on">Activez le Bluetooth pour trouver des claviers</string>
+    <string name="ble_scan_error">Impossible de rechercher des claviers (erreur %1$d)</string>
+    <string name="ble_scan_failed">Impossible de rechercher des claviers</string>
+    <string name="ble_none_found_location">Aucun clavier trouvé. Son Bluetooth est-il activé ? (Sur cette version d’Android, la localisation doit aussi être activée.)</string>
+    <string name="ble_none_found">Aucun clavier trouvé. Son Bluetooth est-il activé, et n’est-il pas connecté à un autre appareil ?</string>
+    <string name="ble_not_midi">Cet appareil n’est pas un clavier MIDI.</string>
+    <string name="ble_connect_failed">Connexion impossible. Le clavier est-il allumé et à proximité ?</string>
+    <string name="ble_no_answer">Le clavier n’a pas répondu. Est-il allumé et à proximité ?</string>
+    <string name="ble_reconnect_failed">Impossible de se reconnecter à %1$s. Touchez-le pour réessayer.</string>
+    <string name="ble_disconnected">%1$s est déconnecté. Il se reconnectera à son retour.</string>
+    <string name="ble_default_keyboard_name">Clavier MIDI Bluetooth</string>
+    <string name="midi_default_keyboard_name">Clavier MIDI</string>
+    <string name="export_channel_name">Exports</string>
+    <string name="export_channel_description">Progression de l’export MIDI</string>
+    <string name="export_notification_exporting">Export vers Téléchargements…</string>
+    <string name="export_failed_no_reason">Échec de l’export</string>
+
+    <string name="export_create_failed">Impossible de créer le fichier dans Téléchargements</string>
+
+</resources>

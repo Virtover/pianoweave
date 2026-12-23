@@ -158,7 +158,7 @@
         <item quantity="one">%1$d minute of AI transcription</item>
         <item quantity="other">%1$d minutes of AI transcription</item>
     </plurals>
-    <!-- fits 6: the verb on a pack's button when its price is not known -->
+    <!-- fits 10: the verb on a pack's button when its price is not known -->
     <string name="shop_buy">Buy</string>
     <string name="shop_packs_note">Purchased credits never expire; used after plan or free credits.</string>
     <!-- Under "Unlimited" on the balance. %1$s: the plan's name -->
@@ -200,11 +200,11 @@
     <string name="cancel_body_ensemble_billed">Are you sure you want to cancel this ensemble transcription job? Progress (%1$d%%) will be lost and part of your credits will be consumed for the work already processed.</string>
     <string name="cancel_body_transcription">Are you sure you want to cancel this transcription job? Progress (%1$d%%) will be lost.</string>
     <string name="cancel_body_transcription_billed">Are you sure you want to cancel this transcription job? Progress (%1$d%%) will be lost and part of your credits will be consumed for the work already processed.</string>
-    <!-- fits 16: half-width button beside "Cancel Job"; may wrap to two lines -->
+    <!-- fits 30: half-width button beside "Cancel Job"; may wrap to two lines -->
     <string name="cancel_keep_arranging">Keep Arranging</string>
-    <!-- fits 18: half-width button beside "Cancel Job"; may wrap to two lines -->
+    <!-- fits 30: half-width button beside "Cancel Job"; may wrap to two lines -->
     <string name="cancel_keep_transcribing">Keep Transcribing</string>
-    <!-- fits 12: half-width button beside the "Keep" button; may wrap to two lines -->
+    <!-- fits 22: half-width button beside the "Keep" button; may wrap to two lines -->
     <string name="cancel_job">Cancel Job</string>
 
     <!-- ===== Discard a microphone recording ===== -->
@@ -223,7 +223,7 @@
     <string name="credits_needed_title">More Credits Needed</string>
     <!-- fits 14: half-width button -->
     <string name="credits_needed_open_shop">Open shop</string>
-    <!-- fits 14: half-width button -->
+    <!-- fits 22: half-width button -->
     <string name="credits_needed_buy">Buy credits</string>
     <!-- The first part of the message. %1$d: the credits the user has; %2$s: what the transcription needs, "3 credits" -->
     <plurals name="credits_needed_have">
@@ -280,9 +280,9 @@
     <!-- A list entry: a part that covers the whole song -->
     <string name="overlap_whole_song">The whole song</string>
     <string name="overlap_make_anyway">Make it anyway? Both stay in your library.</string>
-    <!-- fits 18: half-width button; may wrap to two lines -->
+    <!-- fits 34: half-width button; may wrap to two lines -->
     <string name="overlap_arrange_anyway">Arrange anyway</string>
-    <!-- fits 20: half-width button; may wrap to two lines -->
+    <!-- fits 34: half-width button; may wrap to two lines -->
     <string name="overlap_transcribe_anyway">Transcribe anyway</string>
 
     <!-- ===== Support dialog ===== -->
@@ -295,9 +295,9 @@
     <string name="terms_title">Before You Transcribe</string>
     <string name="terms_piano_only">The AI transcription turns only the piano part into MIDI. Vocals and other instruments are left out, so it isn\'t a full arrangement. Solo piano works best.</string>
     <!-- %1$s: the link's words (the next entry), which open the Terms of Service -->
-    <string name="terms_agree_sentence">Only transcribe music you have the right to copy and modify. By tapping Agree &amp; Continue, you agree to the %1$s</string>
+    <string name="terms_agree_sentence">Only transcribe music you have the right to copy and modify. By tapping Agree &amp; Continue, you agree to the %1$s.</string>
     <string name="terms_link">Terms of Service</string>
-    <!-- fits 20: button, larger share of the row than Cancel; may wrap to two lines -->
+    <!-- fits 32: button, larger share of the row than Cancel; may wrap to two lines -->
     <string name="terms_agree">Agree &amp; Continue</string>
 
     <!-- ===== Account title dialog ===== -->
@@ -410,7 +410,7 @@
     <string name="welcome_step_play_3">3. Play along</string>
     <string name="welcome_play">When it\'s ready, tap Start practicing and play the falling notes on your piano. Your songs are kept in the Library tab.</string>
     <string name="welcome_scroll_more">Scroll for more</string>
-    <!-- fits 10: text button on the left of the controls row -->
+    <!-- fits 14: text button on the left of the controls row -->
     <string name="welcome_skip">Skip</string>
     <!-- fits 14: filled button of the controls row, beside "Back" -->
     <string name="welcome_lets_start">Let\'s start</string>
@@ -553,11 +553,11 @@
     <!-- A made-up video's channel line -->
     <string name="tut_channel_music">Music channel · 120K views</string>
     <string name="tut_channel_piano">Piano channel · 120K views</string>
-    <!-- fits 10: buttons of a video app's page, in a pill -->
+    <!-- fits 14: buttons of a video app's page, in a pill -->
     <string name="tut_share">Share</string>
     <!-- fits 10: a video app's "save to playlist" button -->
     <string name="tut_save">Save</string>
-    <!-- fits 12: icon captions of a phone's share sheet, four across; wraps to two lines -->
+    <!-- fits 18: icon captions of a phone's share sheet, four across; wraps to two lines -->
     <string name="tut_copy_link">Copy link</string>
     <!-- fits 12: icon captions of a phone's share sheet -->
     <string name="tut_messages">Messages</string>

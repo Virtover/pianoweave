@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shop_bought_elsewhere">Votre formule a été achetée en dehors de cette version de l’appli. Pour la modifier ou la résilier, rendez-vous là où vous l’avez achetée.</string>
+    <string name="stripe_payment_issue">Problème de paiement — mettez à jour vos informations de paiement</string>
+    <string name="stripe_bought_in_play">Votre formule a été achetée via Google Play. Pour la modifier ou la résilier, utilisez Google Play ; cela n’est pas possible ici.</string>
+    <string name="stripe_err_elsewhere">Vous avez déjà une formule achetée via Google Play. Résiliez-la d’abord dans Google Play ; une fois qu’elle sera terminée, vous pourrez vous abonner ici.</string>
+    <string name="stripe_err_exists">Vous avez déjà une formule. Pour la modifier, la gérer ou la résilier, utilisez son encadré dans la boutique.</string>
+    <string name="stripe_err_no_subscription">Il n’y a plus de formule en cours.</string>
+    <string name="stripe_err_change_unavailable">Votre formule ne peut pas être modifiée pour le moment. Rien n’a été débité ; réessayez plus tard.</string>
+    <string name="stripe_err_expired">Le prix ou l’offre a changé entre-temps. Rien n’a été débité ; consultez les prix actuels de la boutique et réessayez.</string>
+    <string name="stripe_err_no_customer">Ce compte n’a pas encore de paiements à gérer.</string>
+    <string name="stripe_err_not_offered">Ce produit n’est plus proposé. Fermez la boutique et rouvrez-la pour voir les offres actuelles.</string>
+    <string name="stripe_err_sign_in">Votre connexion n’a pas pu être confirmée. Reconnectez-vous et réessayez.</string>
+    <string name="stripe_err_conflict">Ce n’est pas possible pour votre compte pour le moment. Rien n’a été débité.</string>
+    <string name="stripe_err_too_many_later">Trop de tentatives en peu de temps. Réessayez dans quelques minutes.</string>
+    <plurals name="stripe_err_too_many_seconds">
+        <item quantity="one">Trop de tentatives en peu de temps. Réessayez dans %1$d seconde.</item>
+        <item quantity="other">Trop de tentatives en peu de temps. Réessayez dans %1$d secondes.</item>
+    </plurals>
+    <plurals name="stripe_err_too_many_minutes">
+        <item quantity="one">Trop de tentatives en peu de temps. Réessayez dans %1$d minute.</item>
+        <item quantity="other">Trop de tentatives en peu de temps. Réessayez dans %1$d minutes.</item>
+    </plurals>
+    <string name="stripe_err_unreachable">Le service de paiement est inaccessible pour le moment. Rien n’a été débité ; réessayez dans quelques minutes.</string>
+    <string name="stripe_err_switched_off">Les achats sont désactivés sur le serveur pour le moment. Rien n’a été débité ; réessayez plus tard.</string>
+    <string name="stripe_err_server">Le serveur rencontre un problème pour le moment. Rien n’a été débité ; réessayez dans quelques minutes.</string>
+    <string name="stripe_err_refused">Le serveur a refusé cette demande (code %1$d). Rien n’a été débité.</string>
+    <plurals name="stripe_paid_plan_credited">
+        <item quantity="one">Votre formule est active. %1$d crédit a été ajouté.</item>
+        <item quantity="other">Votre formule est active. %1$d crédits ont été ajoutés.</item>
+    </plurals>
+    <string name="stripe_paid_plan">Votre formule est active.</string>
+    <plurals name="stripe_paid_credited">
+        <item quantity="one">Paiement reçu. %1$d crédit a été ajouté.</item>
+        <item quantity="other">Paiement reçu. %1$d crédits ont été ajoutés.</item>
+    </plurals>
+    <string name="stripe_paid">Paiement reçu. Vos crédits sont dans votre solde.</string>
+    <string name="stripe_not_opened">Page de paiement non ouverte</string>
+    <string name="stripe_not_saved">Le paiement n’a pas pu être enregistré sur cet appareil, il n’a donc pas été lancé. Libérez de l’espace et réessayez.</string>
+    <string name="stripe_one_moment">Un instant</string>
+    <string name="stripe_account_loading">Votre compte est encore en cours de chargement. Réessayez dans un instant.</string>
+    <string name="stripe_no_browser">Aucun navigateur n’a pu ouvrir la page. Installez-en un ou activez-en un, puis réessayez.</string>
+    <string name="stripe_other_account">Vous utilisez maintenant un autre compte, ou aucun compte n’est connecté. Rouvrez la boutique et réessayez.</string>
+    <string name="stripe_went_wrong">Un problème est survenu. Rien n’a été débité ; réessayez.</string>
+    <string name="stripe_not_possible">Impossible pour le moment</string>
+    <string name="stripe_untrusted_page">Le serveur a envoyé une page à laquelle l’appli ne fait pas confiance, elle n’a donc pas été ouverte. Rien n’a été débité.</string>
+    <string name="stripe_processing_title">Paiement en cours de traitement</string>
+    <string name="stripe_processing_text">Votre paiement est encore en cours de traitement. Ce que vous avez acheté sera ajouté dès qu’il sera terminé ; vous n’avez rien d’autre à faire.</string>
+    <string name="stripe_confirmed">Paiement confirmé</string>
+    <string name="stripe_change_waiting_title">Un changement de formule est en attente</string>
+    <string name="stripe_change_waiting_text">Votre formule changera à son prochain renouvellement. Pour choisir un autre changement, conservez d’abord votre formule actuelle.</string>
+    <string name="stripe_keep_plan">Garder la formule actuelle</string>
+    <string name="stripe_cancel_at_end">Résilier à la fin de la période</string>
+    <string name="stripe_payment_details">Informations de paiement et factures</string>
+</resources>

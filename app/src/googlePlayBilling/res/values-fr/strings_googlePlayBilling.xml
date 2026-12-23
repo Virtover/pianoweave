@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shop_bought_elsewhere">Votre formule a été achetée en dehors de Google Play. Pour la modifier ou la résilier, utilisez le lien figurant dans l’e-mail de reçu de votre achat.</string>
+    <string name="play_payment_issue">Problème de paiement — corrigez-le dans Google Play</string>
+    <string name="play_subscription_owned">Cet abonnement Google Play appartient à un autre compte Piano Weave. Connectez-vous avec ce compte pour l’utiliser, ou gérez l’abonnement dans Google Play.</string>
+    <string name="play_purchase_failed">Google Play n’a pas pu finaliser l’achat (code : %1$d).</string>
+    <string name="play_subscription_title">Abonnement</string>
+    <string name="play_not_completed_title">Achat non finalisé</string>
+    <string name="play_not_completed_text">Google Play n’a pas pu finaliser l’achat. Vous pourrez réessayer plus tard.</string>
+    <string name="play_almost_there">Presque terminé</string>
+    <string name="play_subscription_later">Votre abonnement est payé et enregistré. Nous le confirmerons dès que le serveur sera de nouveau disponible ; vous n’avez rien d’autre à faire.</string>
+    <string name="play_pack_later">Votre achat est payé et enregistré. Nous ajouterons les crédits dès que le serveur sera de nouveau disponible ; vous n’avez rien d’autre à faire.</string>
+    <string name="play_plan_change_scheduled">Changement de formule programmé</string>
+    <string name="play_not_confirmed_title">Abonnement non confirmé</string>
+    <string name="play_not_confirmed_text">Le serveur n’a pas pu confirmer cet abonnement. Si un montant a été débité, Google Play rembourse les abonnements non confirmés.</string>
+    <string name="play_payment_pending_title">Paiement en attente</string>
+    <string name="play_payment_pending_text">Google Play attend encore votre paiement. Votre achat sera ajouté dès que le paiement aura abouti.</string>
+    <string name="play_one_moment">Un instant</string>
+    <string name="play_account_loading">Votre compte est encore en cours de chargement. Réessayez dans un instant.</string>
+    <string name="play_billing_unavailable">Google Play Billing n’est pas disponible. Vérifiez qu’un compte est bien connecté au Play Store.</string>
+    <string name="play_manage">Gérer dans Google Play</string>
+    <string name="play_cancel_anytime">Résiliable à tout moment dans Google Play.</string>
+    <string name="play_other_play_account">Votre formule a été achetée avec un autre compte Google Play. Pour la modifier, utilisez Google Play avec ce compte.</string>
+</resources>

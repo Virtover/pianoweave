@@ -9,16 +9,16 @@
     <string name="server_err_source_video_unavailable">This video isn\'t available: it may be private, removed or restricted. Try another link, or upload the file instead.</string>
     <string name="server_err_source_unsupported">This link can\'t be transcribed. Upload the file instead.</string>
     <string name="server_err_transcription_failed">The transcription failed.</string>
-    <string name="server_err_transcription_interrupted">The server was restarted during the transcription. Its minutes were given back; tap Transcribe to try again.</string>
+    <string name="server_err_transcription_interrupted">The server was restarted during the transcription. Its credits were given back; tap Transcribe to try again.</string>
     <string name="server_err_result_unavailable">The result couldn\'t be made. Try again.</string>
     <!-- %1$s: the longest video length in minutes, e.g. 60 or 7.5 -->
     <string name="server_err_video_too_long">Videos can be up to %1$s minutes long.</string>
     <string name="server_err_video_too_long_unknown">This video is too long for the server.</string>
-    <string name="server_err_insufficient_minutes">You don\'t have enough minutes for this transcription.</string>
+    <string name="server_err_insufficient_minutes">You don\'t have enough credits for this transcription.</string>
     <!-- %1$d: the minutes a transcription needs at least -->
     <plurals name="server_err_insufficient_minutes_needs">
-        <item quantity="one">You need at least %1$d minute to start a transcription.</item>
-        <item quantity="other">You need at least %1$d minutes to start a transcription.</item>
+        <item quantity="one">You need at least %1$d credit to start a transcription.</item>
+        <item quantity="other">You need at least %1$d credits to start a transcription.</item>
     </plurals>
     <string name="server_err_invalid_clip">That part of the recording isn\'t valid. Check its start and end.</string>
     <string name="server_err_subscription_owned">This subscription belongs to another account.</string>
@@ -99,7 +99,7 @@
     <string name="job_failed_ensemble">The server could not transcribe this ensemble.</string>
     <string name="job_failed_transcription">The server could not transcribe this.</string>
     <!-- %1$s: the server's own explanation without its closing full stop -->
-    <string name="job_failed_interrupted">%1$s. Its minutes were given back; tap Transcribe to try again.</string>
+    <string name="job_failed_interrupted">%1$s. Its credits were given back; tap Transcribe to try again.</string>
     <!-- A part of a recording: %1$s the start, %2$s the end, as 0:30 -->
     <string name="clip_describe">%1$s – %2$s</string>
     <!-- A part that runs to the end of the recording: %1$s the start, as 0:30 -->
@@ -346,7 +346,7 @@
     <string name="ble_peripheral_visible_error">Couldn\'t make the phone visible (error %1$d)</string>
     <string name="ble_peripheral_visible_failed">Couldn\'t make the phone visible</string>
     <string name="ble_pairing_unfinished">Pairing didn\'t finish. Tap the keyboard to try again, and accept the request.</string>
-    <string name="ble_pairing_failed_again">Pairing failed again. Remove this device from the keyboard\'s Bluetooth list (or the computer it runs on), and from this device\'s Bluetooth settings, then tap the keyboard again.</string>
+    <string name="ble_pairing_failed_again">Pairing failed again. Remove this device from the keyboard\'s Bluetooth list (or the computer it runs on), and the keyboard from this device\'s Bluetooth settings, then tap the keyboard again.</string>
     <string name="ble_allow_access">Allow Bluetooth access to find keyboards</string>
     <string name="ble_turn_on">Turn Bluetooth on to find keyboards</string>
     <!-- %1$d: an Android error number -->

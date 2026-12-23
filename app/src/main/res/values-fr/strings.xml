@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_close">Fermer</string>
+    <string name="common_done">Terminé</string>
+    <string name="common_cancel">Annuler</string>
+    <string name="common_ok">OK</string>
+    <string name="common_not_now">Plus tard</string>
+    <string name="common_retry">Réessayer</string>
+    <string name="common_delete">Supprimer</string>
+    <string name="common_save">Enregistrer</string>
+    <string name="common_continue">Continuer</string>
+    <string name="common_back">Retour</string>
+
+    <string name="language_title">Langue</string>
+    <string name="language_system">Langue du système</string>
+    <string name="language_of_phone">Langue du système · %1$s</string>
+
+    <string name="view_falling_notes">Notes qui tombent</string>
+    <string name="view_sheet_music">Partition</string>
+    <string name="view_chord_chart">Accords</string>
+    <string name="view_setting_title">Affichage</string>
+    <string name="view_setting_help">Balayez l’écran sur le côté pendant la lecture pour changer d’affichage.</string>
+    <!-- fits 9 -->
+    <string name="view_notes_short">Notes</string>
+    <!-- fits 9 -->
+    <string name="view_score_short">Partition</string>
+    <!-- fits 14 -->
+    <string name="lyrics_setting">Paroles</string>
+    <!-- fits 10 -->
+    <string name="lyrics_off">Non</string>
+    <!-- fits 10 -->
+    <string name="lyrics_on">Oui</string>
+    <!-- fits 10 -->
+    <string name="lyrics_beside">À côté</string>
+    <!-- fits 10 -->
+    <string name="lyrics_below">Dessous</string>
+    <string name="lyrics_off_spoken">Paroles masquées</string>
+    <string name="lyrics_on_spoken">Paroles affichées</string>
+    <string name="lyrics_beside_spoken">Paroles à côté des accords</string>
+    <string name="lyrics_below_spoken">Paroles sous les accords</string>
+    <string name="lyrics_approximate">Dans ce morceau, les paroles ne coïncident pas toujours exactement avec les notes.</string>
+    <string name="lyrics_setting_help">Tirées des sous-titres de la vidéo, ou les vôtres</string>
+    <string name="lyrics_none_yet">Ce morceau n’a pas encore de paroles. Pour en ajouter, ouvrez Accords et touchez le crayon.</string>
+    <string name="lyrics_shown_again">Paroles affichées. %1$s</string>
+    <!-- fits 14 -->
+    <string name="chords_names">Accords</string>
+    <!-- fits 10 -->
+    <string name="chords_names_full">Complets</string>
+    <!-- fits 10 -->
+    <string name="chords_names_simple">Simples</string>
+    <string name="chords_names_full_spoken">Accords complets</string>
+    <string name="chords_names_simple_spoken">Accords simples</string>
+    <!-- fits 14 -->
+    <string name="chords_repeats">Répétitions</string>
+    <!-- fits 10 -->
+    <string name="chords_repeats_full">Complètes</string>
+    <!-- fits 10 -->
+    <string name="chords_repeats_short">Abrégées</string>
+    <string name="chords_repeats_full_spoken">Répétitions écrites en entier</string>
+    <string name="chords_repeats_short_spoken">Répétitions abrégées</string>
+    <string name="chords_repeats_help">Abrégées : une section qui revient est seulement nommée</string>
+    <string name="chords_preview">Aperçu de la grille d’accords avec ces paramètres</string>
+    <string name="chords_preview_line_1">La lumière du matin se lève</string>
+    <string name="chords_preview_line_2">Sur les collines</string>
+    <string name="chords_preview_line_3">Chantez avec moi</string>
+    <string name="hint_views_swipe">Balayez vers la gauche ou la droite pour voir la partition et les accords</string>
+    <string name="sheet_failed_other_views">Les notes qui tombent fonctionnent toujours : balayez vers la gauche ou la droite pour changer d’affichage.</string>
+    <string name="chords_failed_other_views">Les notes qui tombent et la partition fonctionnent toujours : balayez vers la gauche ou la droite pour changer d’affichage.</string>
+
+    <string name="chords_loading">Recherche des accords…</string>
+    <string name="chords_none">Impossible de créer une grille d’accords pour ce morceau.</string>
+    <string name="chords_try_again">Réessayer</string>
+    <string name="chords_no_chord">N.C.</string>
+    <string name="chords_bar_description">Mesure %1$d : %2$s</string>
+    <string name="chords_change_description">%1$s à %2$s</string>
+    <string name="chord_spoken_sharp">%1$s dièse</string>
+    <string name="chord_spoken_flat">%1$s bémol</string>
+    <string name="chord_spoken_quality">%1$s %2$s</string>
+    <string name="chord_spoken_over">%1$s sur %2$s</string>
+    <string name="chord_spoken_m">mineur</string>
+    <string name="chord_spoken_7">sept</string>
+    <string name="chord_spoken_maj7">septième majeure</string>
+    <string name="chord_spoken_m7">mineur sept</string>
+    <string name="chord_spoken_sus4">quarte suspendue</string>
+    <string name="chord_spoken_sus2">seconde suspendue</string>
+    <string name="chord_spoken_dim">diminué</string>
+    <string name="chord_spoken_add9">neuvième ajoutée</string>
+    <string name="chord_spoken_madd9">mineur neuvième ajoutée</string>
+    <string name="chords_no_chord_spoken">aucun accord</string>
+
+    <string name="section_intro">Intro</string>
+    <string name="section_verse">Couplet</string>
+    <string name="section_pre_chorus">Pré-refrain</string>
+    <string name="section_chorus">Refrain</string>
+    <string name="section_bridge">Pont</string>
+    <string name="section_interlude">Interlude</string>
+    <string name="section_outro">Outro</string>
+    <string name="section_section">Section</string>
+    <string name="section_numbered">%1$s %2$d</string>
+    <string name="section_repeat_of">Comme : %1$s</string>
+    <string name="section_times">%1$s ×%2$d</string>
+    <string name="section_times_mark">×%1$d</string>
+    <string name="section_times_description">jouée %1$d fois</string>
+    <string name="sections_from_earlier_chart">Vos sections ont été créées pour une version antérieure de la grille de ce morceau et peuvent ne pas y correspondre exactement.</string>
+    <string name="section_show_bars">Afficher les mesures</string>
+    <string name="section_hide_bars">Masquer les mesures</string>
+    <string name="section_key">Tonalité : %1$s</string>
+
+    <!-- fits 12 -->
+    <string name="edit_sections_done">Terminé</string>
+    <string name="rename_label">Nom de la section</string>
+    <string name="rename_whole_group">Les %1$d sections avec ces accords</string>
+    <string name="rename_use_suggested">Revenir à « %1$s »</string>
+    <!-- fits 10 -->
+    <string name="edit_undo">Annuler</string>
+    <string name="reset_sections">Sections</string>
+    <string name="reset_chords">Accords</string>
+    <string name="reset_everything">Tout</string>
+    <string name="reset_done">Retour à la grille d’origine</string>
+    <string name="edit_chart_description">Modifier les accords et les sections</string>
+    <string name="edit_title">Modification</string>
+    <string name="edit_collapse_repeats">Abréger les répétitions</string>
+    <string name="edit_expand_repeats">Écrire les répétitions en entier</string>
+    <string name="edit_place_in_section">%1$s, mesure %2$d, temps %3$d</string>
+    <string name="edit_no_change">Pas de changement d’accord ici</string>
+    <string name="chord_change">Changer l’accord</string>
+    <string name="chord_write">Écrire un accord ici</string>
+    <string name="section_rename">Renommer la section</string>
+    <string name="edit_more">Plus d’options</string>
+    <string name="edit_reset_item">Rétablir : %1$s</string>
+    <string name="edit_paste_lyrics_menu">Coller les paroles</string>
+    <string name="edit_undo_shortcut">Annuler (Ctrl+Z)</string>
+    <string name="edit_redo_shortcut">Rétablir (Ctrl+Maj+Z)</string>
+    <string name="edit_selected_beat">Mesure %1$d, temps %2$d</string>
+    <string name="edit_this_cell">Modifier</string>
+    <string name="edit_beat_action">Modifier le temps %1$d</string>
+    <string name="chord_field">Accord</string>
+    <string name="chord_invalid">Cet accord ne peut pas être écrit dans la grille. Essayez C, Am, F#m7, Bbmaj7, Dsus4 ou G/B.</string>
+    <string name="chord_earlier_description">Avancer l’accord d’un temps</string>
+    <string name="chord_later_description">Retarder l’accord d’un temps</string>
+    <string name="chord_remove_description">Supprimer ce changement d’accord</string>
+    <string name="chord_revert_description">Rétablir ici la grille d’origine</string>
+    <string name="section_split_here">Nouvelle section ici</string>
+    <string name="section_add_here">Créer une section</string>
+    <string name="section_start_earlier">Commencer une mesure plus tôt</string>
+    <string name="section_start_later">Commencer une mesure plus tard</string>
+    <string name="section_end_earlier">Finir une mesure plus tôt</string>
+    <string name="section_end_later">Finir une mesure plus tard</string>
+    <string name="section_start_label">Début</string>
+    <string name="section_end_label">Fin</string>
+    <string name="section_merge">Fusionner avec la suivante</string>
+    <string name="section_remove">Supprimer la section</string>
+    <string name="section_passes">Jouée</string>
+    <string name="section_passes_fewer">Moins de fois de suite</string>
+    <string name="section_passes_more">Plus de fois de suite</string>
+    <string name="section_bars_range">Mesures %1$d–%2$d</string>
+    <string name="status_chord_set">%1$s à la mesure %2$d</string>
+    <string name="status_chord_set_unmetered">Accord remplacé par %1$s</string>
+    <string name="status_chord_moved">Déplacé à la mesure %1$d, temps %2$d</string>
+    <string name="status_chord_removed">Changement d’accord supprimé</string>
+    <string name="status_chord_reverted">Retour à l’accord de la grille</string>
+    <string name="status_renamed">Renommée en %1$s</string>
+    <string name="status_section_split">Nouvelle section à partir de la mesure %1$d</string>
+    <string name="status_section_merged">Sections fusionnées</string>
+    <string name="status_section_removed">Section supprimée</string>
+    <string name="status_section_added">Section créée</string>
+    <string name="status_section_bars">%1$s : mesures %2$d–%3$d</string>
+    <string name="status_section_times">%1$s : jouée %2$d fois de suite</string>
+    <string name="status_section_once">%1$s : jouée une fois</string>
+    <string name="status_undone">Annulé</string>
+    <string name="status_redone">Rétabli</string>
+    <string name="reset_lyrics">Paroles</string>
+    <string name="lyric_field">Paroles</string>
+    <string name="lyric_add">Ajouter des paroles</string>
+    <string name="lyric_split_description">Couper la ligne à l’endroit du curseur</string>
+    <string name="lyric_join">Joindre à la suivante</string>
+    <string name="lyric_remove">Supprimer</string>
+    <string name="lyric_start">Début</string>
+    <string name="lyric_beat_earlier">Un temps plus tôt</string>
+    <string name="lyric_beat_later">Un temps plus tard</string>
+    <string name="lyric_bar_earlier">Une barre de mesure plus tôt</string>
+    <string name="lyric_bar_later">Une barre de mesure plus tard</string>
+    <string name="lyrics_paste_empty">Copiez d’abord les paroles (depuis n’importe où), puis collez-les ici.</string>
+    <string name="lyrics_automatic">Paroles issues des sous-titres automatiques : certains mots peuvent être mal compris.</string>
+    <string name="status_lyric_added">Paroles ajoutées</string>
+    <string name="status_lyric_set">Paroles modifiées</string>
+    <string name="status_lyric_removed">Ligne supprimée</string>
+    <string name="status_lyric_moved">La ligne commence à %1$s</string>
+    <string name="status_lyric_split">Ligne coupée</string>
+    <string name="status_lyric_joined">Lignes jointes</string>
+    <plurals name="status_lyrics_pasted">
+        <item quantity="one">%1$d ligne collée : déplacez-la ou coupez-la si besoin</item>
+        <item quantity="other">%1$d lignes collées : déplacez-les ou coupez-les si besoin</item>
+    </plurals>
+    <plurals name="status_lyrics_replaced">
+        <item quantity="one">Paroles remplacées : %1$d ligne</item>
+        <item quantity="other">Paroles remplacées : %1$d lignes</item>
+    </plurals>
+    <string name="chord_invalid_kept">Cet accord ne peut pas encore être écrit dans la grille : corrigez-le ou abandonnez ce que vous avez saisi.</string>
+    <string name="chord_discard">Abandonner</string>
+    <string name="chord_discard_description">Abandonner la saisie et garder l’accord tel qu’il était</string>
+    <string name="edit_draft_back">Votre modification inachevée est de retour</string>
+    <string name="chord_add_after_description">Ajouter un accord un temps après celui-ci</string>
+    <string name="status_chord_added">Accord ajouté : saisissez-le</string>
+    <string name="status_chord_moved_to">Déplacé à %1$s</string>
+    <string name="status_section_span">%1$s : de %2$s à %3$s</string>
+
+    <string name="key_major">%1$s majeur</string>
+    <string name="key_minor">%1$s mineur</string>
+    <string name="key_with_relative">%1$s / %2$s</string>
+    <string name="header_key">Tonalité : %1$s</string>
+    <string name="header_bpm">%1$d BPM</string>
+    <string name="header_bpm_range">≈ %1$d BPM (%2$d–%3$d)</string>
+    <string name="header_meter">mesure à %1$s</string>
+    <string name="header_no_bars">tempo variable, sans mesures</string>
+    <string name="header_level">Niveau : %1$s</string>
+    <string name="header_length">Durée : %1$s</string>
+    <string name="header_transposed">Transposé : %1$s</string>
+    <string name="header_made_by">%1$s · %2$s</string>
+
+    <string name="export_chord_chart">Exporter la grille d’accords (PDF)</string>
+    <string name="export_chord_chart_title">Exporter la grille d’accords</string>
+    <string name="section_continued">%1$s (suite)</string>
+    <string name="chart_page">%1$d / %2$d</string>
+    <string name="chart_page_description">Page %1$d sur %2$d</string>
+    <string name="chord_replace_with">Remplacer par</string>
+    <string name="chart_hide_bars">Plein écran</string>
+    <string name="chart_page_previous">Page précédente</string>
+    <string name="chart_page_next">Page suivante</string>
+    <string name="edit_panel_hint">Touchez un accord, une ligne de paroles ou le nom d’une section pour le modifier</string>
+    <string name="export_sheet_title">Exporter la partition</string>
+    <string name="export_back">Retour</string>
+    <string name="export_save_pdf">Enregistrer le PDF dans Téléchargements</string>
+    <string name="export_save_short">Enregistrer le PDF</string>
+    <string name="export_save_short_musicxml">Enregistrer</string>
+    <string name="export_key_label">tonalité</string>
+    <string name="export_save_musicxml">Enregistrer le MusicXML dans Téléchargements</string>
+    <string name="export_page_of">Page %1$d sur %2$d</string>
+    <string name="export_page_preview">Aperçu de la page %1$d sur %2$d</string>
+    <string name="export_enlarge">Agrandir</string>
+    <string name="export_close_page">Fermer la page</string>
+    <string name="export_retry">Réessayer</string>
+    <string name="export_transpose">Transposer</string>
+    <string name="export_transpose_down">D’un demi-ton plus bas</string>
+    <string name="export_transpose_up">D’un demi-ton plus haut</string>
+    <string name="export_key_original">Tonalité d’origine</string>
+    <string name="export_key_back">Revenir à la tonalité d’origine</string>
+    <string name="export_levels_note">Enregistre %1$d fichiers, un par niveau de difficulté. Affiché ici : %2$s.</string>
+    <string name="export_musicxml_note">Pour MuseScore, Sibelius ou Finale, qui mettent les pages en forme à leur manière.</string>
+    <string name="export_chord_chart_file">%1$s - accords</string>
+
+    <string name="music_chords">des accords</string>
+    <string name="music_score">de la partition</string>
+    <string name="music_both">des accords et de la partition</string>
+    <string name="music_offer">Une nouvelle version %1$s est disponible.</string>
+    <string name="music_update">Utiliser la nouvelle</string>
+    <string name="music_keep">Garder celle-ci</string>
+    <string name="music_updated">La nouvelle version est affichée.</string>
+    <string name="music_undo">Annuler</string>
+    <string name="music_kept">Cette version est conservée. La nouvelle est dans les paramètres.</string>
+    <string name="music_undone">Retour à la version précédente.</string>
+    <string name="music_not_kept">Enregistrement impossible. Rien n’a changé.</string>
+    <string name="music_version">Version</string>
+    <string name="music_version_chords_refresh">Utiliser la nouvelle version des accords</string>
+    <string name="music_version_score_refresh">Utiliser la nouvelle version de la partition</string>
+    <string name="music_version_chords_back">Revenir aux accords précédents</string>
+    <string name="music_version_score_back">Revenir à la partition précédente</string>
+    <string name="music_version_help">Vos sections, accords et paroles sont conservés.</string>
+    <string name="music_xml_newer">Le serveur n’écrit le MusicXML que pour sa nouvelle version, et ce morceau garde la précédente. Pour l’exporter, utilisez d’abord la nouvelle version (Paramètres, Musique et clavier).</string>
+</resources>

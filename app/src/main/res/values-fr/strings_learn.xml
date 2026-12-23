@@ -1,0 +1,470 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="credits_count">
+        <item quantity="one">%1$d crédit</item>
+        <item quantity="other">%1$d crédits</item>
+    </plurals>
+    <plurals name="credits_owed">
+        <item quantity="one">Dette : %1$d crédit</item>
+        <item quantity="other">Dette : %1$d crédits</item>
+    </plurals>
+    <string name="credits_unknown">%1$s crédits</string>
+
+    <plurals name="free_every_week"><item quantity="one">chaque semaine</item><item quantity="other">toutes les %1$d semaines</item></plurals>
+    <plurals name="free_every_day"><item quantity="one">chaque jour</item><item quantity="other">tous les %1$d jours</item></plurals>
+    <plurals name="free_every_hour"><item quantity="one">chaque heure</item><item quantity="other">toutes les %1$d heures</item></plurals>
+    <plurals name="free_every_minute"><item quantity="one">chaque minute</item><item quantity="other">toutes les %1$d minutes</item></plurals>
+    <plurals name="free_every_second"><item quantity="one">chaque seconde</item><item quantity="other">toutes les %1$d secondes</item></plurals>
+
+    <plurals name="billing_period_day"><item quantity="one">jour</item><item quantity="other">%1$d jours</item></plurals>
+    <plurals name="billing_period_week"><item quantity="one">semaine</item><item quantity="other">%1$d semaines</item></plurals>
+    <plurals name="billing_period_month"><item quantity="one">mois</item><item quantity="other">%1$d mois</item></plurals>
+    <plurals name="billing_period_year"><item quantity="one">an</item><item quantity="other">%1$d ans</item></plurals>
+    <string name="price_per_period">%1$s / %2$s</string>
+
+    <plurals name="plan_allowance_day"><item quantity="one">%2$s par jour</item><item quantity="other">%2$s tous les %1$d jours</item></plurals>
+    <plurals name="plan_allowance_week"><item quantity="one">%2$s par semaine</item><item quantity="other">%2$s toutes les %1$d semaines</item></plurals>
+    <plurals name="plan_allowance_month"><item quantity="one">%2$s par mois</item><item quantity="other">%2$s tous les %1$d mois</item></plurals>
+    <plurals name="plan_allowance_year"><item quantity="one">%2$s par an</item><item quantity="other">%2$s tous les %1$d ans</item></plurals>
+    <string name="plan_allowance_each_period">%1$s par période</string>
+    <string name="plan_unlimited_transcriptions">Transcriptions illimitées</string>
+    <string name="plan_videos_up_to">Vidéos jusqu’à %1$d min</string>
+
+    <string name="sub_renews_today">Renouvellement aujourd’hui à %1$s</string>
+    <string name="sub_renews_tomorrow">Renouvellement demain à %1$s</string>
+    <string name="sub_renews_on">Renouvellement le %1$s</string>
+    <string name="sub_ends_today">Se termine aujourd’hui à %1$s</string>
+    <string name="sub_ends_tomorrow">Se termine demain à %1$s</string>
+    <string name="sub_ends_on">Se termine le %1$s</string>
+    <string name="sub_wont_renew">Sans renouvellement</string>
+    <string name="sub_switches_today">Passe à %1$s aujourd’hui à %2$s</string>
+    <string name="sub_switches_tomorrow">Passe à %1$s demain à %2$s</string>
+    <string name="sub_switches_on">Passe à %1$s le %2$s</string>
+    <string name="sub_new_plan_name">votre nouvelle formule</string>
+    <string name="sub_starts_today">Débute aujourd’hui à %1$s</string>
+    <string name="sub_starts_tomorrow">Débute demain à %1$s</string>
+    <string name="sub_starts_on">Débute le %1$s</string>
+    <string name="sub_starts_next_renewal">Débute au prochain renouvellement</string>
+    <string name="sub_scheduled_change_hint">Vous avez changé d’avis ? Vous pourrez de nouveau passer à une formule supérieure après le changement.</string>
+    <string name="sub_change_today">%1$s démarre à votre prochain renouvellement (aujourd’hui à %2$s).</string>
+    <string name="sub_change_tomorrow">%1$s démarre à votre prochain renouvellement (demain à %2$s).</string>
+    <string name="sub_change_on">%1$s démarre à votre prochain renouvellement (le %2$s).</string>
+    <string name="sub_change_next_renewal">%1$s démarre à votre prochain renouvellement.</string>
+    <string name="sub_change_keep">D’ici là, vous gardez %1$s.</string>
+
+    <string name="billing_not_offered">Les achats ne sont pas disponibles dans cette version de l’appli. Vos crédits et votre formule fonctionnent toujours ici.</string>
+
+    <string name="shop_manage_plan">Gérer la formule</string>
+    <string name="shop_cancel_anytime">Résiliable à tout moment.</string>
+    <string name="shop_renewal_failed">Problème de paiement — corrigez-le là où vous avez acheté la formule</string>
+    <string name="shop_your_plan">Votre formule</string>
+    <string name="shop_your_plan_lower">votre formule</string>
+    <string name="shop_reset_when_paid">Ils se réinitialisent dès que plus rien n’est dû.</string>
+    <string name="shop_resetting_now">Ils se réinitialisent maintenant.</string>
+    <string name="shop_reset_in">Ils se réinitialisent dans %1$s.</string>
+    <string name="shop_legacy_renewal_ready">Renouvellement de %1$d crédits gratuits prêt</string>
+    <string name="shop_legacy_renewal_in">Renouvellement de %1$d crédits gratuits dans %2$s</string>
+    <string name="shop_duration_pair">%1$s, %2$s</string>
+    <plurals name="shop_days"><item quantity="one">%1$d jour</item><item quantity="other">%1$d jours</item></plurals>
+    <plurals name="shop_hrs"><item quantity="one">%1$d h</item><item quantity="other">%1$d h</item></plurals>
+    <plurals name="shop_mins"><item quantity="one">%1$d min</item><item quantity="other">%1$d min</item></plurals>
+    <plurals name="shop_secs_short"><item quantity="one">%1$d s</item><item quantity="other">%1$d s</item></plurals>
+    <plurals name="shop_secs"><item quantity="one">%1$d seconde</item><item quantity="other">%1$d secondes</item></plurals>
+
+    <string name="shop_title">Boutique de crédits</string>
+    <string name="shop_unavailable_title">Achats indisponibles</string>
+    <string name="shop_empty_title">Rien à acheter pour le moment</string>
+    <string name="shop_empty_text">Les formules et les packs de crédits ne sont pas proposés pour le moment. Vos crédits restent à votre disposition.</string>
+    <!-- fits 14: half of the tab row; may wrap to two lines -->
+    <string name="shop_tab_plans">Formules</string>
+    <!-- fits 22: half of the tab row; may wrap to two lines -->
+    <string name="shop_tab_packs">Packs de crédits</string>
+    <string name="shop_your_balance">Votre solde</string>
+    <string name="shop_unlimited">Illimité</string>
+    <string name="shop_developer_account">Compte développeur : vos transcriptions sont gratuites.</string>
+    <string name="shop_unlimited_explanation">Les transcriptions n’utilisent pas de crédits tant que votre formule est active. Les crédits achetés n’expirent jamais et restent disponibles pour quand vous en aurez besoin.</string>
+    <string name="shop_busy_day">Journée chargée — vos transcriptions passent une par une pour l’instant.</string>
+    <string name="shop_from_plan_purchased">%1$d de %2$s · achetés : %3$d</string>
+    <string name="shop_two_kinds">Deux types de crédits</string>
+    <string name="shop_plan_explanation">%1$s : %2$s par période, utilisés en premier, à la place des crédits gratuits. Ceux qui restent ne sont pas reportés.\n\nAchetés : à vous, ils n’expirent jamais.</string>
+    <string name="shop_credits_generic">crédits</string>
+    <plurals name="shop_credits_lower"><item quantity="one">%1$d crédit</item><item quantity="other">%1$d crédits</item></plurals>
+    <string name="shop_free_purchased">Gratuits : %1$d · achetés : %2$d</string>
+    <string name="shop_free_explanation">Gratuits : %1$s %2$s, utilisés en premier. Ceux qui restent ne sont pas reportés. %3$s\n\nAchetés : à vous, ils n’expirent jamais.</string>
+    <string name="shop_renewed_regularly">renouvelés régulièrement</string>
+    <string name="shop_explain_credits">Expliquer les crédits</string>
+    <!-- fits 22: beside the credit total; wraps below it when too long -->
+    <string name="shop_rate">1 min = 1 crédit</string>
+    <plurals name="shop_owed_note">
+        <item quantity="one">Un achat remboursé avait déjà été utilisé : %1$d crédit est dû. Les nouveaux crédits servent d’abord à couvrir cette dette.</item>
+        <item quantity="other">Un achat remboursé avait déjà été utilisé : %1$d crédits sont dus. Les nouveaux crédits servent d’abord à couvrir cette dette.</item>
+    </plurals>
+    <plurals name="shop_replaces_free">
+        <item quantity="one">Remplace le crédit gratuit de chaque période. Les crédits de la formule non utilisés ne sont pas reportés.</item>
+        <item quantity="other">Remplace les %1$d crédits gratuits de chaque période. Les crédits de la formule non utilisés ne sont pas reportés.</item>
+    </plurals>
+    <string name="shop_plan_credits_dont_carry">Les crédits de la formule non utilisés ne sont pas reportés.</string>
+    <!-- fits 24: pill button on a plan card -->
+    <string name="shop_subscribe">S’abonner</string>
+    <!-- fits 24: pill button on a plan card -->
+    <string name="shop_upgrade">Améliorer</string>
+    <!-- fits 24: pill button on a plan card -->
+    <string name="shop_switch">Changer</string>
+    <!-- fits 24: pill button on a plan card -->
+    <string name="shop_resubscribe">Se réabonner</string>
+    <!-- fits 24: pill button on a plan card -->
+    <string name="shop_fix_payment">Corriger le paiement</string>
+    <!-- fits 24: pill button on the running plan's card -->
+    <string name="shop_manage_or_cancel">Gérer ou résilier</string>
+    <!-- fits 11: badge beside the plan name, with an icon -->
+    <string name="shop_chip_current">Actuelle</string>
+    <!-- fits 11: badge beside the plan name, with an icon -->
+    <string name="shop_chip_scheduled">Programmée</string>
+    <plurals name="shop_pack_minutes">
+        <item quantity="one">%1$d minute de transcription par IA</item>
+        <item quantity="other">%1$d minutes de transcription par IA</item>
+    </plurals>
+    <!-- fits 6: the verb on a pack's button when its price is not known -->
+    <string name="shop_buy">Acheter</string>
+    <string name="shop_packs_note">Les crédits achetés n’expirent jamais ; ils sont utilisés après les crédits de la formule ou les crédits gratuits.</string>
+    <string name="shop_plan_named">Formule %1$s</string>
+    <plurals name="shop_purchased_kept"><item quantity="one">%1$d crédit acheté conservé</item><item quantity="other">%1$d crédits achetés conservés</item></plurals>
+    <plurals name="shop_credits_kept"><item quantity="one">%1$d crédit conservé</item><item quantity="other">%1$d crédits conservés</item></plurals>
+
+    <!-- fits 14: pill with a coin icon and a plus sign; %1$d: credits -->
+    <plurals name="pill_credits_count"><item quantity="one">%1$d crédit</item><item quantity="other">%1$d crédits</item></plurals>
+    <!-- fits 18: pill; the user owes %1$d credits after a refund -->
+    <plurals name="pill_credits_owed"><item quantity="one">Dette : %1$d crédit</item><item quantity="other">Dette : %1$d crédits</item></plurals>
+    <string name="pill_add_credits">%1$s. Ajouter des crédits</string>
+    <string name="pill_unknown_credits">Crédits inconnus</string>
+    <string name="pill_unlimited_description">Formule illimitée. Ouvrir la boutique</string>
+    <string name="pill_title_description">%1$s. Ouvrir votre titre</string>
+    <string name="pill_title_description_unlimited">%1$s, transcriptions illimitées. Ouvrir votre titre</string>
+    <string name="pill_support_description">Soutenir Piano Weave</string>
+    <!-- fits 12: pill with a heart icon, replaces the balance on servers without billing -->
+    <string name="pill_support">Soutenir</string>
+
+    <string name="learn_hint_hidden">Vous le retrouverez dans Paramètres › À propos</string>
+    <!-- fits 8: action button on a snackbar -->
+    <string name="learn_undo">Annuler</string>
+
+    <string name="cancel_title_arrangement">Annuler l’arrangement ?</string>
+    <string name="cancel_title_ensemble">Annuler la transcription d’ensemble ?</string>
+    <string name="cancel_title_transcription">Annuler la transcription ?</string>
+    <string name="cancel_body_arrangement">Voulez-vous vraiment annuler cet arrangement ? La progression (%1$d %%) sera perdue.</string>
+    <string name="cancel_body_arrangement_billed">Voulez-vous vraiment annuler cet arrangement ? La progression (%1$d %%) sera perdue et une partie de vos crédits sera consommée pour le travail déjà effectué.</string>
+    <string name="cancel_body_ensemble">Voulez-vous vraiment annuler cette transcription d’ensemble ? La progression (%1$d %%) sera perdue.</string>
+    <string name="cancel_body_ensemble_billed">Voulez-vous vraiment annuler cette transcription d’ensemble ? La progression (%1$d %%) sera perdue et une partie de vos crédits sera consommée pour le travail déjà effectué.</string>
+    <string name="cancel_body_transcription">Voulez-vous vraiment annuler cette transcription ? La progression (%1$d %%) sera perdue.</string>
+    <string name="cancel_body_transcription_billed">Voulez-vous vraiment annuler cette transcription ? La progression (%1$d %%) sera perdue et une partie de vos crédits sera consommée pour le travail déjà effectué.</string>
+    <!-- fits 16: half-width button beside "Cancel Job"; may wrap to two lines -->
+    <string name="cancel_keep_arranging">Poursuivre l’arrangement</string>
+    <!-- fits 18: half-width button beside "Cancel Job"; may wrap to two lines -->
+    <string name="cancel_keep_transcribing">Poursuivre la transcription</string>
+    <!-- fits 12: half-width button beside the "Keep" button; may wrap to two lines -->
+    <string name="cancel_job">Annuler</string>
+
+    <string name="discard_title_recording">Abandonner l’enregistrement ?</string>
+    <string name="discard_title_finished">Supprimer l’enregistrement ?</string>
+    <string name="discard_body_recording">L’enregistrement s’arrêtera et tout ce qui a été enregistré jusqu’ici sera perdu.</string>
+    <string name="discard_body_finished">Cet enregistrement sera supprimé et ne pourra pas être récupéré.</string>
+    <!-- fits 16: half-width button; may wrap to two lines -->
+    <string name="discard_keep_recording">Continuer</string>
+    <!-- fits 12: half-width button; "it" is the recording -->
+    <string name="discard_keep_it">Conserver</string>
+    <!-- fits 12: half-width button that throws away a recording in progress -->
+    <string name="discard_action">Abandonner</string>
+
+    <string name="credits_needed_title">Il faut plus de crédits</string>
+    <!-- fits 14: half-width button -->
+    <string name="credits_needed_open_shop">Boutique</string>
+    <!-- fits 14: half-width button -->
+    <string name="credits_needed_buy">Acheter des crédits</string>
+    <plurals name="credits_needed_have">
+        <item quantity="one">Cette transcription demande %2$s (1 crédit = 1 minute), mais il ne vous reste que %1$d crédit.</item>
+        <item quantity="other">Cette transcription demande %2$s (1 crédit = 1 minute), mais il ne vous reste que %1$d crédits.</item>
+    </plurals>
+    <plurals name="credits_needed_min_have">
+        <item quantity="one">Une transcription demande au moins 1 crédit (1 crédit = 1 minute), mais il ne vous reste que %1$d crédit.</item>
+        <item quantity="other">Une transcription demande au moins 1 crédit (1 crédit = 1 minute), mais il ne vous reste que %1$d crédits.</item>
+    </plurals>
+    <plurals name="credits_needed_owed">
+        <item quantity="one">Cette transcription demande %2$s (1 crédit = 1 minute), mais votre solde est négatif (−%1$d crédit) : un achat remboursé avait déjà été utilisé. Les nouveaux crédits servent d’abord à couvrir cette dette.</item>
+        <item quantity="other">Cette transcription demande %2$s (1 crédit = 1 minute), mais votre solde est négatif (−%1$d crédits) : un achat remboursé avait déjà été utilisé. Les nouveaux crédits servent d’abord à couvrir cette dette.</item>
+    </plurals>
+    <plurals name="credits_needed_min_owed">
+        <item quantity="one">Une transcription demande au moins 1 crédit (1 crédit = 1 minute), mais votre solde est négatif (−%1$d crédit) : un achat remboursé avait déjà été utilisé. Les nouveaux crédits servent d’abord à couvrir cette dette.</item>
+        <item quantity="other">Une transcription demande au moins 1 crédit (1 crédit = 1 minute), mais votre solde est négatif (−%1$d crédits) : un achat remboursé avait déjà été utilisé. Les nouveaux crédits servent d’abord à couvrir cette dette.</item>
+    </plurals>
+    <string name="credits_needed_unavailable">Cette transcription demande %1$s (1 crédit = 1 minute), mais votre solde n’est pas disponible.</string>
+    <string name="credits_needed_min_unavailable">Une transcription demande au moins 1 crédit (1 crédit = 1 minute), mais votre solde n’est pas disponible.</string>
+    <string name="credits_needed_offer_plans">La boutique propose des packs de crédits, et des formules qui vous donnent des crédits à chaque période.</string>
+    <string name="credits_needed_offer_buy">Voulez-vous acheter plus de crédits dans la boutique ?</string>
+
+    <string name="overlap_title">Déjà dans votre bibliothèque</string>
+    <plurals name="overlap_part_transcription">
+        <item quantity="one">Cet extrait (%2$s) chevauche une transcription de cette vidéo que vous avez déjà :</item>
+        <item quantity="other">Cet extrait (%2$s) chevauche des transcriptions de cette vidéo que vous avez déjà :</item>
+    </plurals>
+    <plurals name="overlap_part_ensemble">
+        <item quantity="one">Cet extrait (%2$s) chevauche une transcription d’ensemble de cette vidéo que vous avez déjà :</item>
+        <item quantity="other">Cet extrait (%2$s) chevauche des transcriptions d’ensemble de cette vidéo que vous avez déjà :</item>
+    </plurals>
+    <plurals name="overlap_part_arrangement">
+        <item quantity="one">Cet extrait (%2$s) chevauche un arrangement de cette vidéo que vous avez déjà :</item>
+        <item quantity="other">Cet extrait (%2$s) chevauche des arrangements de cette vidéo que vous avez déjà :</item>
+    </plurals>
+    <plurals name="overlap_song_transcription">
+        <item quantity="one">Le morceau entier chevauche une transcription de cette vidéo que vous avez déjà :</item>
+        <item quantity="other">Le morceau entier chevauche des transcriptions de cette vidéo que vous avez déjà :</item>
+    </plurals>
+    <plurals name="overlap_song_ensemble">
+        <item quantity="one">Le morceau entier chevauche une transcription d’ensemble de cette vidéo que vous avez déjà :</item>
+        <item quantity="other">Le morceau entier chevauche des transcriptions d’ensemble de cette vidéo que vous avez déjà :</item>
+    </plurals>
+    <plurals name="overlap_song_arrangement">
+        <item quantity="one">Le morceau entier chevauche un arrangement de cette vidéo que vous avez déjà :</item>
+        <item quantity="other">Le morceau entier chevauche des arrangements de cette vidéo que vous avez déjà :</item>
+    </plurals>
+    <string name="overlap_whole_song">Le morceau entier</string>
+    <string name="overlap_make_anyway">Continuer quand même ? Les deux restent dans votre bibliothèque.</string>
+    <!-- fits 18: half-width button; may wrap to two lines -->
+    <string name="overlap_arrange_anyway">Arranger quand même</string>
+    <!-- fits 20: half-width button; may wrap to two lines -->
+    <string name="overlap_transcribe_anyway">Transcrire quand même</string>
+
+    <string name="support_default_message">La transcription est gratuite pour le moment. Si vous souhaitez me soutenir, j’y serais très sensible.</string>
+    <string name="support_title">Soutenir Piano Weave</string>
+    <!-- fits 14: half-width button with a heart icon; may wrap to two lines -->
+    <string name="support_button">Soutenir</string>
+
+    <string name="terms_title">Avant de transcrire</string>
+    <string name="terms_piano_only">La transcription par IA ne convertit que la partie piano en MIDI. Le chant et les autres instruments sont laissés de côté : ce n’est donc pas un arrangement complet. Le piano seul donne les meilleurs résultats.</string>
+    <string name="terms_agree_sentence">Ne transcrivez que de la musique que vous avez le droit de copier et de modifier. En touchant Accepter et continuer, vous acceptez les %1$s.</string>
+    <string name="terms_link">Conditions d’utilisation</string>
+    <!-- fits 20: button, larger share of the row than Cancel; may wrap to two lines -->
+    <string name="terms_agree">Accepter et continuer</string>
+
+    <plurals name="title_minutes"><item quantity="one">%1$d minute</item><item quantity="other">%1$d minutes</item></plurals>
+    <string name="title_minutes_fraction">%1$s minutes</string>
+    <string name="title_dialog_title">Votre titre</string>
+    <string name="title_reason_quote">« %1$s »</string>
+    <string name="title_thanks">Merci de faire partie de Piano Weave.</string>
+    <string name="title_perk_videos">Vidéos jusqu’à %1$s</string>
+    <string name="title_open_shop">Ouvrir la boutique</string>
+
+    <string name="mode_piano">Piano</string>
+    <!-- fits 16: a small tag under the option's title -->
+    <string name="mode_piano_best">Pièces de piano</string>
+    <string name="mode_piano_body">Pour les pièces pour piano, ou pour extraire seulement le piano d’un morceau complet.</string>
+    <string name="mode_ensemble">Ensemble</string>
+    <!-- fits 16: a small tag under the option's title -->
+    <string name="mode_ensemble_best">Titres complets</string>
+    <string name="mode_ensemble_body">Pour un morceau complet avec d’autres instruments : des versions piano du niveau débutant au niveau complet, plus la piste propre à chaque instrument.</string>
+    <string name="mode_arrangement">Arrangement piano</string>
+    <!-- fits 16: a small tag under the option's title -->
+    <string name="mode_arrangement_best">Tout morceau</string>
+    <string name="mode_arrangement_body">Le morceau entier, joué au piano.</string>
+    <string name="mode_dialog_title_arrange">Transcrire ou arranger ?</string>
+    <string name="mode_dialog_title">Piano ou Ensemble ?</string>
+    <string name="mode_dialog_subtitle_arrange">Choisissez ce que l’IA crée à partir de ce morceau.</string>
+    <string name="mode_dialog_subtitle">Choisissez ce qu’il faut créer à partir de ce morceau.</string>
+    <plurals name="mode_cost_note">
+        <item quantity="one">Chaque choix coûte %1$d crédit</item>
+        <item quantity="other">Chaque choix coûte %1$d crédits</item>
+    </plurals>
+    <!-- fits 14: the confirm button beside "Cancel", with an icon; wraps to two lines -->
+    <string name="mode_arrange">Arranger</string>
+    <!-- fits 16: the confirm button beside "Cancel", with an icon; wraps to two lines -->
+    <string name="mode_transcribe">Transcrire</string>
+
+    <string name="trim_title">Découper</string>
+    <string name="trim_intro_billed">Ne transcrivez qu’un extrait. Seule sa durée est facturée.</string>
+    <string name="trim_intro">Ne transcrivez qu’un extrait.</string>
+    <string name="trim_reading_length">Lecture de la durée de la vidéo…</string>
+    <string name="trim_try_again">Réessayer</string>
+    <!-- fits 12: label above a half-width time box -->
+    <string name="trim_start">Début</string>
+    <!-- fits 12: label above a half-width time box -->
+    <string name="trim_end">Fin</string>
+    <string name="trim_start_earlier">Commencer une seconde plus tôt</string>
+    <string name="trim_start_later">Commencer une seconde plus tard</string>
+    <string name="trim_end_earlier">Finir une seconde plus tôt</string>
+    <string name="trim_end_later">Finir une seconde plus tard</string>
+    <string name="trim_part_of">Extrait : %1$s sur %2$s</string>
+    <!-- fits 16: button beside "Use this part"; wraps to two lines -->
+    <string name="trim_whole_song">Morceau entier</string>
+    <!-- fits 20: button beside "Whole song"; wraps to two lines -->
+    <string name="trim_use_part">Utiliser l’extrait</string>
+
+    <string name="server_title">Paramètres du serveur</string>
+    <string name="server_intro">Choisissez le serveur utilisé pour transformer les morceaux en MIDI.</string>
+    <string name="server_custom">Serveur personnalisé</string>
+    <string name="server_custom_subtitle">Se connecter à votre propre serveur</string>
+    <!-- fits 16: floating label of a text field -->
+    <string name="server_url_label">URL du serveur</string>
+    <string name="server_url_example">Par ex. http://10.0.2.2:8000/</string>
+    <string name="server_url_empty">L’URL du serveur personnalisé ne peut pas être vide</string>
+    <string name="server_url_scheme">Doit commencer par http:// ou https://</string>
+    <string name="server_clear">Effacer</string>
+    <!-- fits 24: floating label of a text field -->
+    <string name="server_password_label">Mot de passe, facultatif</string>
+    <string name="server_hide_password">Masquer le mot de passe</string>
+    <string name="server_show_password">Afficher le mot de passe</string>
+    <string name="server_password_needed">Ce serveur demande un mot de passe</string>
+    <string name="server_password_wrong">Mot de passe incorrect</string>
+    <!-- fits 30: one line under the password field on a narrow phone -->
+    <string name="server_password_hint">Si le serveur en a un</string>
+    <string name="server_target">Adresse utilisée :</string>
+    <string name="server_help_title">Hébergez votre propre serveur</string>
+    <string name="server_help_open">Ouvrir le guide d’installation sur GitHub</string>
+    <string name="server_help_text">Hébergez le serveur de transcription de piano open source sur votre propre ordinateur :\n1. Installez Docker et clonez piano-transcription-server.\n2. Copiez .env.example vers .env et lancez : docker compose up --build\n3. Saisissez ici son adresse, par ex. http://192.168.1.100:8000/ (même Wi-Fi) ou http://10.0.2.2:8000/ (émulateur).\n\nVotre compte Google n’est jamais envoyé aux serveurs personnalisés ; ils ne voient qu’un identifiant d’appli anonyme.</string>
+    <string name="server_help_description">Comment configurer un serveur personnalisé</string>
+
+    <string name="welcome_title">Bienvenue dans Piano Weave</string>
+    <string name="welcome_intro_song">Transformez un morceau en notes qui tombent sur les touches, et jouez en même temps. Quatre étapes simples suffisent.</string>
+    <string name="welcome_intro_video">Transformez une vidéo de piano en notes qui tombent sur les touches, et jouez en même temps. Trois étapes simples suffisent.</string>
+    <string name="welcome_step_copy">1. Copiez le lien d’une vidéo</string>
+    <string name="welcome_copy_song">Trouvez un morceau que vous aimez, par exemple sur YouTube. Touchez Partager sous la vidéo, puis Copier le lien.</string>
+    <string name="welcome_copy_video">Trouvez une vidéo de piano que vous aimez, par exemple sur YouTube. Touchez Partager sous la vidéo, puis Copier le lien.</string>
+    <string name="welcome_step_paste">2. Collez-le et touchez Transcrire</string>
+    <string name="welcome_paste_song">Revenez dans Piano Weave. Touchez le bouton Coller dans le champ du lien, puis touchez Transcrire.</string>
+    <string name="welcome_paste_video">Revenez dans Piano Weave. Touchez le bouton Coller dans le champ du lien, puis touchez Transcrire. En quelques minutes, la musique devient des notes.</string>
+    <string name="welcome_step_mode_ensemble">3. Piano ou Ensemble</string>
+    <string name="welcome_step_mode_arrange">3. Transcrire ou arranger</string>
+    <string name="welcome_mode_ensemble">Piano pour les pièces pour piano, ou seulement le piano d’un morceau ; Ensemble pour un morceau complet avec d’autres instruments, en versions piano du niveau débutant au niveau complet.</string>
+    <string name="welcome_mode_arrange">Transcription piano pour les vidéos de piano, Arrangement piano pour tout autre morceau.</string>
+    <string name="welcome_step_play_4">4. Jouez en même temps</string>
+    <string name="welcome_step_play_3">3. Jouez en même temps</string>
+    <string name="welcome_play">Quand c’est prêt, touchez Commencer à jouer et jouez sur votre piano les notes qui tombent. Vos morceaux sont conservés dans l’onglet Bibliothèque.</string>
+    <string name="welcome_scroll_more">Faites défiler pour en voir plus</string>
+    <!-- fits 10: text button on the left of the controls row -->
+    <string name="welcome_skip">Passer</string>
+    <!-- fits 14: filled button of the controls row, beside "Back" -->
+    <string name="welcome_lets_start">C’est parti</string>
+    <!-- fits 14: filled button of the controls row -->
+    <string name="welcome_show_me">Montrez-moi</string>
+    <!-- fits 12: filled button of the controls row, beside "Back" -->
+    <string name="welcome_next">Suivant</string>
+
+    <string name="input_mic_reason">L’enregistrement utilise le microphone pour capter la musique jouée près de vous, afin de la transcrire en MIDI.</string>
+    <!-- fits 22: the card's title on one line beside a badge and the server status chip -->
+    <string name="input_title">Transcription par IA</string>
+    <string name="input_custom_server_settings">Paramètres du serveur personnalisé</string>
+    <string name="input_record_again">Réenregistrer</string>
+    <string name="input_delete_recording">Supprimer l’enregistrement</string>
+    <!-- fits 26: link field placeholder, one line, between two icons -->
+    <string name="input_hint_video_wide">Collez un lien vidéo</string>
+    <!-- fits 22: link field placeholder, one line, between two icons -->
+    <string name="input_hint_video">Lien vidéo</string>
+    <!-- fits 26: link field placeholder, one line, between two icons -->
+    <string name="input_hint_cover_wide">Lien d’une reprise piano</string>
+    <!-- fits 22: link field placeholder, one line, between two icons -->
+    <string name="input_hint_cover">Lien reprise piano</string>
+    <string name="input_clear">Effacer</string>
+    <string name="input_paste_link">Coller le lien</string>
+    <string name="input_sites_song">Collez le lien d’une vidéo musicale, par ex. de %1$s, %2$s ou %3$s.</string>
+    <string name="input_sites_piano">Collez le lien d’une vidéo de piano, par ex. de %1$s, %2$s ou %3$s.</string>
+    <string name="input_file_song">Choisissez un fichier %1$s ou %2$s contenant un morceau ou du piano.</string>
+    <string name="input_file_piano">Choisissez un fichier %1$s ou %2$s contenant du piano.</string>
+    <string name="input_word_audio">audio</string>
+    <string name="input_word_video">vidéo</string>
+    <string name="input_record_song">Enregistrez du piano, ou un morceau, près de votre téléphone.</string>
+    <string name="input_record_piano">Jouez du piano près de votre téléphone et enregistrez-vous.</string>
+    <!-- fits 22: big button beside a credit-cost badge, one line, text steps down in size -->
+    <string name="input_transcribe_midi">Transcrire en MIDI</string>
+    <!-- fits 22: big button beside a credit-cost badge, one line, text steps down in size -->
+    <string name="input_transcribe">Transcrire</string>
+    <!-- fits 24: in place of the big button while the price is worked out -->
+    <string name="input_calculating">Calcul du coût…</string>
+    <string name="input_server_locked">Le serveur officiel est verrouillé</string>
+    <string name="input_password_needed">Mot de passe du serveur requis</string>
+    <string name="input_update_or_pick">Mettez l’appli à jour ou choisissez un serveur</string>
+    <string name="input_tap_to_enter">Touchez pour le saisir</string>
+    <string name="input_open_server_settings">Ouvrir les paramètres du serveur</string>
+    <string name="input_enter_password">Saisir le mot de passe du serveur</string>
+    <string name="input_trim_change">Changer l’extrait à transcrire</string>
+    <string name="input_trim">Découper : ne transcrire qu’un extrait</string>
+    <!-- fits 72: footnote on one line, text steps down in size -->
+    <string name="input_rights_wide">Ne convertissez que de la musique que vous avez le droit d’utiliser · %1$s</string>
+    <!-- fits 60: footnote on one line on a phone, text steps down in size -->
+    <string name="input_rights">Uniquement la musique que vous avez le droit d’utiliser · %1$s</string>
+    <string name="input_terms_link">Conditions</string>
+    <string name="input_link_description">Lien : %1$s</string>
+    <string name="input_link_channel">de %1$s</string>
+    <string name="input_link_length">durée %1$s</string>
+
+    <!-- fits 10: segment of a three-way selector, one line, text steps down in size -->
+    <string name="source_link">Lien</string>
+    <!-- fits 10: segment of a three-way selector, one line, text steps down in size -->
+    <string name="source_file">Fichier</string>
+    <!-- fits 10: short for microphone; segment of a three-way selector -->
+    <string name="source_mic">Micro</string>
+    <string name="source_limit_size">Jusqu’à %1$d Mo</string>
+    <plurals name="source_limit_minutes"><item quantity="one">%1$d minute</item><item quantity="other">%1$d minutes</item></plurals>
+    <string name="source_choose_recording">Choisir un enregistrement</string>
+    <string name="source_change">Changer</string>
+    <string name="source_remove_file">Retirer le fichier</string>
+    <string name="source_size_mb">%1$.1f Mo</string>
+    <string name="source_start_recording">Démarrer l’enregistrement</string>
+    <string name="source_tap_to_record">Touchez pour enregistrer</string>
+    <plurals name="source_up_to_minutes"><item quantity="one">Jusqu’à %1$d minute</item><item quantity="other">Jusqu’à %1$d minutes</item></plurals>
+    <string name="source_recording">Enregistrement</string>
+    <!-- fits 14: half-width button that stops the recording; wraps to more lines -->
+    <string name="source_stop">Arrêter</string>
+
+    <!-- fits 14: title of the card, one line beside a badge and the percentage -->
+    <string name="progress_arranging">Arrangement</string>
+    <!-- fits 14: title of the card, one line beside a badge and the percentage -->
+    <string name="progress_transcribing">Transcription</string>
+    <string name="progress_retention">Si vous fermez l’appli pendant la transcription et ne vous reconnectez pas dans un délai de %1$s, le résultat sera supprimé du serveur et les crédits dépensés seront perdus.</string>
+    <!-- fits 16: disabled button beside the cancel button; wraps to more lines -->
+    <string name="progress_processing">Traitement…</string>
+    <!-- fits 14: cancel button with a spinner, at most 150 dp wide; wraps to more lines -->
+    <string name="progress_cancelling">Annulation…</string>
+    <!-- fits 28: failure card title, one line, shortened with an ellipsis -->
+    <string name="progress_failed">Échec de la transcription</string>
+    <string name="progress_close_error">Fermer l’erreur</string>
+    <string name="progress_upload_instead">Importer plutôt un fichier</string>
+
+    <string name="success_arrangement_ready">Arrangement prêt</string>
+    <string name="success_ensemble_ready">Ensemble prêt</string>
+    <string name="success_transcription_ready">Transcription prête</string>
+    <!-- fits 22: big button with a play icon; wraps to more lines -->
+    <string name="success_start_practicing">Commencer à jouer</string>
+    <!-- fits 16: text button with a pencil icon -->
+    <string name="success_edit_details">Modifier</string>
+    <string name="recent_header">Récents</string>
+    <string name="recent_practice">Jouer %1$s</string>
+
+    <!-- fits 20: caption under a circle, a third of the card wide; wraps to up to three lines -->
+    <string name="path_paste">Collez un lien</string>
+    <!-- fits 20: caption under a circle, a third of the card wide; wraps to up to three lines -->
+    <string name="path_transcribes">L’IA transcrit</string>
+    <!-- fits 20: caption under a circle, a third of the card wide; wraps to up to three lines -->
+    <string name="path_play">Jouez en même temps</string>
+    <string name="path_description">Comment ça marche : collez un lien, l’IA transcrit, jouez en même temps. Ouvre un court tutoriel</string>
+    <!-- fits 28: gold link under the three steps; wraps to two lines -->
+    <string name="path_see_how">Voir comment ça marche ›</string>
+    <string name="path_hide">Masquer</string>
+    <string name="path_hide_description">Masquer « Comment ça marche »</string>
+
+    <string name="tut_channel_music">Chaîne musique · 120 k vues</string>
+    <string name="tut_channel_piano">Chaîne piano · 120 k vues</string>
+    <!-- fits 10: buttons of a video app's page, in a pill -->
+    <string name="tut_share">Partager</string>
+    <!-- fits 10: a video app's "save to playlist" button -->
+    <string name="tut_save">Ajouter</string>
+    <!-- fits 12: icon captions of a phone's share sheet, four across; wraps to two lines -->
+    <string name="tut_copy_link">Copier le lien</string>
+    <!-- fits 12: icon captions of a phone's share sheet -->
+    <string name="tut_messages">Messages</string>
+    <!-- fits 12: icon captions of a phone's share sheet -->
+    <string name="tut_email">E-mail</string>
+    <!-- fits 12: icon captions of a phone's share sheet -->
+    <string name="tut_more">Plus</string>
+    <string name="tut_piano_transcription">Transcription piano</string>
+    <string name="tut_piano_videos">Vidéos de piano</string>
+    <string name="tut_sample_song">Belle chanson</string>
+    <string name="tut_sample_cover">Belle reprise au piano</string>
+</resources>

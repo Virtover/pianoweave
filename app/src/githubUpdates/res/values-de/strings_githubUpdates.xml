@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_prompt_not_opened">Die Installationsabfrage von Android konnte nicht geöffnet werden</string>
+    <string name="update_confirm_in_prompt">Bestätige das Update in der Abfrage von Android</string>
+    <string name="update_available">Update verfügbar</string>
+    <string name="update_later">Später</string>
+    <string name="update_install">Aktualisieren</string>
+    <string name="update_offer_text">%1$s kann installiert werden. Der Download läuft, während du weiterspielst; danach bittet Android dich um Bestätigung.</string>
+    <string name="update_allow_title">Installation des Updates erlauben</string>
+    <string name="update_open_settings">Einstellungen</string>
+    <string name="update_allow_text">Android fragt nach, bevor eine App andere Apps installiert, auch bei Updates. Erlaube es Piano Weave mit dem Schalter auf der nächsten Seite und komm dann zurück: Das Update läuft von allein weiter.</string>
+    <string name="update_allow_note">Es werden nur eigene Updates von Piano Weave installiert, die genauso signiert sind wie diese Version.</string>
+    <string name="update_downloading">%1$s wird heruntergeladen … %2$d %%</string>
+    <string name="update_checking">Update wird geprüft …</string>
+    <string name="update_settings_not_opened">Die Android-Einstellung zum Installieren von Apps konnte nicht geöffnet werden</string>
+    <string name="update_not_installed">Das Update wurde nicht installiert: %1$s</string>
+    <string name="update_nothing_newer">Keine neuere Version als %1$d</string>
+    <string name="update_download_failed">Das Update konnte nicht heruntergeladen werden. Versuche es später noch einmal.</string>
+    <string name="update_refusal_own_details">die eigenen Angaben dieser App sind nicht verfügbar</string>
+    <string name="update_refusal_not_package">kein App-Paket</string>
+    <string name="update_refusal_other_app">eine andere App (%1$s)</string>
+    <string name="update_refusal_not_newer">nicht neuer als diese Version (%1$d)</string>
+    <string name="update_refusal_wrong_version">Version %1$d, nicht die %2$d, die der Dateiname nennt</string>
+    <string name="update_refusal_no_certificate">kein Signaturzertifikat zum Vergleichen</string>
+    <string name="update_refusal_other_signer">von jemand anderem signiert</string>
+</resources>

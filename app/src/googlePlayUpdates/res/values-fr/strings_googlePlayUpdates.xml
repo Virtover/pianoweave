@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_play_downloading">Téléchargement de la nouvelle version de Piano Weave…</string>
+    <!-- fits 10: action button of a message bar -->
+    <string name="update_play_hide">Masquer</string>
+    <string name="update_play_ready">Une nouvelle version est prête</string>
+    <!-- fits 12: action button of a message bar; restarts the app to finish the update -->
+    <string name="update_play_restart">Redémarrer</string>
+</resources>

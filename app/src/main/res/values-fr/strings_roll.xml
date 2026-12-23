@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="roll_loading">Préparation de l’interprétation…</string>
+    <string name="roll_midi_error_title">Erreur de compatibilité MIDI</string>
+    <string name="roll_return_to_library">Retour à la bibliothèque</string>
+
+    <string name="storage_invalid_file_title">Format de fichier non valide</string>
+    <string name="storage_delete_title">Supprimer ce morceau ?</string>
+    <string name="storage_delete_message">Voulez-vous vraiment supprimer « %1$s » ? Le morceau sera retiré de votre bibliothèque.</string>
+    <!-- fits 14: pill button beside the title and the sync button -->
+    <string name="storage_import">Importer</string>
+    <!-- fits 28: status beside the track count, one line -->
+    <string name="storage_on_device">Sur l’appareil</string>
+    <!-- fits 24: status beside the track count, one line -->
+    <string name="storage_sync_error">Erreur de synchro</string>
+    <!-- fits 24: status beside the track count, one line -->
+    <string name="storage_online">En ligne</string>
+    <string name="storage_back_up_to_drive">Sauvegarder sur Drive</string>
+    <string name="storage_title">Bibliothèque MIDI</string>
+    <plurals name="storage_tracks">
+        <item quantity="one">%1$d morceau</item>
+        <item quantity="other">%1$d morceaux</item>
+    </plurals>
+    <string name="storage_sync_cloud">Synchroniser les fichiers cloud</string>
+    <string name="storage_voice_prompt">Dites un titre ou un artiste</string>
+    <!-- fits 30: placeholder of the search field, one line -->
+    <string name="storage_search_hint">Chercher dans la bibliothèque…</string>
+    <string name="storage_clear_search">Effacer la recherche</string>
+    <string name="storage_search_by_voice">Recherche vocale</string>
+    <string name="storage_empty">Aucun morceau enregistré pour le moment.</string>
+    <string name="storage_no_match">Aucun morceau ne correspond à votre recherche.</string>
+
+    <!-- fits 14: small pill at the bottom of the screen -->
+    <string name="verse_copied">Copié</string>
+
+    <string name="export_prepare_failed">La partition n’a pas pu être préparée : %1$s</string>
+    <string name="export_too_large">La partition de ce morceau est trop volumineuse pour être exportée sur cet appareil.</string>
+
+    <string name="roll_seek_back">-5 s</string>
+    <string name="roll_seek_forward">+5 s</string>
+    <string name="roll_mic_reason">Le mode attente acoustique utilise le microphone pour écouter votre piano et mettre automatiquement la partition en pause jusqu’à ce que vous jouiez les bonnes notes.</string>
+    <string name="roll_metronome">Métronome</string>
+    <!-- fits 14: text beside an icon on a toolbar button, landscape, one line; shrinks to fit -->
+    <string name="roll_metronome_button">Métronome</string>
+    <string name="roll_metronome_turn_off">Désactiver le métronome</string>
+    <string name="roll_metronome_turn_on">Activer le métronome</string>
+    <string name="roll_wait_mode">Mode attente</string>
+    <!-- fits 14: text beside an icon on a toolbar button, landscape, one line; shrinks to fit -->
+    <string name="roll_wait_mode_button">Mode attente</string>
+    <string name="roll_wait_turn_off">Désactiver le mode attente</string>
+    <string name="roll_wait_turn_on">Activer le mode attente</string>
+    <string name="roll_banner_hide">Masquer le bandeau des notes</string>
+    <string name="roll_banner_show">Afficher le bandeau des notes</string>
+    <!-- fits 10: label before the notes to play, in the banner -->
+    <string name="roll_banner_play">Jouez</string>
+    <string name="roll_settings_music">Paramètres musique et clavier</string>
+    <string name="roll_settings_practice">Paramètres d’entraînement</string>
+    <string name="roll_speed">Vitesse de lecture</string>
+    <string name="roll_speed_change">Changer la vitesse de lecture</string>
+    <!-- fits 14: label of a button beside a small arrow, one line -->
+    <string name="roll_speed_normal">Normale</string>
+    <string name="roll_speed_metronome_tip">Maintenez le bouton de vitesse pour le métronome</string>
+    <string name="roll_bpm_meter">%1$d BPM · %2$s</string>
+    <string name="roll_keys_follow">%1$s · Suivre</string>
+    <string name="roll_metronome_off_for_wait">Métronome désactivé en mode attente</string>
+    <string name="roll_metronome_on_unstable">Métronome activé · Attention : tempo instable</string>
+    <string name="roll_metronome_no_beats">Aucune information sur les temps de ce morceau</string>
+    <string name="roll_metronome_no_wait">Pas de métronome en mode attente · désactivez d’abord le mode attente</string>
+    <string name="roll_metronome_off">Métronome désactivé</string>
+    <string name="roll_metronome_on">Métronome activé · touchez ♪ pour le désactiver</string>
+    <string name="roll_undo">Annuler</string>
+    <string name="roll_how_hidden">« Comment ça marche » est masqué. Il reste dans les paramètres.</string>
+    <string name="roll_how_in_settings">« Comment ça marche » est dans les paramètres quand vous en avez besoin.</string>
+    <string name="roll_banner_hidden">Bandeau des notes masqué. Rétablissez-le depuis la barre d’outils ou les paramètres.</string>
+    <string name="roll_countin_turn_off">Désactiver le décompte</string>
+    <string name="roll_countin_off">Décompte désactivé. Rétablissez-le depuis les paramètres.</string>
+    <string name="roll_countin_off_voice">Décompte désactivé. Rétablissez-le depuis les paramètres ou dites « %1$s ».</string>
+    <string name="roll_voice_on">Commandes vocales activées</string>
+    <string name="roll_voice_what_can_i_say">Que puis-je dire ?</string>
+    <string name="roll_ui_show">Afficher les barres</string>
+    <string name="roll_ui_hide">Masquer les barres</string>
+
+    <!-- fits 36: one line, shrinks to fit; ends in a ›, which points forward -->
+    <string name="roll_invite">Première fois ? Comment ça marche ›</string>
+    <string name="roll_invite_description">Première fois ? Découvrez comment fonctionne le piano roll. Ouvre un court tutoriel</string>
+    <string name="roll_invite_hide">Masquer</string>
+    <string name="roll_invite_hide_description">Masquer « Comment ça marche »</string>
+
+    <string name="roll_sheet_writing">Écriture de la partition…</string>
+    <string name="roll_sheet_bar">Partition, mesure %1$d</string>
+    <string name="roll_songmap_description">Carte du morceau : la densité de chaque mesure. Touchez ou faites glisser pour vous déplacer dans le morceau</string>
+    <string name="roll_keys_description">Touches affichées : %1$s. Touchez pour déplacer</string>
+
+    <!-- fits 30: one-line pill over the notes -->
+    <string name="roll_voice_listening">%1$s · à l’écoute…</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_playing">Lecture</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_paused">En pause</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_wait_on">Mode attente activé</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_wait_off">Mode attente désactivé</string>
+    <!-- fits 24: one-line pill; the bars of the screen are hidden -->
+    <string name="roll_voice_fullscreen">Plein écran</string>
+    <!-- fits 24: one-line pill; the bars of the screen are shown again -->
+    <string name="roll_voice_bars_shown">Barres affichées</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_loop_on">Boucle activée · %1$s–%2$s</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_loop_off">Boucle désactivée</string>
+    <!-- fits 50: one-line pill, may shrink -->
+    <string name="roll_voice_loop_start">Début de boucle %1$s · dites « %2$s » à la fin</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_loop_start_first">Dites d’abord « %1$s »</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_loop_short">Trop court pour une boucle</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_looping">Boucle %1$s–%2$s</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_from_loop">Depuis le début de la boucle</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_from_top">Depuis le début</string>
+    <!-- fits 24: one-line pill; five seconds -->
+    <string name="roll_voice_back">Retour 5 s</string>
+    <!-- fits 24: one-line pill; five seconds -->
+    <string name="roll_voice_forward">Avance 5 s</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_slowest">Déjà à la vitesse minimale</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_fastest">Déjà à la vitesse maximale</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_speed">Vitesse %1$s</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_already_normal">Déjà à vitesse normale</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_normal">Vitesse normale</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_no_metronome_wait">Pas de métronome en mode attente</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_metronome_off">Métronome désactivé</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_metronome_on">Métronome activé</string>
+    <!-- fits 34: one-line pill -->
+    <string name="roll_voice_no_countin_wait">Pas de décompte en mode attente</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_countin_on">Décompte activé</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_countin_off">Décompte désactivé</string>
+    <!-- fits 24: one-line pill -->
+    <string name="roll_voice_undone">Annulé</string>
+
+    <string name="roll_voice_tip_english">Les commandes vocales se disent en anglais, quelle que soit la langue de l’appli. Les explications sont dans votre langue, les mots à prononcer non.</string>
+    <string name="roll_voice_title">Commandes vocales</string>
+    <string name="roll_voice_intro">Gardez les mains sur les touches et dites simplement quoi faire. Essayez :</string>
+    <string name="roll_voice_tip_alone">Dites chaque commande seule, avec une courte pause avant et après. Plusieurs de suite fonctionnent aussi.</string>
+    <string name="roll_voice_tip_undo">Mal compris ? Dites « %1$s » pour revenir en arrière.</string>
+    <string name="roll_voice_tip_selah">Pièce bruyante, ou pendant un cours ? Choisissez d’abord « %1$s » dans les paramètres.</string>
+    <string name="roll_voice_tip_private">Confidentiel : la reconnaissance se fait sur votre téléphone, rien n’est envoyé.</string>
+    <string name="roll_voice_tip_private_download">Confidentiel : la reconnaissance se fait sur votre téléphone, rien n’est envoyé. Nécessite un téléchargement unique de %1$d Mo.</string>
+    <!-- fits 26: button beside "Not now", half the width of the dialog -->
+    <string name="roll_voice_download_and_turn_on">Télécharger et activer</string>
+    <!-- fits 18: button beside "Not now", half the width of the dialog -->
+    <string name="roll_voice_turn_on_button">Activer</string>
+    <!-- fits 18: button beside the download button -->
+    <string name="roll_voice_turn_off_button">Désactiver</string>
+    <!-- fits 18: button beside "Turn off" -->
+    <string name="roll_voice_download">Télécharger</string>
+    <string name="roll_voice_download_failed_title">Échec du téléchargement</string>
+    <string name="roll_voice_model_needed_title">Modèle vocal requis</string>
+    <string name="roll_voice_mic_reason">Les commandes vocales utilisent le microphone pour entendre de courts mots comme « %1$s » ou « %2$s », afin que vous puissiez vous entraîner sans toucher l’écran.</string>
+    <string name="roll_voice_problem_missing">Le modèle vocal n’est pas encore téléchargé, les commandes vocales ne peuvent donc pas écouter. C’est un téléchargement unique de %1$d Mo.</string>
+    <string name="roll_voice_problem_space">Pas assez d’espace libre sur votre téléphone. Le modèle vocal demande environ %1$d Mo ; libérez de la place et réessayez.</string>
+    <string name="roll_voice_problem_connection">Le modèle vocal n’a pas pu être téléchargé. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="roll_voice_problem_other">Le téléchargement du modèle vocal n’a pas abouti. Réessayez un peu plus tard.</string>
+    <string name="roll_voice_model_needed">Modèle vocal requis</string>
+    <string name="roll_voice_turn_off">Désactiver les commandes vocales</string>
+    <string name="roll_voice_turn_on">Activer les commandes vocales</string>
+    <string name="roll_voice_what_can_i_say_label">Que puis-je dire</string>
+    <string name="roll_voice_off">Commandes vocales désactivées</string>
+    <string name="roll_voice_downloading">Téléchargement du modèle vocal</string>
+    <string name="roll_voice_download_failed">Échec du téléchargement du modèle vocal</string>
+    <string name="roll_voice_not_downloaded">Modèle vocal non téléchargé</string>
+    <string name="roll_voice_open_help">Ouvrir l’aide</string>
+    <string name="roll_voice_open_settings">Ouvrir les paramètres des commandes vocales</string>
+    <string name="roll_guide_play">Lecture</string>
+    <string name="roll_guide_pause">Pause</string>
+    <string name="roll_guide_wait">Mode attente activé / désactivé</string>
+    <string name="roll_guide_loop">Boucle activée / désactivée</string>
+    <string name="roll_guide_full_screen">Masquer / afficher les barres</string>
+    <string name="roll_guide_loop_between">Boucler l’extrait entre les deux</string>
+    <string name="roll_guide_again">Recommencer (ou depuis le début de la boucle)</string>
+    <string name="roll_guide_back">Reculer de 5 secondes</string>
+    <string name="roll_guide_forward">Avancer de 5 secondes</string>
+    <string name="roll_guide_speed">Changer la vitesse</string>
+    <string name="roll_guide_normal">Vitesse normale</string>
+    <string name="roll_guide_metronome">Métronome activé / désactivé</string>
+    <string name="roll_guide_count">Décompte activé / désactivé</string>
+    <string name="roll_guide_undo">Annuler la dernière commande</string>
+    <string name="roll_voice_several">Plusieurs d’un coup : « %1$s », « %2$s » (10 s). Dit par erreur ? « %3$s » dans les 4 s, ou touchez le message qui s’affiche.</string>
+    <string name="roll_voice_help_off">Les commandes vocales sont désactivées. Touchez le micro pour les activer, puis dites :</string>
+    <string name="roll_voice_help_selah">Dites « %1$s », puis la commande :</string>
+    <string name="roll_voice_help_alone">Dites une commande seule, avec une courte pause avant et après :</string>
+    <!-- fits 24: full-width button -->
+    <string name="roll_got_it">Compris</string>
+
+    <string name="roll_voice_setting_listening">À l’écoute dans le piano roll. Le micro de la barre d’outils s’éclaire quand il vous entend.</string>
+    <string name="roll_voice_setting_off">Contrôlez votre entraînement à la voix, les mains sur les touches. Fonctionne hors ligne.</string>
+    <string name="roll_voice_mode_words_help">Dites une commande seule, comme « %1$s ».</string>
+    <string name="roll_voice_mode_selah_help">Commencez par %1$s, comme « %2$s ». Les autres paroles sont ignorées, pratique dans une pièce bruyante ou pendant un cours.</string>
+    <string name="roll_voice_getting_ready">Préparation du modèle vocal… %1$d %%</string>
+    <string name="roll_voice_reminder">Afficher le rappel vocal</string>
+    <string name="roll_voice_reminder_help">Affiche la courte note « %1$s » avec un lien vers « %2$s »</string>
+    <!-- fits 18: half of a two-way choice, two lines allowed -->
+    <string name="roll_voice_mode_words">Le mot seul</string>
+    <!-- fits 18: half of a two-way choice, two lines allowed -->
+    <string name="roll_voice_mode_selah">« %1$s » d’abord</string>
+    <string name="roll_voice_hide_commands">Masquer les commandes</string>
+    <string name="roll_voice_show_commands">Afficher les commandes</string>
+
+    <string name="hint_voice_commands">Commandes vocales : dites « %1$s » ou « %2$s » en jouant</string>
+    <string name="hint_voice_help">Maintenez le micro pour voir toutes les commandes vocales</string>
+    <string name="hint_song_map">Maintenez le bouton de boucle pour la carte du morceau</string>
+    <string name="hint_difficulty">Vous pouvez changer la difficulté dans les paramètres</string>
+    <string name="roll_tip_close">Fermer l’astuce</string>
+
+    <string name="roll_tutorial_play_title">Lire et naviguer</string>
+    <string name="roll_tutorial_play_body">Touchez les notes pour lancer la lecture ou la mettre en pause. Faites glisser vers le haut ou le bas pour vous déplacer dans le morceau. Touchez deux fois pour masquer les barres.</string>
+    <string name="roll_tutorial_wait_title">Mode attente</string>
+    <string name="roll_tutorial_wait_body">Le morceau s’arrête à chaque note jusqu’à ce que vous la jouiez : vous apprenez à votre rythme.</string>
+    <string name="roll_tutorial_wait_acoustic">Il fonctionne en acoustique : il écoute votre vrai piano grâce au microphone.</string>
+    <string name="roll_tutorial_wait_quiet">Pour de meilleurs résultats, gardez votre téléphone près du piano, dans une pièce calme.</string>
+    <string name="roll_tutorial_wait_midi">Vous avez un clavier MIDI ? Branchez-le en USB ou connectez-le en Bluetooth (Paramètres → MIDI et Bluetooth) : il sera utilisé à la place, et le reste du morceau vous accompagnera.</string>
+    <string name="roll_tutorial_voice_title">Commandes vocales</string>
+    <string name="roll_tutorial_voice_body">Gardez les mains sur les touches : activez le micro dans la barre d’outils, puis dites quoi faire, par exemple « %1$s », « %2$s » ou « %3$s ».</string>
+    <string name="roll_tutorial_voice_alone">Dites chaque commande seule, avec une courte pause avant et après. Plusieurs de suite fonctionnent aussi : « %1$s ».</string>
+    <string name="roll_tutorial_voice_all">Maintenez le bouton du micro pour voir toutes les commandes. Un mode « %1$s » pour les pièces bruyantes est dans les paramètres.</string>
+    <string name="roll_tutorial_yours_title">Personnalisez</string>
+    <string name="roll_tutorial_yours_body">Changez la vitesse depuis la barre d’outils, ou maintenez son bouton pour activer ou désactiver le métronome. Bouclez une section, transposez ou ajustez l’affichage dans les paramètres.</string>
+    <!-- fits 10: text button at the left of the walkthrough's buttons -->
+    <string name="roll_tutorial_later">Plus tard</string>
+    <!-- fits 10: text button at the left of the walkthrough's buttons -->
+    <string name="roll_tutorial_skip">Passer</string>
+    <!-- fits 12: button at the right of the walkthrough's buttons, beside "Back" -->
+    <string name="roll_tutorial_next">Suivant</string>
+
+    <string name="roll_settings">Paramètres</string>
+    <string name="roll_group_tempo">Tempo</string>
+    <string name="roll_group_practice">Entraînement</string>
+    <string name="roll_group_more">Plus</string>
+    <string name="roll_music_keyboard">Musique et clavier</string>
+    <string name="roll_voice_commands">Commandes vocales</string>
+    <string name="roll_state_on">Activé</string>
+    <string name="roll_state_off">Désactivé</string>
+    <string name="roll_midi_bluetooth">MIDI et Bluetooth</string>
+    <string name="roll_theme">Thème</string>
+    <string name="roll_how_it_works">Comment ça marche</string>
+    <string name="roll_how_it_works_subtitle">Le piano roll en quatre étapes</string>
+    <string name="roll_strike_on">Bandeau des notes activé</string>
+    <string name="roll_strike_off">Bandeau des notes désactivé</string>
+    <string name="roll_midi_over_bluetooth">%1$s · en Bluetooth</string>
+    <string name="roll_midi_none">Aucun clavier connecté</string>
+    <string name="roll_back_to_settings">Retour aux paramètres</string>
+
+    <string name="roll_level_full">Toutes les notes, arrangées pour le piano</string>
+    <string name="roll_level_advanced">Accords complets et basses à l’octave</string>
+    <string name="roll_level_intermediate">Mélodie, basse et accords de 3 notes</string>
+    <string name="roll_level_easy">Mélodie, basse et accords de 2 notes au plus</string>
+    <string name="roll_level_beginner">Mélodie et une seule note de basse à la fois</string>
+    <string name="roll_level_raw_ensemble">Chaque instrument, tel que transcrit</string>
+    <string name="roll_level_raw_piano">Toutes les notes jouées par le pianiste</string>
+    <string name="roll_difficulty">Difficulté</string>
+    <string name="roll_difficulty_explain">Expliquer %1$s</string>
+    <string name="roll_raw_piano">Tel que transcrit : toutes les notes jouées par le pianiste, avec sa propre pédale.</string>
+    <string name="roll_raw_ensemble">La transcription telle quelle : chaque instrument sur sa propre piste. Elle n’est pas arrangée pour deux mains, et peut donc être difficile, voire impossible à jouer.</string>
+    <string name="roll_raw_ensemble_drums">La transcription telle quelle : chaque instrument sur sa propre piste, batterie comprise, jouée en notes de piano. Elle n’est pas arrangée pour deux mains, et peut donc être difficile, voire impossible à jouer.</string>
+
+    <string name="roll_loop">Boucle</string>
+    <string name="roll_loop_subtitle">Répéter une section</string>
+    <!-- fits 14: label of a half-width text field, one line -->
+    <string name="roll_loop_start_field">Début (mm:ss)</string>
+    <!-- fits 14: label of a half-width text field, one line -->
+    <string name="roll_loop_end_field">Fin (mm:ss)</string>
+    <!-- fits 18: half-width button, two lines allowed -->
+    <string name="roll_loop_start_now">Début = actuel</string>
+    <!-- fits 18: half-width button, two lines allowed -->
+    <string name="roll_loop_end_now">Fin = actuel</string>
+
+    <string name="roll_not_in_wait">Indisponible en mode attente</string>
+    <string name="roll_metronome_setting_unstable">Un clic à chaque temps de l’enregistrement. Attention : le tempo de cet enregistrement est instable, la cadence des clics variera</string>
+    <string name="roll_metronome_setting_on">Un clic à chaque temps de l’enregistrement</string>
+    <string name="roll_metronome_setting_off">Un clic à chaque temps de l’enregistrement. Pendant la lecture, maintenez le bouton de vitesse</string>
+    <string name="roll_metronome_silent">Silencieux jusqu’à la première note</string>
+    <string name="roll_metronome_silent_help">Pas de clics pendant le début silencieux de l’enregistrement</string>
+    <string name="roll_countin">Décompte</string>
+    <string name="roll_countin_bar">Une mesure de clics avant de jouer, en partant d’un temps</string>
+    <string name="roll_countin_seconds">Un compte à rebours de 3 secondes avant de jouer</string>
+    <string name="roll_speed_setting">Vitesse</string>
+    <string name="roll_speed_setting_help">Ralentissez pour apprendre, accélérez pour vous mettre au défi</string>
+    <string name="roll_strike_title">Rappel des notes</string>
+    <string name="roll_strike_help">Afficher les notes à jouer pendant l’attente</string>
+
+    <!-- fits 16: value in a small pill beside the title, one line -->
+    <string name="roll_transpose_original">Ton d’origine</string>
+    <!-- fits 18: value in a small pill beside the title, one line -->
+    <plurals name="roll_semitones">
+        <item quantity="one">%2$s demi-ton</item>
+        <item quantity="other">%2$s demi-tons</item>
+    </plurals>
+    <string name="roll_transpose">Transposition</string>
+    <string name="roll_transpose_help">Décaler toutes les notes vers le haut ou le bas</string>
+    <string name="roll_transpose_description">Transposition, %1$s</string>
+    <string name="roll_reset">Réinitialiser %1$s</string>
+    <string name="roll_decrease">Diminuer</string>
+    <string name="roll_increase">Augmenter</string>
+
+    <string name="roll_songmap">Carte du morceau</string>
+    <string name="roll_songmap_help">À la place de la barre de progression : la densité de chaque mesure, et votre boucle. Ou maintenez le bouton de boucle</string>
+    <string name="roll_keys_summary_names_on">%1$s · noms affichés</string>
+    <string name="roll_keys_summary_names_off">%1$s · noms masqués</string>
+    <string name="roll_keyboard">Clavier</string>
+    <string name="roll_range_help_all">Tout le clavier. Ou pincez les notes avec deux doigts</string>
+    <string name="roll_range_help_song">Seulement les touches utilisées par ce morceau, en octaves entières. Ou pincez les notes avec deux doigts</string>
+    <string name="roll_range_help_follow">Deux octaves qui suivent la musique ; les notes hors de la zone s’affichent au bord. Ou pincez les notes avec deux doigts</string>
+    <string name="roll_range_help_custom">Votre propre étendue ; les notes hors de la zone s’affichent au bord. Ou pincez les notes avec deux doigts</string>
+    <string name="roll_range_from">De %1$s</string>
+    <string name="roll_range_to">À %1$s</string>
+    <string name="roll_note_names">Noms des notes</string>
+    <string name="roll_note_names_help">Sur les notes qui tombent et sur les touches jouées</string>
+
+    <string name="roll_ble_none">Ce téléphone n’a pas de Bluetooth MIDI. Les claviers USB fonctionnent toujours.</string>
+    <string name="roll_ble_group">Bluetooth</string>
+    <string name="roll_ble_title">Bluetooth MIDI</string>
+    <string name="roll_ble_help">Connectez des claviers et des ordinateurs BLE MIDI</string>
+    <string name="roll_ble_devices">Appareils</string>
+    <string name="roll_ble_permission_off">L’autorisation Bluetooth est désactivée pour Piano Weave.</string>
+    <!-- fits 16: text button beside the message, opens the phone's settings for this app -->
+    <string name="roll_app_settings">Paramètres de l’appli</string>
+    <string name="roll_sound_group">Son</string>
+    <string name="roll_keyboard_sound">Son du clavier</string>
+    <string name="roll_keyboard_sound_help">Jouer les notes du clavier via l’appli</string>
+    <string name="roll_send_song">Envoyer le morceau</string>
+    <string name="roll_send_song_help">Jouer aussi le morceau sur le clavier ou l’ordinateur</string>
+    <string name="roll_none">Aucun</string>
+    <string name="roll_input_choose">Choisir l’appareil d’entrée</string>
+    <string name="roll_input_device">Appareil d’entrée</string>
+    <string name="roll_input_other_app">D’une autre appli</string>
+    <string name="roll_input_none_hint">Seulement les claviers que vous branchez ou connectez</string>
+    <string name="roll_conn_nothing">Rien n’est connecté</string>
+    <string name="roll_conn_both">Clavier et ordinateur connectés</string>
+    <string name="roll_conn_keyboard_usb">Clavier · USB</string>
+    <string name="roll_conn_keyboard_bluetooth">Clavier · Bluetooth</string>
+    <string name="roll_conn_keyboard">Clavier</string>
+    <string name="roll_conn_computer">Ordinateur · Bluetooth</string>
+    <string name="roll_conn_plug_in">Branchez un clavier USB ou utilisez le Bluetooth ci-dessous</string>
+    <!-- fits 14: small text beside a spinner, one line -->
+    <string name="roll_ble_searching">Recherche</string>
+    <!-- fits 12: small text button with an icon, one line -->
+    <string name="roll_ble_search">Rechercher</string>
+    <string name="roll_ble_turn_on_help">Connectez un clavier Bluetooth, ou laissez un ordinateur se connecter à ce téléphone.</string>
+    <!-- fits 30: full-width button with an icon -->
+    <string name="roll_ble_turn_on">Activer le Bluetooth MIDI</string>
+    <string name="roll_ble_connected_computer">Connecté · ordinateur</string>
+    <string name="roll_ble_connected_keyboard">Connecté · clavier</string>
+    <string name="roll_ble_pairing">Appairage… acceptez la demande</string>
+    <string name="roll_ble_connecting">Connexion…</string>
+    <string name="roll_ble_tap_to_connect">Touchez pour connecter</string>
+    <string name="roll_ble_no_keyboards">Aucun clavier à proximité. Activez le Bluetooth du clavier et relancez la recherche.</string>
+    <string name="roll_ble_visible_title">Se connecter depuis un autre appareil</string>
+    <plurals name="roll_ble_visible_help">
+        <item quantity="one">Les applis de musique d’un ordinateur, d’une tablette ou d’un autre téléphone peuvent utiliser ce téléphone comme appareil Bluetooth MIDI : elles peuvent jouer des notes dans l’appli et recevoir le morceau pendant sa lecture (avec Envoyer le morceau activé).\n\nTouchez Rendre visible, puis choisissez ce téléphone sur l’autre appareil dans un délai de %1$d minute. Sinon, aucun appareil ne pourra le trouver.</item>
+        <item quantity="other">Les applis de musique d’un ordinateur, d’une tablette ou d’un autre téléphone peuvent utiliser ce téléphone comme appareil Bluetooth MIDI : elles peuvent jouer des notes dans l’appli et recevoir le morceau pendant sa lecture (avec Envoyer le morceau activé).\n\nTouchez Rendre visible, puis choisissez ce téléphone sur l’autre appareil dans un délai de %1$d minutes. Sinon, aucun appareil ne pourra le trouver.</item>
+    </plurals>
+    <string name="roll_explain">Expliquer</string>
+    <string name="roll_ble_visible_left">Visible · %1$d:%2$02d</string>
+    <!-- fits 14: small text button on the right, beside the explanation -->
+    <string name="roll_ble_stop">Arrêter</string>
+    <!-- fits 16: small text button on the right, beside the explanation; makes the phone findable by other devices -->
+    <string name="roll_ble_make_visible">Rendre visible</string>
+    <!-- fits 14: small text button at the right of a device row -->
+    <string name="roll_ble_disconnect">Déconnecter</string>
+    <string name="roll_ble_signal">Signal</string>
+
+    <string name="roll_pause">Pause</string>
+    <string name="roll_play">Lecture</string>
+    <string name="roll_back_to_start">Retour au début</string>
+    <!-- fits 28: small text on the left of the time line, beside the song's length; may shorten -->
+    <string name="roll_bar_of">Mesure %1$d / %2$d · %3$s</string>
+    <string name="roll_songmap_hide">Masquer la carte du morceau</string>
+    <string name="roll_songmap_show">Afficher la carte du morceau</string>
+    <string name="roll_loop_turn_off">Désactiver la boucle</string>
+    <string name="roll_loop_a_section">Boucler une section</string>
+
+    <string name="sheet_credit">Généré par Piano Weave</string>
+    <string name="sheet_cut_note">suite au-delà de la dernière page</string>
+    <string name="sheet_default_title">Piano</string>
+</resources>

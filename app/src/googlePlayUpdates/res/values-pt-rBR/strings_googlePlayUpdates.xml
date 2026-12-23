@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_play_downloading">Baixando a nova versão do Piano Weave\u2026</string>
+    <string name="update_play_hide">Ocultar</string>
+    <string name="update_play_ready">Uma nova versão está pronta</string>
+    <string name="update_play_restart">Reiniciar</string>
+</resources>

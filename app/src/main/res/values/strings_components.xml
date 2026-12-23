@@ -168,7 +168,7 @@
     <!-- fits 24: a button, wraps to two lines -->
     <string name="comp_ann_move_to_settings">Move to Settings</string>
     <!-- A small link; "Learn" is the name of the app's first screen -->
-    <string name="comp_ann_restore">Show on the Learn screen again</string>
+    <string name="comp_ann_restore">Show on the Transcribe screen again</string>
     <!-- A button: opens a web page -->
     <!-- fits 24: a button beside another; wraps to two lines -->
     <string name="comp_ann_open_link">Open link</string>
@@ -191,7 +191,7 @@
     <string name="comp_ann_hide_confirm_title">Hide this message?</string>
     <string name="comp_ann_hide_confirm_body">The server marked it as critical. It may be the only way to learn how to keep Piano Weave working, for example where to get updates if the app leaves Google Play.</string>
     <!-- "Learn" is the name of the app's first screen -->
-    <string name="comp_ann_hide_confirm_note">It will move to a banner on the Learn screen.</string>
+    <string name="comp_ann_hide_confirm_note">It will move to a banner on the Transcribe screen.</string>
     <!-- A checkbox's label -->
     <string name="comp_ann_understand">I understand I may miss something important</string>
     <!-- A button that is disabled while a count-down runs; %1$d: seconds left -->
@@ -232,10 +232,10 @@
     <string name="comp_terms_effect_both_same_future">New Terms of Service and a new Privacy Policy take effect on %1$s.</string>
     <string name="comp_terms_effect_both_past_past">New Terms of Service took effect on %1$s, and a new Privacy Policy took effect on %2$s.</string>
     <string name="comp_terms_effect_both_past_future">New Terms of Service took effect on %1$s, and a new Privacy Policy takes effect on %2$s.</string>
-    <string name="comp_terms_effect_both_future_past">New Terms of Service takes effect on %1$s, and a new Privacy Policy took effect on %2$s.</string>
-    <string name="comp_terms_effect_both_future_future">New Terms of Service takes effect on %1$s, and a new Privacy Policy takes effect on %2$s.</string>
+    <string name="comp_terms_effect_both_future_past">New Terms of Service take effect on %1$s, and a new Privacy Policy took effect on %2$s.</string>
+    <string name="comp_terms_effect_both_future_future">New Terms of Service take effect on %1$s, and a new Privacy Policy takes effect on %2$s.</string>
     <string name="comp_terms_effect_terms_past">New Terms of Service took effect on %1$s.</string>
-    <string name="comp_terms_effect_terms_future">New Terms of Service takes effect on %1$s.</string>
+    <string name="comp_terms_effect_terms_future">New Terms of Service take effect on %1$s.</string>
     <string name="comp_terms_effect_privacy_past">A new Privacy Policy took effect on %1$s.</string>
     <string name="comp_terms_effect_privacy_future">A new Privacy Policy takes effect on %1$s.</string>
     <string name="comp_terms_where_both">What changes is listed at the top of each.</string>

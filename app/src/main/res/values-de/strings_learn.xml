@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="credits_count">
+        <item quantity="one">%1$d Credit</item>
+        <item quantity="other">%1$d Credits</item>
+    </plurals>
+    <plurals name="credits_owed">
+        <item quantity="one">Minus %1$d Credit</item>
+        <item quantity="other">Minus %1$d Credits</item>
+    </plurals>
+    <string name="credits_unknown">%1$s Credits</string>
+
+    <plurals name="free_every_week"><item quantity="one">jede Woche</item><item quantity="other">alle %1$d Wochen</item></plurals>
+    <plurals name="free_every_day"><item quantity="one">jeden Tag</item><item quantity="other">alle %1$d Tage</item></plurals>
+    <plurals name="free_every_hour"><item quantity="one">jede Stunde</item><item quantity="other">alle %1$d Stunden</item></plurals>
+    <plurals name="free_every_minute"><item quantity="one">jede Minute</item><item quantity="other">alle %1$d Minuten</item></plurals>
+    <plurals name="free_every_second"><item quantity="one">jede Sekunde</item><item quantity="other">alle %1$d Sekunden</item></plurals>
+
+    <plurals name="billing_period_day"><item quantity="one">Tag</item><item quantity="other">%1$d Tage</item></plurals>
+    <plurals name="billing_period_week"><item quantity="one">Woche</item><item quantity="other">%1$d Wochen</item></plurals>
+    <plurals name="billing_period_month"><item quantity="one">Monat</item><item quantity="other">%1$d Monate</item></plurals>
+    <plurals name="billing_period_year"><item quantity="one">Jahr</item><item quantity="other">%1$d Jahre</item></plurals>
+    <string name="price_per_period">%1$s / %2$s</string>
+
+    <plurals name="plan_allowance_day"><item quantity="one">%2$s pro Tag</item><item quantity="other">%2$s alle %1$d Tage</item></plurals>
+    <plurals name="plan_allowance_week"><item quantity="one">%2$s pro Woche</item><item quantity="other">%2$s alle %1$d Wochen</item></plurals>
+    <plurals name="plan_allowance_month"><item quantity="one">%2$s pro Monat</item><item quantity="other">%2$s alle %1$d Monate</item></plurals>
+    <plurals name="plan_allowance_year"><item quantity="one">%2$s pro Jahr</item><item quantity="other">%2$s alle %1$d Jahre</item></plurals>
+    <string name="plan_allowance_each_period">%1$s pro Zeitraum</string>
+    <string name="plan_unlimited_transcriptions">Unbegrenzte Transkriptionen</string>
+    <string name="plan_videos_up_to">Videos bis zu %1$d Min.</string>
+
+    <string name="sub_renews_today">Verlängert sich heute um %1$s</string>
+    <string name="sub_renews_tomorrow">Verlängert sich morgen um %1$s</string>
+    <string name="sub_renews_on">Verlängert sich am %1$s</string>
+    <string name="sub_ends_today">Endet heute um %1$s</string>
+    <string name="sub_ends_tomorrow">Endet morgen um %1$s</string>
+    <string name="sub_ends_on">Endet am %1$s</string>
+    <string name="sub_wont_renew">Wird nicht verlängert</string>
+    <string name="sub_switches_today">Wechselt heute um %2$s zu %1$s</string>
+    <string name="sub_switches_tomorrow">Wechselt morgen um %2$s zu %1$s</string>
+    <string name="sub_switches_on">Wechselt am %2$s zu %1$s</string>
+    <string name="sub_new_plan_name">deinem neuen Abo</string>
+    <string name="sub_starts_today">Beginnt heute um %1$s</string>
+    <string name="sub_starts_tomorrow">Beginnt morgen um %1$s</string>
+    <string name="sub_starts_on">Beginnt am %1$s</string>
+    <string name="sub_starts_next_renewal">Beginnt bei der nächsten Verlängerung</string>
+    <string name="sub_scheduled_change_hint">Anders überlegt? Nach dem Wechsel kannst du wieder upgraden.</string>
+    <string name="sub_change_today">%1$s beginnt mit deiner nächsten Verlängerung (heute um %2$s).</string>
+    <string name="sub_change_tomorrow">%1$s beginnt mit deiner nächsten Verlängerung (morgen um %2$s).</string>
+    <string name="sub_change_on">%1$s beginnt mit deiner nächsten Verlängerung (am %2$s).</string>
+    <string name="sub_change_next_renewal">%1$s beginnt mit deiner nächsten Verlängerung.</string>
+    <string name="sub_change_keep">Bis dahin behältst du %1$s.</string>
+
+    <string name="billing_not_offered">Käufe sind in dieser Version der App nicht verfügbar. Deine Credits und dein Abo funktionieren hier weiterhin.</string>
+
+    <string name="shop_manage_plan">Abo verwalten</string>
+    <string name="shop_cancel_anytime">Jederzeit kündbar.</string>
+    <string name="shop_renewal_failed">Zahlungsproblem – behebe es dort, wo du das Abo gekauft hast</string>
+    <string name="shop_your_plan">Dein Abo</string>
+    <string name="shop_your_plan_lower">Dein Abo</string>
+    <string name="shop_reset_when_paid">Sie werden zurückgesetzt, sobald nichts mehr offen ist.</string>
+    <string name="shop_resetting_now">Sie werden gerade zurückgesetzt.</string>
+    <string name="shop_reset_in">Sie werden in %1$s zurückgesetzt.</string>
+    <string name="shop_legacy_renewal_ready">Erneuerung der %1$d Gratis-Credits bereit</string>
+    <string name="shop_legacy_renewal_in">Erneuerung der %1$d Gratis-Credits in: %2$s</string>
+    <string name="shop_duration_pair">%1$s, %2$s</string>
+    <plurals name="shop_days"><item quantity="one">%1$d Tag</item><item quantity="other">%1$d Tagen</item></plurals>
+    <plurals name="shop_hrs"><item quantity="one">%1$d Std.</item><item quantity="other">%1$d Std.</item></plurals>
+    <plurals name="shop_mins"><item quantity="one">%1$d Min.</item><item quantity="other">%1$d Min.</item></plurals>
+    <plurals name="shop_secs_short"><item quantity="one">%1$d Sek.</item><item quantity="other">%1$d Sek.</item></plurals>
+    <plurals name="shop_secs"><item quantity="one">%1$d Sekunde</item><item quantity="other">%1$d Sekunden</item></plurals>
+
+    <string name="shop_title">Credit-Shop</string>
+    <string name="shop_unavailable_title">Käufe sind nicht verfügbar</string>
+    <string name="shop_empty_title">Gerade gibt es nichts zu kaufen</string>
+    <string name="shop_empty_text">Abos und Credit-Pakete werden im Moment nicht angeboten. Deine Credits kannst du weiterhin nutzen.</string>
+    <string name="shop_tab_plans">Abos</string>
+    <string name="shop_tab_packs">Credit-Pakete</string>
+    <string name="shop_your_balance">Dein Guthaben</string>
+    <string name="shop_unlimited">Unbegrenzt</string>
+    <string name="shop_developer_account">Entwicklerkonto: Deine Transkriptionen sind kostenlos.</string>
+    <string name="shop_unlimited_explanation">Transkriptionen verbrauchen keine Credits, solange dein Abo läuft. Gekaufte Credits verfallen nie und warten, bis du sie brauchst.</string>
+    <string name="shop_busy_day">Viel los – deine Transkriptionen laufen vorerst nacheinander.</string>
+    <string name="shop_from_plan_purchased">%2$s: %1$d · gekauft: %3$d</string>
+    <string name="shop_two_kinds">Zwei Arten von Credits</string>
+    <string name="shop_plan_explanation">%1$s: %2$s pro Zeitraum. Sie werden zuerst verwendet und ersetzen die Gratis-Credits. Nicht genutzte werden nicht übernommen.\n\nGekauft: Sie gehören dir und verfallen nie.</string>
+    <string name="shop_credits_generic">Credits</string>
+    <plurals name="shop_credits_lower"><item quantity="one">%1$d Credit</item><item quantity="other">%1$d Credits</item></plurals>
+    <string name="shop_free_purchased">%1$d gratis · %2$d gekauft</string>
+    <string name="shop_free_explanation">Gratis: %1$s %2$s. Sie werden zuerst verwendet. Nicht genutzte werden nicht übernommen. %3$s\n\nGekauft: Sie gehören dir und verfallen nie.</string>
+    <string name="shop_renewed_regularly">regelmäßig erneuert</string>
+    <string name="shop_explain_credits">Credits erklären</string>
+    <string name="shop_rate">1 Min = 1 Credit</string>
+    <plurals name="shop_owed_note">
+        <item quantity="one">Ein erstatteter Kauf war schon verbraucht, deshalb ist %1$d Credit offen. Neue Credits decken das zuerst ab.</item>
+        <item quantity="other">Ein erstatteter Kauf war schon verbraucht, deshalb sind %1$d Credits offen. Neue Credits decken das zuerst ab.</item>
+    </plurals>
+    <plurals name="shop_replaces_free">
+        <item quantity="one">Ersetzt pro Zeitraum den %1$d Gratis-Credit. Nicht genutzte Abo-Credits werden nicht übernommen.</item>
+        <item quantity="other">Ersetzt pro Zeitraum die %1$d Gratis-Credits. Nicht genutzte Abo-Credits werden nicht übernommen.</item>
+    </plurals>
+    <string name="shop_plan_credits_dont_carry">Nicht genutzte Abo-Credits werden nicht übernommen.</string>
+    <string name="shop_subscribe">Abonnieren</string>
+    <string name="shop_upgrade">Upgrade</string>
+    <string name="shop_switch">Wechseln</string>
+    <string name="shop_resubscribe">Erneut abonnieren</string>
+    <string name="shop_fix_payment">Zahlungsproblem beheben</string>
+    <string name="shop_manage_or_cancel">Verwalten oder kündigen</string>
+    <string name="shop_chip_current">Aktuell</string>
+    <string name="shop_chip_scheduled">Geplant</string>
+    <plurals name="shop_pack_minutes">
+        <item quantity="one">%1$d Minute KI-Transkription</item>
+        <item quantity="other">%1$d Minuten KI-Transkription</item>
+    </plurals>
+    <string name="shop_buy">Kaufen</string>
+    <string name="shop_packs_note">Gekaufte Credits verfallen nie; sie werden nach den Abo- oder Gratis-Credits verbraucht.</string>
+    <string name="shop_plan_named">Abo: %1$s</string>
+    <plurals name="shop_purchased_kept"><item quantity="one">%1$d gekaufter Credit bleibt erhalten</item><item quantity="other">%1$d gekaufte Credits bleiben erhalten</item></plurals>
+    <plurals name="shop_credits_kept"><item quantity="one">%1$d Credit bleibt erhalten</item><item quantity="other">%1$d Credits bleiben erhalten</item></plurals>
+
+    <plurals name="pill_credits_count"><item quantity="one">%1$d Credit</item><item quantity="other">%1$d Credits</item></plurals>
+    <plurals name="pill_credits_owed"><item quantity="one">Minus %1$d Credit</item><item quantity="other">Minus %1$d Credits</item></plurals>
+    <string name="pill_add_credits">%1$s. Credits hinzufügen</string>
+    <string name="pill_unknown_credits">Credits unbekannt</string>
+    <string name="pill_unlimited_description">Abo mit unbegrenzten Transkriptionen. Shop öffnen</string>
+    <string name="pill_title_description">%1$s. Deinen Titel öffnen</string>
+    <string name="pill_title_description_unlimited">%1$s, unbegrenzte Transkriptionen. Deinen Titel öffnen</string>
+    <string name="pill_support_description">Piano Weave unterstützen</string>
+    <string name="pill_support">Unterstützen</string>
+
+    <string name="learn_hint_hidden">Du findest es unter Einstellungen › Info</string>
+    <string name="learn_undo">Zurück</string>
+
+    <string name="cancel_title_arrangement">Arrangement abbrechen?</string>
+    <string name="cancel_title_ensemble">Ensemble abbrechen?</string>
+    <string name="cancel_title_transcription">Transkription abbrechen?</string>
+    <string name="cancel_body_arrangement">Möchtest du diesen Arrangement-Auftrag wirklich abbrechen? Der Fortschritt (%1$d %%) geht verloren.</string>
+    <string name="cancel_body_arrangement_billed">Möchtest du diesen Arrangement-Auftrag wirklich abbrechen? Der Fortschritt (%1$d %%) geht verloren, und ein Teil deiner Credits wird für die bereits erledigte Arbeit verbraucht.</string>
+    <string name="cancel_body_ensemble">Möchtest du diese Ensemble-Transkription wirklich abbrechen? Der Fortschritt (%1$d %%) geht verloren.</string>
+    <string name="cancel_body_ensemble_billed">Möchtest du diese Ensemble-Transkription wirklich abbrechen? Der Fortschritt (%1$d %%) geht verloren, und ein Teil deiner Credits wird für die bereits erledigte Arbeit verbraucht.</string>
+    <string name="cancel_body_transcription">Möchtest du diese Transkription wirklich abbrechen? Der Fortschritt (%1$d %%) geht verloren.</string>
+    <string name="cancel_body_transcription_billed">Möchtest du diese Transkription wirklich abbrechen? Der Fortschritt (%1$d %%) geht verloren, und ein Teil deiner Credits wird für die bereits erledigte Arbeit verbraucht.</string>
+    <string name="cancel_keep_arranging">Weiter arrangieren</string>
+    <string name="cancel_keep_transcribing">Weiter transkribieren</string>
+    <string name="cancel_job">Abbrechen</string>
+
+    <string name="discard_title_recording">Aufnahme verwerfen?</string>
+    <string name="discard_title_finished">Aufnahme löschen?</string>
+    <string name="discard_body_recording">Die Aufnahme wird beendet, und alles bisher Aufgenommene geht verloren.</string>
+    <string name="discard_body_finished">Diese Aufnahme wird gelöscht und kann nicht wiederhergestellt werden.</string>
+    <string name="discard_keep_recording">Weiter aufnehmen</string>
+    <string name="discard_keep_it">Behalten</string>
+    <string name="discard_action">Verwerfen</string>
+
+    <string name="credits_needed_title">Mehr Credits nötig</string>
+    <string name="credits_needed_open_shop">Shop öffnen</string>
+    <string name="credits_needed_buy">Credits kaufen</string>
+    <plurals name="credits_needed_have">
+        <item quantity="one">Diese Transkription braucht %2$s (1 Credit = 1 Minute), aber du hast nur noch %1$d Credit.</item>
+        <item quantity="other">Diese Transkription braucht %2$s (1 Credit = 1 Minute), aber du hast nur noch %1$d Credits.</item>
+    </plurals>
+    <plurals name="credits_needed_min_have">
+        <item quantity="one">Eine Transkription braucht mindestens 1 Credit (1 Credit = 1 Minute), aber du hast nur noch %1$d Credit.</item>
+        <item quantity="other">Eine Transkription braucht mindestens 1 Credit (1 Credit = 1 Minute), aber du hast nur noch %1$d Credits.</item>
+    </plurals>
+    <plurals name="credits_needed_owed">
+        <item quantity="one">Diese Transkription braucht %2$s (1 Credit = 1 Minute), aber dein Guthaben liegt %1$d Credit unter null: Ein erstatteter Kauf war schon verbraucht. Neue Credits decken das zuerst ab.</item>
+        <item quantity="other">Diese Transkription braucht %2$s (1 Credit = 1 Minute), aber dein Guthaben liegt %1$d Credits unter null: Ein erstatteter Kauf war schon verbraucht. Neue Credits decken das zuerst ab.</item>
+    </plurals>
+    <plurals name="credits_needed_min_owed">
+        <item quantity="one">Eine Transkription braucht mindestens 1 Credit (1 Credit = 1 Minute), aber dein Guthaben liegt %1$d Credit unter null: Ein erstatteter Kauf war schon verbraucht. Neue Credits decken das zuerst ab.</item>
+        <item quantity="other">Eine Transkription braucht mindestens 1 Credit (1 Credit = 1 Minute), aber dein Guthaben liegt %1$d Credits unter null: Ein erstatteter Kauf war schon verbraucht. Neue Credits decken das zuerst ab.</item>
+    </plurals>
+    <string name="credits_needed_unavailable">Diese Transkription braucht %1$s (1 Credit = 1 Minute), aber dein Guthaben ist nicht verfügbar.</string>
+    <string name="credits_needed_min_unavailable">Eine Transkription braucht mindestens 1 Credit (1 Credit = 1 Minute), aber dein Guthaben ist nicht verfügbar.</string>
+    <string name="credits_needed_offer_plans">Im Shop gibt es Credit-Pakete und Abos, die dir in jedem Zeitraum Credits geben.</string>
+    <string name="credits_needed_offer_buy">Möchtest du im Shop weitere Credits kaufen?</string>
+
+    <string name="overlap_title">Schon in deiner Bibliothek</string>
+    <plurals name="overlap_part_transcription">
+        <item quantity="one">Dieser Teil (%2$s) überschneidet sich mit einer Transkription dieses Videos, die du schon hast:</item>
+        <item quantity="other">Dieser Teil (%2$s) überschneidet sich mit Transkriptionen dieses Videos, die du schon hast:</item>
+    </plurals>
+    <plurals name="overlap_part_ensemble">
+        <item quantity="one">Dieser Teil (%2$s) überschneidet sich mit einer Ensemble-Transkription dieses Videos, die du schon hast:</item>
+        <item quantity="other">Dieser Teil (%2$s) überschneidet sich mit Ensemble-Transkriptionen dieses Videos, die du schon hast:</item>
+    </plurals>
+    <plurals name="overlap_part_arrangement">
+        <item quantity="one">Dieser Teil (%2$s) überschneidet sich mit einem Arrangement dieses Videos, das du schon hast:</item>
+        <item quantity="other">Dieser Teil (%2$s) überschneidet sich mit Arrangements dieses Videos, die du schon hast:</item>
+    </plurals>
+    <plurals name="overlap_song_transcription">
+        <item quantity="one">Der ganze Song überschneidet sich mit einer Transkription dieses Videos, die du schon hast:</item>
+        <item quantity="other">Der ganze Song überschneidet sich mit Transkriptionen dieses Videos, die du schon hast:</item>
+    </plurals>
+    <plurals name="overlap_song_ensemble">
+        <item quantity="one">Der ganze Song überschneidet sich mit einer Ensemble-Transkription dieses Videos, die du schon hast:</item>
+        <item quantity="other">Der ganze Song überschneidet sich mit Ensemble-Transkriptionen dieses Videos, die du schon hast:</item>
+    </plurals>
+    <plurals name="overlap_song_arrangement">
+        <item quantity="one">Der ganze Song überschneidet sich mit einem Arrangement dieses Videos, das du schon hast:</item>
+        <item quantity="other">Der ganze Song überschneidet sich mit Arrangements dieses Videos, die du schon hast:</item>
+    </plurals>
+    <string name="overlap_whole_song">Der ganze Song</string>
+    <string name="overlap_make_anyway">Trotzdem erstellen? Beide bleiben in deiner Bibliothek.</string>
+    <string name="overlap_arrange_anyway">Trotzdem arrangieren</string>
+    <string name="overlap_transcribe_anyway">Trotzdem transkribieren</string>
+
+    <string name="support_default_message">Die Transkription ist im Moment kostenlos. Wenn du mich unterstützen möchtest, wäre ich dir dankbar.</string>
+    <string name="support_title">Piano Weave unterstützen</string>
+    <string name="support_button">Unterstützen</string>
+
+    <string name="terms_title">Bevor du transkribierst</string>
+    <string name="terms_piano_only">Die KI-Transkription macht nur aus dem Klavierpart MIDI. Gesang und andere Instrumente bleiben draußen, es ist also kein vollständiges Arrangement. Am besten funktioniert Solo-Klavier.</string>
+    <string name="terms_agree_sentence">Transkribiere nur Musik, die du kopieren und bearbeiten darfst. Mit einem Tipp auf „Zustimmen &amp; weiter“ stimmst du den %1$s zu.</string>
+    <string name="terms_link">Nutzungsbedingungen</string>
+    <string name="terms_agree">Zustimmen &amp; weiter</string>
+
+    <plurals name="title_minutes"><item quantity="one">%1$d Minute</item><item quantity="other">%1$d Minuten</item></plurals>
+    <string name="title_minutes_fraction">%1$s Minuten</string>
+    <string name="title_dialog_title">Dein Titel</string>
+    <string name="title_reason_quote">„%1$s“</string>
+    <string name="title_thanks">Danke, dass du Teil von Piano Weave bist.</string>
+    <string name="title_perk_videos">Videos bis zu %1$s</string>
+    <string name="title_open_shop">Shop öffnen</string>
+
+    <string name="mode_piano">Klavier</string>
+    <string name="mode_piano_best">Klavierstücke</string>
+    <string name="mode_piano_body">Für Klavierstücke oder um nur das Klavier aus einem ganzen Song herauszuholen.</string>
+    <string name="mode_ensemble">Ensemble</string>
+    <string name="mode_ensemble_best">Ganze Songs</string>
+    <string name="mode_ensemble_body">Für einen ganzen Song mit weiteren Instrumenten: Klavierversionen von „Anfänger“ bis „Vollständig“, dazu die eigene Spur jedes Instruments.</string>
+    <string name="mode_arrangement">Klavierarrangement</string>
+    <string name="mode_arrangement_best">Jeder Song</string>
+    <string name="mode_arrangement_body">Der ganze Song, auf dem Klavier gespielt.</string>
+    <string name="mode_dialog_title_arrange">Transkribieren oder arrangieren?</string>
+    <string name="mode_dialog_title">Klavier oder Ensemble?</string>
+    <string name="mode_dialog_subtitle_arrange">Wähle, was die KI aus diesem Song machen soll.</string>
+    <string name="mode_dialog_subtitle">Wähle, was aus diesem Song entstehen soll.</string>
+    <plurals name="mode_cost_note">
+        <item quantity="one">Beides kostet %1$d Credit</item>
+        <item quantity="other">Beides kostet %1$d Credits</item>
+    </plurals>
+    <string name="mode_arrange">Arrangieren</string>
+    <string name="mode_transcribe">Transkribieren</string>
+
+    <string name="trim_title">Zuschneiden</string>
+    <string name="trim_intro_billed">Transkribiere nur einen Teil. Berechnet wird nur seine Länge.</string>
+    <string name="trim_intro">Transkribiere nur einen Teil.</string>
+    <string name="trim_reading_length">Die Länge des Videos wird gelesen …</string>
+    <string name="trim_try_again">Erneut versuchen</string>
+    <string name="trim_start">Anfang</string>
+    <string name="trim_end">Ende</string>
+    <string name="trim_start_earlier">Anfang eine Sekunde früher</string>
+    <string name="trim_start_later">Anfang eine Sekunde später</string>
+    <string name="trim_end_earlier">Ende eine Sekunde früher</string>
+    <string name="trim_end_later">Ende eine Sekunde später</string>
+    <string name="trim_part_of">Teil: %1$s von %2$s</string>
+    <string name="trim_whole_song">Ganzer Song</string>
+    <string name="trim_use_part">Teil verwenden</string>
+
+    <string name="server_title">Servereinstellungen</string>
+    <string name="server_intro">Wähle den Backend-Server, der Songs in MIDI umwandelt.</string>
+    <string name="server_custom">Eigener Server</string>
+    <string name="server_custom_subtitle">Mit einer eigenen Serverinstanz verbinden</string>
+    <string name="server_url_label">Server-URL</string>
+    <string name="server_url_example">Z. B. http://10.0.2.2:8000/</string>
+    <string name="server_url_empty">Die Adresse des eigenen Servers darf nicht leer sein</string>
+    <string name="server_url_scheme">Muss mit http:// oder https:// beginnen</string>
+    <string name="server_clear">Leeren</string>
+    <string name="server_password_label">Passwort (optional)</string>
+    <string name="server_hide_password">Passwort ausblenden</string>
+    <string name="server_show_password">Passwort anzeigen</string>
+    <string name="server_password_needed">Dieser Server braucht ein Passwort</string>
+    <string name="server_password_wrong">Falsches Passwort</string>
+    <string name="server_password_hint">Nur, wenn der Server eins hat</string>
+    <string name="server_target">Zieladresse:</string>
+    <string name="server_help_title">Eigenen Server betreiben</string>
+    <string name="server_help_open">Anleitung auf GitHub öffnen</string>
+    <string name="server_help_text">Betreibe den Open-Source-Server für Klaviertranskription auf deinem eigenen Computer:\n1. Installiere Docker und klone piano-transcription-server.\n2. Kopiere .env.example nach .env und führe aus: docker compose up --build\n3. Gib hier seine Adresse ein, z. B. http://192.168.1.100:8000/ (gleiches WLAN) oder http://10.0.2.2:8000/ (Emulator).\n\nDein Google-Konto wird nie an eigene Server gesendet; sie sehen nur eine anonyme App-ID.</string>
+    <string name="server_help_description">So richtest du einen eigenen Server ein</string>
+
+    <string name="welcome_title">Willkommen bei Piano Weave</string>
+    <string name="welcome_intro_song">Verwandle einen Song in Noten, die auf die Tasten fallen, damit du mitspielen kannst. Es sind vier einfache Schritte.</string>
+    <string name="welcome_intro_video">Verwandle ein Klavier-Video in Noten, die auf die Tasten fallen, damit du mitspielen kannst. Es sind drei einfache Schritte.</string>
+    <string name="welcome_step_copy">1. Den Link eines Videos kopieren</string>
+    <string name="welcome_copy_song">Suche einen Song, den du magst, zum Beispiel auf YouTube. Tippe unter dem Video auf „Teilen“ und dann auf „Link kopieren“.</string>
+    <string name="welcome_copy_video">Suche ein Klavier-Video, das dir gefällt, zum Beispiel auf YouTube. Tippe unter dem Video auf „Teilen“ und dann auf „Link kopieren“.</string>
+    <string name="welcome_step_paste">2. Einfügen &amp; auf „Transkribieren“ tippen</string>
+    <string name="welcome_paste_song">Komm zurück zu Piano Weave. Tippe im Linkfeld auf die Einfügen-Taste und dann auf „Transkribieren“.</string>
+    <string name="welcome_paste_video">Komm zurück zu Piano Weave. Tippe im Linkfeld auf die Einfügen-Taste und dann auf „Transkribieren“. In ein paar Minuten werden aus der Musik Noten.</string>
+    <string name="welcome_step_mode_ensemble">3. Klavier oder Ensemble</string>
+    <string name="welcome_step_mode_arrange">3. Transkribieren oder arrangieren</string>
+    <string name="welcome_mode_ensemble">Klavier für Klavierstücke oder nur das Klavier eines Songs; Ensemble für einen ganzen Song mit weiteren Instrumenten, als Klavierversionen von „Anfänger“ bis „Vollständig“.</string>
+    <string name="welcome_mode_arrange">Klaviertranskription für Klavier-Videos, Klavierarrangement für jeden anderen Song.</string>
+    <string name="welcome_step_play_4">4. Mitspielen</string>
+    <string name="welcome_step_play_3">3. Mitspielen</string>
+    <string name="welcome_play">Wenn alles fertig ist, tippe auf „Üben starten“ und spiele die fallenden Noten auf deinem Klavier. Deine Songs findest du im Tab „Bibliothek“.</string>
+    <string name="welcome_scroll_more">Für mehr nach unten scrollen</string>
+    <string name="welcome_skip">Überspringen</string>
+    <string name="welcome_lets_start">Los geht\'s</string>
+    <string name="welcome_show_me">Zeig es mir</string>
+    <string name="welcome_next">Weiter</string>
+
+    <string name="input_mic_reason">„Aufnehmen“ nutzt das Mikrofon, um Musik in deiner Nähe aufzunehmen, damit sie in MIDI transkribiert werden kann.</string>
+    <string name="input_title">KI-Transkription</string>
+    <string name="input_custom_server_settings">Einstellungen des eigenen Servers</string>
+    <string name="input_record_again">Erneut aufnehmen</string>
+    <string name="input_delete_recording">Aufnahme löschen</string>
+    <string name="input_hint_video_wide">Videolink einfügen</string>
+    <string name="input_hint_video">Videolink</string>
+    <string name="input_hint_cover_wide">Piano-Cover-Link einfügen</string>
+    <string name="input_hint_cover">Piano-Cover-Link</string>
+    <string name="input_clear">Leeren</string>
+    <string name="input_paste_link">Link einfügen</string>
+    <string name="input_sites_song">Füge den Link zu einem Song-Video ein, z. B. von %1$s, %2$s oder %3$s.</string>
+    <string name="input_sites_piano">Füge den Link zu einem Klavier-Video ein, z. B. von %1$s, %2$s oder %3$s.</string>
+    <string name="input_file_song">Wähle eine %1$s- oder %2$s-Datei mit einem Song oder mit Klavierspiel.</string>
+    <string name="input_file_piano">Wähle eine %1$s- oder %2$s-Datei mit Klavierspiel.</string>
+    <string name="input_word_audio">Audio</string>
+    <string name="input_word_video">Video</string>
+    <string name="input_record_song">Nimm Klavierspiel oder einen Song in der Nähe deines Handys auf.</string>
+    <string name="input_record_piano">Spiele Klavier in der Nähe deines Handys und nimm es auf.</string>
+    <string name="input_transcribe_midi">In MIDI transkribieren</string>
+    <string name="input_transcribe">Transkribieren</string>
+    <string name="input_calculating">Berechne Kosten …</string>
+    <string name="input_server_locked">Offizieller Server gesperrt</string>
+    <string name="input_password_needed">Serverpasswort erforderlich</string>
+    <string name="input_update_or_pick">Aktualisiere die App oder wähle einen Server</string>
+    <string name="input_tap_to_enter">Zum Eingeben tippen</string>
+    <string name="input_open_server_settings">Servereinstellungen öffnen</string>
+    <string name="input_enter_password">Serverpasswort eingeben</string>
+    <string name="input_trim_change">Zu transkribierenden Teil ändern</string>
+    <string name="input_trim">Zuschneiden: nur einen Teil transkribieren</string>
+    <string name="input_rights_wide">Wandle nur Musik um, die du nutzen darfst · %1$s</string>
+    <string name="input_rights">Nur Musik umwandeln, die du nutzen darfst · %1$s</string>
+    <string name="input_terms_link">Bedingungen</string>
+    <string name="input_link_description">Link: %1$s</string>
+    <string name="input_link_channel">von %1$s</string>
+    <string name="input_link_length">Länge %1$s</string>
+
+    <string name="source_link">Link</string>
+    <string name="source_file">Datei</string>
+    <string name="source_mic">Mikro</string>
+    <string name="source_limit_size">Bis zu %1$d MB</string>
+    <plurals name="source_limit_minutes"><item quantity="one">%1$d Minute</item><item quantity="other">%1$d Minuten</item></plurals>
+    <string name="source_choose_recording">Aufnahme wählen</string>
+    <string name="source_change">Ändern</string>
+    <string name="source_remove_file">Datei entfernen</string>
+    <string name="source_size_mb">%1$.1f MB</string>
+    <string name="source_start_recording">Aufnahme starten</string>
+    <string name="source_tap_to_record">Zum Aufnehmen tippen</string>
+    <plurals name="source_up_to_minutes"><item quantity="one">Bis zu %1$d Minute</item><item quantity="other">Bis zu %1$d Minuten</item></plurals>
+    <string name="source_recording">Aufnahme läuft</string>
+    <string name="source_stop">Stopp</string>
+
+    <string name="progress_arranging">Arrangiere</string>
+    <string name="progress_transcribing">Transkribiere</string>
+    <string name="progress_retention">Wenn du die App während der Transkription schließt und dich nicht innerhalb von %1$s wieder verbindest, wird das Ergebnis vom Server gelöscht, und die verbrauchten Credits sind verloren.</string>
+    <string name="progress_processing">Verarbeitung …</string>
+    <string name="progress_cancelling">Abbruch …</string>
+    <string name="progress_failed">Transkription fehlgeschlagen</string>
+    <string name="progress_close_error">Fehler schließen</string>
+    <string name="progress_upload_instead">Stattdessen Datei hochladen</string>
+
+    <string name="success_arrangement_ready">Arrangement fertig</string>
+    <string name="success_ensemble_ready">Ensemble fertig</string>
+    <string name="success_transcription_ready">Transkription fertig</string>
+    <string name="success_start_practicing">Üben starten</string>
+    <string name="success_edit_details">Details ändern</string>
+    <string name="recent_header">Zuletzt</string>
+    <string name="recent_practice">%1$s üben</string>
+
+    <string name="path_paste">Link einfügen</string>
+    <string name="path_transcribes">KI transkribiert</string>
+    <string name="path_play">Mitspielen</string>
+    <string name="path_description">So funktioniert es: Link einfügen, KI transkribiert, mitspielen. Öffnet eine kurze Einführung</string>
+    <string name="path_see_how">So funktioniert es ›</string>
+    <string name="path_hide">Ausblenden</string>
+    <string name="path_hide_description">„So funktioniert es“ ausblenden</string>
+
+    <string name="tut_channel_music">Musikkanal · 120.000 Aufrufe</string>
+    <string name="tut_channel_piano">Klavierkanal · 120.000 Aufrufe</string>
+    <string name="tut_share">Teilen</string>
+    <string name="tut_save">Speichern</string>
+    <string name="tut_copy_link">Link kopieren</string>
+    <string name="tut_messages">Nachrichten</string>
+    <string name="tut_email">E-Mail</string>
+    <string name="tut_more">Mehr</string>
+    <string name="tut_piano_transcription">Klaviertranskription</string>
+    <string name="tut_piano_videos">Klavier-Videos</string>
+    <string name="tut_sample_song">Schönes Lied</string>
+    <string name="tut_sample_cover">Schönes Piano-Cover</string>
+</resources>

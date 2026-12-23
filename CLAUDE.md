@@ -314,9 +314,17 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
   the code that writes the file (`PdfPages`). The chord PDF is A4 portrait, the same from every device.
   Deleting a song removes its files. PDFs (`SheetPdf`, `ChordChartPdf`)
   share `PdfHeader`: title, key/BPM (a range "≈ 72 BPM (64–80)" when not steady)/meter/level/length/transposition, the
-  source link, app and date; the chord PDF is the chart as shown (user sections and edits). New UI words are in
-  `res/values/strings.xml`.
+  source link, app and date; the chord PDF is the chart as shown (user sections and edits). New UI words are
+  string resources (see **Languages**).
   `ChordChartTest`, `ChordChartsTest`, `SectionLayoutTest`, `ChordEditsTest`, `ChartEditorTest`, `EditHistoryTest`, `ChartEditsRestoreTest` cover it.
+- **Languages**: English, Polish, German, Spanish, French, Brazilian Portuguese (`Language` in `PianoWeaveApp.kt`); the
+  phone's language if the app has it, else English, or the one chosen in the app settings. No user-visible words in
+  code: `str(R.string.x, …)` / `plural(R.plurals.x, count, …)` (`AppText.kt`) or `stringResource`, the texts in
+  `res/values/strings_{core,components,learn,roll}.xml` or the flavour's own file, and in every `values-*` beside it in
+  the same change. A whole sentence per entry, never pieces; a comment says where it shows, and `<!-- fits N -->` is the
+  room in characters for every language. Voice commands, note names (C to B) and chord symbols stay English.
+  `TranslationsTest` checks names, arguments, plurals and room; `LanguageLayoutTest` (device) draws the screens in every
+  language on a small phone.
 - **Piano roll tutorial**: the 4-step walkthrough dialog (incl. voice commands) opens only when asked for: from
   `PianoRollInvite`, one line "New here? See how it works ›" in a quiet warm tone (portrait and full screen: on the
   stage under the toolbar; landscape: in the toolbar in place of the song's title, `ModernToolbar(invite = …)`), or from Settings. The invite shows whenever the song is paused (in landscape the title

@@ -227,7 +227,7 @@ class ServerErrorsTest {
             error = "Transcription interrupted because its worker stopped", errorCode = "transcription_interrupted"
         )
         assertEquals(
-            "Transcription interrupted because its worker stopped. Its minutes were given back; tap Transcribe to try again.",
+            "Transcription interrupted because its worker stopped. Its credits were given back; tap Transcribe to try again.",
             job.failureMessage
         )
         assertEquals("Converting failed", job.copy(error = "Converting failed", errorCode = "transcription_failed").failureMessage)
@@ -314,7 +314,7 @@ class ServerErrorsTest {
         assertEquals("Videos can be up to 7.5 minutes long.", ServerErrors.ownMessage("video_too_long", values))
         assertEquals("Videos can be up to 45 minutes long.", ServerErrors.ownMessage("video_too_long", null, knownLimitMinutes = 45f))
         assertEquals("This video is too long for the server.", ServerErrors.ownMessage("video_too_long"))
-        assertEquals("You need at least 3 minutes to start a transcription.", ServerErrors.ownMessage("insufficient_minutes", values))
+        assertEquals("You need at least 3 credits to start a transcription.", ServerErrors.ownMessage("insufficient_minutes", values))
         assertEquals("You don't have enough minutes for this transcription.", ServerErrors.ownMessage("insufficient_minutes"))
     }
 

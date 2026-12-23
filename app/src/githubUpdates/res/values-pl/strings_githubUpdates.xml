@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_prompt_not_opened">Nie udało się otworzyć okna instalacji Androida</string>
+    <string name="update_confirm_in_prompt">Potwierdź aktualizację w oknie Androida</string>
+    <string name="update_available">Dostępna aktualizacja</string>
+    <string name="update_later">Później</string>
+    <string name="update_install">Aktualizuj</string>
+    <string name="update_offer_text">%1$s czeka na instalację. Pobieranie odbywa się w tle, więc możesz dalej grać. Potem Android poprosi o potwierdzenie.</string>
+    <string name="update_allow_title">Zezwól na instalację aktualizacji</string>
+    <string name="update_open_settings">Otwórz ustawienia</string>
+    <string name="update_allow_text">Android pyta, zanim aplikacja zainstaluje inne aplikacje, także aktualizacje. Włącz dla Piano Weave opcję „Zezwalaj z tego źródła”, a potem wróć: aktualizacja ruszy dalej sama.</string>
+    <string name="update_allow_note">Instalowane są tylko oficjalne aktualizacje Piano Weave, podpisane tak samo jak ta wersja.</string>
+    <string name="update_downloading">Pobieranie: %1$s… %2$d%%</string>
+    <string name="update_checking">Sprawdzanie aktualizacji…</string>
+    <string name="update_settings_not_opened">Nie udało się otworzyć ustawień instalowania aplikacji w Androidzie</string>
+    <string name="update_not_installed">Aktualizacja nie została zainstalowana: %1$s</string>
+    <string name="update_nothing_newer">Brak nowszej wersji niż %1$d</string>
+    <string name="update_download_failed">Nie udało się pobrać aktualizacji. Spróbuj ponownie później.</string>
+    <string name="update_refusal_own_details">dane tej aplikacji są niedostępne</string>
+    <string name="update_refusal_not_package">to nie jest pakiet aplikacji</string>
+    <string name="update_refusal_other_app">inna aplikacja (%1$s)</string>
+    <string name="update_refusal_not_newer">nie jest nowsza od tej wersji (%1$d)</string>
+    <string name="update_refusal_wrong_version">wersja %1$d, a nie %2$d, jak podaje nazwa pliku</string>
+    <string name="update_refusal_no_certificate">brak certyfikatu podpisu do porównania</string>
+    <string name="update_refusal_other_signer">podpisana przez kogoś innego</string>
+</resources>

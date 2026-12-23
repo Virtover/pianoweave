@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="comp_mic_title">Autorisation du microphone requise</string>
+    <string name="comp_mic_body">%1$s Ouvrez les paramètres pour autoriser l’accès au microphone.</string>
+    <!-- fits 24: a half-width button, wraps to two lines; opens the phone's settings -->
+    <string name="comp_mic_open_settings">Ouvrir les paramètres</string>
+    <string name="comp_nogoogle_title">Aucun compte Google</string>
+    <string name="comp_nogoogle_body">Piano Weave a besoin d’un compte Google sur cet appareil pour vous connecter. Ajoutez-en un dans les paramètres de l’appareil, puis revenez et réessayez.</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_nogoogle_add">Ajouter un compte</string>
+    <string name="comp_billed_google_title">Compte Google requis</string>
+    <string name="comp_billed_google_body">Ce serveur exige un compte Google pour vérifier l’accès, gérer vos crédits et effectuer les transcriptions.\n\nConnectez-vous avec un compte Google pour utiliser ce serveur.</string>
+    <!-- fits 24: a half-width button, wraps to two lines; verb -->
+    <string name="comp_billed_google_sign_in">Se connecter</string>
+
+    <string name="comp_settings_title">Paramètres</string>
+    <string name="comp_settings_app_theme">Thème de l’appli</string>
+    <string name="comp_signout_title">Se déconnecter ?</string>
+    <string name="comp_signout_body">Voulez-vous vraiment vous déconnecter de votre compte Google ?</string>
+    <!-- fits 14: a small button in the account card, and a half-width button -->
+    <string name="comp_signout_button">Déconnexion</string>
+
+    <string name="comp_about_heading">À propos</string>
+    <string name="comp_about_how_title">Comment ça marche</string>
+    <string name="comp_about_how_subtitle">Du lien au piano, en trois étapes</string>
+    <string name="comp_about_discord_title">Rejoindre notre Discord</string>
+    <string name="comp_about_discord_subtitle">Communauté, aide et avis</string>
+    <string name="comp_about_feedback_title">Suggestions et signalement de bugs</string>
+    <string name="comp_about_feedback_subtitle">Partagez une idée ou dites-nous ce qui n’a pas marché</string>
+    <string name="comp_about_privacy_title">Politique de confidentialité</string>
+    <string name="comp_about_privacy_subtitle">Quelles données sont utilisées, et comment</string>
+    <string name="comp_about_terms_title">Conditions d’utilisation</string>
+    <string name="comp_about_terms_subtitle">Règles d’utilisation de l’appli et des crédits</string>
+    <!-- fits 30: a small link under the About rows, one line -->
+    <string name="comp_about_delete_account">Supprimer compte et données</string>
+
+    <string name="comp_account_heading">Compte Google</string>
+    <string name="comp_account_not_signed_in">Non connecté</string>
+    <string name="comp_account_signed_in">Connecté</string>
+    <string name="comp_account_select">Choisir un compte</string>
+    <!-- fits 10: a small pill button beside "Sign Out" -->
+    <string name="comp_account_switch">Changer</string>
+    <!-- fits 10: a small pill button -->
+    <string name="comp_account_sign_in">Connexion</string>
+    <string name="comp_account_switch_disabled">Changement de compte impossible pendant une transcription</string>
+    <string name="comp_cloud_heading">Synchronisation cloud</string>
+    <string name="comp_cloud_title">Synchronisation de la bibliothèque dans le cloud</string>
+    <string name="comp_cloud_on">Bibliothèque synchronisée avec Google Drive</string>
+    <string name="comp_cloud_off">La synchronisation cloud est désactivée</string>
+
+    <string name="comp_sync_on_title">Activer la synchronisation cloud ?</string>
+    <string name="comp_sync_on_body">La synchronisation cloud sauvegardera vos morceaux MIDI locaux sur Google Drive et gardera votre bibliothèque synchronisée sur tous vos appareils.</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_sync_turn_on">Activer</string>
+    <string name="comp_sync_off_title">Désactiver la synchronisation cloud ?</string>
+    <string name="comp_sync_off_body">Vos morceaux resteront enregistrés sur cet appareil, mais ne seront plus synchronisés avec Google Drive.</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_sync_keep_on">Laisser activée</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_sync_turn_off">Désactiver</string>
+    <string name="comp_sync_progress_title">Synchronisation avec le cloud</string>
+    <string name="comp_sync_failed_title">Échec de la synchronisation cloud</string>
+    <string name="comp_sync_failed_body">Certains fichiers n’ont pas pu être synchronisés avec le stockage cloud.</string>
+
+    <string name="comp_edit_title">Modifier les informations du morceau</string>
+    <string name="comp_edit_label_title">Titre</string>
+    <string name="comp_edit_title_required">Un titre est obligatoire</string>
+    <string name="comp_edit_label_artist">Artiste (facultatif)</string>
+
+    <!-- fits 14: bottom bar and side rail label under an icon; shrinks a little when longer -->
+    <string name="comp_nav_transcribe">Transcrire</string>
+    <!-- fits 14: bottom bar and side rail label under an icon; shrinks a little when longer -->
+    <string name="comp_nav_library">Bibliothèque</string>
+    <string name="comp_nav_open_settings">Paramètres de Piano Weave</string>
+    <string name="comp_nav_settings">Paramètres</string>
+
+    <string name="comp_conn_offline_title">Vous êtes hors ligne</string>
+    <string name="comp_conn_offline_body">Piano Weave a besoin d’Internet pour transformer les vidéos en notes. Activez le Wi-Fi ou les données mobiles.</string>
+    <string name="comp_conn_unreachable_own_title">Votre serveur est inaccessible</string>
+    <string name="comp_conn_unreachable_title">Serveur inaccessible</string>
+    <string name="comp_conn_unreachable_own_body">Votre serveur ne répond pas. Vérifiez qu’il est en marche et que son adresse dans les paramètres du serveur est correcte.</string>
+    <string name="comp_conn_unreachable_body">Le serveur ne répond pas pour le moment. Il est peut-être momentanément indisponible. Réessayez dans un moment.</string>
+    <string name="comp_conn_password_title">Mot de passe du serveur requis</string>
+    <string name="comp_conn_password_body">Ce serveur est protégé par un mot de passe. Saisissez-le dans les paramètres du serveur.</string>
+    <string name="comp_conn_locked_title">Le serveur officiel est verrouillé</string>
+    <string name="comp_conn_locked_body">Le serveur officiel ne peut pas être utilisé avec cette version de l’appli. Mettez Piano Weave à jour, ou choisissez un autre serveur dans les paramètres du serveur.</string>
+    <string name="comp_conn_library_plays">Vous pouvez toujours jouer les morceaux de votre bibliothèque sans le serveur.</string>
+    <string name="comp_conn_library_keeps_trying">Vous pouvez toujours jouer les morceaux de votre bibliothèque sans le serveur. L’appli continue d’essayer et cette fenêtre se fermera une fois la connexion rétablie.</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_conn_try_again">Réessayer</string>
+    <!-- fits 24: a half-width button, wraps to two lines; opens the phone's Wi-Fi panel -->
+    <string name="comp_conn_internet_settings">Paramètres Internet</string>
+    <!-- fits 24: a half-width button, wraps to two lines; opens the app's server settings -->
+    <string name="comp_conn_server_settings">Paramètres du serveur</string>
+
+    <string name="comp_song_midi_file">Fichier MIDI</string>
+    <!-- fits 15: a small tag; the long name is hidden in portrait -->
+    <string name="comp_song_mode_piano">Piano</string>
+    <!-- fits 15: a small tag -->
+    <string name="comp_song_mode_ensemble">Ensemble</string>
+    <!-- fits 15: a small tag -->
+    <string name="comp_song_mode_arrangement">Arrangement</string>
+    <string name="comp_song_mode_part_spoken">%1$s, extrait %2$s</string>
+    <string name="comp_song_saved">Enregistré dans Téléchargements</string>
+    <string name="comp_song_export_failed">Échec de l’export</string>
+    <string name="comp_song_more_options">Plus d’options pour %1$s</string>
+    <string name="comp_song_edit_details">Modifier les informations</string>
+    <string name="comp_song_save">Enregistrer dans Téléchargements</string>
+    <string name="comp_song_retry_save">Réessayer l’enregistrement dans Téléchargements</string>
+    <string name="comp_song_export_sheet">Exporter la partition (%1$s)</string>
+    <string name="comp_export_title">Exporter le fichier MIDI</string>
+    <string name="comp_export_body_song">Voulez-vous exporter « %1$s » en fichier MIDI standard (.mid) dans le dossier Téléchargements de votre appareil ?</string>
+    <string name="comp_export_body">Voulez-vous exporter ce morceau en fichier MIDI standard (.mid) dans le dossier Téléchargements de votre appareil ?</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_export_button">Exporter</string>
+
+    <string name="comp_ann_message">Message</string>
+    <!-- fits 24: a button, wraps to two lines -->
+    <string name="comp_ann_dismiss">Ignorer</string>
+    <!-- fits 24: a button, wraps to two lines -->
+    <string name="comp_ann_move_to_settings">Mettre dans Paramètres</string>
+    <string name="comp_ann_restore">Afficher de nouveau sur l’écran Transcrire</string>
+    <!-- fits 24: a button beside another; wraps to two lines -->
+    <string name="comp_ann_open_link">Ouvrir le lien</string>
+    <string name="comp_ann_messages">Messages</string>
+    <string name="comp_ann_hide_learn_title">Retirer de l’écran Transcrire ?</string>
+    <string name="comp_ann_hide_learn_body">Il s’agit toujours d’un message important du serveur. Il passera au bas des paramètres, où vous pourrez le lire à tout moment.</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_ann_keep_here">Laisser ici</string>
+    <string name="comp_ann_important_messages">Messages importants</string>
+    <string name="comp_ann_from_server">Du serveur</string>
+    <string name="comp_ann_important_message">Message important</string>
+    <string name="comp_ann_hide_message">Masquer ce message</string>
+    <string name="comp_ann_hide_confirm_title">Masquer ce message ?</string>
+    <string name="comp_ann_hide_confirm_body">Le serveur l’a marqué comme critique. C’est peut-être le seul moyen de savoir comment continuer à utiliser Piano Weave, par exemple où trouver les mises à jour si l’appli quitte Google Play.</string>
+    <string name="comp_ann_hide_confirm_note">Il passera dans une bannière sur l’écran Transcrire.</string>
+    <string name="comp_ann_understand">Je comprends que je risque de manquer quelque chose d’important</string>
+    <!-- fits 14: a half-width button, wraps to two lines -->
+    <string name="comp_ann_hide_wait">Masquer (%1$d)</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_ann_hide">Masquer</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_ann_keep_it">Garder</string>
+
+    <string name="comp_terms_title_both">Mise à jour des conditions et de la politique de confidentialité</string>
+    <string name="comp_terms_title_terms">Mise à jour des conditions d’utilisation</string>
+    <string name="comp_terms_title_privacy">Mise à jour de la politique de confidentialité</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_terms_read_terms">Nouvelles conditions</string>
+    <!-- fits 24: a half-width button, wraps to two lines -->
+    <string name="comp_terms_read_policy">Nouvelle politique</string>
+    <!-- fits 32: a half-width button, wraps to two lines -->
+    <string name="comp_terms_read_privacy">Lire la nouvelle politique</string>
+    <!-- fits 24: a full-width or half-width button -->
+    <string name="comp_terms_got_it">Compris</string>
+    <string name="comp_terms_notice_both_same">De nouvelles Conditions d’utilisation et une nouvelle Politique de confidentialité entrent en vigueur le %1$s. Les changements sont indiqués en haut de chaque document.\n\nJusque-là, les versions actuelles s’appliquent.</string>
+    <string name="comp_terms_notice_both">De nouvelles Conditions d’utilisation entrent en vigueur le %1$s, et une nouvelle Politique de confidentialité le %2$s. Les changements sont indiqués en haut de chaque document.\n\nJusque-là, les versions actuelles s’appliquent.</string>
+    <string name="comp_terms_notice_terms">De nouvelles Conditions d’utilisation entrent en vigueur le %1$s. Les changements sont indiqués en haut des nouvelles Conditions.\n\nJusque-là, les Conditions actuelles s’appliquent.</string>
+    <string name="comp_terms_notice_privacy">Une nouvelle Politique de confidentialité entre en vigueur le %1$s. Les changements sont indiqués en haut de la nouvelle Politique.\n\nJusque-là, la Politique de confidentialité actuelle s’applique.</string>
+    <string name="comp_terms_leave_before">Si vous n’êtes pas d’accord, vous pouvez cesser d’utiliser l’appli et supprimer votre compte avant le %1$s.</string>
+    <string name="comp_terms_effect_both_same_past">De nouvelles Conditions d’utilisation et une nouvelle Politique de confidentialité sont entrées en vigueur le %1$s.</string>
+    <string name="comp_terms_effect_both_same_future">De nouvelles Conditions d’utilisation et une nouvelle Politique de confidentialité entrent en vigueur le %1$s.</string>
+    <string name="comp_terms_effect_both_past_past">De nouvelles Conditions d’utilisation sont entrées en vigueur le %1$s, et une nouvelle Politique de confidentialité est entrée en vigueur le %2$s.</string>
+    <string name="comp_terms_effect_both_past_future">De nouvelles Conditions d’utilisation sont entrées en vigueur le %1$s, et une nouvelle Politique de confidentialité entre en vigueur le %2$s.</string>
+    <string name="comp_terms_effect_both_future_past">De nouvelles Conditions d’utilisation entrent en vigueur le %1$s, et une nouvelle Politique de confidentialité est entrée en vigueur le %2$s.</string>
+    <string name="comp_terms_effect_both_future_future">De nouvelles Conditions d’utilisation entrent en vigueur le %1$s, et une nouvelle Politique de confidentialité entre en vigueur le %2$s.</string>
+    <string name="comp_terms_effect_terms_past">De nouvelles Conditions d’utilisation sont entrées en vigueur le %1$s.</string>
+    <string name="comp_terms_effect_terms_future">De nouvelles Conditions d’utilisation entrent en vigueur le %1$s.</string>
+    <string name="comp_terms_effect_privacy_past">Une nouvelle Politique de confidentialité est entrée en vigueur le %1$s.</string>
+    <string name="comp_terms_effect_privacy_future">Une nouvelle Politique de confidentialité entre en vigueur le %1$s.</string>
+    <string name="comp_terms_where_both">Les changements sont indiqués en haut de chaque document.</string>
+    <string name="comp_terms_where_terms">Les changements sont indiqués en haut des nouvelles Conditions.</string>
+    <string name="comp_terms_where_privacy">Les changements sont indiqués en haut de la nouvelle Politique.</string>
+    <string name="comp_terms_applies_one">Le document déjà en vigueur s’applique dès maintenant.</string>
+    <string name="comp_terms_applies_both">Les deux documents s’appliquent dès maintenant.</string>
+    <string name="comp_terms_applies_it">Le nouveau document s’applique dès maintenant.</string>
+    <string name="comp_terms_consent">Il vous sera demandé d’accepter les nouvelles Conditions avant votre prochaine transcription.</string>
+    <string name="comp_terms_leave_upcoming">Si vous n’êtes pas d’accord, vous pouvez cesser d’utiliser l’appli et supprimer votre compte ; pour le changement du %1$s, avant cette date.</string>
+    <string name="comp_terms_leave">Si vous n’êtes pas d’accord, vous pouvez cesser d’utiliser l’appli et supprimer votre compte.</string>
+
+    <string name="comp_theme_title">Paramètres du thème</string>
+    <string name="comp_theme_light_found">« Que la lumière soit ! » Et la lumière fut.</string>
+    <!-- fits 10: half of a segmented control -->
+    <string name="comp_theme_night">Nuit</string>
+    <!-- fits 10: half of a segmented control -->
+    <string name="comp_theme_day">Jour</string>
+    <string name="comp_theme_use_night">Utiliser les thèmes de nuit</string>
+    <string name="comp_theme_use_day">Utiliser les thèmes de jour</string>
+    <string name="comp_theme_use">Utiliser %1$s</string>
+    <string name="comp_theme_selected">Sélectionné</string>
+
+    <!-- fits 30 -->
+    <string name="theme_lamplight">Lumière de la lampe</string>
+    <!-- fits 30 -->
+    <string name="theme_gold">Or classique</string>
+    <!-- fits 30 -->
+    <string name="theme_sunburst">Allégresse du matin</string>
+    <!-- fits 30 -->
+    <string name="theme_orange">Soleil levant</string>
+    <!-- fits 30 -->
+    <string name="theme_solar">Buisson ardent</string>
+    <!-- fits 30 -->
+    <string name="theme_goldenrod">Moisson</string>
+    <!-- fits 30 -->
+    <string name="theme_crimson">Cordon cramoisi</string>
+    <!-- fits 30 -->
+    <string name="theme_rose">Rose de Saron</string>
+    <!-- fits 30 -->
+    <string name="theme_cherry">Fleur d’amandier</string>
+    <!-- fits 30 -->
+    <string name="theme_lavender">Lavande</string>
+    <!-- fits 30 -->
+    <string name="theme_electric_purple">Iris</string>
+    <!-- fits 30 -->
+    <string name="theme_royal_violet">Manteau royal</string>
+    <!-- fits 30 -->
+    <string name="theme_deep_velvet">Veille de nuit</string>
+    <!-- fits 30 -->
+    <string name="theme_indigo">Prière du soir</string>
+    <!-- fits 30 -->
+    <string name="theme_cyan">Eau vive</string>
+    <!-- fits 30 -->
+    <string name="theme_neon_cyan">Rosée du matin</string>
+    <!-- fits 30 -->
+    <string name="theme_aqua">Eaux paisibles</string>
+    <!-- fits 30 -->
+    <string name="theme_mint">Pluie de printemps</string>
+    <!-- fits 30 -->
+    <string name="theme_emerald">Verts pâturages</string>
+    <!-- fits 30 -->
+    <string name="theme_lime">Jeune pousse</string>
+    <!-- fits 30 -->
+    <string name="theme_olive">Olivier</string>
+    <!-- fits 30 -->
+    <string name="theme_champagne">Fin lin</string>
+    <!-- fits 30 -->
+    <string name="theme_titanium">Rocher de refuge</string>
+    <!-- fits 30 -->
+    <string name="theme_deep_waters">Eaux profondes</string>
+    <!-- fits 30 -->
+    <string name="theme_upper_room">Chambre haute</string>
+    <!-- fits 30 -->
+    <string name="theme_sowing_in_tears">Semer avec larmes</string>
+    <!-- fits 30 -->
+    <string name="theme_man_of_sorrows">Homme de douleur</string>
+    <!-- fits 30 -->
+    <string name="theme_storm_on_the_lake">Tempête sur le lac</string>
+    <!-- fits 30 -->
+    <string name="theme_zeal">Le zèle de ta maison</string>
+    <!-- fits 30 -->
+    <string name="theme_the_cup">La coupe</string>
+    <!-- fits 30 -->
+    <string name="theme_out_of_the_depths">Du fond de l’abîme</string>
+    <!-- fits 30 -->
+    <string name="theme_sparrow_alone">Oiseau solitaire sur un toit</string>
+    <!-- fits 30 -->
+    <string name="theme_wayfarer">Voyageur</string>
+    <!-- fits 30 -->
+    <string name="theme_sleeper">Dormeur</string>
+    <!-- fits 30 -->
+    <string name="theme_glass_darkly">Dans un miroir, obscurément</string>
+    <!-- fits 30 -->
+    <string name="theme_broom_tree">Sous un genêt</string>
+    <!-- fits 30 -->
+    <string name="theme_whiter_than_snow">Plus blanc que la neige</string>
+    <!-- fits 30 -->
+    <string name="theme_way_home">Le chemin du retour</string>
+    <!-- fits 30 -->
+    <string name="theme_charcoal_fire">Feu de braise</string>
+    <!-- fits 30 -->
+    <string name="theme_radiance">Éclat</string>
+    <!-- fits 30 -->
+    <string name="theme_fan_into_flame">Ranime la flamme</string>
+    <!-- fits 30 -->
+    <string name="theme_rise_up">Lève-toi</string>
+    <!-- fits 30 -->
+    <string name="theme_morning_watch">Veille du matin</string>
+
+    <!-- fits 24 -->
+    <string name="theme_group_joy_glory">Joie et gloire</string>
+    <!-- fits 24 -->
+    <string name="theme_group_valley">Dans la vallée</string>
+    <!-- fits 24 -->
+    <string name="theme_group_depths">Du fond de l’abîme</string>
+    <!-- fits 24 -->
+    <string name="theme_group_mercy">Miséricorde et retour</string>
+    <!-- fits 24 -->
+    <string name="theme_group_hope_love">Espérance et amour</string>
+    <!-- fits 24 -->
+    <string name="theme_group_awe_wonder">Crainte et merveille</string>
+    <!-- fits 24 -->
+    <string name="theme_group_peace_rest">Paix et repos</string>
+    <!-- fits 24 -->
+    <string name="theme_group_faithfulness">Fidélité</string>
+    <!-- fits 24 -->
+    <string name="theme_group_evening_night">Soir et nuit</string>
+    <!-- fits 24 -->
+    <string name="theme_group_watch_faithfulness">Veille et fidélité</string>
+
+    <plurals name="comp_ann_more">
+        <item quantity="one">%1$d autre message</item>
+        <item quantity="other">%1$d autres messages</item>
+    </plurals>
+</resources>

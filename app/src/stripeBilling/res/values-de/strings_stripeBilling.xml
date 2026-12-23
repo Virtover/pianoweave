@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shop_bought_elsewhere">Dein Abo wurde außerhalb dieser Version der App gekauft. Um es zu ändern oder zu kündigen, gehe dorthin, wo du es gekauft hast.</string>
+    <string name="stripe_payment_issue">Zahlungsproblem – aktualisiere deine Zahlungsdaten</string>
+    <string name="stripe_bought_in_play">Dein Abo wurde über Google Play gekauft. Um es zu ändern oder zu kündigen, nutze Google Play; hier kann es nicht geändert werden.</string>
+    <string name="stripe_err_elsewhere">Du hast bereits ein über Google Play gekauftes Abo. Kündige es zuerst in Google Play; sobald es endet, kannst du hier abonnieren.</string>
+    <string name="stripe_err_exists">Du hast bereits ein Abo. Auf seiner Kachel im Shop kannst du es ändern, verwalten oder kündigen.</string>
+    <string name="stripe_err_no_subscription">Es läuft kein Abo mehr.</string>
+    <string name="stripe_err_change_unavailable">Dein Abo kann gerade nicht geändert werden. Es wurde nichts berechnet; versuche es später noch einmal.</string>
+    <string name="stripe_err_expired">Der Preis oder das Angebot hat sich inzwischen geändert. Es wurde nichts berechnet; sieh dir die aktuellen Preise im Shop an und versuche es noch einmal.</string>
+    <string name="stripe_err_no_customer">Dieses Konto hat noch keine Zahlungen, die verwaltet werden könnten.</string>
+    <string name="stripe_err_not_offered">Das wird nicht mehr angeboten. Schließe den Shop und öffne ihn neu, um zu sehen, was es gibt.</string>
+    <string name="stripe_err_sign_in">Deine Anmeldung konnte nicht bestätigt werden. Melde dich erneut an und versuche es noch einmal.</string>
+    <string name="stripe_err_conflict">Das ist für dein Konto gerade nicht möglich. Es wurde nichts berechnet.</string>
+    <string name="stripe_err_too_many_later">Zu viele Versuche in kurzer Zeit. Versuche es in ein paar Minuten noch einmal.</string>
+    <plurals name="stripe_err_too_many_seconds">
+        <item quantity="one">Zu viele Versuche in kurzer Zeit. Versuche es in %1$d Sekunde noch einmal.</item>
+        <item quantity="other">Zu viele Versuche in kurzer Zeit. Versuche es in %1$d Sekunden noch einmal.</item>
+    </plurals>
+    <plurals name="stripe_err_too_many_minutes">
+        <item quantity="one">Zu viele Versuche in kurzer Zeit. Versuche es in %1$d Minute noch einmal.</item>
+        <item quantity="other">Zu viele Versuche in kurzer Zeit. Versuche es in %1$d Minuten noch einmal.</item>
+    </plurals>
+    <string name="stripe_err_unreachable">Der Zahlungsdienst ist gerade nicht erreichbar. Es wurde nichts berechnet; versuche es in ein paar Minuten noch einmal.</string>
+    <string name="stripe_err_switched_off">Käufe sind auf dem Server gerade ausgeschaltet. Es wurde nichts berechnet; versuche es später noch einmal.</string>
+    <string name="stripe_err_server">Der Server hat gerade ein Problem. Es wurde nichts berechnet; versuche es in ein paar Minuten noch einmal.</string>
+    <string name="stripe_err_refused">Der Server hat das abgelehnt (Code %1$d). Es wurde nichts berechnet.</string>
+    <plurals name="stripe_paid_plan_credited">
+        <item quantity="one">Dein Abo ist aktiv. %1$d Credit wurde hinzugefügt.</item>
+        <item quantity="other">Dein Abo ist aktiv. %1$d Credits wurden hinzugefügt.</item>
+    </plurals>
+    <string name="stripe_paid_plan">Dein Abo ist aktiv.</string>
+    <plurals name="stripe_paid_credited">
+        <item quantity="one">Zahlung erhalten. %1$d Credit wurde hinzugefügt.</item>
+        <item quantity="other">Zahlung erhalten. %1$d Credits wurden hinzugefügt.</item>
+    </plurals>
+    <string name="stripe_paid">Zahlung erhalten. Die Credits wurden deinem Guthaben gutgeschrieben.</string>
+    <string name="stripe_not_opened">Zahlungsseite nicht geöffnet</string>
+    <string name="stripe_not_saved">Die Zahlung konnte nicht auf diesem Gerät gespeichert werden und wurde deshalb nicht gestartet. Schaffe etwas Speicherplatz und versuche es noch einmal.</string>
+    <string name="stripe_one_moment">Einen Moment</string>
+    <string name="stripe_account_loading">Dein Konto wird noch geladen. Versuche es gleich noch einmal.</string>
+    <string name="stripe_no_browser">Kein Browser konnte die Seite öffnen. Installiere oder aktiviere einen und versuche es noch einmal.</string>
+    <string name="stripe_other_account">Du bist jetzt abgemeldet oder mit einem anderen Konto angemeldet. Öffne den Shop erneut und versuche es noch einmal.</string>
+    <string name="stripe_went_wrong">Etwas ist schiefgegangen. Es wurde nichts berechnet; versuche es noch einmal.</string>
+    <string name="stripe_not_possible">Gerade nicht möglich</string>
+    <string name="stripe_untrusted_page">Der Server hat eine Seite gesendet, der die App nicht vertraut, deshalb wurde sie nicht geöffnet. Es wurde nichts berechnet.</string>
+    <string name="stripe_processing_title">Zahlung wird verarbeitet</string>
+    <string name="stripe_processing_text">Deine Zahlung wird noch verarbeitet. Was du gekauft hast, wird hinzugefügt, sobald sie abgeschlossen ist; du musst nichts weiter tun.</string>
+    <string name="stripe_confirmed">Zahlung bestätigt</string>
+    <string name="stripe_change_waiting_title">Ein Wechsel des Abos steht aus</string>
+    <string name="stripe_change_waiting_text">Dein Abo wechselt bei der nächsten Verlängerung. Um einen anderen Wechsel zu wählen, behalte zuerst dein aktuelles Abo.</string>
+    <string name="stripe_keep_plan">Aktuelles Abo behalten</string>
+    <string name="stripe_cancel_at_end">Abo zum Laufzeitende kündigen</string>
+    <string name="stripe_payment_details">Zahlungsdaten und Rechnungen</string>
+</resources>

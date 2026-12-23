@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shop_bought_elsewhere">Twój plan został kupiony poza tą wersją aplikacji. Aby go zmienić lub anulować, zrób to tam, gdzie został kupiony.</string>
+    <string name="stripe_payment_issue">Problem z płatnością: zaktualizuj dane płatnicze</string>
+    <string name="stripe_bought_in_play">Twój plan został kupiony przez Google Play. Aby go zmienić lub anulować, użyj Google Play. Tutaj nie można go zmienić.</string>
+    <string name="stripe_err_elsewhere">Masz już plan kupiony przez Google Play. Najpierw anuluj go w Google Play. Gdy się skończy, będzie można wykupić plan tutaj.</string>
+    <string name="stripe_err_exists">Masz już plan. Aby go zmienić, zarządzać nim lub anulować, użyj jego karty w sklepie.</string>
+    <string name="stripe_err_no_subscription">Nie ma już aktywnego planu.</string>
+    <string name="stripe_err_change_unavailable">Teraz nie można zmienić Twojego planu. Nie pobrano żadnej opłaty. Spróbuj ponownie później.</string>
+    <string name="stripe_err_expired">Cena lub oferta w międzyczasie się zmieniła. Nie pobrano żadnej opłaty. Sprawdź aktualne ceny w sklepie i spróbuj ponownie.</string>
+    <string name="stripe_err_no_customer">Na tym koncie nie ma jeszcze płatności, którymi można zarządzać.</string>
+    <string name="stripe_err_not_offered">To nie jest już w ofercie. Zamknij sklep i otwórz go ponownie, aby zobaczyć, co jest dostępne.</string>
+    <string name="stripe_err_sign_in">Nie udało się potwierdzić Twojego logowania. Zaloguj się ponownie i spróbuj jeszcze raz.</string>
+    <string name="stripe_err_conflict">Teraz nie jest to możliwe dla Twojego konta. Nie pobrano żadnej opłaty.</string>
+    <string name="stripe_err_too_many_later">Zbyt wiele prób w krótkim czasie. Spróbuj ponownie za kilka minut.</string>
+    <plurals name="stripe_err_too_many_seconds">
+        <item quantity="one">Zbyt wiele prób w krótkim czasie. Spróbuj ponownie za %1$d sekundę.</item>
+        <item quantity="few">Zbyt wiele prób w krótkim czasie. Spróbuj ponownie za %1$d sekundy.</item>
+        <item quantity="many">Zbyt wiele prób w krótkim czasie. Spróbuj ponownie za %1$d sekund.</item>
+        <item quantity="other">Zbyt wiele prób w krótkim czasie. Spróbuj ponownie za %1$d sekundy.</item>
+    </plurals>
+    <plurals name="stripe_err_too_many_minutes">
+        <item quantity="one">Zbyt wiele prób w krótkim czasie. Spróbuj ponownie za %1$d minutę.</item>
+        <item quantity="few">Zbyt wiele prób w krótkim czasie. Spróbuj ponownie za %1$d minuty.</item>
+        <item quantity="many">Zbyt wiele prób w krótkim czasie. Spróbuj ponownie za %1$d minut.</item>
+        <item quantity="other">Zbyt wiele prób w krótkim czasie. Spróbuj ponownie za %1$d minuty.</item>
+    </plurals>
+    <string name="stripe_err_unreachable">Teraz nie można połączyć się z usługą płatności. Nie pobrano żadnej opłaty. Spróbuj ponownie za kilka minut.</string>
+    <string name="stripe_err_switched_off">Zakupy są teraz wyłączone na serwerze. Nie pobrano żadnej opłaty. Spróbuj ponownie później.</string>
+    <string name="stripe_err_server">Serwer ma chwilowe problemy. Nie pobrano żadnej opłaty. Spróbuj ponownie za kilka minut.</string>
+    <string name="stripe_err_refused">Serwer odrzucił to żądanie (kod %1$d). Nie pobrano żadnej opłaty.</string>
+    <plurals name="stripe_paid_plan_credited">
+        <item quantity="one">Twój plan jest aktywny. Dodano %1$d kredyt.</item>
+        <item quantity="few">Twój plan jest aktywny. Dodano %1$d kredyty.</item>
+        <item quantity="many">Twój plan jest aktywny. Dodano %1$d kredytów.</item>
+        <item quantity="other">Twój plan jest aktywny. Dodano %1$d kredytu.</item>
+    </plurals>
+    <string name="stripe_paid_plan">Twój plan jest aktywny.</string>
+    <plurals name="stripe_paid_credited">
+        <item quantity="one">Płatność otrzymana. Dodano %1$d kredyt.</item>
+        <item quantity="few">Płatność otrzymana. Dodano %1$d kredyty.</item>
+        <item quantity="many">Płatność otrzymana. Dodano %1$d kredytów.</item>
+        <item quantity="other">Płatność otrzymana. Dodano %1$d kredytu.</item>
+    </plurals>
+    <string name="stripe_paid">Płatność otrzymana. Kredyty są już na Twoim koncie.</string>
+    <string name="stripe_not_opened">Nie otwarto strony płatności</string>
+    <string name="stripe_not_saved">Nie udało się zapisać płatności na tym urządzeniu, więc jej nie rozpoczęto. Zwolnij trochę miejsca i spróbuj ponownie.</string>
+    <string name="stripe_one_moment">Chwileczkę</string>
+    <string name="stripe_account_loading">Twoje konto wciąż się wczytuje. Spróbuj ponownie za chwilę.</string>
+    <string name="stripe_no_browser">Żadna przeglądarka nie mogła otworzyć tej strony. Zainstaluj lub włącz przeglądarkę i spróbuj ponownie.</string>
+    <string name="stripe_other_account">Konto zostało zmienione lub wylogowane. Otwórz sklep ponownie i spróbuj jeszcze raz.</string>
+    <string name="stripe_went_wrong">Coś poszło nie tak. Nie pobrano żadnej opłaty. Spróbuj ponownie.</string>
+    <string name="stripe_not_possible">Teraz to niemożliwe</string>
+    <string name="stripe_untrusted_page">Serwer przysłał stronę, której aplikacja nie ufa, więc jej nie otwarto. Nie pobrano żadnej opłaty.</string>
+    <string name="stripe_processing_title">Przetwarzanie płatności</string>
+    <string name="stripe_processing_text">Twoja płatność jest jeszcze przetwarzana. Zakup zostanie dodany, gdy tylko płatność przejdzie. Nie musisz nic więcej robić.</string>
+    <string name="stripe_confirmed">Płatność potwierdzona</string>
+    <string name="stripe_change_waiting_title">Zmiana planu jest już zaplanowana</string>
+    <string name="stripe_change_waiting_text">Twój plan zmieni się przy najbliższym odnowieniu. Aby wybrać inną zmianę, najpierw zachowaj obecny plan.</string>
+    <string name="stripe_keep_plan">Zachowaj obecny plan</string>
+    <string name="stripe_cancel_at_end">Anuluj plan z końcem okresu</string>
+    <string name="stripe_payment_details">Dane płatnicze i faktury</string>
+</resources>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shop_bought_elsewhere">Seu plano foi comprado fora desta versão do app. Para alterá-lo ou cancelá-lo, use o lugar onde você o comprou.</string>
+    <string name="stripe_payment_issue">Problema no pagamento — atualize seus dados de pagamento</string>
+    <string name="stripe_bought_in_play">Seu plano foi comprado pelo Google Play. Para alterá-lo ou cancelá-lo, use o Google Play; não é possível mudá-lo aqui.</string>
+    <string name="stripe_err_elsewhere">Você já tem um plano comprado pelo Google Play. Cancele-o primeiro no Google Play; quando ele terminar, você poderá assinar aqui.</string>
+    <string name="stripe_err_exists">Você já tem um plano. Use o cartão dele na loja para alterar, gerenciar ou cancelar.</string>
+    <string name="stripe_err_no_subscription">Não há mais nenhum plano ativo.</string>
+    <string name="stripe_err_change_unavailable">Seu plano não pode ser alterado agora. Nada foi cobrado; tente de novo mais tarde.</string>
+    <string name="stripe_err_expired">O preço ou a oferta mudou nesse meio-tempo. Nada foi cobrado; confira os preços atuais da loja e tente de novo.</string>
+    <string name="stripe_err_no_customer">Esta conta ainda não tem pagamentos para gerenciar.</string>
+    <string name="stripe_err_not_offered">Isto não está mais à venda. Feche a loja e abra-a de novo para ver o que está disponível.</string>
+    <string name="stripe_err_sign_in">Não foi possível confirmar seu login. Entre de novo e tente mais uma vez.</string>
+    <string name="stripe_err_conflict">Isto não é possível para a sua conta agora. Nada foi cobrado.</string>
+    <string name="stripe_err_too_many_later">Muitas tentativas em pouco tempo. Tente de novo em alguns minutos.</string>
+    <plurals name="stripe_err_too_many_seconds">
+        <item quantity="one">Muitas tentativas em pouco tempo. Tente de novo em %1$d segundo.</item>
+        <item quantity="many">Muitas tentativas em pouco tempo. Tente de novo em %1$d de segundos.</item>
+        <item quantity="other">Muitas tentativas em pouco tempo. Tente de novo em %1$d segundos.</item>
+    </plurals>
+    <plurals name="stripe_err_too_many_minutes">
+        <item quantity="one">Muitas tentativas em pouco tempo. Tente de novo em %1$d minuto.</item>
+        <item quantity="many">Muitas tentativas em pouco tempo. Tente de novo em %1$d de minutos.</item>
+        <item quantity="other">Muitas tentativas em pouco tempo. Tente de novo em %1$d minutos.</item>
+    </plurals>
+    <string name="stripe_err_unreachable">O serviço de pagamento não pode ser acessado agora. Nada foi cobrado; tente de novo em alguns minutos.</string>
+    <string name="stripe_err_switched_off">As compras estão desativadas no servidor agora. Nada foi cobrado; tente de novo mais tarde.</string>
+    <string name="stripe_err_server">O servidor está com um problema agora. Nada foi cobrado; tente de novo em alguns minutos.</string>
+    <string name="stripe_err_refused">O servidor recusou esta ação (código %1$d). Nada foi cobrado.</string>
+    <plurals name="stripe_paid_plan_credited">
+        <item quantity="one">Seu plano está ativo. %1$d crédito foi adicionado.</item>
+        <item quantity="many">Seu plano está ativo. %1$d de créditos foram adicionados.</item>
+        <item quantity="other">Seu plano está ativo. %1$d créditos foram adicionados.</item>
+    </plurals>
+    <string name="stripe_paid_plan">Seu plano está ativo.</string>
+    <plurals name="stripe_paid_credited">
+        <item quantity="one">Pagamento recebido. %1$d crédito foi adicionado.</item>
+        <item quantity="many">Pagamento recebido. %1$d de créditos foram adicionados.</item>
+        <item quantity="other">Pagamento recebido. %1$d créditos foram adicionados.</item>
+    </plurals>
+    <string name="stripe_paid">Pagamento recebido. Seus créditos já estão no seu saldo.</string>
+    <string name="stripe_not_opened">Página de pagamento não aberta</string>
+    <string name="stripe_not_saved">Não foi possível salvar o pagamento neste dispositivo, então ele não foi iniciado. Libere espaço e tente de novo.</string>
+    <string name="stripe_one_moment">Um momento</string>
+    <string name="stripe_account_loading">Sua conta ainda está carregando. Tente de novo em instantes.</string>
+    <string name="stripe_no_browser">Nenhum navegador conseguiu abrir a página. Instale ou ative um e tente de novo.</string>
+    <string name="stripe_other_account">O app agora está com outra conta ou sem login. Abra a loja de novo e tente outra vez.</string>
+    <string name="stripe_went_wrong">Algo deu errado. Nada foi cobrado; tente de novo.</string>
+    <string name="stripe_not_possible">Não é possível agora</string>
+    <string name="stripe_untrusted_page">O servidor enviou uma página em que o app não confia, por isso ela não foi aberta. Nada foi cobrado.</string>
+    <string name="stripe_processing_title">Pagamento em processamento</string>
+    <string name="stripe_processing_text">Seu pagamento ainda está sendo processado. O que você comprou é adicionado assim que ele for concluído; não há mais nada a fazer.</string>
+    <string name="stripe_confirmed">Pagamento confirmado</string>
+    <string name="stripe_change_waiting_title">Há uma mudança de plano agendada</string>
+    <string name="stripe_change_waiting_text">Seu plano muda na próxima renovação. Para escolher outra mudança, primeiro mantenha o plano atual.</string>
+    <string name="stripe_keep_plan">Manter plano atual</string>
+    <string name="stripe_cancel_at_end">Cancelar plano no fim do período</string>
+    <string name="stripe_payment_details">Dados de pagamento e faturas</string>
+</resources>

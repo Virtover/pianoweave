@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_prompt_not_opened">Impossible d’ouvrir la fenêtre d’installation d’Android</string>
+    <string name="update_confirm_in_prompt">Confirmez la mise à jour dans la fenêtre d’Android</string>
+    <string name="update_available">Mise à jour disponible</string>
+    <!-- fits 16: half-width button beside "Update", wraps to a second line -->
+    <string name="update_later">Plus tard</string>
+    <!-- fits 16: half-width button beside "Later", wraps to a second line -->
+    <string name="update_install">Mettre à jour</string>
+    <string name="update_offer_text">Vous pouvez installer %1$s. Le téléchargement se fait pendant que vous continuez à jouer, puis Android vous demande de confirmer.</string>
+    <string name="update_allow_title">Autoriser l’installation de la mise à jour</string>
+    <!-- fits 18: half-width button beside "Not now", wraps to a second line -->
+    <string name="update_open_settings">Paramètres</string>
+    <string name="update_allow_text">Android demande une autorisation avant qu’une appli n’en installe d’autres, mises à jour comprises. Activez « Autoriser depuis cette source » pour Piano Weave, puis revenez : la mise à jour se poursuit toute seule.</string>
+    <string name="update_allow_note">Seules les mises à jour de Piano Weave, signées comme cette version, sont installées.</string>
+    <string name="update_downloading">Téléchargement de %1$s… %2$d %%</string>
+    <string name="update_checking">Vérification de la mise à jour…</string>
+    <string name="update_settings_not_opened">Impossible d’ouvrir le paramètre d’Android pour l’installation d’applis</string>
+    <string name="update_not_installed">La mise à jour n’a pas été installée : %1$s</string>
+    <string name="update_nothing_newer">Aucune version plus récente que %1$d</string>
+    <string name="update_download_failed">Impossible de télécharger la mise à jour. Réessayez plus tard.</string>
+    <string name="update_refusal_own_details">les informations de cette appli sont indisponibles</string>
+    <string name="update_refusal_not_package">ce n’est pas un paquet d’appli</string>
+    <string name="update_refusal_other_app">une autre appli (%1$s)</string>
+    <string name="update_refusal_not_newer">pas plus récente que cette version (%1$d)</string>
+    <string name="update_refusal_wrong_version">version %1$d, et non la %2$d indiquée par son nom</string>
+    <string name="update_refusal_no_certificate">aucun certificat de signature à comparer</string>
+    <string name="update_refusal_other_signer">signée par quelqu’un d’autre</string>
+</resources>

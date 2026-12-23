@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shop_bought_elsewhere">Tu plan se compró fuera de Google Play. Para cambiarlo o cancelarlo, usa el enlace del correo con el recibo de tu compra.</string>
+    <string name="play_payment_issue">Problema con el pago: actualízalo en Google Play</string>
+    <string name="play_subscription_owned">Esta suscripción de Google Play pertenece a otra cuenta de Piano Weave. Inicia sesión con esa cuenta para usarla, o gestiona la suscripción en Google Play.</string>
+    <string name="play_purchase_failed">Google Play no pudo completar la compra (código: %1$d).</string>
+    <string name="play_subscription_title">Suscripción</string>
+    <string name="play_not_completed_title">Compra no completada</string>
+    <string name="play_not_completed_text">Google Play no pudo completar la compra. Puedes intentarlo de nuevo más tarde.</string>
+    <string name="play_almost_there">Casi listo</string>
+    <string name="play_subscription_later">Tu suscripción está pagada y guardada. La confirmaremos en cuanto el servidor vuelva; no tienes que hacer nada más.</string>
+    <string name="play_pack_later">Tu compra está pagada y guardada. Añadiremos los créditos en cuanto el servidor vuelva; no tienes que hacer nada más.</string>
+    <string name="play_plan_change_scheduled">Cambio de plan programado</string>
+    <string name="play_not_confirmed_title">Suscripción sin confirmar</string>
+    <string name="play_not_confirmed_text">El servidor no pudo confirmar esta suscripción. Si te cobraron, Google Play reembolsa una suscripción que no se confirma.</string>
+    <string name="play_payment_pending_title">Pago pendiente</string>
+    <string name="play_payment_pending_text">Google Play sigue esperando tu pago. Tu compra se añadirá cuando se complete.</string>
+    <string name="play_one_moment">Un momento</string>
+    <string name="play_account_loading">Tu cuenta aún se está cargando. Inténtalo de nuevo en un momento.</string>
+    <string name="play_billing_unavailable">Google Play Billing no está disponible. Comprueba que has iniciado sesión en Play Store.</string>
+    <string name="play_manage">Gestionar en Google Play</string>
+    <string name="play_cancel_anytime">Cancela cuando quieras en Google Play.</string>
+    <string name="play_other_play_account">Tu plan se compró con otra cuenta de Google Play. Para cambiarlo, usa Google Play con esa cuenta.</string>
+</resources>
