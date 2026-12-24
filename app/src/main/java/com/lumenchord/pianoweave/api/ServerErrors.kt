@@ -90,13 +90,13 @@ object ServerErrors {
         "variant_unavailable" -> str(R.string.server_err_variant_unavailable)
         "lyrics_unavailable" -> str(R.string.server_err_lyrics_unavailable)
         "database_unavailable" -> str(R.string.server_err_database_unavailable)
-        "no_stripe_customer" -> str(R.string.server_err_no_stripe_customer)
         "no_subscription" -> str(R.string.server_err_no_subscription)
         "change_unavailable" -> str(R.string.server_err_change_unavailable)
         "subscription_exists" -> str(R.string.server_err_subscription_exists)
         "request_expired" -> str(R.string.server_err_request_expired)
         "subscription_elsewhere" -> str(R.string.server_err_subscription_elsewhere)
-        else -> null
+        // The code names the billing provider ("no_<provider>_customer"), which a shared file must not.
+        else -> if (code?.startsWith("no_") == true && code.endsWith("_customer")) str(R.string.server_err_no_customer) else null
     }
 
     private fun JsonObject.number(name: String): Double? =

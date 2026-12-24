@@ -1,0 +1,602 @@
+{
+ "source": "https://ebible.org/spablm (public domain). Changed: the divine name is rendered as \"el SEÑOR\"; some verses are shortened. John 19:30, 1 Corinthians 1:18 and 2:9 are from the Reina-Valera 1909 (public domain).",
+ "credit": "Santa Biblia libre para el mundo",
+ "verses": [
+  {
+   "ref": "Juan 1:1",
+   "text": "En el principio era el Verbo, y el Verbo estaba con Dios, y el Verbo era Dios."
+  },
+  {
+   "ref": "Juan 1:14",
+   "text": "El Verbo se hizo carne y habitó entre nosotros. Vimos su gloria, una gloria como la del Hijo unigénito del Padre, lleno de gracia y de verdad."
+  },
+  {
+   "ref": "Juan 3:16",
+   "text": "Porque tanto amó Dios al mundo, que dio a su Hijo unigénito, para que todo el que crea en él no perezca, sino que tenga vida eterna."
+  },
+  {
+   "ref": "Juan 3:17",
+   "text": "Porque Dios no envió a su Hijo al mundo para juzgar al mundo, sino para que el mundo se salve por él."
+  },
+  {
+   "ref": "Juan 6:35",
+   "text": "Jesús les dijo: Yo soy el pan de vida. El que viene a mí no tendrá hambre, y el que cree en mí nunca tendrá sed."
+  },
+  {
+   "ref": "Juan 8:12",
+   "text": "Por eso, Jesús les habló de nuevo, diciendo: «Yo soy la luz del mundo. El que me sigue no caminará en la oscuridad, sino que tendrá la luz de la vida»."
+  },
+  {
+   "ref": "Juan 8:31–32",
+   "text": "Entonces Jesús dijo a los judíos que habían creído en él: «Si permanecéis en mi palabra, entonces sois verdaderamente mis discípulos. Conoceréis la verdad, y la verdad os hará libres»."
+  },
+  {
+   "ref": "Juan 10:10",
+   "text": "El ladrón sólo viene a robar, matar y destruir. Yo he venido para que tengan vida y la tengan en abundancia."
+  },
+  {
+   "ref": "Juan 10:11",
+   "text": "Yo soy el buen pastor. El buen pastor da su vida por las ovejas."
+  },
+  {
+   "ref": "Juan 11:25–26",
+   "text": "Jesús le dijo: «Yo soy la resurrección y la vida. El que cree en mí seguirá viviendo, aunque muera. El que vive y cree en mí no morirá jamás. ¿Crees en esto?»"
+  },
+  {
+   "ref": "Juan 13:34",
+   "text": "Un nuevo mandamiento os doy: que os améis unos a otros. Como yo os he amado, amaos también vosotros unos a otros."
+  },
+  {
+   "ref": "Juan 14:2–3",
+   "text": "En la casa de mi Padre hay muchas moradas. Si no fuera así, os lo habría dicho. Voy a preparar un lugar para vosotros. Si me voy y os preparo un lugar, volveré y os recibiré en mi casa; para que donde yo esté, estéis también vosotros."
+  },
+  {
+   "ref": "Juan 14:6",
+   "text": "Jesús le dijo: Yo soy el camino, la verdad y la vida. Nadie viene al Padre sino por mí."
+  },
+  {
+   "ref": "Juan 14:27",
+   "text": "La paz os dejo. Mi paz os doy; no os la doy como la da el mundo. No se turbe vuestro corazón, ni tenga miedo."
+  },
+  {
+   "ref": "Juan 15:5",
+   "text": "Yo soy la vid. Vosotros sois los sarmientos. El que permanece en mí y yo en él da mucho fruto, porque sin mí no podéis hacer nada."
+  },
+  {
+   "ref": "Juan 15:13",
+   "text": "Nadie tiene mayor amor que el que da la vida por sus amigos."
+  },
+  {
+   "ref": "Juan 16:33",
+   "text": "Os he dicho estas cosas para que en mí tengáis paz. En el mundo tenéis problemas; pero ¡animaos! Yo he vencido al mundo."
+  },
+  {
+   "ref": "Mateo 5:3",
+   "text": "Benditos sean los pobres de espíritu, porque de ellos es el Reino de los Cielos."
+  },
+  {
+   "ref": "Mateo 5:4",
+   "text": "Benditos sean los que lloran, porque serán consolados."
+  },
+  {
+   "ref": "Mateo 5:5",
+   "text": "Benditos sean los mansos, porque ellos heredarán la tierra."
+  },
+  {
+   "ref": "Mateo 5:6",
+   "text": "Dichosos los que tienen hambre y sed de justicia, porque serán saciados."
+  },
+  {
+   "ref": "Mateo 5:7",
+   "text": "Benditos sean los misericordiosos, porque obtendrán misericordia."
+  },
+  {
+   "ref": "Mateo 5:8",
+   "text": "Benditos sean los puros de corazón, porque verán a Dios."
+  },
+  {
+   "ref": "Mateo 5:9",
+   "text": "Benditos sean los pacificadores, porque serán llamados hijos de Dios."
+  },
+  {
+   "ref": "Mateo 5:14",
+   "text": "Vosotros sois la luz del mundo. Una ciudad situada en una colina no se puede ocultar."
+  },
+  {
+   "ref": "Mateo 6:33",
+   "text": "Mas buscad primeramente el Reino de Dios y su justicia, y todas estas cosas os serán añadidas."
+  },
+  {
+   "ref": "Mateo 6:34",
+   "text": "Así que, no os afanéis por el día de mañana, porque el día de mañana traerá su afán. Basta a cada día su propio mal."
+  },
+  {
+   "ref": "Mateo 7:7–8",
+   "text": "Pedid, y se os dará; buscad, y hallaréis; llamad, y se os abrirá. Porque todo aquel que pide, recibe; y el que busca, halla; y al que llama, se le abrirá."
+  },
+  {
+   "ref": "Mateo 11:28–30",
+   "text": "«Venid a mí todos los que estáis fatigados y agobiados, y yo os haré descansar. Llevad mi yugo y aprended de mí, que soy manso y humilde de corazón; y encontraréis descanso para vuestras almas. Porque mi yugo es fácil, y mi carga es ligera»."
+  },
+  {
+   "ref": "Mateo 18:20",
+   "text": "Porque donde hay dos o tres reunidos en mi nombre, allí estoy yo en medio de ellos."
+  },
+  {
+   "ref": "Mateo 22:37–39",
+   "text": "Jesús le dijo: Amarás al Señor tu Dios con todo tu corazón, y con toda tu alma, y con toda tu mente. Éste es el primero y grande mandamiento. Y el segundo es semejante: Amarás a tu prójimo como a ti mismo."
+  },
+  {
+   "ref": "Mateo 28:20",
+   "text": "Y he aquí yo estoy con vosotros todos los días, hasta el fin del mundo. Amén."
+  },
+  {
+   "ref": "Marcos 9:23",
+   "text": "Jesús le dijo: «Si puedes creer, todo es posible para el que cree»."
+  },
+  {
+   "ref": "Marcos 10:27",
+   "text": "Jesús, mirándolos, dijo: «Para los hombres es imposible, pero no para Dios, porque para Dios todo es posible.»"
+  },
+  {
+   "ref": "Marcos 11:24",
+   "text": "Por eso os digo que todo lo que pidáis y oréis, creed que lo habéis recibido, y lo tendréis."
+  },
+  {
+   "ref": "Lucas 1:37",
+   "text": "Porque nada de lo dicho por Dios es imposible."
+  },
+  {
+   "ref": "Lucas 2:10–11",
+   "text": "El ángel les dijo: No temáis, porque he aquí que os traigo una buena noticia de gran alegría que será para todo el pueblo. Porque os ha nacido hoy, en la ciudad de David, un Salvador, que es Cristo el Señor."
+  },
+  {
+   "ref": "Lucas 19:10",
+   "text": "Porque el Hijo del Hombre vino a buscar y a salvar lo que se había perdido."
+  },
+  {
+   "ref": "Lucas 23:43",
+   "text": "Entonces Jesús le dijo: «De cierto te digo que hoy estarás conmigo en el paraíso»."
+  },
+  {
+   "ref": "Isaías 53:5",
+   "text": "Mas él herido fue por nuestras rebeliones, molido por nuestros pecados; el castigo de nuestra paz fue sobre él, y por su llaga fuimos nosotros curados."
+  },
+  {
+   "ref": "Juan 12:32",
+   "text": "Y yo, si soy levantado de la tierra, atraeré a todos hacia mí."
+  },
+  {
+   "ref": "Juan 19:30",
+   "text": "Y como Jesús tomó el vinagre, dijo: Consumado es. Y habiendo inclinado la cabeza, dio el espíritu."
+  },
+  {
+   "ref": "Lucas 23:46",
+   "text": "Entonces Jesús, clamando a gran voz, dijo: «Padre, en tus manos encomiendo mi espíritu». Y habiendo dicho esto, expiró."
+  },
+  {
+   "ref": "1 Corintios 1:18",
+   "text": "Porque la palabra de la cruz es locura a los que se pierden; mas a los que se salvan, es a saber, a nosotros, es potencia de Dios."
+  },
+  {
+   "ref": "Gálatas 6:14",
+   "text": "Pero lejos esté de mí gloriarme, sino en la cruz de nuestro Señor Jesucristo, por quien el mundo me es crucificado a mí, y yo al mundo."
+  },
+  {
+   "ref": "Gálatas 2:20",
+   "text": "Con Cristo estoy juntamente crucificado, y ya no vivo yo, mas vive Cristo en mí; y lo que ahora vivo en la carne, lo vivo en la fe del Hijo de Dios, el cual me amó y se entregó a sí mismo por mí."
+  },
+  {
+   "ref": "Romanos 5:8",
+   "text": "Pero Dios nos encomienda su propio amor, pues siendo aún pecadores, Cristo murió por nosotros."
+  },
+  {
+   "ref": "1 Pedro 2:24",
+   "text": "Él mismo llevó nuestros pecados en su cuerpo sobre el madero, para que nosotros, estando muertos a los pecados, vivamos a la justicia. Por sus heridas fuisteis sanados."
+  },
+  {
+   "ref": "Colosenses 1:19–20",
+   "text": "Porque toda la plenitud se complació en habitar en él, y por medio de él reconciliar consigo todas las cosas, tanto las que están en la tierra como las que están en los cielos, haciendo la paz mediante la sangre de su cruz."
+  },
+  {
+   "ref": "Mateo 28:6",
+   "text": "No está aquí, pues ha resucitado, como dijo. Venid, ved el lugar donde fue puesto el Señor."
+  },
+  {
+   "ref": "Marcos 16:6",
+   "text": "Él les dijo: No os asustéis. Buscáis a Jesús el Nazareno, el que fue crucificado. Ha resucitado, no está aquí; mirad el lugar donde lo pusieron."
+  },
+  {
+   "ref": "Lucas 24:5–6",
+   "text": "¿Por qué buscáis entre los muertos al que vive? No está aquí, sino que ha resucitado."
+  },
+  {
+   "ref": "Juan 20:27–28",
+   "text": "Luego dijo a Tomás: «Pon aquí tu dedo y mira mis manos. Pon aquí tu mano, y métela en mi costado. No seas incrédulo, sino creyente». Tomás le respondió: «¡Señor mío y Dios mío!»"
+  },
+  {
+   "ref": "Juan 20:29",
+   "text": "Jesús le dijo: «Porque me has visto, has creído. Dichosos los que no han visto y han creído»."
+  },
+  {
+   "ref": "Marcos 16:17–18",
+   "text": "Y estas señales seguirán a los que creen: En mi nombre echarán fuera demonios; hablarán nuevas lenguas; cogerán serpientes, y si beben cosa mortífera, no les hará daño; sobre los enfermos pondrán sus manos, y sanarán."
+  },
+  {
+   "ref": "Marcos 16:20",
+   "text": "Y ellos, saliendo, predicaron en todas partes, ayudándoles el Señor y confirmando la palabra con las señales que la seguían. Amén."
+  },
+  {
+   "ref": "Hechos 1:8",
+   "text": "Pero recibiréis poder cuando el Espíritu Santo haya venido sobre vosotros. Seréis testigos de mí en Jerusalén, en toda Judea y Samaria, y hasta los confines de la tierra."
+  },
+  {
+   "ref": "Hechos 2:4",
+   "text": "Todos fueron llenos del Espíritu Santo y comenzaron a hablar en otras lenguas, según el Espíritu les daba la capacidad de hablar."
+  },
+  {
+   "ref": "Hechos 2:17",
+   "text": "Sucederá en los últimos días, dice Dios, que derramaré mi Espíritu sobre toda carne. Vuestros hijos y vuestras hijas profetizarán. Vuestros jóvenes verán visiones. Vuestros ancianos soñarán sueños."
+  },
+  {
+   "ref": "Hechos 2:39",
+   "text": "Porque la promesa es para vosotros y para vuestros hijos, y para todos los que están lejos, para cuantos el Señor nuestro Dios llame."
+  },
+  {
+   "ref": "Hechos 3:6",
+   "text": "Pero Pedro dijo: «No tengo plata ni oro, pero lo que tengo, te lo doy. En el nombre de Jesucristo de Nazaret, levántate y anda»."
+  },
+  {
+   "ref": "Hechos 4:31",
+   "text": "Cuando terminaron de orar, el lugar donde estaban reunidos tembló. Todos fueron llenos del Espíritu Santo, y hablaban la palabra de Dios con valentía."
+  },
+  {
+   "ref": "Hechos 5:16",
+   "text": "Acudía también multitud de las ciudades vecinas a Jerusalén, trayendo enfermos y atormentados por espíritus inmundos; y todos eran sanados."
+  },
+  {
+   "ref": "Hechos 16:25–26",
+   "text": "Pero a medianoche, orando Pablo y Silas, cantaban himnos a Dios; y los presos los oían. Entonces sobrevino de repente un gran terremoto, de tal manera que los cimientos de la cárcel se sacudían; y al instante se abrieron todas las puertas, y las cadenas de todos se soltaron."
+  },
+  {
+   "ref": "Hechos 19:11–12",
+   "text": "Y hacía Dios milagros extraordinarios por mano de Pablo, de tal manera que aun se llevaban a los enfermos los paños o delantales de su cuerpo, y las enfermedades se iban de ellos, y los espíritus malos salían."
+  },
+  {
+   "ref": "Juan 14:12",
+   "text": "De cierto os digo que el que cree en mí, las obras que yo hago, él también las hará; y hará obras mayores que éstas, porque yo voy a mi Padre."
+  },
+  {
+   "ref": "Mateo 10:8",
+   "text": "Curad a los enfermos, limpiad a los leprosos y expulsad a los demonios. Si habéis recibido gratuitamente, dad gratuitamente."
+  },
+  {
+   "ref": "Mateo 17:20",
+   "text": "Si tenéis fe como un grano de mostaza, le diréis a este monte: «Muévete de aquí para allá», y se moverá; y nada os será imposible."
+  },
+  {
+   "ref": "Marcos 11:23",
+   "text": "Porque de cierto os digo que cualquiera que diga a este monte: “Tómalo y arrójalo al mar”, y no dude en su corazón, sino que crea que lo que dice sucede, tendrá lo que dice."
+  },
+  {
+   "ref": "Santiago 5:14–15",
+   "text": "¿Está alguno enfermo entre vosotros? Que llame a los ancianos de la iglesia, y que oren por él, ungiéndole con aceite en el nombre del Señor; y la oración de fe salvará al enfermo, y el Señor lo levantará; y si ha cometido pecados, le serán perdonados."
+  },
+  {
+   "ref": "Santiago 5:16",
+   "text": "Confesaos vuestras ofensas unos a otros, y orad unos por otros, para que seáis sanados. La oración eficaz del justo puede mucho."
+  },
+  {
+   "ref": "Mateo 8:2–3",
+   "text": "Y he aquí vino un leproso y se postró ante él, diciendo: «Señor, si quieres, puedes limpiarme». Jesús extendió la mano y le tocó, diciendo: «Quiero; sé limpio». Y al instante su lepra desapareció."
+  },
+  {
+   "ref": "Mateo 8:26–27",
+   "text": "Él les dijo: «¿Por qué teméis, hombres de poca fe?» Entonces, levantándose, reprendió a los vientos y al mar; y se hizo grande bonanza. Y los hombres se maravillaron, diciendo: «¿Qué hombre es éste, que aun los vientos y el mar le obedecen?»"
+  },
+  {
+   "ref": "Mateo 14:27",
+   "text": "Pero enseguida Jesús les habló diciendo: «¡Tened ánimo! ¡Soy yo, no temáis!»."
+  },
+  {
+   "ref": "Mateo 14:30–33",
+   "text": "Pero al ver el fuerte viento, tuvo miedo; y comenzando a hundirse, dio voces, diciendo: «¡Señor, sálvame!». Al momento Jesús, extendiendo la mano, asió de él, y le dijo: «¡Hombre de poca fe! ¿Por qué dudaste?» Y cuando ellos subieron en la barca, se calmó el viento. Entonces los que estaban en la barca vinieron y le adoraron, diciendo: «¡Verdaderamente eres Hijo de Dios!»"
+  },
+  {
+   "ref": "Mateo 15:28",
+   "text": "Entonces respondiendo Jesús, le dijo: «¡Oh mujer, grande es tu fe! Hágase contigo como quieres». Y su hija fue sanada desde aquella hora."
+  },
+  {
+   "ref": "Marcos 5:34",
+   "text": "Él le dijo: «Hija, tu fe te ha curado. Ve en paz y queda sana de tu enfermedad»."
+  },
+  {
+   "ref": "Marcos 5:41–42",
+   "text": "Tomando a la niña de la mano, le dijo: «¡Talitha cumi!», que significa, interpretándose, «Muchacha, te digo, levántate». Inmediatamente la niña se levantó y caminó, pues tenía doce años."
+  },
+  {
+   "ref": "Marcos 10:52",
+   "text": "Jesús le dijo: «Vete. Tu fe te ha curado». Inmediatamente recobró la vista y siguió a Jesús por el camino."
+  },
+  {
+   "ref": "Juan 2:11",
+   "text": "Este principio de sus milagros lo hizo Jesús en Caná de Galilea, y reveló su gloria; y sus discípulos creyeron en él."
+  },
+  {
+   "ref": "Juan 9:25",
+   "text": "Por eso respondió: «No sé si es pecador. Una cosa sí sé: que aunque estaba ciego, ahora veo»."
+  },
+  {
+   "ref": "Juan 11:43–44",
+   "text": "Cuando hubo dicho esto, gritó a gran voz: «¡Lázaro, ven afuera!» El que estaba muerto salió, atado de pies y manos con vendas, y su rostro estaba envuelto con un paño. Jesús les dijo: «Desatadlo y dejadlo ir»."
+  },
+  {
+   "ref": "Mateo 11:5",
+   "text": "Los ciegos ven, los cojos andan, los leprosos quedan limpios, los sordos oyen, los muertos resucitan y a los pobres se les anuncia la buena nueva."
+  },
+  {
+   "ref": "Hebreos 13:8",
+   "text": "Jesucristo es el mismo ayer, y hoy, y por los siglos."
+  },
+  {
+   "ref": "Salmo 103:2–3",
+   "text": "Bendice al SEÑOR, alma mía, y no olvides ninguno de sus beneficios. Él es quien perdona todas tus iniquidades, quien sana todas tus dolencias."
+  },
+  {
+   "ref": "Josué 1:9",
+   "text": "¿No te lo he mandado yo? Esfuérzate y sé valiente; no temas ni desmayes, porque el SEÑOR, tu Dios, estará contigo en dondequiera que vayas."
+  },
+  {
+   "ref": "Deuteronomio 31:6",
+   "text": "Sé fuerte y valiente. No les tengas miedo ni temor, porque el mismo SEÑOR, tu Dios, es quien va contigo. Él no te fallará ni te abandonará."
+  },
+  {
+   "ref": "Isaías 41:10",
+   "text": "No temas, porque yo estoy contigo; no desmayes, porque yo soy tu Dios que te esfuerzo; siempre te ayudaré, siempre te sustentaré con la diestra de mi justicia."
+  },
+  {
+   "ref": "Isaías 40:31",
+   "text": "Pero los que esperan en el SEÑOR tendrán nuevas fuerzas; levantarán alas como las águilas; correrán, y no se cansarán; caminarán, y no se fatigarán."
+  },
+  {
+   "ref": "Isaías 43:1",
+   "text": "Pero ahora, así dice el SEÑOR, el que te creó, oh Jacob, y el que te formó, oh Israel: No temas, porque yo te he redimido; te he llamado por tu nombre; mío eres tú."
+  },
+  {
+   "ref": "Isaías 43:2",
+   "text": "Cuando pases por las aguas, yo estaré contigo; y si por los ríos, no te anegarán. Cuando pases por el fuego, no te quemarás, ni la llama arderá en ti."
+  },
+  {
+   "ref": "Isaías 54:10",
+   "text": "Porque los montes se moverán, y los collados temblarán, pero no se apartará de ti mi misericordia, ni el pacto de mi paz se quebrantará, dice el SEÑOR, el que tiene misericordia de ti."
+  },
+  {
+   "ref": "Isaías 1:18",
+   "text": "«Venid ahora, y razonemos», dice el SEÑOR: Si vuestros pecados fueren como la grana, como la nieve serán emblanquecidos; si fueren rojos como el carmesí, vendrán a ser como blanca lana."
+  },
+  {
+   "ref": "Jeremías 29:11",
+   "text": "Porque yo sé los pensamientos que tengo acerca de vosotros — dice el SEÑOR —, pensamientos de paz y no de mal, para daros un porvenir y una esperanza."
+  },
+  {
+   "ref": "Jeremías 33:3",
+   "text": "“Clama a mí, y yo te responderé, y te mostraré cosas grandes y difíciles, que tú no conoces”."
+  },
+  {
+   "ref": "Lamentaciones 3:22–23",
+   "text": "Por la misericordia del SEÑOR no hemos sido consumidos, porque sus piedades nunca faltan. Nuevas son cada mañana; grande es tu fidelidad."
+  },
+  {
+   "ref": "Ezequiel 36:26",
+   "text": "Os daré corazón nuevo, y pondré espíritu nuevo dentro de vosotros; y quitaré de vuestra carne el corazón de piedra, y os daré un corazón de carne."
+  },
+  {
+   "ref": "Sofonías 3:17",
+   "text": "El SEÑOR, tu Dios, está en medio de ti: ¡un poderoso que salvará! Se regocijará por ti con alegría, te renovará en su amor, se regocijará sobre ti con cánticos."
+  },
+  {
+   "ref": "Zacarías 4:6",
+   "text": "No con fuerza, ni con poder, sino con mi Espíritu, dice el SEÑOR de los Ejércitos."
+  },
+  {
+   "ref": "Salmo 23:1",
+   "text": "El SEÑOR es mi pastor; nada me faltará."
+  },
+  {
+   "ref": "Salmo 23:4",
+   "text": "Aunque ande en valle de sombra de muerte, no temeré mal alguno, porque tú estarás conmigo. Tu vara y tu cayado me infundirán aliento."
+  },
+  {
+   "ref": "Salmo 27:1",
+   "text": "El SEÑOR es mi luz y mi salvación; ¿a quién temeré? El SEÑOR es la fortaleza de mi vida; ¿de quién he de atemorizarme?"
+  },
+  {
+   "ref": "Salmo 34:18",
+   "text": "Cercano está el SEÑOR a los quebrantados de corazón; y salva a los contritos de espíritu."
+  },
+  {
+   "ref": "Salmo 37:4",
+   "text": "Deléitate asimismo en el SEÑOR, y él te concederá las peticiones de tu corazón."
+  },
+  {
+   "ref": "Salmo 46:1",
+   "text": "Dios es nuestro amparo y fortaleza, nuestro pronto auxilio en las tribulaciones."
+  },
+  {
+   "ref": "Salmo 46:10",
+   "text": "«Estad quietos, y conoced que yo soy Dios; seré exaltado entre las naciones; enaltecido seré en la tierra»."
+  },
+  {
+   "ref": "Salmo 91:1–2",
+   "text": "El que habita al abrigo del Altísimo morará bajo la sombra del Todopoderoso. Diré yo al SEÑOR: «Esperanza mía, y castillo mío; mi Dios, en quien confiaré»."
+  },
+  {
+   "ref": "Salmo 91:11",
+   "text": "Pues a sus ángeles mandará acerca de ti, que te guarden en todos tus caminos."
+  },
+  {
+   "ref": "Proverbios 3:5–6",
+   "text": "Fíate del SEÑOR de todo tu corazón, y no te apoyes en tu propia prudencia. Reconócelo en todos tus caminos, y él enderezará tus veredas."
+  },
+  {
+   "ref": "Romanos 8:28",
+   "text": "Sabemos que todas las cosas cooperan para el bien de los que aman a Dios, de los que son llamados según su propósito."
+  },
+  {
+   "ref": "Romanos 8:38–39",
+   "text": "Porque estoy convencido de que ni la muerte, ni la vida, ni los ángeles, ni los principados, ni lo presente, ni lo futuro, ni las potencias, ni la altura, ni la profundidad, ni ninguna otra cosa creada podrá separarnos del amor de Dios que está en Cristo Jesús, nuestro Señor."
+  },
+  {
+   "ref": "Romanos 10:13",
+   "text": "Porque «Todo el que invoque el nombre del Señor se salvará»."
+  },
+  {
+   "ref": "Filipenses 4:6–7",
+   "text": "Por nada estéis afanosos, sino sean conocidas vuestras peticiones delante de Dios en toda oración y ruego, con acción de gracias. Y la paz de Dios, que sobrepasa todo entendimiento, guardará vuestros corazones y vuestros pensamientos en Cristo Jesús."
+  },
+  {
+   "ref": "Filipenses 4:13",
+   "text": "Todo lo puedo en Cristo que me fortalece."
+  },
+  {
+   "ref": "Filipenses 4:19",
+   "text": "Mi Dios, pues, suplirá todo lo que os falta conforme a sus riquezas en gloria en Cristo Jesús."
+  },
+  {
+   "ref": "2 Corintios 5:17",
+   "text": "De modo que si alguno está en Cristo, nueva criatura es, las cosas viejas pasaron, he aquí todas son hechas nuevas."
+  },
+  {
+   "ref": "2 Corintios 12:9",
+   "text": "Y me ha dicho: «Te basta mi gracia, pues mi poder se perfecciona en la debilidad». Por tanto, de buena gana me gloriaré más bien en mis debilidades, para que repose sobre mí el poder de Cristo."
+  },
+  {
+   "ref": "1 Corintios 2:9",
+   "text": "Antes, como está escrito: Cosas que ojo no vio, ni oreja oyó, ni han subido en corazón de hombre, son las que ha Dios preparado para aquellos que le aman."
+  },
+  {
+   "ref": "1 Corintios 10:13",
+   "text": "Ninguna tentación os ha sobrevenido sino la que es común al hombre. Fiel es Dios, que no permitirá que seáis tentados por encima de vuestras posibilidades, sino que junto con la tentación os dará la vía de escape, para que podáis soportarla."
+  },
+  {
+   "ref": "1 Juan 1:9",
+   "text": "Si confesamos nuestros pecados, él es fiel y justo para perdonarnos los pecados y limpiarnos de toda maldad."
+  },
+  {
+   "ref": "1 Juan 4:18",
+   "text": "En el amor no hay temor, sino que el amor perfecto echa fuera el temor, porque el temor tiene castigo. El que teme no se ha perfeccionado en el amor."
+  },
+  {
+   "ref": "1 Pedro 5:7",
+   "text": "Echando toda vuestra ansiedad sobre él, porque él tiene cuidado de vosotros."
+  },
+  {
+   "ref": "Santiago 1:5",
+   "text": "Pero si a alguno de vosotros le falta sabiduría, pídala a Dios, que da a todos con liberalidad y sin reproche, y le será concedida."
+  },
+  {
+   "ref": "Hebreos 13:5",
+   "text": "Sean vuestras costumbres sin avaricia, contentos con lo que tenéis ahora; porque él dijo: «No te desampararé, ni te dejaré»"
+  },
+  {
+   "ref": "Efesios 2:8–9",
+   "text": "Porque por gracia sois salvos por medio de la fe; y esto no de vosotros, pues es don de Dios; no por obras, para que nadie se gloríe."
+  },
+  {
+   "ref": "Efesios 3:20–21",
+   "text": "Y a Aquel que es poderoso para hacer todas las cosas mucho más abundantemente de lo que pedimos o entendemos, según el poder que actúa en nosotros, a él sea gloria en la iglesia en Cristo Jesús por todas las edades, por los siglos de los siglos. Amén."
+  },
+  {
+   "ref": "2 Timoteo 1:7",
+   "text": "Porque Dios no nos ha dado un espíritu de cobardía, sino de poder, de amor y de dominio propio."
+  },
+  {
+   "ref": "Números 6:24–26",
+   "text": "Que el SEÑOR te bendiga y te guarde; haga el SEÑOR resplandecer su rostro sobre ti, y tenga de ti misericordia; alce el SEÑOR su rostro sobre ti, y ponga en ti paz."
+  },
+  {
+   "ref": "Génesis 28:15",
+   "text": "He aquí, yo estoy contigo, y te guardaré por dondequiera que fueres, y volveré a traerte a esta tierra; porque no te dejaré hasta que haya hecho lo que te he dicho."
+  },
+  {
+   "ref": "Jeremías 17:7",
+   "text": "Bendito el varón que confía en el SEÑOR, y cuya confianza es el SEÑOR."
+  },
+  {
+   "ref": "Salmo 4:8",
+   "text": "En paz me acostaré, y asimismo dormiré, porque solo tú, SEÑOR, me haces vivir confiado."
+  },
+  {
+   "ref": "Efesios 1:3",
+   "text": "Bendito sea el Dios y Padre de nuestro Señor Jesucristo, que nos bendijo con toda bendición espiritual en los lugares celestiales en Cristo."
+  },
+  {
+   "ref": "Romanos 15:13",
+   "text": "Que el Dios de la esperanza os llene de toda alegría y paz en la fe, para que abundéis en la esperanza con la fuerza del Espíritu Santo."
+  },
+  {
+   "ref": "2 Corintios 13:14",
+   "text": "La gracia del Señor Jesucristo, el amor de Dios, y la comunión del Espíritu Santo sean con todos vosotros. Amén."
+  },
+  {
+   "ref": "2 Tesalonicenses 3:16",
+   "text": "Y el mismo Señor de paz os dé siempre paz en toda manera. El Señor sea con todos vosotros."
+  },
+  {
+   "ref": "3 Juan 2",
+   "text": "Amado, ruego que prosperes en todo y que tengas salud, así como prospera tu alma."
+  },
+  {
+   "ref": "Judas 24–25",
+   "text": "Ahora bien, a aquel que es capaz de evitaros el tropiezo y de presentaros impecables ante la presencia de su gloria con gran alegría, a Dios nuestro Salvador, que es el único sabio, sea la gloria y la majestad, el dominio y el poder, ahora y siempre. Amén."
+  },
+  {
+   "ref": "Apocalipsis 1:8",
+   "text": "«Yo soy el Alfa y la Omega», dice el Señor Dios, «el que es y el que era y el que ha de venir, el Todopoderoso»."
+  },
+  {
+   "ref": "Apocalipsis 1:17–18",
+   "text": "Cuando lo vi, caí a sus pies como un muerto. Puso su mano derecha sobre mí, diciendo: No temas. Yo soy el primero y el último, y el Viviente. Estuve muerto, y he aquí que estoy vivo por los siglos de los siglos. Amén. Tengo las llaves de la Muerte y del Hades."
+  },
+  {
+   "ref": "Apocalipsis 3:20",
+   "text": "He aquí que yo estoy a la puerta y llamo. Si alguien oye mi voz y abre la puerta, entonces entraré a él y cenaré con él, y él conmigo."
+  },
+  {
+   "ref": "Apocalipsis 4:8",
+   "text": "¡Santo, santo, santo es el Señor Dios, el Todopoderoso, el que era y el que es y el que ha de venir!"
+  },
+  {
+   "ref": "Apocalipsis 5:12",
+   "text": "¡Digno es el Cordero que ha sido muerto para recibir el poder, la riqueza, la sabiduría, la fuerza, el honor, la gloria y la bendición!"
+  },
+  {
+   "ref": "Apocalipsis 7:17",
+   "text": "Porque el Cordero que está en medio del trono los pastorea y los conduce a manantiales de aguas vivificantes. Y Dios enjugará toda lágrima de sus ojos."
+  },
+  {
+   "ref": "Apocalipsis 11:15",
+   "text": "El séptimo ángel tocó la trompeta, y en el cielo se oyeron grandes voces que decían: «El reino del mundo se ha convertido en el reino de nuestro Señor y de su Cristo. Él reinará por los siglos de los siglos»."
+  },
+  {
+   "ref": "Apocalipsis 21:4",
+   "text": "Enjugará toda lágrima de sus ojos. La muerte ya no existirá, ni habrá más luto, ni llanto, ni dolor. Las primeras cosas han pasado."
+  },
+  {
+   "ref": "Apocalipsis 21:5",
+   "text": "El que está sentado en el trono dijo: «He aquí que hago nuevas todas las cosas». Dijo: «Escribe, porque estas palabras de Dios son fieles y verdaderas»."
+  },
+  {
+   "ref": "Apocalipsis 22:12–13",
+   "text": "¡Mira que vengo pronto! Mi recompensa está conmigo, para pagar a cada uno según su trabajo. Yo soy el Alfa y la Omega, el Primero y el Último, el Principio y el Fin."
+  },
+  {
+   "ref": "Apocalipsis 22:17",
+   "text": "El Espíritu y la novia dicen: «¡Ven!» El que oye, que diga: «¡Ven!» El que tenga sed, que venga. El que quiera, que tome gratuitamente el agua de la vida."
+  },
+  {
+   "ref": "Apocalipsis 22:20",
+   "text": "El que da testimonio de estas cosas dice: «Sí, vengo pronto». ¡Amén! ¡Sí, ven, Señor Jesús!"
+  }
+ ]
+}

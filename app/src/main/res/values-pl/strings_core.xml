@@ -28,7 +28,7 @@
     <string name="server_err_variant_unavailable">Ta transkrypcja nie ma takiej wersji.</string>
     <string name="server_err_lyrics_unavailable">Ta transkrypcja nie ma tekstu.</string>
     <string name="server_err_database_unavailable">Baza danych serwera jest teraz niedostępna. Spróbuj ponownie wkrótce.</string>
-    <string name="server_err_no_stripe_customer">Na tym koncie nie ma tu żadnych zakupów.</string>
+    <string name="server_err_no_customer">Na tym koncie nie ma tu żadnych zakupów.</string>
     <string name="server_err_no_subscription">Brak aktywnego planu.</string>
     <string name="server_err_change_unavailable">Tego planu nie można teraz zmienić.</string>
     <string name="server_err_subscription_exists">Ten plan jest już aktywny.</string>

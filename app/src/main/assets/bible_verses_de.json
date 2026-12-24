@@ -1,0 +1,602 @@
+{
+ "source": "https://ebible.org/deu1951, https://creativecommons.org/licenses/by/4.0/. Changed: today's spelling and quotation marks; some verses are shortened.",
+ "credit": "Schlachter-Bibel © 1951 Genfer Bibelgesellschaft, CC BY 4.0",
+ "verses": [
+  {
+   "ref": "Johannes 1,1",
+   "text": "Im Anfang war das Wort, und das Wort war bei Gott, und das Wort war Gott."
+  },
+  {
+   "ref": "Johannes 1,14",
+   "text": "Und das Wort ward Fleisch und wohnte unter uns; und wir sahen seine Herrlichkeit, eine Herrlichkeit als des Eingeborenen vom Vater, voller Gnade und Wahrheit."
+  },
+  {
+   "ref": "Johannes 3,16",
+   "text": "Denn Gott hat die Welt so geliebt, dass er seinen eingeborenen Sohn gab, damit jeder, der an ihn glaubt, nicht verloren gehe, sondern ewiges Leben habe."
+  },
+  {
+   "ref": "Johannes 3,17",
+   "text": "Denn Gott hat seinen Sohn nicht in die Welt gesandt, dass er die Welt richte, sondern dass die Welt durch ihn gerettet werde."
+  },
+  {
+   "ref": "Johannes 6,35",
+   "text": "Jesus aber sprach zu ihnen: Ich bin das Brot des Lebens; wer zu mir kommt, den wird nicht hungern; und wer an mich glaubt, den wird nimmermehr dürsten."
+  },
+  {
+   "ref": "Johannes 8,12",
+   "text": "Nun redete Jesus wieder zu ihnen und sprach: Ich bin das Licht der Welt. Wer mir nachfolgt, wird nicht in der Finsternis wandeln, sondern er wird das Licht des Lebens haben."
+  },
+  {
+   "ref": "Johannes 8,31–32",
+   "text": "Da sprach Jesus zu den Juden, die an ihn gläubig geworden waren: Wenn ihr in meinem Worte bleibet, so seid ihr wahrhaftig meine Jünger, und ihr werdet die Wahrheit erkennen, und die Wahrheit wird euch frei machen!"
+  },
+  {
+   "ref": "Johannes 10,10",
+   "text": "Der Dieb kommt nur, um zu stehlen, zu töten und zu verderben; ich bin gekommen, damit sie Leben haben und es im Überfluss haben."
+  },
+  {
+   "ref": "Johannes 10,11",
+   "text": "Ich bin der gute Hirt; der gute Hirt lässt sein Leben für die Schafe."
+  },
+  {
+   "ref": "Johannes 11,25–26",
+   "text": "Jesus spricht zu ihr: Ich bin die Auferstehung und das Leben. Wer an mich glaubt, wird leben, auch wenn er stirbt; und jeder, der da lebt und an mich glaubt, wird in Ewigkeit nicht sterben. Glaubst du das?"
+  },
+  {
+   "ref": "Johannes 13,34",
+   "text": "Ein neues Gebot gebe ich euch, dass ihr einander liebet; dass, wie ich euch geliebt habe, auch ihr einander liebet."
+  },
+  {
+   "ref": "Johannes 14,2–3",
+   "text": "In meines Vaters Hause sind viele Wohnungen; wo nicht, so hätte ich es euch gesagt. Ich gehe hin, euch eine Stätte zu bereiten. Und wenn ich hingehe und euch eine Stätte bereite, so komme ich wieder und werde euch zu mir nehmen, auf dass auch ihr seid, wo ich bin."
+  },
+  {
+   "ref": "Johannes 14,6",
+   "text": "Jesus spricht zu ihm: Ich bin der Weg und die Wahrheit und das Leben; niemand kommt zum Vater, denn durch mich!"
+  },
+  {
+   "ref": "Johannes 14,27",
+   "text": "Frieden hinterlasse ich euch, meinen Frieden gebe ich euch. Nicht wie die Welt gibt, gebe ich euch; euer Herz errege sich nicht und verzage nicht!"
+  },
+  {
+   "ref": "Johannes 15,5",
+   "text": "Ich bin der Weinstock, ihr seid die Reben; wer in mir bleibt und ich in ihm, der bringt viel Frucht; denn getrennt von mir könnt ihr nichts tun."
+  },
+  {
+   "ref": "Johannes 15,13",
+   "text": "Größere Liebe hat niemand als die, dass er sein Leben lässt für seine Freunde."
+  },
+  {
+   "ref": "Johannes 16,33",
+   "text": "Solches habe ich zu euch geredet, auf dass ihr in mir Frieden habet. In der Welt habt ihr Trübsal; aber seid getrost, ich habe die Welt überwunden!"
+  },
+  {
+   "ref": "Matthäus 5,3",
+   "text": "Selig sind die geistlich Armen; denn ihrer ist das Himmelreich!"
+  },
+  {
+   "ref": "Matthäus 5,4",
+   "text": "Selig sind die Trauernden; denn sie sollen getröstet werden!"
+  },
+  {
+   "ref": "Matthäus 5,5",
+   "text": "Selig sind die Sanftmütigen; denn sie werden das Land ererben!"
+  },
+  {
+   "ref": "Matthäus 5,6",
+   "text": "Selig sind, die nach der Gerechtigkeit hungern und dürsten; denn sie sollen satt werden!"
+  },
+  {
+   "ref": "Matthäus 5,7",
+   "text": "Selig sind die Barmherzigen; denn sie werden Barmherzigkeit erlangen!"
+  },
+  {
+   "ref": "Matthäus 5,8",
+   "text": "Selig sind, die reines Herzens sind; denn sie werden Gott schauen!"
+  },
+  {
+   "ref": "Matthäus 5,9",
+   "text": "Selig sind die Friedfertigen; denn sie werden Gottes Kinder heißen!"
+  },
+  {
+   "ref": "Matthäus 5,14",
+   "text": "Ihr seid das Licht der Welt. Es kann eine Stadt, die auf einem Berge liegt, nicht verborgen bleiben."
+  },
+  {
+   "ref": "Matthäus 6,33",
+   "text": "Trachtet aber zuerst nach dem Reiche Gottes und nach seiner Gerechtigkeit, so wird euch solches alles hinzugelegt werden."
+  },
+  {
+   "ref": "Matthäus 6,34",
+   "text": "Darum sollt ihr euch nicht sorgen um den andern Morgen; denn der morgende Tag wird für das Seine sorgen. Jedem Tage genügt seine eigene Plage!"
+  },
+  {
+   "ref": "Matthäus 7,7–8",
+   "text": "Bittet, so wird euch gegeben; suchet, so werdet ihr finden; klopfet an, so wird euch aufgetan! Denn jeder, der bittet, empfängt; und wer sucht, der findet; und wer anklopft, dem wird aufgetan."
+  },
+  {
+   "ref": "Matthäus 11,28–30",
+   "text": "Kommet her zu mir alle, die ihr mühselig und beladen seid, so will ich euch erquicken! Nehmet auf euch mein Joch und lernet von mir; denn ich bin sanftmütig und von Herzen demütig; so werdet ihr Ruhe finden für eure Seelen; denn mein Joch ist sanft und meine Last ist leicht!"
+  },
+  {
+   "ref": "Matthäus 18,20",
+   "text": "Denn wo zwei oder drei in meinem Namen versammelt sind, da bin ich mitten unter ihnen."
+  },
+  {
+   "ref": "Matthäus 22,37–39",
+   "text": "Jesus sprach zu ihm: „Du sollst den Herrn, deinen Gott, lieben mit deinem ganzen Herzen und mit deiner ganzen Seele und mit deinem ganzen Gemüt.“ Das ist das erste und größte Gebot. Ein anderes aber ist ihm gleich: „Du sollst deinen Nächsten lieben wie dich selbst.“"
+  },
+  {
+   "ref": "Matthäus 28,20",
+   "text": "Und siehe, ich bin bei euch alle Tage bis ans Ende der Weltzeit!"
+  },
+  {
+   "ref": "Markus 9,23",
+   "text": "Jesus aber sprach zu ihm: „Wenn du etwas kannst?“ Alles ist möglich dem, der glaubt!"
+  },
+  {
+   "ref": "Markus 10,27",
+   "text": "Jesus aber blickte sie an und sprach: Bei den Menschen ist es unmöglich, aber nicht bei Gott; denn bei Gott sind alle Dinge möglich."
+  },
+  {
+   "ref": "Markus 11,24",
+   "text": "Darum sage ich euch: Alles, was ihr im Gebet verlangt, glaubet, dass ihr es empfangen habt, so wird es euch zuteil werden!"
+  },
+  {
+   "ref": "Lukas 1,37",
+   "text": "Denn bei Gott ist kein Ding unmöglich."
+  },
+  {
+   "ref": "Lukas 2,10–11",
+   "text": "Und der Engel sprach zu ihnen: Fürchtet euch nicht! Denn siehe, ich verkündige euch große Freude, die dem ganzen Volk widerfahren soll. Denn euch ist heute ein Retter geboren, welcher ist Christus, der Herr, in der Stadt Davids."
+  },
+  {
+   "ref": "Lukas 19,10",
+   "text": "Denn des Menschen Sohn ist gekommen, zu suchen und zu retten, was verloren ist."
+  },
+  {
+   "ref": "Lukas 23,43",
+   "text": "Und Jesus sprach zu ihm: Wahrlich, ich sage dir, heute wirst du mit mir im Paradiese sein!"
+  },
+  {
+   "ref": "Jesaja 53,5",
+   "text": "Aber er wurde durchbohrt um unserer Übertretung willen, zerschlagen wegen unserer Missetat; die Strafe, uns zum Frieden, lag auf ihm, und durch seine Wunden sind wir geheilt."
+  },
+  {
+   "ref": "Johannes 12,32",
+   "text": "Und ich, wenn ich von der Erde erhöht bin, werde alle zu mir ziehen."
+  },
+  {
+   "ref": "Johannes 19,30",
+   "text": "Als nun Jesus den Essig genommen hatte, sprach er: Es ist vollbracht! Und er neigte das Haupt und übergab den Geist."
+  },
+  {
+   "ref": "Lukas 23,46",
+   "text": "Und Jesus rief mit lauter Stimme und sprach: Vater, in deine Hände befehle ich meinen Geist! Und als er das gesagt hatte, verschied er."
+  },
+  {
+   "ref": "1. Korinther 1,18",
+   "text": "Denn das Wort vom Kreuz ist eine Torheit denen, die verloren gehen; uns aber, die wir gerettet werden, ist es eine Gotteskraft."
+  },
+  {
+   "ref": "Galater 6,14",
+   "text": "Von mir aber sei es ferne, mich zu rühmen, denn allein des Kreuzes unsres Herrn Jesus Christus, durch welches mir die Welt gekreuzigt ist und ich der Welt."
+  },
+  {
+   "ref": "Galater 2,20",
+   "text": "Und nicht mehr lebe ich, sondern Christus lebt in mir; was ich aber jetzt im Fleische lebe, das lebe ich im Glauben an den Sohn Gottes, der mich geliebt und sich selbst für mich hingegeben hat."
+  },
+  {
+   "ref": "Römer 5,8",
+   "text": "Gott aber beweist seine Liebe gegen uns damit, dass Christus für uns gestorben ist, als wir noch Sünder waren."
+  },
+  {
+   "ref": "1. Petrus 2,24",
+   "text": "Er hat unsere Sünden selbst hinaufgetragen an seinem Leibe auf das Holz, damit wir, der Sünde gestorben, der Gerechtigkeit leben möchten; „durch seine Wunden seid ihr heil geworden.“"
+  },
+  {
+   "ref": "Kolosser 1,19–20",
+   "text": "Denn es gefiel Gott, dass in ihm alle Fülle wohnen sollte und alles durch ihn versöhnt würde zu ihm selbst (dadurch dass er Frieden machte durch das Blut seines Kreuzes) durch ihn, sowohl was im Himmel, als auch was auf Erden ist."
+  },
+  {
+   "ref": "Matthäus 28,6",
+   "text": "Er ist nicht hier; denn er ist auferstanden, wie er gesagt hat. Kommet her, sehet den Ort, wo er gelegen hat."
+  },
+  {
+   "ref": "Markus 16,6",
+   "text": "Er aber spricht zu ihnen: Erschrecket nicht! Ihr suchet Jesus von Nazareth, den Gekreuzigten; er ist auferstanden, er ist nicht hier; sehet den Ort, wo sie ihn hingelegt hatten!"
+  },
+  {
+   "ref": "Lukas 24,5–6",
+   "text": "Was suchet ihr den Lebenden bei den Toten? Er ist nicht hier, sondern er ist auferstanden!"
+  },
+  {
+   "ref": "Johannes 20,27–28",
+   "text": "Dann spricht er zu Thomas: Reiche deinen Finger her und siehe meine Hände, und reiche deine Hand her und lege sie in meine Seite, und sei nicht ungläubig, sondern gläubig! Thomas antwortete und sprach zu ihm: Mein Herr und mein Gott!"
+  },
+  {
+   "ref": "Johannes 20,29",
+   "text": "Jesus spricht zu ihm: Weil du mich gesehen hast, Thomas, so glaubst du; selig sind, die nicht sehen und doch glauben."
+  },
+  {
+   "ref": "Markus 16,17–18",
+   "text": "Diese Zeichen aber werden die, welche glauben, begleiten: In meinem Namen werden sie Dämonen austreiben, mit neuen Zungen reden, Schlangen aufheben, und wenn sie etwas Tödliches trinken, wird es ihnen nichts schaden; Kranken werden sie die Hände auflegen, und sie werden sich wohl befinden."
+  },
+  {
+   "ref": "Markus 16,20",
+   "text": "Sie aber gingen aus und predigten allenthalben; und der Herr wirkte mit ihnen und bekräftigte das Wort durch die begleitenden Zeichen."
+  },
+  {
+   "ref": "Apostelgeschichte 1,8",
+   "text": "Ihr werdet Kraft empfangen, wenn der heilige Geist über euch kommt, und werdet Zeugen für mich sein in Jerusalem und in ganz Judäa und Samaria und bis ans Ende der Erde!"
+  },
+  {
+   "ref": "Apostelgeschichte 2,4",
+   "text": "Und sie wurden alle vom heiligen Geist erfüllt und fingen an in andern Zungen zu reden, wie der Geist es ihnen auszusprechen gab."
+  },
+  {
+   "ref": "Apostelgeschichte 2,17",
+   "text": "Und es wird geschehen in den letzten Tagen, spricht Gott, da werde ich ausgießen von meinem Geist über alles Fleisch; und eure Söhne und eure Töchter werden weissagen, und eure Jünglinge werden Gesichte sehen, und eure Ältesten werden Träume haben."
+  },
+  {
+   "ref": "Apostelgeschichte 2,39",
+   "text": "Denn euch gilt die Verheißung und euren Kindern und allen, die ferne sind, soviele der Herr unser Gott herrufen wird."
+  },
+  {
+   "ref": "Apostelgeschichte 3,6",
+   "text": "Da sprach Petrus: Silber und Gold habe ich nicht; was ich aber habe, das gebe ich dir: Im Namen Jesu Christi von Nazareth, stehe auf und wandle!"
+  },
+  {
+   "ref": "Apostelgeschichte 4,31",
+   "text": "Und als sie gebetet hatten, erbebte die Stätte, wo sie versammelt waren, und sie wurden alle mit dem heiligen Geist erfüllt und redeten das Wort Gottes mit Freimütigkeit."
+  },
+  {
+   "ref": "Apostelgeschichte 5,16",
+   "text": "Es kamen aber auch viele aus den umliegenden Städten in Jerusalem zusammen und brachten Kranke und von unreinen Geistern Geplagte; die wurden alle geheilt."
+  },
+  {
+   "ref": "Apostelgeschichte 16,25–26",
+   "text": "Um Mitternacht aber beteten Paulus und Silas und lobten Gott mit Gesang, und die Gefangenen hörten sie. Plötzlich aber entstand ein großes Erdbeben, so dass die Grundfesten des Gefängnisses erschüttert wurden, und alsbald öffneten sich alle Türen, und die Bande aller wurden los."
+  },
+  {
+   "ref": "Apostelgeschichte 19,11–12",
+   "text": "Und Gott wirkte ungewöhnliche Wunder durch die Hände des Paulus, so dass sogar Schweißtücher oder Gürtel von seinem Leibe weg auf die Kranken gelegt wurden und die Krankheiten von ihnen wichen und die bösen Geister ausfuhren."
+  },
+  {
+   "ref": "Johannes 14,12",
+   "text": "Wahrlich, wahrlich, ich sage euch, wer an mich glaubt, der wird die Werke auch tun, die ich tue, und wird größere als diese tun, weil ich zu meinem Vater gehe."
+  },
+  {
+   "ref": "Matthäus 10,8",
+   "text": "Heilet Kranke, weckt Tote auf, reiniget Aussätzige, treibet Dämonen aus! Umsonst habt ihr es empfangen, umsonst gebet es!"
+  },
+  {
+   "ref": "Matthäus 17,20",
+   "text": "Wenn ihr Glauben hättet wie ein Senfkorn, so würdet ihr zu diesem Berge sprechen: Hebe dich von hier weg dorthin! Und er würde sich hinwegheben, und nichts würde euch unmöglich sein."
+  },
+  {
+   "ref": "Markus 11,23",
+   "text": "Denn wahrlich, ich sage euch, wenn jemand zu diesem Berge spräche: Hebe dich und wirf dich ins Meer, und in seinem Herzen nicht zweifelte, sondern glaubte, dass das, was er sagt, geschieht, so wird es ihm zuteil werden."
+  },
+  {
+   "ref": "Jakobus 5,14–15",
+   "text": "Ist jemand von euch krank, der lasse die Ältesten der Gemeinde zu sich rufen; und sie sollen über ihn beten und ihn dabei mit Öl salben im Namen des Herrn. Und das Gebet des Glaubens wird den Kranken retten, und der Herr wird ihn aufrichten; und wenn er Sünden begangen hat, so wird ihm vergeben werden."
+  },
+  {
+   "ref": "Jakobus 5,16",
+   "text": "So bekennet denn einander die Sünden und betet füreinander, damit ihr geheilt werdet! Das Gebet eines Gerechten vermag viel, wenn es ernstlich ist."
+  },
+  {
+   "ref": "Matthäus 8,2–3",
+   "text": "Und siehe, ein Aussätziger kam, fiel vor ihm nieder und sprach: Herr, wenn du willst, kannst du mich reinigen. Und Jesus streckte die Hand aus, rührte ihn an und sprach: Ich will; sei gereinigt! Und alsbald ward er von seinem Aussatz rein."
+  },
+  {
+   "ref": "Matthäus 8,26–27",
+   "text": "Da sprach er zu ihnen: Was seid ihr so furchtsam, ihr Kleingläubigen? Dann stand er auf und bedrohte die Winde und das Meer; und es ward eine große Stille. Die Menschen aber verwunderten sich und sprachen: Wer ist der, dass ihm auch die Winde und das Meer gehorsam sind?"
+  },
+  {
+   "ref": "Matthäus 14,27",
+   "text": "Jesus aber redete alsbald mit ihnen und sprach: Seid getrost! Ich bin’s; fürchtet euch nicht!"
+  },
+  {
+   "ref": "Matthäus 14,30–33",
+   "text": "Als er aber den starken Wind sah, fürchtete er sich, und da er zu sinken anfing, schrie er und sprach: Herr, rette mich! Jesus aber streckte alsbald die Hand aus, ergriff ihn und sprach zu ihm: Du Kleingläubiger, warum zweifeltest du? Und als sie in das Schiff stiegen, legte sich der Wind. Da kamen, die in dem Schiffe waren, fielen vor ihm nieder und sprachen: Wahrhaftig, du bist Gottes Sohn!"
+  },
+  {
+   "ref": "Matthäus 15,28",
+   "text": "Da antwortete Jesus und sprach zu ihr: O Frau, dein Glaube ist groß; dir geschehe, wie du willst! Und ihre Tochter war geheilt von jener Stunde an."
+  },
+  {
+   "ref": "Markus 5,34",
+   "text": "Er aber sprach zu ihr: Tochter, dein Glaube hat dir geholfen! Gehe hin im Frieden und sei von deiner Plage gesund!"
+  },
+  {
+   "ref": "Markus 5,41–42",
+   "text": "Und er ergriff des Kindes Hand und sprach zu ihm: Talita kumi, das heißt übersetzt: Mägdlein, ich sage dir, stehe auf! Und alsbald stand das Mägdlein auf und wandelte; es war nämlich zwölf Jahre alt. Und sie entsetzten sich sehr."
+  },
+  {
+   "ref": "Markus 10,52",
+   "text": "Da sprach Jesus zu ihm: Gehe hin; dein Glaube hat dir geholfen! Und alsbald sah er wieder und folgte Jesus nach auf dem Wege."
+  },
+  {
+   "ref": "Johannes 2,11",
+   "text": "Diesen Anfang der Zeichen machte Jesus zu Kana in Galiläa und offenbarte seine Herrlichkeit, und seine Jünger glaubten an ihn."
+  },
+  {
+   "ref": "Johannes 9,25",
+   "text": "Da antwortete jener und sprach: Ob er ein Sünder ist, weiß ich nicht; eins weiß ich, dass ich blind war und jetzt sehend bin!"
+  },
+  {
+   "ref": "Johannes 11,43–44",
+   "text": "Und als er solches gesagt, rief er mit lauter Stimme: Lazarus, komm heraus! Und der Verstorbene kam heraus, an Händen und Füßen mit Grabtüchern umwickelt und sein Angesicht mit einem Schweißtuch umhüllt. Jesus spricht zu ihnen: Bindet ihn los und lasst ihn gehen!"
+  },
+  {
+   "ref": "Matthäus 11,5",
+   "text": "Blinde werden sehend, und Lahme wandeln, Aussätzige werden rein, und Taube hören, Tote stehen auf, und den Armen wird das Evangelium gepredigt."
+  },
+  {
+   "ref": "Hebräer 13,8",
+   "text": "Jesus Christus ist gestern und heute und derselbe auch in Ewigkeit!"
+  },
+  {
+   "ref": "Psalm 103,2–3",
+   "text": "Lobe den HERRN, meine Seele, und vergiss nicht, was er dir Gutes getan! Der dir alle deine Sünden vergibt und alle deine Gebrechen heilt."
+  },
+  {
+   "ref": "Josua 1,9",
+   "text": "Habe ich dir nicht geboten, dass du stark und fest sein sollst? Sei unerschrocken und unverzagt; denn der HERR, dein Gott, ist mit dir überall, wohin du gehst."
+  },
+  {
+   "ref": "5. Mose 31,6",
+   "text": "Seid tapfer und stark, fürchtet euch nicht und lasset euch nicht vor ihnen grauen; denn der HERR, dein Gott, geht selbst mit dir; er wird die Hände nicht von dir abtun, noch dich verlassen!"
+  },
+  {
+   "ref": "Jesaja 41,10",
+   "text": "Fürchte dich nicht; denn ich bin mit dir; sei nicht ängstlich, denn ich bin dein Gott; ich stärke dich, ich helfe dir auch, ich erhalte dich durch die rechte Hand meiner Gerechtigkeit."
+  },
+  {
+   "ref": "Jesaja 40,31",
+   "text": "Die aber auf den HERRN harren, kriegen neue Kraft, dass sie auffahren mit Flügeln wie Adler, dass sie laufen und nicht matt werden, dass sie wandeln und nicht müde werden."
+  },
+  {
+   "ref": "Jesaja 43,1",
+   "text": "Und nun spricht der HERR, der dich geschaffen hat, Jakob, und der dich gemacht hat, Israel: Fürchte dich nicht, denn ich habe dich erlöst. Ich habe dich bei deinem Namen gerufen; du bist mein!"
+  },
+  {
+   "ref": "Jesaja 43,2",
+   "text": "Wenn du durchs Wasser gehst, so will ich bei dir sein, und wenn durch Ströme, so sollen sie dich nicht ersäufen. Wenn du durchs Feuer wandelst, sollst du nicht verbrennen, und die Flamme soll dich nicht anzünden."
+  },
+  {
+   "ref": "Jesaja 54,10",
+   "text": "Denn die Berge mögen weichen und die Hügel wanken, aber meine Gnade wird nicht von dir weichen und mein Friedensbund nicht wanken, spricht der HERR, dein Erbarmer."
+  },
+  {
+   "ref": "Jesaja 1,18",
+   "text": "Kommt doch, wir wollen miteinander rechten, spricht der HERR: Wenn eure Sünden wie Scharlach sind, sollen sie weiß werden wie der Schnee; wenn sie rot sind wie Purpur, sollen sie wie Wolle werden."
+  },
+  {
+   "ref": "Jeremia 29,11",
+   "text": "Denn ich weiß, was für Gedanken ich über euch habe, spricht der HERR, Gedanken des Friedens und nicht des Leides, euch eine Zukunft und eine Hoffnung zu geben."
+  },
+  {
+   "ref": "Jeremia 33,3",
+   "text": "Rufe zu mir, so will ich dir antworten und dir große und unbegreifliche Dinge kundtun, die du nicht wusstest."
+  },
+  {
+   "ref": "Klagelieder 3,22–23",
+   "text": "Gnadenbeweise des HERRN sind’s, dass wir nicht gänzlich aufgerieben wurden, denn seine Barmherzigkeit ist nicht zu Ende; sie ist alle Morgen neu, und deine Treue ist groß!"
+  },
+  {
+   "ref": "Hesekiel 36,26",
+   "text": "Und ich will euch ein neues Herz geben und einen neuen Geist in euch legen; ich will das steinerne Herz aus eurem Fleisch wegnehmen und euch ein fleischernes Herz geben."
+  },
+  {
+   "ref": "Zefanja 3,17",
+   "text": "Der HERR, dein Gott, ist in deiner Mitte, ein Held, der helfen kann; er wird sich über dich freuen mit Wonne, er wird schweigen in seiner Liebe, er wird über dir jubelnd frohlocken."
+  },
+  {
+   "ref": "Sacharja 4,6",
+   "text": "Nicht durch Heer und nicht durch Kraft, sondern durch meinen Geist! spricht der HERR der Heerscharen."
+  },
+  {
+   "ref": "Psalm 23,1",
+   "text": "Der HERR ist mein Hirte; mir wird nichts mangeln."
+  },
+  {
+   "ref": "Psalm 23,4",
+   "text": "Und ob ich schon wanderte im finstern Todestal, fürchte ich kein Unglück; denn du bist bei mir, dein Stecken und dein Stab, die trösten mich!"
+  },
+  {
+   "ref": "Psalm 27,1",
+   "text": "Der HERR ist mein Licht und mein Heil; vor wem sollte ich mich fürchten? Der HERR ist meines Lebens Kraft, vor wem sollte mir grauen?"
+  },
+  {
+   "ref": "Psalm 34,19",
+   "text": "Der HERR ist nahe denen, die zerbrochenen Herzens sind, und hilft denen, deren Geist zerschlagen ist."
+  },
+  {
+   "ref": "Psalm 37,4",
+   "text": "Und habe deine Lust an dem HERRN, so wird er dir geben, was dein Herz begehrt!"
+  },
+  {
+   "ref": "Psalm 46,2",
+   "text": "Gott ist unsre Zuversicht und Stärke; eine Hilfe, in Nöten kräftig erfunden."
+  },
+  {
+   "ref": "Psalm 46,11",
+   "text": "Seid stille und erkennet, dass ich Gott bin; ich will erhaben sein unter den Völkern, ich will erhaben sein auf Erden."
+  },
+  {
+   "ref": "Psalm 91,1–2",
+   "text": "Wer unter dem Schirm des Höchsten sitzt und unter dem Schatten des Allmächtigen wohnt, der spricht zum HERRN: Meine Zuflucht und meine Burg, mein Gott, auf den ich traue!"
+  },
+  {
+   "ref": "Psalm 91,11",
+   "text": "Denn er hat seine Engel für dich aufgeboten, dass sie dich behüten auf allen deinen Wegen."
+  },
+  {
+   "ref": "Sprüche 3,5–6",
+   "text": "Vertraue auf den HERRN von ganzem Herzen und verlass dich nicht auf deinen Verstand; erkenne ihn auf allen deinen Wegen, so wird er deine Pfade ebnen."
+  },
+  {
+   "ref": "Römer 8,28",
+   "text": "Wir wissen aber, dass denen, die Gott lieben, alles zum Besten mitwirkt, denen, die nach dem Vorsatz berufen sind."
+  },
+  {
+   "ref": "Römer 8,38–39",
+   "text": "Denn ich bin überzeugt, dass weder Tod noch Leben, weder Engel noch Fürstentümer noch Gewalten, weder Gegenwärtiges noch Zukünftiges, weder Hohes noch Tiefes, noch irgend ein anderes Geschöpf uns zu scheiden vermag von der Liebe Gottes, die in Christus Jesus ist, unsrem Herrn!"
+  },
+  {
+   "ref": "Römer 10,13",
+   "text": "Denn „wer den Namen des Herrn anrufen wird, der soll gerettet werden“."
+  },
+  {
+   "ref": "Philipper 4,6–7",
+   "text": "Sorget um nichts; sondern in allem lasset durch Gebet und Flehen mit Danksagung eure Anliegen vor Gott kundwerden. Und der Friede Gottes, der allen Verstand übersteigt, wird eure Herzen und Sinne bewahren in Christus Jesus!"
+  },
+  {
+   "ref": "Philipper 4,13",
+   "text": "Ich vermag alles durch den, der mich stark macht."
+  },
+  {
+   "ref": "Philipper 4,19",
+   "text": "Mein Gott aber befriedige alle eure Bedürfnisse nach seinem Reichtum in Herrlichkeit, in Christus Jesus!"
+  },
+  {
+   "ref": "2. Korinther 5,17",
+   "text": "Darum, ist jemand in Christus, so ist er eine neue Kreatur; das Alte ist vergangen, siehe, es ist alles neu geworden!"
+  },
+  {
+   "ref": "2. Korinther 12,9",
+   "text": "Und er hat zu mir gesagt: Lass dir an meiner Gnade genügen, denn meine Kraft wird in der Schwachheit vollkommen! Darum will ich mich am liebsten vielmehr meiner Schwachheiten rühmen, damit die Kraft Christi bei mir wohne."
+  },
+  {
+   "ref": "1. Korinther 2,9",
+   "text": "Sondern, wie geschrieben steht: „Was kein Auge gesehen und kein Ohr gehört und keinem Menschen in den Sinn gekommen ist, was Gott denen bereitet hat, die ihn lieben“"
+  },
+  {
+   "ref": "1. Korinther 10,13",
+   "text": "Es hat euch bisher nur menschliche Versuchung betroffen. Gott aber ist treu; der wird euch nicht über euer Vermögen versucht werden lassen, sondern wird zugleich mit der Versuchung auch den Ausgang schaffen, dass ihr sie ertragen könnt."
+  },
+  {
+   "ref": "1. Johannes 1,9",
+   "text": "Wenn wir aber unsere Sünden bekennen, so ist er treu und gerecht, dass er uns die Sünden vergibt und uns reinigt von aller Ungerechtigkeit."
+  },
+  {
+   "ref": "1. Johannes 4,18",
+   "text": "Furcht ist nicht in der Liebe, sondern die völlige Liebe treibt die Furcht aus, denn die Furcht macht Pein; wer sich aber fürchtet, ist nicht vollkommen geworden in der Liebe."
+  },
+  {
+   "ref": "1. Petrus 5,7",
+   "text": "Alle eure Sorge werfet auf ihn; denn er sorgt für euch!"
+  },
+  {
+   "ref": "Jakobus 1,5",
+   "text": "Wenn aber jemandem unter euch Weisheit mangelt, so erbitte er sie von Gott, der allen gern und ohne Vorwurf gibt, so wird sie ihm gegeben werden."
+  },
+  {
+   "ref": "Hebräer 13,5",
+   "text": "Der Wandel sei ohne Geiz! Begnüget euch mit dem Vorhandenen! Denn er selbst hat gesagt: „Ich will dich nicht verlassen noch versäumen!“"
+  },
+  {
+   "ref": "Epheser 2,8–9",
+   "text": "Denn durch die Gnade seid ihr gerettet, vermittels des Glaubens, und das nicht aus euch, Gottes Gabe ist es; nicht aus Werken, damit niemand sich rühme."
+  },
+  {
+   "ref": "Epheser 3,20–21",
+   "text": "Dem aber, der weit mehr zu tun vermag, als wir bitten oder verstehen, nach der Kraft, die in uns wirkt, ihm sei die Ehre in der Gemeinde und in Christus Jesus, auf alle Geschlechter der Ewigkeit der Ewigkeiten! Amen."
+  },
+  {
+   "ref": "2. Timotheus 1,7",
+   "text": "Denn Gott hat uns nicht einen Geist der Furchtsamkeit gegeben, sondern der Kraft und der Liebe und der Zucht."
+  },
+  {
+   "ref": "4. Mose 6,24–26",
+   "text": "Der HERR segne dich und behüte dich! Der HERR lasse dir sein Angesicht leuchten und sei dir gnädig! Der HERR erhebe sein Angesicht auf dich und gebe dir Frieden!"
+  },
+  {
+   "ref": "1. Mose 28,15",
+   "text": "Und siehe: Ich bin mit dir, und ich will dich behüten allenthalben, wo du hinziehst, und dich wieder in dieses Land bringen. Denn ich will dich nicht verlassen, bis ich getan, was ich dir gesagt habe."
+  },
+  {
+   "ref": "Jeremia 17,7",
+   "text": "Gesegnet ist der Mann, der auf den HERRN vertraut und dessen Zuversicht der HERR geworden ist!"
+  },
+  {
+   "ref": "Psalm 4,9",
+   "text": "Ich werde mich ganz in Frieden niederlegen und schlafen; denn du, HERR, lässest mich, auch wenn ich allein bin, sicher wohnen."
+  },
+  {
+   "ref": "Epheser 1,3",
+   "text": "Gepriesen sei der Gott und Vater unsres Herrn Jesus Christus, der uns mit jedem geistlichen Segen gesegnet hat in den himmlischen Regionen durch Christus."
+  },
+  {
+   "ref": "Römer 15,13",
+   "text": "Der Gott der Hoffnung aber erfülle euch mit aller Freude und mit Frieden im Glauben, dass ihr überströmet an Hoffnung, in der Kraft des heiligen Geistes!"
+  },
+  {
+   "ref": "2. Korinther 13,13",
+   "text": "Die Gnade des Herrn Jesus Christus und die Liebe Gottes und die Gemeinschaft des heiligen Geistes sei mit euch allen!"
+  },
+  {
+   "ref": "2. Thessalonicher 3,16",
+   "text": "Er aber, der Herr des Friedens, gebe euch den Frieden immerdar und auf alle Weise! Der Herr sei mit euch allen!"
+  },
+  {
+   "ref": "3. Johannes 2",
+   "text": "Mein Lieber, ich wünsche dir in allen Stücken Wohlergehen und Gesundheit, wie es deiner Seele wohlgeht!"
+  },
+  {
+   "ref": "Judas 24–25",
+   "text": "Dem aber, welcher mächtig genug ist, euch ohne Fehl zu bewahren und euch unsträflich, mit Freuden vor das Angesicht seiner Herrlichkeit zu stellen, Gott allein, unsrem Retter durch Jesus Christus, unsren Herrn, gebührt Herrlichkeit, Majestät, Macht und Gewalt vor aller Zeit, jetzt und in alle Ewigkeit! Amen."
+  },
+  {
+   "ref": "Offenbarung 1,8",
+   "text": "Ich bin das A und das O, spricht Gott der Herr, der da ist und der da war und der da kommt, der Allmächtige."
+  },
+  {
+   "ref": "Offenbarung 1,17–18",
+   "text": "Und als ich Ihn sah, fiel ich zu seinen Füßen wie tot. Und er legte seine rechte Hand auf mich und sprach: Fürchte dich nicht! Ich bin der Erste und der Letzte und der Lebendige; ich war tot, und siehe, ich bin lebendig von Ewigkeit zu Ewigkeit und habe die Schlüssel des Todes und des Totenreichs."
+  },
+  {
+   "ref": "Offenbarung 3,20",
+   "text": "Siehe, ich stehe vor der Tür und klopfe an. Wenn jemand meine Stimme hört und die Tür öffnet, so werde ich zu ihm hineingehen und das Nachtmahl mit ihm einnehmen und er mit mir."
+  },
+  {
+   "ref": "Offenbarung 4,8",
+   "text": "Heilig, heilig, heilig ist der Herr, Gott der Allmächtige, der da war, und der da ist, und der da kommt!"
+  },
+  {
+   "ref": "Offenbarung 5,12",
+   "text": "Würdig ist das Lamm, das geschlachtet ist, zu empfangen die Macht und Reichtum und Weisheit und Stärke und Ehre und Ruhm und Lobpreisung!"
+  },
+  {
+   "ref": "Offenbarung 7,17",
+   "text": "Denn das Lamm, das inmitten des Thrones ist, wird sie weiden und sie leiten zu Wasserquellen des Lebens, und Gott wird abwischen alle Tränen von ihren Augen."
+  },
+  {
+   "ref": "Offenbarung 11,15",
+   "text": "Und der siebente Engel posaunte; da erschollen laute Stimmen im Himmel, die sprachen: Das Weltreich unsres Herrn und seines Gesalbten ist zustande gekommen, und er wird regieren von Ewigkeit zu Ewigkeit!"
+  },
+  {
+   "ref": "Offenbarung 21,4",
+   "text": "Und Gott wird abwischen alle Tränen von ihren Augen, und der Tod wird nicht mehr sein, noch Leid noch Geschrei noch Schmerz wird mehr sein; denn das Erste ist vergangen."
+  },
+  {
+   "ref": "Offenbarung 21,5",
+   "text": "Und der auf dem Throne saß, sprach: Siehe, ich mache alles neu! Und er sprach zu mir: Schreibe; denn diese Worte sind gewiss und wahrhaft!"
+  },
+  {
+   "ref": "Offenbarung 22,12–13",
+   "text": "Siehe, ich komme bald und mein Lohn mit mir, um einem jeglichen zu vergelten, wie sein Werk sein wird. Ich bin das A und das O, der Erste und der Letzte, der Anfang und das Ende."
+  },
+  {
+   "ref": "Offenbarung 22,17",
+   "text": "Und der Geist und die Braut sprechen: Komm! Und wer es hört, der spreche: Komm! Und wen dürstet, der komme; wer will, der nehme das Wasser des Lebens umsonst."
+  },
+  {
+   "ref": "Offenbarung 22,20",
+   "text": "Es spricht, der dieses bezeugt: Ja, ich komme bald! Amen, komm, Herr Jesus!"
+  }
+ ]
+}

@@ -26,7 +26,7 @@
     <string name="server_err_variant_unavailable">Diese Transkription hat keine solche Version.</string>
     <string name="server_err_lyrics_unavailable">Diese Transkription hat keinen Songtext.</string>
     <string name="server_err_database_unavailable">Die Datenbank des Servers ist gerade nicht verfügbar. Versuche es gleich noch einmal.</string>
-    <string name="server_err_no_stripe_customer">Mit diesem Konto wurde hier nichts gekauft.</string>
+    <string name="server_err_no_customer">Mit diesem Konto wurde hier nichts gekauft.</string>
     <string name="server_err_no_subscription">Es läuft kein Abo.</string>
     <string name="server_err_change_unavailable">Dieses Abo kann gerade nicht geändert werden.</string>
     <string name="server_err_subscription_exists">Dieses Abo läuft bereits.</string>

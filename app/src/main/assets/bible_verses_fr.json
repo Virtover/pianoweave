@@ -1,0 +1,602 @@
+{
+ "source": "https://ebible.org/francl, https://creativecommons.org/licenses/by-sa/4.0/; these verses are under the same licence. Changed: the divine name is rendered as \"le SEIGNEUR\"; some verses are shortened, two misprints are corrected (Revelation 3:20, 2 Thessalonians 3:16).",
+ "credit": "Sainte Bible néo-Crampon Libre © 2022 Fraternité de Tibériade, CC BY-SA 4.0",
+ "verses": [
+  {
+   "ref": "Jean 1, 1",
+   "text": "Au commencement était le Verbe, et le Verbe était en Dieu, et le Verbe était Dieu."
+  },
+  {
+   "ref": "Jean 1, 14",
+   "text": "Et le Verbe s’est fait chair, et il a habité parmi nous, (et nous avons vu sa gloire, gloire comme celle qu’un fils unique tient de son Père) tout plein de grâce et de vérité."
+  },
+  {
+   "ref": "Jean 3, 16",
+   "text": "En effet, Dieu a tellement aimé le monde, qu’il a donné son Fils unique, afin que quiconque croit en lui ne périsse pas mais ait la vie éternelle."
+  },
+  {
+   "ref": "Jean 3, 17",
+   "text": "Car Dieu n’a pas envoyé le Fils dans le monde pour juger le monde, mais pour que le monde soit sauvé par lui."
+  },
+  {
+   "ref": "Jean 6, 35",
+   "text": "Jésus leur répondit :  Je suis le pain de vie : celui qui vient à moi n’aura jamais faim, et celui qui croit en moi n’aura jamais soif."
+  },
+  {
+   "ref": "Jean 8, 12",
+   "text": "Jésus leur parla de nouveau, disant : « Je suis la lumière du monde. Celui qui me suit ne marchera pas dans les ténèbres, mais il aura la lumière de la vie. »"
+  },
+  {
+   "ref": "Jean 8, 31–32",
+   "text": "Jésus dit donc aux Juifs qui avaient cru en lui : « Si vous demeurez dans ma parole, vous êtes vraiment mes disciples ; vous connaîtrez la vérité, et la vérité vous rendra libres. »"
+  },
+  {
+   "ref": "Jean 10, 10",
+   "text": "Le voleur ne vient que pour dérober, égorger et détruire ; moi, je suis venu pour que les brebis aient la vie, et qu’elles soient dans l’abondance."
+  },
+  {
+   "ref": "Jean 10, 11",
+   "text": "Je suis le bon pasteur. Le bon pasteur donne sa vie pour ses brebis."
+  },
+  {
+   "ref": "Jean 11, 25–26",
+   "text": "Jésus lui dit :  Je suis la résurrection et la vie ; celui qui croit en moi, fût-il mort, vivra ; et quiconque vit et croit en moi, ne mourra pas pour toujours. Le croyez-vous ?"
+  },
+  {
+   "ref": "Jean 13, 34",
+   "text": "Je vous donne un commandement nouveau : que vous vous aimiez les uns les autres ; que comme je vous ai aimés, vous vous aimiez aussi les uns les autres."
+  },
+  {
+   "ref": "Jean 14, 2–3",
+   "text": "Il y a beaucoup de demeures dans la maison de mon Père ; s’il en était autrement, je vous l’aurais dit, car je vais vous y préparer une place. Et lorsque je m’en serai allé et que je vous aurai préparé une place, je reviendrai, et je vous prendrai avec moi, afin que là où je suis, vous y soyez aussi."
+  },
+  {
+   "ref": "Jean 14, 6",
+   "text": "Jésus lui dit :  Je suis le chemin, la vérité et la vie ; nul ne vient au Père que par moi."
+  },
+  {
+   "ref": "Jean 14, 27",
+   "text": "Je vous laisse la paix, je vous donne ma paix ; je ne la donne pas comme la donne le monde. Que votre cœur ne se trouble pas et ne s’effraye pas."
+  },
+  {
+   "ref": "Jean 15, 5",
+   "text": "Je suis la vigne, vous êtes les sarments. Celui qui demeure en moi, et en qui je demeure, porte beaucoup de fruits : car, séparés de moi, vous ne pouvez rien faire."
+  },
+  {
+   "ref": "Jean 15, 13",
+   "text": "Il n’y a pas de plus grand amour que de donner sa vie pour ses amis."
+  },
+  {
+   "ref": "Jean 16, 33",
+   "text": "Je vous ai dit ces choses, afin que vous ayez la paix en moi. Vous avez des tribulations dans le monde ; mais prenez confiance, j’ai vaincu le monde."
+  },
+  {
+   "ref": "Matthieu 5, 3",
+   "text": "Heureux les pauvres en esprit, car le royaume des cieux est à eux !"
+  },
+  {
+   "ref": "Matthieu 5, 5",
+   "text": "Heureux ceux qui pleurent, car ils seront consolés !"
+  },
+  {
+   "ref": "Matthieu 5, 4",
+   "text": "Heureux ceux qui sont doux, car ils posséderont la terre !"
+  },
+  {
+   "ref": "Matthieu 5, 6",
+   "text": "Heureux ceux qui ont faim et soif de la justice, car ils seront rassasiés !"
+  },
+  {
+   "ref": "Matthieu 5, 7",
+   "text": "Heureux les miséricordieux, car ils obtiendront miséricorde !"
+  },
+  {
+   "ref": "Matthieu 5, 8",
+   "text": "Heureux ceux qui ont le cœur pur, car ils verront Dieu !"
+  },
+  {
+   "ref": "Matthieu 5, 9",
+   "text": "Heureux les pacifiques, car ils seront appelés enfants de Dieu !"
+  },
+  {
+   "ref": "Matthieu 5, 14",
+   "text": "Vous êtes la lumière du monde. Une ville située au sommet d’une montagne ne peut être cachée."
+  },
+  {
+   "ref": "Matthieu 6, 33",
+   "text": "Cherchez premièrement le royaume de Dieu et sa justice, et tout cela vous sera donné par-dessus."
+  },
+  {
+   "ref": "Matthieu 6, 34",
+   "text": "N’ayez donc pas de souci du lendemain, le lendemain aura souci de lui-même. À chaque jour suffit sa peine."
+  },
+  {
+   "ref": "Matthieu 7, 7–8",
+   "text": "Demandez, et l’on vous donnera ; cherchez et vous trouverez ; frappez et l’on vous ouvrira. Car quiconque demande reçoit, qui cherche trouve, et l’on ouvrira à celui qui frappe."
+  },
+  {
+   "ref": "Matthieu 11, 28–30",
+   "text": "Venez à moi, vous tous qui êtes fatigués et ployez sous le fardeau, et je vous soulagerai. Prenez sur vous mon joug, et recevez mes leçons, car je suis doux et humble de cœur ; et vous trouverez le repos de vos âmes. Car mon joug est doux et mon fardeau léger."
+  },
+  {
+   "ref": "Matthieu 18, 20",
+   "text": "Car là où deux ou trois sont assemblés en mon nom, je suis au milieu d’eux."
+  },
+  {
+   "ref": "Matthieu 22, 37–39",
+   "text": "Jésus lui dit :  Tu aimeras le Seigneur ton Dieu de tout ton cœur, de toute ton âme et de tout ton esprit. C’est là le plus grand et le premier commandement. Le second lui est semblable : Tu aimeras ton prochain comme toi-même."
+  },
+  {
+   "ref": "Matthieu 28, 20",
+   "text": "Et voici que je suis avec vous tous les jours jusqu’à la fin du monde."
+  },
+  {
+   "ref": "Marc 9, 23",
+   "text": "Jésus lui dit : « Si tu peux (croire), tout est possible à celui qui croit. »"
+  },
+  {
+   "ref": "Marc 10, 27",
+   "text": "Jésus les regarda, et dit : « Aux hommes cela est impossible, mais non à Dieu : car tout est possible à Dieu. »"
+  },
+  {
+   "ref": "Marc 11, 24",
+   "text": "C’est pourquoi, je vous le dis, tout ce que vous demanderez dans la prière, croyez que vous l’obtiendrez, et vous le verrez s’accomplir."
+  },
+  {
+   "ref": "Luc 1, 37",
+   "text": "Car rien ne sera impossible à Dieu."
+  },
+  {
+   "ref": "Luc 2, 10–11",
+   "text": "Mais l’ange leur dit :  Ne craignez pas, car je vous annonce une nouvelle qui sera pour tout le peuple une grande joie. Il vous est né aujourd’hui, dans la ville de David, un Sauveur, qui est le Christ Seigneur."
+  },
+  {
+   "ref": "Luc 19, 10",
+   "text": "Car le Fils de l’homme est venu chercher et sauver ce qui était perdu."
+  },
+  {
+   "ref": "Luc 23, 43",
+   "text": "Jésus lui répondit : « Je te le dis en vérité, aujourd’hui tu seras avec moi dans le Paradis. »"
+  },
+  {
+   "ref": "Isaïe 53, 5",
+   "text": "Mais lui, il a été transpercé à cause de nos péchés, broyé à cause de nos iniquités ; le châtiment qui nous donne la paix a été sur lui, et c’est par ses meurtrissures que nous sommes guéris."
+  },
+  {
+   "ref": "Jean 12, 32",
+   "text": "Et moi, quand j’aurai été élevé de la terre, j’attirerai tous les hommes à moi."
+  },
+  {
+   "ref": "Jean 19, 30",
+   "text": "Quand Jésus eut pris le vinaigre, il dit : « Tout est consommé » ; et baissant la tête, il rendit l’esprit."
+  },
+  {
+   "ref": "Luc 23, 46",
+   "text": "Et Jésus s’écria d’une voix forte : « Père, je remets mon esprit entre vos mains. » En disant ces mots, il expira."
+  },
+  {
+   "ref": "1 Corinthiens 1, 18",
+   "text": "En effet, la doctrine de la croix est une folie pour ceux qui périssent ; mais pour nous qui sommes sauvés, elle est une force divine."
+  },
+  {
+   "ref": "Galates 6, 14",
+   "text": "Pour moi, Dieu me garde de me glorifier, si ce n’est dans la croix de Notre Seigneur Jésus-Christ, par qui le monde est crucifié pour moi, comme je le suis pour le monde !"
+  },
+  {
+   "ref": "Galates 2, 20",
+   "text": "Et si je vis, ce n’est plus moi qui vis, c’est le Christ qui vit en moi. Ce que je vis maintenant dans la chair, je le vis dans la foi au Fils de Dieu, qui m’a aimé et qui s’est livré lui-même pour moi."
+  },
+  {
+   "ref": "Romains 5, 8",
+   "text": "Mais Dieu montre son amour envers nous en ce que, lorsque nous étions encore des pécheurs, Jésus-Christ est mort pour nous."
+  },
+  {
+   "ref": "1 Pierre 2, 24",
+   "text": "Qui a lui-même porté nos péchés en son corps sur le bois, afin que, morts au péché, nous vivions pour la justice ; c’est « par ses meurtrissures que vous avez été guéris. »"
+  },
+  {
+   "ref": "Colossiens 1, 19–20",
+   "text": "Car Dieu a voulu que toute la plénitude habitât en lui ; et il a voulu réconcilier par lui toutes choses avec lui-même, celles qui sont sur la terre, et celles qui sont dans les cieux, en faisant la paix par le sang de sa croix."
+  },
+  {
+   "ref": "Matthieu 28, 6",
+   "text": "Il n’est pas ici ; il est ressuscité comme il l’avait dit. Venez, et voyez le lieu où le Seigneur avait été mis."
+  },
+  {
+   "ref": "Marc 16, 6",
+   "text": "Mais il leur dit :  Ne vous effrayez pas ; vous cherchez Jésus de Nazareth, le crucifié : il est ressuscité, il n’est pas ici ; voici le lieu où on l’avait mis."
+  },
+  {
+   "ref": "Luc 24, 5–6",
+   "text": "Pourquoi cherchez-vous parmi les morts celui qui est vivant ? Il n’est pas ici, mais il est ressuscité."
+  },
+  {
+   "ref": "Jean 20, 27–28",
+   "text": "Puis il dit à Thomas : « Mets ici ton doigt, et regarde mes mains ; approche aussi ta main, et mets-la dans mon côté ; et ne sois pas incrédule, mais croyant. » Thomas lui répondit : « Mon Seigneur, et mon Dieu ! »"
+  },
+  {
+   "ref": "Jean 20, 29",
+   "text": "Jésus lui dit : « Parce que tu m’as vu, Thomas, tu as cru. Heureux ceux qui n’ont pas vu et qui ont cru. »"
+  },
+  {
+   "ref": "Marc 16, 17–18",
+   "text": "Et voici les miracles qui accompagneront ceux qui auront cru : en mon nom, ils chasseront les démons ; ils parleront de nouvelles langues ; ils prendront les serpents, et s’ils boivent quelque breuvage mortel, il ne leur fera pas de mal ; ils imposeront les mains aux malades, et les malades s’en trouveront bien."
+  },
+  {
+   "ref": "Marc 16, 20",
+   "text": "Pour eux, étant partis, ils prêchèrent en tous lieux, le Seigneur travaillant avec eux, et confirmant leur parole par les miracles qui l’accompagnaient."
+  },
+  {
+   "ref": "Actes 1, 8",
+   "text": "Mais lorsque le Saint-Esprit descendra sur vous, vous serez revêtus de force et vous me rendrez témoignage à Jérusalem, dans toute la Judée, dans la Samarie, et jusqu’aux extrémités de la terre."
+  },
+  {
+   "ref": "Actes 2, 4",
+   "text": "Ils furent tous remplis du Saint-Esprit, et ils se mirent à parler d’autres langues, selon que l’Esprit-Saint leur donnait de s’exprimer."
+  },
+  {
+   "ref": "Actes 2, 17",
+   "text": "Dans les derniers jours, dit le Seigneur, je répandrai de mon Esprit sur toute chair, et vos fils ainsi que vos filles prophétiseront, et vos jeunes gens auront des visions, et vos vieillards des songes."
+  },
+  {
+   "ref": "Actes 2, 39",
+   "text": "Car la promesse est pour vous, pour vos enfants, et pour tous ceux qui sont au loin, en aussi grand nombre que le Seigneur notre Dieu les appellera."
+  },
+  {
+   "ref": "Actes 3, 6",
+   "text": "Mais Pierre lui dit : « Je n’ai ni or ni argent ; mais ce que j’ai, je te le donne : au nom de Jésus-Christ de Nazareth, lève-toi et marche. »"
+  },
+  {
+   "ref": "Actes 4, 31",
+   "text": "Quand ils eurent prié, le lieu où ils étaient réunis trembla : ils furent tous remplis du Saint-Esprit, et ils annoncèrent la parole de Dieu avec assurance."
+  },
+  {
+   "ref": "Actes 5, 16",
+   "text": "On venait ainsi en foule des villes voisines à Jérusalem, amenant des malades et des hommes tourmentés par des esprits impurs, et tous étaient guéris."
+  },
+  {
+   "ref": "Actes 16, 25–26",
+   "text": "Vers le milieu de la nuit, Paul et Silas chantaient les louanges de Dieu, et les prisonniers les entendaient. Tout à coup il se fit un tremblement de terre si violent que les fondements de la prison en furent ébranlés ; au même instant, toutes les portes s’ouvrirent et les liens de tous les prisonniers tombèrent."
+  },
+  {
+   "ref": "Actes 19, 11–12",
+   "text": "Et Dieu faisait des miracles extraordinaires par les mains de Paul, au point qu’on appliquait sur les malades des mouchoirs et des ceintures qui avaient touché son corps, et les maladies les quittaient, et les esprits mauvais étaient chassés."
+  },
+  {
+   "ref": "Jean 14, 12",
+   "text": "En vérité, en vérité, je vous le dis, celui qui croit en moi fera aussi les œuvres que je fais, et il en fera de plus grandes, parce que je m’en vais au Père."
+  },
+  {
+   "ref": "Matthieu 10, 8",
+   "text": "Guérissez les malades, ressuscitez les morts, purifiez les lépreux, chassez les démons : vous avez reçu gratuitement, donnez gratuitement."
+  },
+  {
+   "ref": "Matthieu 17, 19",
+   "text": "Si vous avez de la foi comme un grain de sénevé, vous direz à cette montagne : Passe d’ici là, et elle y passera, et rien ne vous sera impossible."
+  },
+  {
+   "ref": "Marc 11, 23",
+   "text": "Je vous le dis, en vérité, si quelqu’un dit à cette montagne : Ôte-toi de là, et te jette dans la mer, et s’il ne doute pas dans son cœur, mais qu’il croie que ce qu’il dit arrivera, il le verra s’accomplir."
+  },
+  {
+   "ref": "Jacques 5, 14–15",
+   "text": "Quelqu’un parmi vous est-il malade ? qu’il appelle les prêtres de l’Église et que ceux-ci prient sur lui, en l’oignant d’huile au nom du Seigneur. Et la prière de la foi sauvera le malade, et le Seigneur le rétablira, et s’il a commis des péchés, ils lui seront pardonnés."
+  },
+  {
+   "ref": "Jacques 5, 16",
+   "text": "Confessez donc vos fautes l’un à l’autre, et priez les uns pour les autres, afin que vous soyez guéris ; car la prière fervente du juste a beaucoup de puissance."
+  },
+  {
+   "ref": "Matthieu 8, 2–3",
+   "text": "Et un lépreux s’étant approché, se prosterna devant lui, en disant : « Seigneur, si vous voulez, vous pouvez me guérir. » Jésus étendit la main, le toucha et dit : « Je le veux, sois guéri. » Et à l’instant sa lèpre fut guérie."
+  },
+  {
+   "ref": "Matthieu 8, 26–27",
+   "text": "Jésus leur dit : « Pourquoi craignez-vous, hommes de peu de foi ? » Alors il se leva, commanda aux vents et à la mer, et il se fit un grand calme. Et saisis d’admiration, tous disaient : « Quel est celui-ci, que les vents même et la mer lui obéissent ? »"
+  },
+  {
+   "ref": "Matthieu 14, 27",
+   "text": "Jésus leur parla aussitôt : « Ayez confiance, dit-il, c’est moi, ne craignez pas. »"
+  },
+  {
+   "ref": "Matthieu 14, 30–33",
+   "text": "Mais voyant la violence du vent, il eut peur, et comme il commençait à enfoncer, il cria : « Seigneur, sauve-moi ! » Aussitôt Jésus étendant la main le saisit et lui dit : « Homme de peu de foi, pourquoi as-tu douté ? » Et lorsqu’ils furent montés dans la barque, le vent s’apaisa. Alors ceux qui étaient dans la barque, vinrent se prosterner devant lui en disant : « Tu es vraiment le Fils de Dieu. »"
+  },
+  {
+   "ref": "Matthieu 15, 28",
+   "text": "Alors Jésus lui dit : « Ô femme, ta foi est grande : qu’il te soit fait selon ton désir. » Et sa fille fut guérie à l’heure même."
+  },
+  {
+   "ref": "Marc 5, 34",
+   "text": "Jésus lui dit : « Ma fille, ta foi t’a sauvée ; va en paix, et sois guérie de ton infirmité. »"
+  },
+  {
+   "ref": "Marc 5, 41–42",
+   "text": "Et lui prenant la main, il lui dit : « Talitha qoumi », c’est-à-dire : « Jeune fille, lève-toi, je te le dis. » Aussitôt la jeune fille se leva et se mit à marcher, car elle avait douze ans ; et ils furent frappés de stupeur."
+  },
+  {
+   "ref": "Marc 10, 52",
+   "text": "Jésus lui dit : « Va, ta foi t’a sauvé. » Et aussitôt il vit, et il le suivait dans le chemin."
+  },
+  {
+   "ref": "Jean 2, 11",
+   "text": "Tel fut, à Cana de Galilée, le premier des signes que fit Jésus, et il manifesta sa gloire, et ses disciples crurent en lui."
+  },
+  {
+   "ref": "Jean 9, 25",
+   "text": "Celui-ci répondit : « S’il est un pécheur, je l’ignore ; je sais seulement que j’étais aveugle, et qu’à présent je vois. »"
+  },
+  {
+   "ref": "Jean 11, 43–44",
+   "text": "Ayant parlé ainsi, il cria d’une voix forte : « Lazare, sors ! » Et le mort sortit, les pieds et les mains liés de bandelettes, et le visage enveloppé d’un suaire. Jésus leur dit : « Déliez-le, et laissez-le aller. »"
+  },
+  {
+   "ref": "Matthieu 11, 5",
+   "text": "Les aveugles voient, les boiteux marchent, les lépreux sont guéris, les sourds entendent, les morts ressuscitent, les pauvres sont évangélisés."
+  },
+  {
+   "ref": "Hébreux 13, 8",
+   "text": "Jésus-Christ est le même hier et aujourd’hui ; il le sera éternellement."
+  },
+  {
+   "ref": "Psaume 103, 2–3",
+   "text": "Mon âme, bénis le SEIGNEUR, et n’oublie pas ses nombreux bienfaits. C’est lui qui pardonne toutes tes iniquités, qui guérit toutes tes maladies."
+  },
+  {
+   "ref": "Josué 1, 9",
+   "text": "Ne te l’ai-je pas commandé : Fortifie-toi et prends courage ? Sois sans crainte et sans peur, car le SEIGNEUR, ton Dieu, est avec toi partout où tu iras."
+  },
+  {
+   "ref": "Deutéronome 31, 6",
+   "text": "Soyez forts et remplis de courage ; n’ayez ni crainte ni frayeur devant eux, car c’est le SEIGNEUR, ton Dieu, qui marche avec toi ; il ne te délaissera pas et ne t’abandonnera pas."
+  },
+  {
+   "ref": "Isaïe 41, 10",
+   "text": "Ne crains point, car, je suis avec toi ; ne regarde pas avec inquiétude, car je suis ton Dieu ; je t’ai saisi fortement, et je t’aide, et je te soutiens par la droite de ma justice."
+  },
+  {
+   "ref": "Isaïe 40, 31",
+   "text": "Mais ceux qui se confient dans le SEIGNEUR renouvellent leurs forces ; ils élèveront leur vol comme les aigles ; ils courront et ne se fatigueront point ; ils marcheront et ne se lasseront point."
+  },
+  {
+   "ref": "Isaïe 43, 1",
+   "text": "Et maintenant, ainsi parle le SEIGNEUR, celui qui t’a créé, ô Jacob, celui qui t’a formé, ô Israël : Ne crains point, car je t’ai racheté ; je t’ai appelé par ton nom, tu es à moi !"
+  },
+  {
+   "ref": "Isaïe 43, 2",
+   "text": "Quand tu passeras par les eaux, je serai avec toi ; par les fleuves, ils ne t’engloutiront point ; quand tu marcheras au milieu du feu, tu ne seras pas brûlé et la flamme ne t’embrasera point."
+  },
+  {
+   "ref": "Isaïe 54, 10",
+   "text": "Quand les montagnes se retireraient, et que les collines seraient ébranlées, mon amour ne se retirerait pas de toi, et mon alliance de paix ne sera pas ébranlée, dit celui qui a compassion de toi, le SEIGNEUR."
+  },
+  {
+   "ref": "Isaïe 1, 18",
+   "text": "Venez et discutons ensemble : Si vos péchés sont comme l’écarlate, ils deviendront blancs comme la neige ; s’ils sont rouges comme la pourpre, ils deviendront comme la laine."
+  },
+  {
+   "ref": "Jérémie 29, 11",
+   "text": "Car moi, je connais les pensées que j’ai pour vous, — oracle du SEIGNEUR, — pensées de paix, et non de malheur, afin de vous donner un avenir et de l’espérance."
+  },
+  {
+   "ref": "Jérémie 33, 3",
+   "text": "Invoque-moi et je te répondrai ; je te manifesterai des choses grandes et inaccessibles, que tu ne sais pas."
+  },
+  {
+   "ref": "Lamentations 3, 22–23",
+   "text": "C’est une grâce du SEIGNEUR que nous ne soyons pas anéantis, car ses miséricordes ne sont pas épuisées ! Elles se renouvellent chaque matin ; grande est ta fidélité !"
+  },
+  {
+   "ref": "Ézéchiel 36, 26",
+   "text": "Et je vous donnerai un cœur nouveau, et je mettrai au dedans de vous un esprit nouveau ; j’ôterai de votre chair le cœur de pierre ; et je vous donnerai un cœur de chair."
+  },
+  {
+   "ref": "Sophonie 3, 17",
+   "text": "Le SEIGNEUR, ton Dieu, est au milieu de toi, un vaillant sauveur ! Il fera éclater sa joie à cause de toi ; il se taira dans son amour ; il tressaillera à cause de toi avec des cris de joie."
+  },
+  {
+   "ref": "Zacharie 4, 6",
+   "text": "Ni par une armée, ni par la force, mais par mon Esprit, dit le SEIGNEUR des armées."
+  },
+  {
+   "ref": "Psaume 23, 1",
+   "text": "Le SEIGNEUR est mon pasteur ; je ne manquerai de rien."
+  },
+  {
+   "ref": "Psaume 23, 4",
+   "text": "Même quand je marche dans une vallée d’ombre mortelle, je ne crains aucun mal, car tu es avec moi : ta houlette et ton bâton me rassurent."
+  },
+  {
+   "ref": "Psaume 27, 1",
+   "text": "Le SEIGNEUR est ma lumière et mon salut : qui craindrais-je ? Le SEIGNEUR est le rempart de ma vie : de qui aurais-je peur ?"
+  },
+  {
+   "ref": "Psaume 34, 19",
+   "text": "Le SEIGNEUR est près de ceux qui ont le cœur brisé, il sauve ceux dont l’esprit est abattu."
+  },
+  {
+   "ref": "Psaume 37, 4",
+   "text": "Fais du SEIGNEUR tes délices, et il te donnera ce que ton cœur désire."
+  },
+  {
+   "ref": "Psaume 46, 2",
+   "text": "Dieu est notre refuge et notre force ; un secours que l’on rencontre toujours dans la détresse."
+  },
+  {
+   "ref": "Psaume 46, 11",
+   "text": "« Arrêtez et reconnaissez que je suis Dieu ; je domine sur les nations, je domine sur la terre ! »"
+  },
+  {
+   "ref": "Psaume 91, 1–2",
+   "text": "Celui qui s’abrite sous la protection du Très-Haut repose à l’ombre du Tout-Puissant. Je dis au SEIGNEUR : « Tu es mon refuge et ma forteresse, mon Dieu en qui je me confie. »"
+  },
+  {
+   "ref": "Psaume 91, 11",
+   "text": "Car il ordonnera à ses anges de te garder dans toutes tes voies."
+  },
+  {
+   "ref": "Proverbes 3, 5–6",
+   "text": "Confie-toi de tout ton cœur dans le SEIGNEUR, et ne t’appuie pas sur ta propre intelligence. Pense à lui dans toutes tes voies, et il aplanira tes sentiers."
+  },
+  {
+   "ref": "Romains 8, 28",
+   "text": "Nous savons d’ailleurs que toutes choses concourent au bien de ceux qui aiment Dieu, de ceux qui sont appelés selon son éternel dessein."
+  },
+  {
+   "ref": "Romains 8, 38–39",
+   "text": "Car j’ai l’assurance que ni la mort, ni la vie, ni les anges, ni les principautés, ni les choses présentes, ni les choses à venir, ni les puissances, ni la hauteur, ni la profondeur, ni aucune autre créature ne pourra nous séparer de l’amour de Dieu dans le Christ Jésus Notre-Seigneur."
+  },
+  {
+   "ref": "Romains 10, 13",
+   "text": "Car « quiconque invoquera le nom du Seigneur sera sauvé. »"
+  },
+  {
+   "ref": "Philippiens 4, 6–7",
+   "text": "Ne vous inquiétez de rien ; mais en toute circonstance faites connaître vos besoins à Dieu par des prières et des supplications, avec des actions de grâce. Et la paix de Dieu, qui surpasse toute intelligence, gardera vos cœurs et vos pensées dans le Christ Jésus."
+  },
+  {
+   "ref": "Philippiens 4, 13",
+   "text": "Je puis tout en celui qui me fortifie."
+  },
+  {
+   "ref": "Philippiens 4, 19",
+   "text": "Et mon Dieu pourvoira à tous vos besoins, selon sa richesse, avec gloire, dans le Christ Jésus."
+  },
+  {
+   "ref": "2 Corinthiens 5, 17",
+   "text": "Aussi bien, quiconque est en Jésus-Christ est une nouvelle créature ; les choses anciennes sont passées, voyez, tout est devenu nouveau."
+  },
+  {
+   "ref": "2 Corinthiens 12, 9",
+   "text": "Et il m’a dit : « Ma grâce te suffit, car c’est dans la faiblesse que ma puissance se montre tout entière. » Je préfère donc bien volontiers me glorifier de mes faiblesses, afin que la puissance du Christ habite en moi."
+  },
+  {
+   "ref": "1 Corinthiens 2, 9",
+   "text": "Mais ce sont, comme il est écrit, « des choses que l’œil n’a pas vues, que l’oreille n’a pas entendues, et qui ne sont pas montées au cœur de l’homme, — des choses que Dieu a préparées pour ceux qui l’aiment. »"
+  },
+  {
+   "ref": "1 Corinthiens 10, 13",
+   "text": "Aucune tentation ne vous est survenue, qui n’ait été humaine ; et Dieu, qui est fidèle, ne permettra pas que vous soyez tentés au delà de vos forces ; mais, avec la tentation, il ménagera aussi une heureuse issue en vous donnant le pouvoir de la supporter."
+  },
+  {
+   "ref": "1 Jean 1, 9",
+   "text": "Si nous confessons nos péchés, il est fidèle et juste, afin qu’il nous remette nos péchés et nous purifie de toute iniquité."
+  },
+  {
+   "ref": "1 Jean 4, 18",
+   "text": "Il n’y a pas de crainte dans l’amour ; mais l’amour parfait bannit la crainte, car la crainte suppose un châtiment ; celui qui craint n’est pas parfait dans l’amour."
+  },
+  {
+   "ref": "1 Pierre 5, 7",
+   "text": "Déchargez-vous sur lui de toutes vos sollicitudes, car lui-même prend soin de vous."
+  },
+  {
+   "ref": "Jacques 1, 5",
+   "text": "Si la sagesse fait défaut à quelqu’un d’entre vous, qu’il la demande à Dieu, lequel donne à tous simplement, sans rien reprocher ; et elle lui sera donnée."
+  },
+  {
+   "ref": "Hébreux 13, 5",
+   "text": "Que votre conduite soit exempte d’avarice, vous contentant de ce que vous avez ; car Dieu lui-même a dit : « Je ne te délaisserai pas et ne t’abandonnerai pas »"
+  },
+  {
+   "ref": "Éphésiens 2, 8–9",
+   "text": "Car c’est par la grâce que vous êtes sauvés, par le moyen de la foi ; et cela ne vient pas de vous, c’est le don de Dieu ; ce n’est pas par les œuvres, afin que nul ne se glorifie."
+  },
+  {
+   "ref": "Éphésiens 3, 20–21",
+   "text": "À celui qui peut faire, par la puissance qui agit en nous, infiniment au delà de ce que nous demandons et concevons, à Lui soit la gloire dans l’Église et en Jésus-Christ, dans tous les âges, aux siècles des siècles ! Amen !"
+  },
+  {
+   "ref": "2 Timothée 1, 7",
+   "text": "Car ce n’est pas un esprit de timidité que Dieu nous a donné, mais un esprit de force, d’amour et de modération."
+  },
+  {
+   "ref": "Nombres 6, 24–26",
+   "text": "Que le SEIGNEUR te bénisse et te garde ! Que le SEIGNEUR fasse luire sa face sur toi, et qu’il t’accorde sa grâce ! Que le SEIGNEUR lève sa face vers toi, et qu’il te donne la paix !"
+  },
+  {
+   "ref": "Genèse 28, 15",
+   "text": "Voici, je suis avec toi, et je te garderai partout où tu iras et je te ramènerai dans ce pays. Car je ne t’abandonnerai pas que je n’aie fait ce que je t’ai dit."
+  },
+  {
+   "ref": "Jérémie 17, 7",
+   "text": "Béni soit l’homme qui se confie dans le SEIGNEUR, et dont le SEIGNEUR est la confiance !"
+  },
+  {
+   "ref": "Psaume 4, 9",
+   "text": "En paix je me coucherai et je m’endormirai aussitôt ; car toi, SEIGNEUR, toi seul, tu me fais habiter dans la sécurité."
+  },
+  {
+   "ref": "Éphésiens 1, 3",
+   "text": "Béni soit Dieu, le Père de notre Seigneur Jésus-Christ, qui nous a bénis dans le Christ de toutes sortes de bénédictions spirituelles dans les cieux !"
+  },
+  {
+   "ref": "Romains 15, 13",
+   "text": "Que le Dieu de l’espérance vous remplisse de toute joie et de toute paix dans la foi, afin que, par la vertu de l’Esprit-Saint, vous abondiez en espérance !"
+  },
+  {
+   "ref": "2 Corinthiens 13, 13",
+   "text": "Que la grâce de notre Seigneur Jésus-Christ, l’amour de Dieu et la communication du Saint-Esprit soient avec vous tous !"
+  },
+  {
+   "ref": "2 Thessaloniciens 3, 16",
+   "text": "Que le Seigneur de la paix vous donne lui-même la paix en tout temps, de toute manière ! Que le Seigneur soit avec vous tous !"
+  },
+  {
+   "ref": "3 Jean 2",
+   "text": "Bien-aimé, sur toutes choses je souhaite que l’état de tes affaires et de ta santé soit aussi prospère que celui de ton âme."
+  },
+  {
+   "ref": "Jude 24–25",
+   "text": "À celui qui a le pouvoir de vous préserver de toute chute et de vous faire paraître irrépréhensibles et pleins d’allégresse devant le trône de sa gloire, au seul Dieu notre Sauveur, par Jésus-Christ, Notre-Seigneur, soient gloire, majesté, force et empire dès avant tous les temps, et maintenant, et dans tous les siècles ! Amen !"
+  },
+  {
+   "ref": "Apocalypse 1, 8",
+   "text": "« Je suis l’alpha et l’oméga » le commencement et la fin, dit le Seigneur Dieu, celui qui est, qui était et qui vient, le Tout-Puissant."
+  },
+  {
+   "ref": "Apocalypse 1, 17–18",
+   "text": "Quand je le vis, je tombai à ses pieds comme mort ; et il posa sur moi sa main droite, en disant :  Ne crains point ; je suis le Premier et le Dernier, et le Vivant ; j’ai été mort, et voici que je suis vivant aux siècles des siècles ; je tiens les clefs de la mort et de l’enfer."
+  },
+  {
+   "ref": "Apocalypse 3, 20",
+   "text": "Voici que je me tiens à la porte et je frappe : si quelqu’un entend ma voix et ouvre la porte, j’entrerai chez lui, je souperai avec lui et lui avec moi."
+  },
+  {
+   "ref": "Apocalypse 4, 8",
+   "text": "Saint, saint, saint est le Seigneur, le Dieu Tout-Puissant, qui était, qui est et qui vient !"
+  },
+  {
+   "ref": "Apocalypse 5, 12",
+   "text": "L’Agneau qui a été immolé est digne de recevoir la puissance, la richesse, la sagesse, la force, l’honneur, la gloire et la bénédiction."
+  },
+  {
+   "ref": "Apocalypse 7, 17",
+   "text": "Car l’Agneau qui est au milieu du trône sera le pasteur et les conduira aux sources des eaux de la vie, et Dieu essuiera toute larme de leurs yeux."
+  },
+  {
+   "ref": "Apocalypse 11, 15",
+   "text": "Et le septième ange sonna de la trompette, et l’on entendit dans le ciel des voix fortes qui disaient : « L’empire du monde a passé à notre Seigneur et à son Christ, et il régnera aux siècles des siècles. »"
+  },
+  {
+   "ref": "Apocalypse 21, 4",
+   "text": "Et Dieu essuiera toute larme de leurs yeux, et la mort ne sera plus, et il n’y aura plus ni deuil, ni cri, ni douleur, car les premières choses ont disparu."
+  },
+  {
+   "ref": "Apocalypse 21, 5",
+   "text": "Et Celui qui était assis sur le trône, dit : « Voici que je fais toutes choses nouvelles. » Et il ajouta : « Écris, car ces paroles sont sûres et véritables. »"
+  },
+  {
+   "ref": "Apocalypse 22, 12–13",
+   "text": "Et voici que je viens bientôt, et ma rétribution est avec moi, pour rendre à chacun selon son œuvre. Je suis l’alpha et l’oméga, le premier et le dernier, le commencement et la fin."
+  },
+  {
+   "ref": "Apocalypse 22, 17",
+   "text": "Et l’Esprit et l’Épouse disent : « Venez ! » Que celui qui entend dise aussi : « Venez ! Que celui qui a soif, vienne ! Que celui qui le désire, prenne de l’eau de la vie gratuitement ! »"
+  },
+  {
+   "ref": "Apocalypse 22, 20",
+   "text": "Celui qui atteste ces choses, dit : « Oui, je viens bientôt. » Amen ! Venez, Seigneur Jésus !"
+  }
+ ]
+}

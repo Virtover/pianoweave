@@ -27,7 +27,7 @@
     <string name="server_err_variant_unavailable">Esta transcrição não tem essa versão.</string>
     <string name="server_err_lyrics_unavailable">Esta transcrição não tem letra.</string>
     <string name="server_err_database_unavailable">O banco de dados do servidor está indisponível agora. Tente de novo em breve.</string>
-    <string name="server_err_no_stripe_customer">Nada foi comprado aqui com esta conta.</string>
+    <string name="server_err_no_customer">Nada foi comprado aqui com esta conta.</string>
     <string name="server_err_no_subscription">Não há nenhum plano ativo.</string>
     <string name="server_err_change_unavailable">Este plano não pode ser alterado agora.</string>
     <string name="server_err_subscription_exists">Este plano já está ativo.</string>

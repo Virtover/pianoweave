@@ -26,7 +26,7 @@ interface PianoApi {
         @Query("platform") platform: String,
         @Query("app_version") appVersion: Long?,
         @Query("lang") lang: String,
-        /** This build's billing provider: google_play or stripe. */
+        /** This build's billing provider, as the server names it. */
         @Query("billing") billing: String,
         /** Where this build gets new versions: google_play or github. */
         @Query("updates") updates: String

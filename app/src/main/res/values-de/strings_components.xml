@@ -163,7 +163,7 @@
     <string name="theme_orange">Morgenröte</string>
     <string name="theme_solar">Brennender Dornbusch</string>
     <string name="theme_goldenrod">Ernte</string>
-    <string name="theme_crimson">Scharlachfaden</string>
+    <string name="theme_crimson">Scharlachrote Schnur</string>
     <string name="theme_rose">Rose von Scharon</string>
     <string name="theme_cherry">Mandelblüte</string>
     <string name="theme_lavender">Lavendel</string>
@@ -174,9 +174,9 @@
     <string name="theme_cyan">Lebendiges Wasser</string>
     <string name="theme_neon_cyan">Morgentau</string>
     <string name="theme_aqua">Stille Wasser</string>
-    <string name="theme_mint">Frühjahrsregen</string>
+    <string name="theme_mint">Frühlingsregen</string>
     <string name="theme_emerald">Grüne Auen</string>
-    <string name="theme_lime">Neues Wachstum</string>
+    <string name="theme_lime">Junges Grün</string>
     <string name="theme_olive">Ölbaum</string>
     <string name="theme_champagne">Feines Leinen</string>
     <string name="theme_titanium">Fels der Zuflucht</string>

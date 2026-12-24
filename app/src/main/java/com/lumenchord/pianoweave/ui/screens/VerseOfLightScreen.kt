@@ -390,6 +390,14 @@ private fun VerseText(
                 haloAlpha = 0.35f,
                 exposure = exposure
             )
+            if (verse.credit.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = verse.credit,
+                    style = verseStyle(fontSize = 11.sp),
+                    color = RefGold.copy(alpha = 0.7f)
+                )
+            }
         }
 }
 

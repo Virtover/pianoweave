@@ -182,7 +182,7 @@
     <string name="theme_titanium">Skała schronienia</string>
     <string name="theme_deep_waters">Głębokie wody</string>
     <string name="theme_upper_room">Wieczernik</string>
-    <string name="theme_sowing_in_tears">Siejący we łzach</string>
+    <string name="theme_sowing_in_tears">Siew we łzach</string>
     <string name="theme_man_of_sorrows">Mąż boleści</string>
     <string name="theme_storm_on_the_lake">Burza na jeziorze</string>
     <string name="theme_zeal">Gorliwość o dom Twój</string>
@@ -191,11 +191,11 @@
     <string name="theme_sparrow_alone">Wróbel na dachu</string>
     <string name="theme_wayfarer">Wędrowiec</string>
     <string name="theme_sleeper">Śpiący</string>
-    <string name="theme_glass_darkly">Jakby w zwierciadle</string>
+    <string name="theme_glass_darkly">Jak w zwierciadle</string>
     <string name="theme_broom_tree">Pod janowcem</string>
     <string name="theme_whiter_than_snow">Ponad śnieg bielszy</string>
     <string name="theme_way_home">Droga do domu</string>
-    <string name="theme_charcoal_fire">Żar węgli</string>
+    <string name="theme_charcoal_fire">Rozżarzone węgle</string>
     <string name="theme_radiance">Blask</string>
     <string name="theme_fan_into_flame">Rozpal na nowo</string>
     <string name="theme_rise_up">Powstań</string>

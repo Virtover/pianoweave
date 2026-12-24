@@ -157,7 +157,7 @@
     <string name="comp_theme_use">Usar %1$s</string>
     <string name="comp_theme_selected">Selecionado</string>
 
-    <string name="theme_lamplight">Lamparina</string>
+    <string name="theme_lamplight">Luz da lamparina</string>
     <string name="theme_gold">Ouro clássico</string>
     <string name="theme_sunburst">Alegria pela manhã</string>
     <string name="theme_orange">Aurora</string>
@@ -165,7 +165,7 @@
     <string name="theme_goldenrod">Colheita</string>
     <string name="theme_crimson">Cordão escarlate</string>
     <string name="theme_rose">Rosa de Sarom</string>
-    <string name="theme_cherry">Flor da amendoeira</string>
+    <string name="theme_cherry">Flor de amendoeira</string>
     <string name="theme_lavender">Lavanda</string>
     <string name="theme_electric_purple">Íris</string>
     <string name="theme_royal_violet">Manto real</string>

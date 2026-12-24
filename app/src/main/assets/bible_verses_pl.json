@@ -1,0 +1,602 @@
+{
+ "source": "https://ebible.org/polubg, https://creativecommons.org/licenses/by-nd/4.0/. Verses and extracts of verses, word for word; the brackets around words added by the translators are left out.",
+ "credit": "Uwspółcześniona Biblia Gdańska © 2018 Fundacja Wrota Nadziei, CC BY-ND 4.0",
+ "verses": [
+  {
+   "ref": "Ewangelia Jana 1,1",
+   "text": "Na początku było Słowo, a Słowo było u Boga i Bogiem było Słowo."
+  },
+  {
+   "ref": "Ewangelia Jana 1,14",
+   "text": "A to Słowo stało się ciałem i mieszkało wśród nas (i widzieliśmy jego chwałę, chwałę jako jednorodzonego od Ojca), pełne łaski i prawdy."
+  },
+  {
+   "ref": "Ewangelia Jana 3,16",
+   "text": "Tak bowiem Bóg umiłował świat, że dał swego jednorodzonego Syna, aby każdy, kto w niego wierzy, nie zginął, ale miał życie wieczne."
+  },
+  {
+   "ref": "Ewangelia Jana 3,17",
+   "text": "Bo Bóg nie posłał swego Syna na świat, aby potępił świat, lecz aby świat był przez niego zbawiony."
+  },
+  {
+   "ref": "Ewangelia Jana 6,35",
+   "text": "I odpowiedział im Jezus: Ja jestem chlebem życia. Kto przychodzi do mnie, nie będzie głodny, a kto wierzy we mnie, nigdy nie będzie odczuwał pragnienia."
+  },
+  {
+   "ref": "Ewangelia Jana 8,12",
+   "text": "Jezus znowu powiedział do nich: Ja jestem światłością świata. Kto idzie za mną, nie będzie chodził w ciemności, ale będzie miał światłość życia."
+  },
+  {
+   "ref": "Ewangelia Jana 8,31–32",
+   "text": "Wtedy Jezus mówił do tych Żydów, którzy mu uwierzyli: Jeśli będziecie trwać w moim słowie, będziecie prawdziwie moimi uczniami. I poznacie prawdę, a prawda was wyzwoli."
+  },
+  {
+   "ref": "Ewangelia Jana 10,10",
+   "text": "Złodziej przychodzi tylko po to, żeby kraść, zabijać i niszczyć. Ja przyszedłem, aby miały życie i aby miały je w obfitości."
+  },
+  {
+   "ref": "Ewangelia Jana 10,11",
+   "text": "Ja jestem dobrym pasterzem. Dobry pasterz oddaje swoje życie za owce."
+  },
+  {
+   "ref": "Ewangelia Jana 11,25–26",
+   "text": "I powiedział do niej Jezus: Ja jestem zmartwychwstaniem i życiem. Kto we mnie wierzy, choćby i umarł, będzie żył. A każdy, kto żyje i wierzy we mnie, nigdy nie umrze. Czy wierzysz w to?"
+  },
+  {
+   "ref": "Ewangelia Jana 13,34",
+   "text": "Daję wam nowe przykazanie, abyście się wzajemnie miłowali; tak jak ja was umiłowałem, abyście i wy wzajemnie się miłowali."
+  },
+  {
+   "ref": "Ewangelia Jana 14,2–3",
+   "text": "W domu mego Ojca jest wiele mieszkań. Gdyby tak nie było, powiedziałbym wam. Idę, aby wam przygotować miejsce. A gdy odejdę i przygotuję wam miejsce, przyjdę znowu i wezmę was do siebie, żebyście, gdzie ja jestem, i wy byli."
+  },
+  {
+   "ref": "Ewangelia Jana 14,6",
+   "text": "Jezus mu odpowiedział: Ja jestem drogą, prawdą i życiem. Nikt nie przychodzi do Ojca jak tylko przeze mnie."
+  },
+  {
+   "ref": "Ewangelia Jana 14,27",
+   "text": "Pokój zostawiam wam, mój pokój daję wam; daję wam nie tak, jak daje świat. Niech się nie trwoży wasze serce ani się nie lęka."
+  },
+  {
+   "ref": "Ewangelia Jana 15,5",
+   "text": "Ja jestem winoroślą, a wy jesteście latoroślami. Kto trwa we mnie, a ja w nim, ten wydaje obfity owoc, bo beze mnie nic nie możecie zrobić."
+  },
+  {
+   "ref": "Ewangelia Jana 15,13",
+   "text": "Nikt nie ma większej miłości od tej, gdy ktoś oddaje swoje życie za swoich przyjaciół."
+  },
+  {
+   "ref": "Ewangelia Jana 16,33",
+   "text": "To wam powiedziałem, abyście mieli pokój we mnie. Na świecie będziecie mieć ucisk, ale ufajcie, ja zwyciężyłem świat."
+  },
+  {
+   "ref": "Ewangelia Mateusza 5,3",
+   "text": "Błogosławieni ubodzy w duchu, ponieważ do nich należy królestwo niebieskie."
+  },
+  {
+   "ref": "Ewangelia Mateusza 5,4",
+   "text": "Błogosławieni, którzy się smucą, ponieważ oni będą pocieszeni."
+  },
+  {
+   "ref": "Ewangelia Mateusza 5,5",
+   "text": "Błogosławieni cisi, ponieważ oni odziedziczą ziemię."
+  },
+  {
+   "ref": "Ewangelia Mateusza 5,6",
+   "text": "Błogosławieni, którzy łakną i pragną sprawiedliwości, ponieważ oni będą nasyceni."
+  },
+  {
+   "ref": "Ewangelia Mateusza 5,7",
+   "text": "Błogosławieni miłosierni, ponieważ oni dostąpią miłosierdzia."
+  },
+  {
+   "ref": "Ewangelia Mateusza 5,8",
+   "text": "Błogosławieni czystego serca, ponieważ oni zobaczą Boga."
+  },
+  {
+   "ref": "Ewangelia Mateusza 5,9",
+   "text": "Błogosławieni czyniący pokój, ponieważ oni będą nazwani synami Bożymi."
+  },
+  {
+   "ref": "Ewangelia Mateusza 5,14",
+   "text": "Wy jesteście światłością świata. Nie może się ukryć miasto położone na górze."
+  },
+  {
+   "ref": "Ewangelia Mateusza 6,33",
+   "text": "Ale szukajcie najpierw królestwa Bożego i jego sprawiedliwości, a to wszystko będzie wam dodane."
+  },
+  {
+   "ref": "Ewangelia Mateusza 6,34",
+   "text": "Dlatego nie troszczcie się o dzień jutrzejszy, gdyż dzień jutrzejszy sam się zatroszczy o swoje potrzeby. Dosyć ma dzień swego utrapienia."
+  },
+  {
+   "ref": "Ewangelia Mateusza 7,7–8",
+   "text": "Proście, a będzie wam dane, szukajcie, a znajdziecie, pukajcie, a będzie wam otworzone. Każdy bowiem, kto prosi, otrzymuje, kto szuka, znajduje, a temu, kto puka, będzie otworzone."
+  },
+  {
+   "ref": "Ewangelia Mateusza 11,28–30",
+   "text": "Przyjdźcie do mnie wszyscy, którzy jesteście spracowani i obciążeni, a ja wam dam odpoczynek. Weźcie na siebie moje jarzmo i uczcie się ode mnie, że jestem cichy i pokornego serca, a znajdziecie odpoczynek dla waszych dusz. Moje jarzmo bowiem jest przyjemne, a moje brzemię lekkie."
+  },
+  {
+   "ref": "Ewangelia Mateusza 18,20",
+   "text": "Gdzie bowiem dwaj albo trzej są zgromadzeni w moje imię, tam jestem pośród nich."
+  },
+  {
+   "ref": "Ewangelia Mateusza 22,37–39",
+   "text": "A Jezus mu odpowiedział: Będziesz miłował Pana, swego Boga, całym swym sercem, całą swą duszą i całym swym umysłem. To jest pierwsze i największe przykazanie. A drugie jest do niego podobne: Będziesz miłował swego bliźniego jak samego siebie."
+  },
+  {
+   "ref": "Ewangelia Mateusza 28,20",
+   "text": "A oto ja jestem z wami przez wszystkie dni aż do końca świata. Amen."
+  },
+  {
+   "ref": "Ewangelia Marka 9,23",
+   "text": "Jezus mu powiedział: Jeśli możesz wierzyć. Wszystko jest możliwe dla tego, kto wierzy."
+  },
+  {
+   "ref": "Ewangelia Marka 10,27",
+   "text": "A Jezus, spojrzawszy na nich, powiedział: U ludzi to niemożliwe, ale nie u Boga. U Boga bowiem wszystko jest możliwe."
+  },
+  {
+   "ref": "Ewangelia Marka 11,24",
+   "text": "Dlatego mówię wam: O cokolwiek prosicie w modlitwie, wierzcie, że otrzymacie, a stanie się wam."
+  },
+  {
+   "ref": "Ewangelia Łukasza 1,37",
+   "text": "Dla Boga bowiem nie ma nic niemożliwego."
+  },
+  {
+   "ref": "Ewangelia Łukasza 2,10–11",
+   "text": "I powiedział do nich anioł: Nie bójcie się, bo oto zwiastuję wam wielką radość, która będzie udziałem całego ludu. Dziś bowiem w mieście Dawida narodził się wam Zbawiciel, którym jest Chrystus Pan."
+  },
+  {
+   "ref": "Ewangelia Łukasza 19,10",
+   "text": "Bo Syn Człowieczy przyszedł, aby szukać i zbawić to, co zginęło."
+  },
+  {
+   "ref": "Ewangelia Łukasza 23,43",
+   "text": "A Jezus mu odpowiedział: Zaprawdę powiadam ci: Dziś będziesz ze mną w raju."
+  },
+  {
+   "ref": "Księga Izajasza 53,5",
+   "text": "Lecz on był zraniony za nasze występki, starty za nasze nieprawości. Kara dla naszego pokoju była na nim, a jego ranami zostaliśmy uzdrowieni."
+  },
+  {
+   "ref": "Ewangelia Jana 12,32",
+   "text": "A ja, jeśli będę wywyższony nad ziemię, pociągnę wszystkich do siebie."
+  },
+  {
+   "ref": "Ewangelia Jana 19,30",
+   "text": "A gdy Jezus skosztował octu, powiedział: Wykonało się. I schyliwszy głowę, oddał ducha."
+  },
+  {
+   "ref": "Ewangelia Łukasza 23,46",
+   "text": "Wtedy Jezus zawołał donośnym głosem: Ojcze, w twoje ręce powierzam mego ducha. Gdy to powiedział, skonał."
+  },
+  {
+   "ref": "1 List do Koryntian 1,18",
+   "text": "Mowa o krzyżu bowiem jest głupstwem dla tych, którzy giną, ale dla nas, którzy jesteśmy zbawieni, jest mocą Boga."
+  },
+  {
+   "ref": "List do Galatów 6,14",
+   "text": "Co do mnie, nie daj Boże, abym się miał chlubić z czegoś innego, jak tylko z krzyża naszego Pana Jezusa Chrystusa, przez którego świat jest ukrzyżowany dla mnie, a ja dla świata."
+  },
+  {
+   "ref": "List do Galatów 2,20",
+   "text": "Z Chrystusem jestem ukrzyżowany: żyję, ale już nie ja, lecz żyje we mnie Chrystus. A to, że teraz żyję w ciele, żyję w wierze Syna Bożego, który mnie umiłował i wydał za mnie samego siebie."
+  },
+  {
+   "ref": "List do Rzymian 5,8",
+   "text": "Lecz Bóg okazuje nam swoją miłość przez to, że gdy jeszcze byliśmy grzesznikami, Chrystus za nas umarł."
+  },
+  {
+   "ref": "1 List Piotra 2,24",
+   "text": "On nasze grzechy na swoim ciele poniósł na drzewo, abyśmy obumarłszy grzechom, żyli dla sprawiedliwości; przez jego rany zostaliście uzdrowieni."
+  },
+  {
+   "ref": "List do Kolosan 1,19–20",
+   "text": "Ponieważ upodobał sobie Ojciec, aby w nim zamieszkała cała pełnia; i żeby przez niego pojednał wszystko ze sobą, czyniąc pokój przez krew jego krzyża; przez niego, mówię, to, co jest na ziemi, jak i to, co jest w niebie."
+  },
+  {
+   "ref": "Ewangelia Mateusza 28,6",
+   "text": "Nie ma go tu. Powstał bowiem, jak powiedział. Chodźcie, zobaczcie miejsce, gdzie leżał Pan."
+  },
+  {
+   "ref": "Ewangelia Marka 16,6",
+   "text": "Lecz on powiedział do nich: Nie bójcie się. Szukacie Jezusa z Nazaretu, który był ukrzyżowany. Powstał, nie ma go tu. Oto miejsce, gdzie go złożono."
+  },
+  {
+   "ref": "Ewangelia Łukasza 24,5–6",
+   "text": "Dlaczego szukacie żyjącego wśród umarłych? Nie ma go tu, ale powstał z martwych."
+  },
+  {
+   "ref": "Ewangelia Jana 20,27–28",
+   "text": "Potem powiedział do Tomasza: Włóż tu swój palec i obejrzyj moje ręce, wyciągnij swoją rękę i włóż ją w mój bok, a nie bądź bez wiary, ale wierz. Wtedy Tomasz mu odpowiedział: Mój Pan i mój Bóg!"
+  },
+  {
+   "ref": "Ewangelia Jana 20,29",
+   "text": "Jezus mu powiedział: Tomaszu, uwierzyłeś, ponieważ mnie ujrzałeś. Błogosławieni, którzy nie widzieli, a uwierzyli."
+  },
+  {
+   "ref": "Ewangelia Marka 16,17–18",
+   "text": "A takie znaki będą towarzyszyć tym, którzy uwierzą: w moim imieniu będą wypędzać demony, będą mówić nowymi językami; Będą brać węże, a choćby wypili coś śmiercionośnego, nie zaszkodzi im; na chorych będą kłaść ręce, a ci odzyskają zdrowie."
+  },
+  {
+   "ref": "Ewangelia Marka 16,20",
+   "text": "Oni zaś poszli i głosili wszędzie, a Pan współdziałał z nimi i potwierdzał ich słowa znakami, które im towarzyszyły. Amen."
+  },
+  {
+   "ref": "Dzieje Apostolskie 1,8",
+   "text": "Ale przyjmiecie moc Ducha Świętego, który zstąpi na was, i będziecie mi świadkami w Jerozolimie, w całej Judei, w Samarii i aż po krańce ziemi."
+  },
+  {
+   "ref": "Dzieje Apostolskie 2,4",
+   "text": "I wszyscy zostali napełnieni Duchem Świętym, i zaczęli mówić innymi językami, tak jak im Duch pozwalał mówić."
+  },
+  {
+   "ref": "Dzieje Apostolskie 2,17",
+   "text": "I stanie się w ostatecznych dniach – mówi Bóg – że wyleję z mego Ducha na wszelkie ciało i będą prorokować wasi synowie i córki, wasi młodzieńcy będą mieć widzenia, a starcy będą śnić sny."
+  },
+  {
+   "ref": "Dzieje Apostolskie 2,39",
+   "text": "Obietnica ta bowiem dotyczy was, waszych dzieci i wszystkich, którzy są daleko, każdego, kogo powoła Pan, nasz Bóg."
+  },
+  {
+   "ref": "Dzieje Apostolskie 3,6",
+   "text": "Wtedy Piotr powiedział: Nie mam srebra ani złota, lecz co mam, to ci daję: W imieniu Jezusa Chrystusa z Nazaretu, wstań i chodź!"
+  },
+  {
+   "ref": "Dzieje Apostolskie 4,31",
+   "text": "A gdy oni się modlili, zatrzęsło się miejsce, na którym byli zebrani, i wszyscy zostali napełnieni Duchem Świętym, i z odwagą głosili słowo Boże."
+  },
+  {
+   "ref": "Dzieje Apostolskie 5,16",
+   "text": "Schodziło się też z okolicznych miast do Jerozolimy mnóstwo ludzi, przynosząc chorych i dręczonych przez duchy nieczyste, a wszyscy zostali uzdrowieni."
+  },
+  {
+   "ref": "Dzieje Apostolskie 16,25–26",
+   "text": "O północy Paweł i Sylas modlili się i śpiewem chwalili Boga, a więźniowie słyszeli ich. Nagle powstało silne trzęsienie ziemi, tak że zachwiały się fundamenty więzienia. I natychmiast otworzyły się wszystkie drzwi i wszystkim rozwiązały się więzy."
+  },
+  {
+   "ref": "Dzieje Apostolskie 19,11–12",
+   "text": "A Bóg dokonywał niezwykłych cudów przez ręce Pawła; tak że nawet chustki albo przepaski z jego ciała kładziono na chorych, a choroby ich opuszczały i wychodziły z nich złe duchy."
+  },
+  {
+   "ref": "Ewangelia Jana 14,12",
+   "text": "Zaprawdę, zaprawdę powiadam wam: Kto wierzy we mnie, dzieł, których ja dokonuję, i on będzie dokonywał, i większych od tych dokona, bo ja odchodzę do mego Ojca."
+  },
+  {
+   "ref": "Ewangelia Mateusza 10,8",
+   "text": "Uzdrawiajcie chorych, oczyszczajcie trędowatych, wskrzeszajcie umarłych, wypędzajcie demony. Darmo otrzymaliście, darmo dawajcie."
+  },
+  {
+   "ref": "Ewangelia Mateusza 17,20",
+   "text": "Jeśli będziecie mieć wiarę jak ziarno gorczycy, powiecie tej górze: Przenieś się stąd na tamto miejsce, a przeniesie się. I nic nie będzie dla was niemożliwe."
+  },
+  {
+   "ref": "Ewangelia Marka 11,23",
+   "text": "Bo zaprawdę powiadam wam, że kto powie tej górze: Podnieś się i rzuć się w morze, a nie zwątpi w swoim sercu, lecz będzie wierzył, że stanie się to, co mówi – spełni się mu, cokolwiek powie."
+  },
+  {
+   "ref": "List Jakuba 5,14–15",
+   "text": "Choruje ktoś wśród was? Niech przywoła starszych kościoła i niech się modlą nad nim, namaszczając go olejem w imię Pana. A modlitwa wiary uzdrowi chorego i Pan go podźwignie. Jeśli zaś popełnił grzechy, będą mu przebaczone."
+  },
+  {
+   "ref": "List Jakuba 5,16",
+   "text": "Wyznawajcie sobie nawzajem upadki i módlcie się jedni za drugich, abyście byli uzdrowieni. Wiele może usilna modlitwa sprawiedliwego."
+  },
+  {
+   "ref": "Ewangelia Mateusza 8,2–3",
+   "text": "A oto trędowaty podszedł i oddał mu pokłon, mówiąc: Panie, jeśli chcesz, możesz mnie oczyścić. Jezus wyciągnął rękę i dotknął go, mówiąc: Chcę, bądź oczyszczony. I natychmiast został oczyszczony z trądu."
+  },
+  {
+   "ref": "Ewangelia Mateusza 8,26–27",
+   "text": "I powiedział do nich: Czemu się boicie, ludzie małej wiary? Potem wstał, zgromił wichry i morze i nastała wielka cisza. A ludzie dziwili się i mówili: Cóż to za człowiek, że nawet wichry i morze są mu posłuszne?"
+  },
+  {
+   "ref": "Ewangelia Mateusza 14,27",
+   "text": "Ale Jezus zaraz do nich powiedział: Ufajcie, to ja jestem! Nie bójcie się!"
+  },
+  {
+   "ref": "Ewangelia Mateusza 14,30–33",
+   "text": "Lecz widząc gwałtowny wiatr, zląkł się, a gdy zaczął tonąć, krzyknął: Panie, ratuj mnie! Jezus natychmiast wyciągnął rękę, uchwycił go i powiedział: Człowieku małej wiary, dlaczego zwątpiłeś? A gdy wsiedli do łodzi, wiatr się uciszył. Ci zaś, którzy byli w łodzi, podeszli i oddali mu pokłon, mówiąc: Naprawdę jesteś Synem Bożym."
+  },
+  {
+   "ref": "Ewangelia Mateusza 15,28",
+   "text": "Wtedy Jezus jej odpowiedział: O kobieto, wielka jest twoja wiara! Niech ci się stanie, jak chcesz. I od tej chwili jej córka była zdrowa."
+  },
+  {
+   "ref": "Ewangelia Marka 5,34",
+   "text": "A on powiedział do niej: Córko, twoja wiara cię uzdrowiła, idź w pokoju i bądź uzdrowiona ze swojej choroby."
+  },
+  {
+   "ref": "Ewangelia Marka 5,41–42",
+   "text": "Ujął dziewczynkę za rękę i powiedział do niej: Talitha kumi! – co się tłumaczy: Dziewczynko, mówię ci, wstań! I natychmiast dziewczynka wstała i chodziła, miała bowiem dwanaście lat. I ogarnęło ich wielkie zdumienie."
+  },
+  {
+   "ref": "Ewangelia Marka 10,52",
+   "text": "A Jezus mu powiedział: Idź, twoja wiara cię uzdrowiła. Zaraz też odzyskał wzrok i szedł drogą za Jezusem."
+  },
+  {
+   "ref": "Ewangelia Jana 2,11",
+   "text": "Taki początek cudów uczynił Jezus w Kanie Galilejskiej i objawił swoją chwałę, i uwierzyli w niego jego uczniowie."
+  },
+  {
+   "ref": "Ewangelia Jana 9,25",
+   "text": "A on odpowiedział: Czy jest grzeszny, nie wiem. To tylko wiem, że byłem ślepy, a teraz widzę."
+  },
+  {
+   "ref": "Ewangelia Jana 11,43–44",
+   "text": "Gdy to powiedział, zawołał donośnym głosem: Łazarzu, wyjdź na zewnątrz! I wyszedł ten, który umarł, mając ręce i nogi powiązane opaskami, a twarz obwiązaną chustką. Powiedział do nich Jezus: Rozwiążcie go i pozwólcie mu odejść."
+  },
+  {
+   "ref": "Ewangelia Mateusza 11,5",
+   "text": "Ślepi widzą, chromi chodzą, trędowaci zostają oczyszczeni, głusi słyszą, umarli zmartwychwstają, a ubogim opowiadana jest ewangelia."
+  },
+  {
+   "ref": "List do Hebrajczyków 13,8",
+   "text": "Jezus Chrystus wczoraj i dziś, ten sam i na wieki."
+  },
+  {
+   "ref": "Psalm 103,2–3",
+   "text": "Błogosław, moja duszo, PANA, i nie zapominaj o wszystkich jego dobrodziejstwach. On przebacza wszystkie twoje nieprawości, on uzdrawia wszystkie twoje choroby."
+  },
+  {
+   "ref": "Księga Jozuego 1,9",
+   "text": "Czyż ci nie nakazałem? Wzmocnij się i bądź mężny. Nie lękaj się i nie przerażaj, gdyż PAN, twój Bóg, jest z tobą, dokądkolwiek pójdziesz."
+  },
+  {
+   "ref": "Księga Powtórzonego Prawa 31,6",
+   "text": "Wzmocnijcie się i bądźcie mężni, nie bójcie się ani się nie lękajcie ich, gdyż PAN, twój Bóg, on sam pójdzie z tobą, nie porzuci cię ani cię nie opuści."
+  },
+  {
+   "ref": "Księga Izajasza 41,10",
+   "text": "Nie bój się, bo ja jestem z tobą. Nie lękaj się, bo ja jestem twoim Bogiem. Umocnię cię, wspomogę cię i podeprę cię prawicą swojej sprawiedliwości."
+  },
+  {
+   "ref": "Księga Izajasza 40,31",
+   "text": "Ale ci, którzy oczekują PANA, nabiorą nowych sił; wzbiją się na skrzydłach jak orły, będą biec, a się nie zmęczą, będą chodzić, a nie ustaną."
+  },
+  {
+   "ref": "Księga Izajasza 43,1",
+   "text": "Ale teraz tak mówi PAN, który cię stworzył, Jakubie, i który cię ukształtował, Izraelu: Nie bój się, bo cię odkupiłem i wezwałem cię po imieniu; jesteś mój."
+  },
+  {
+   "ref": "Księga Izajasza 43,2",
+   "text": "Gdy pójdziesz przez wody, będę z tobą, jeśli przez rzeki, one cię nie zaleją. Gdy pójdziesz przez ogień, nie spłoniesz i płomień cię nie spali."
+  },
+  {
+   "ref": "Księga Izajasza 54,10",
+   "text": "A choćby i góry się poruszyły i pagórki się zachwiały, moje miłosierdzie nie odstąpi od ciebie, a przymierze mojego pokoju nie zachwieje się, mówi PAN, który lituje się nad tobą."
+  },
+  {
+   "ref": "Księga Izajasza 1,18",
+   "text": "Chodźcie teraz, a rozsądźmy, mówi PAN: Choćby wasze grzechy były jak szkarłat, jak śnieg wybieleją; choćby były czerwone jak karmazyn, staną się białe jak wełna."
+  },
+  {
+   "ref": "Księga Jeremiasza 29,11",
+   "text": "Gdyż ja znam myśli, które mam o was, mówi PAN: myśli o pokoju, a nie o utrapieniu, aby zapewnić wam koniec, jakiego oczekujecie."
+  },
+  {
+   "ref": "Księga Jeremiasza 33,3",
+   "text": "Wołaj do mnie, a odpowiem ci i oznajmię ci rzeczy wielkie i ukryte, których nie znasz."
+  },
+  {
+   "ref": "Lamentacje 3,22–23",
+   "text": "To wielkie miłosierdzie PANA, że nie zginęliśmy, gdyż nie ustaje jego litość. Każdego poranka się odnawia, wielka jest twoja wierność."
+  },
+  {
+   "ref": "Księga Ezechiela 36,26",
+   "text": "I dam wam nowe serce, i włożę nowego ducha do waszego wnętrza. Wyjmę serce kamienne z waszego ciała, a dam wam serce mięsiste."
+  },
+  {
+   "ref": "Księga Sofoniasza 3,17",
+   "text": "PAN, twój Bóg, pośród ciebie jest potężny; on cię zbawi i rozraduje się wielce nad tobą; będzie się cieszyć ze swojej miłości wobec ciebie i rozweseli się nad tobą ze śpiewaniem."
+  },
+  {
+   "ref": "Księga Zachariasza 4,6",
+   "text": "Nie wojskiem ani siłą, ale moim Duchem, mówi PAN zastępów."
+  },
+  {
+   "ref": "Psalm 23,1",
+   "text": "PAN jest moim pasterzem, niczego mi nie zabraknie."
+  },
+  {
+   "ref": "Psalm 23,4",
+   "text": "Choćbym nawet chodził doliną cienia śmierci, zła się nie ulęknę, bo ty jesteś ze mną; twoja laska i kij pocieszają mnie."
+  },
+  {
+   "ref": "Psalm 27,1",
+   "text": "PAN jest moją światłością i moim zbawieniem, kogóż będę się bać? PAN jest mocą mego życia, kogóż mam się lękać?"
+  },
+  {
+   "ref": "Psalm 34,18",
+   "text": "Bliski jest PAN skruszonym w sercu i wybawia złamanych na duchu."
+  },
+  {
+   "ref": "Psalm 37,4",
+   "text": "Rozkoszuj się PANEM, a on spełni pragnienia twego serca."
+  },
+  {
+   "ref": "Psalm 46,1",
+   "text": "Bóg jest naszą ucieczką i siłą, najpewniejszą pomocą w utrapieniu."
+  },
+  {
+   "ref": "Psalm 46,10",
+   "text": "Uspokójcie się i uznajcie, że ja jestem Bogiem; będę wywyższony wśród narodów, będę wywyższony na ziemi."
+  },
+  {
+   "ref": "Psalm 91,1–2",
+   "text": "Kto mieszka pod osłoną Najwyższego, w cieniu Wszechmocnego przebywać będzie. Będę mówił o PANU: Moja ucieczka i twierdza, mój Bóg, jemu będę ufał."
+  },
+  {
+   "ref": "Psalm 91,11",
+   "text": "Rozkaże bowiem o tobie swoim aniołom, aby cię strzegli na wszystkich twoich drogach."
+  },
+  {
+   "ref": "Księga Przysłów 3,5–6",
+   "text": "Ufaj PANU z całego swego serca i nie polegaj na swoim rozumie. Zważaj na niego we wszystkich swoich drogach, a on będzie prostować twoje ścieżki."
+  },
+  {
+   "ref": "List do Rzymian 8,28",
+   "text": "A wiemy, że wszystko współdziała dla dobra tych, którzy miłują Boga, to jest tych, którzy są powołani według postanowienia Boga."
+  },
+  {
+   "ref": "List do Rzymian 8,38–39",
+   "text": "Jestem bowiem pewien, że ani śmierć, ani życie, ani aniołowie, ani zwierzchności, ani moce, ani teraźniejsze, ani przyszłe rzeczy; ani wysokość, ani głębokość, ani żadne inne stworzenie nie będzie mogło nas odłączyć od miłości Boga, która jest w Jezusie Chrystusie, naszym Panu."
+  },
+  {
+   "ref": "List do Rzymian 10,13",
+   "text": "Każdy bowiem, kto wezwie imienia Pana, będzie zbawiony."
+  },
+  {
+   "ref": "List do Filipian 4,6–7",
+   "text": "Nie troszczcie się o nic, ale we wszystkim przez modlitwę i prośbę z dziękczynieniem niech wasze pragnienia będą znane Bogu. A pokój Boży, który przewyższa wszelkie zrozumienie, będzie strzegł waszych serc i myśli w Chrystusie Jezusie."
+  },
+  {
+   "ref": "List do Filipian 4,13",
+   "text": "Wszystko mogę w Chrystusie, który mnie umacnia."
+  },
+  {
+   "ref": "List do Filipian 4,19",
+   "text": "Lecz mój Bóg zaspokoi wszelką waszą potrzebę według swego bogactwa w chwale, w Chrystusie Jezusie."
+  },
+  {
+   "ref": "2 List do Koryntian 5,17",
+   "text": "Tak więc jeśli ktoś jest w Chrystusie, nowym jest stworzeniem; to, co stare, przeminęło, oto wszystko stało się nowe."
+  },
+  {
+   "ref": "2 List do Koryntian 12,9",
+   "text": "Lecz powiedział mi: Wystarczy ci moja łaska. Moja moc bowiem doskonali się w słabości. Najchętniej więc będę się chlubił z moich słabości, aby zamieszkała we mnie moc Chrystusa."
+  },
+  {
+   "ref": "1 List do Koryntian 2,9",
+   "text": "Ale głosimy, jak jest napisane: Czego oko nie widziało ani ucho nie słyszało, ani nie wstąpiło do serca człowieka, to przygotował Bóg tym, którzy go miłują."
+  },
+  {
+   "ref": "1 List do Koryntian 10,13",
+   "text": "Nie nawiedziła was pokusa inna niż ludzka. Lecz Bóg jest wierny i nie pozwoli, żebyście byli kuszeni ponad wasze siły, ale wraz z pokusą da wyjście, żebyście mogli ją znieść."
+  },
+  {
+   "ref": "1 List Jana 1,9",
+   "text": "Jeśli wyznajemy nasze grzechy, Bóg jest wierny i sprawiedliwy, aby nam przebaczyć grzechy i oczyścić nas z wszelkiej nieprawości."
+  },
+  {
+   "ref": "1 List Jana 4,18",
+   "text": "W miłości nie ma lęku, ale doskonała miłość usuwa lęk, bo lęk przynosi udrękę, a kto się boi, nie jest doskonały w miłości."
+  },
+  {
+   "ref": "1 List Piotra 5,7",
+   "text": "Wszystkie wasze troski przerzućcie na niego, gdyż on troszczy się o was."
+  },
+  {
+   "ref": "List Jakuba 1,5",
+   "text": "A jeśli komuś z was brakuje mądrości, niech prosi Boga, który daje wszystkim obficie i bez wypominania, a będzie mu dana."
+  },
+  {
+   "ref": "List do Hebrajczyków 13,5",
+   "text": "Wasze postępowanie niech będzie wolne od chciwości, poprzestawajcie na tym, co macie. Sam bowiem powiedział: Nie porzucę cię ani nie opuszczę."
+  },
+  {
+   "ref": "List do Efezjan 2,8–9",
+   "text": "Łaską bowiem jesteście zbawieni przez wiarę, i to nie jest z was, jest to dar Boga. Nie z uczynków, aby nikt się nie chlubił."
+  },
+  {
+   "ref": "List do Efezjan 3,20–21",
+   "text": "Temu zaś, który według mocy działającej w nas może uczynić o wiele obficiej ponad to wszystko, o co prosimy albo o czym myślimy; jemu niech będzie chwała w kościele przez Chrystusa Jezusa po wszystkie pokolenia na wieki wieków. Amen."
+  },
+  {
+   "ref": "2 List do Tymoteusza 1,7",
+   "text": "Nie dał nam bowiem Bóg ducha bojaźni, lecz mocy i miłości, i zdrowego umysłu."
+  },
+  {
+   "ref": "Księga Liczb 6,24–26",
+   "text": "Niech ci błogosławi PAN i niech cię strzeże; niech PAN rozjaśni nad tobą swoje oblicze i niech ci będzie łaskawy; niech PAN zwróci ku tobie swoje oblicze i niech da ci pokój."
+  },
+  {
+   "ref": "Księga Rodzaju 28,15",
+   "text": "Oto ja jestem z tobą i będę cię strzegł, gdziekolwiek pójdziesz, i przyprowadzę cię z powrotem do tej ziemi. Bo nie opuszczę cię, aż spełnię to, co ci obiecałem."
+  },
+  {
+   "ref": "Księga Jeremiasza 17,7",
+   "text": "Błogosławiony człowiek, który ufa PANU, a którego nadzieją jest PAN."
+  },
+  {
+   "ref": "Psalm 4,8",
+   "text": "W spokoju się położę i zasnę, bo ty sam, PANIE, sprawiasz, że mieszkam bezpiecznie."
+  },
+  {
+   "ref": "List do Efezjan 1,3",
+   "text": "Błogosławiony niech będzie Bóg i Ojciec naszego Pana Jezusa Chrystusa, który pobłogosławił nas wszelkim duchowym błogosławieństwem w miejscach niebiańskich w Chrystusie."
+  },
+  {
+   "ref": "List do Rzymian 15,13",
+   "text": "A Bóg nadziei niech was napełni wszelką radością i pokojem w wierze, abyście obfitowali w nadzieję przez moc Ducha Świętego."
+  },
+  {
+   "ref": "2 List do Koryntian 13,14",
+   "text": "Łaska Pana Jezusa Chrystusa, miłość Boga i wspólnota Ducha Świętego niech będzie z wami wszystkimi. Amen."
+  },
+  {
+   "ref": "2 List do Tesaloniczan 3,16",
+   "text": "A sam Pan pokoju niech was obdarza pokojem zawsze i na wszelki sposób. Pan niech będzie z wami wszystkimi."
+  },
+  {
+   "ref": "3 List Jana 2",
+   "text": "Umiłowany, pragnę przede wszystkim, aby ci się dobrze powodziło i abyś był zdrowy, tak jak dobrze się powodzi twojej duszy."
+  },
+  {
+   "ref": "List Judy 24–25",
+   "text": "A temu, który może was ustrzec od upadku i z radością przedstawić jako nienagannych przed obliczem swojej chwały; jedynemu mądremu Bogu, naszemu Zbawicielowi, niech będzie chwała i majestat, moc i władza, teraz i po wszystkie wieki. Amen."
+  },
+  {
+   "ref": "Apokalipsa 1,8",
+   "text": "Ja jestem Alfa i Omega, początek i koniec, mówi Pan, który jest i który był, i który ma przyjść, Wszechmogący."
+  },
+  {
+   "ref": "Apokalipsa 1,17–18",
+   "text": "Gdy go zobaczyłem, padłem do jego stóp jak martwy i położył na mnie swą prawą rękę, mówiąc mi: Nie bój się! Ja jestem pierwszy i ostatni; i żyjący, a byłem umarły. A oto żyję na wieki wieków i mam klucze piekła i śmierci."
+  },
+  {
+   "ref": "Apokalipsa 3,20",
+   "text": "Oto stoję u drzwi i pukam. Jeśli ktoś usłyszy mój głos i otworzy drzwi, wejdę do niego i spożyję z nim wieczerzę, a on ze mną."
+  },
+  {
+   "ref": "Apokalipsa 4,8",
+   "text": "Święty, święty, święty, Pan Bóg Wszechmogący, ten, który był i który jest, i który ma przyjść."
+  },
+  {
+   "ref": "Apokalipsa 5,12",
+   "text": "Godzien jest Baranek zabity wziąć moc i bogactwo, i mądrość, i siłę, i cześć, i chwałę, i błogosławieństwo."
+  },
+  {
+   "ref": "Apokalipsa 7,17",
+   "text": "Ponieważ Baranek, który jest pośrodku tronu, będzie ich pasł i poprowadzi ich do żywych źródeł wód, i otrze Bóg wszelką łzę z ich oczu."
+  },
+  {
+   "ref": "Apokalipsa 11,15",
+   "text": "I zatrąbił siódmy anioł, i odezwały się donośne głosy w niebie mówiące: Królestwa świata stały się królestwami naszego Pana i jego Chrystusa i będzie królować na wieki wieków."
+  },
+  {
+   "ref": "Apokalipsa 21,4",
+   "text": "I otrze Bóg wszelką łzę z ich oczu, i śmierci już nie będzie ani smutku, ani krzyku, ani bólu nie będzie, bo pierwsze rzeczy przeminęły."
+  },
+  {
+   "ref": "Apokalipsa 21,5",
+   "text": "A zasiadający na tronie powiedział: Oto wszystko czynię nowe. I powiedział do mnie: Napisz, bo te słowa są wiarygodne i prawdziwe."
+  },
+  {
+   "ref": "Apokalipsa 22,12–13",
+   "text": "A oto przyjdę wkrótce, a moja zapłata jest ze mną, aby oddać każdemu według jego uczynków. Ja jestem Alfa i Omega, początek i koniec, pierwszy i ostatni."
+  },
+  {
+   "ref": "Apokalipsa 22,17",
+   "text": "A Duch i oblubienica mówią: Przyjdź! A kto słyszy, niech powie: Przyjdź! A kto pragnie, niech przyjdzie, a kto chce, niech darmo weźmie wodę życia."
+  },
+  {
+   "ref": "Apokalipsa 22,20",
+   "text": "Tak mówi ten, który zaświadcza o tym: Zaprawdę, przyjdę wkrótce. Amen! O tak, przyjdź, Panie Jezu!"
+  }
+ ]
+}

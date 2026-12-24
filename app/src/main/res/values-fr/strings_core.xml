@@ -26,7 +26,7 @@
     <string name="server_err_variant_unavailable">Cette transcription n’a pas cette version.</string>
     <string name="server_err_lyrics_unavailable">Cette transcription n’a pas de paroles.</string>
     <string name="server_err_database_unavailable">La base de données du serveur est indisponible. Réessayez dans un instant.</string>
-    <string name="server_err_no_stripe_customer">Rien n’a été acheté ici avec ce compte.</string>
+    <string name="server_err_no_customer">Rien n’a été acheté ici avec ce compte.</string>
     <string name="server_err_no_subscription">Aucune formule n’est en cours.</string>
     <string name="server_err_change_unavailable">Cette formule ne peut pas être modifiée pour le moment.</string>
     <string name="server_err_subscription_exists">Cette formule est déjà en cours.</string>
