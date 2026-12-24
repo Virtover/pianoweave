@@ -112,9 +112,9 @@
     <string name="shop_subscribe">Subskrybuj</string>
     <string name="shop_upgrade">Ulepsz</string>
     <string name="shop_switch">Zmień</string>
-    <string name="shop_resubscribe">Subskrybuj ponownie</string>
-    <string name="shop_fix_payment">Zaktualizuj płatność</string>
-    <string name="shop_manage_or_cancel">Zarządzaj lub anuluj</string>
+    <string name="shop_resubscribe">Wznów plan</string>
+    <string name="shop_fix_payment">Popraw płatność</string>
+    <string name="shop_manage_or_cancel">Zarządzaj planem</string>
     <string name="shop_chip_current">Obecny</string>
     <string name="shop_chip_scheduled">Zaplanowany</string>
     <plurals name="shop_pack_minutes">
@@ -127,7 +127,7 @@
     <string name="shop_packs_note">Kupione kredyty nigdy nie wygasają; są zużywane po kredytach planu lub darmowych.</string>
     <string name="shop_plan_named">Plan %1$s</string>
     <plurals name="shop_purchased_kept"><item quantity="one">Zachowane kupione kredyty: %1$d</item><item quantity="few">Zachowane kupione kredyty: %1$d</item><item quantity="many">Zachowane kupione kredyty: %1$d</item><item quantity="other">Zachowane kupione kredyty: %1$d</item></plurals>
-    <plurals name="shop_credits_kept"><item quantity="one">Zachowane kredyty: %1$d</item><item quantity="few">Zachowane kredyty: %1$d</item><item quantity="many">Zachowane kredyty: %1$d</item><item quantity="other">Zachowane kredyty: %1$d</item></plurals>
+    <plurals name="shop_credits_kept"><item quantity="one">W zapasie: %1$d</item><item quantity="few">W zapasie: %1$d</item><item quantity="many">W zapasie: %1$d</item><item quantity="other">W zapasie: %1$d</item></plurals>
 
     <plurals name="pill_credits_count"><item quantity="one">%1$d kredyt</item><item quantity="few">%1$d kredyty</item><item quantity="many">%1$d kredytów</item><item quantity="other">%1$d kredytu</item></plurals>
     <plurals name="pill_credits_owed"><item quantity="one">Dług: %1$d kredyt</item><item quantity="few">Dług: %1$d kredyty</item><item quantity="many">Dług: %1$d kredytów</item><item quantity="other">Dług: %1$d kredytu</item></plurals>
@@ -290,7 +290,7 @@
     <string name="trim_end_later">Zakończ sekundę później</string>
     <string name="trim_part_of">Fragment: %1$s z %2$s</string>
     <string name="trim_whole_song">Cały utwór</string>
-    <string name="trim_use_part">Użyj tego fragmentu</string>
+    <string name="trim_use_part">Użyj fragmentu</string>
 
     <string name="server_title">Ustawienia serwera</string>
     <string name="server_intro">Wybierz serwer, który zamienia utwory na MIDI.</string>

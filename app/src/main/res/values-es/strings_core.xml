@@ -128,7 +128,7 @@
     <string name="keyboard_range_all">Las 88</string>
     <string name="keyboard_range_song">Canción</string>
     <string name="keyboard_range_follow">Seguir</string>
-    <string name="keyboard_range_custom">A medida</string>
+    <string name="keyboard_range_custom">Manual</string>
     <string name="server_status_online">Conectado</string>
     <string name="server_status_offline">Sin conexión</string>
     <string name="server_status_no_internet">Sin internet</string>

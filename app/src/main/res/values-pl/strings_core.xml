@@ -129,10 +129,10 @@
     <string name="export_saved_to_downloads">Zapisano w Pobranych: %1$s</string>
     <string name="export_failed">Eksport nie powiódł się: %1$s</string>
 
-    <string name="keyboard_range_all">Wszystkie</string>
+    <string name="keyboard_range_all">Pełna</string>
     <string name="keyboard_range_song">Utwór</string>
-    <string name="keyboard_range_follow">Za muzyką</string>
-    <string name="keyboard_range_custom">Własny</string>
+    <string name="keyboard_range_follow">Auto</string>
+    <string name="keyboard_range_custom">Własna</string>
     <string name="server_status_online">Online</string>
     <string name="server_status_offline">Offline</string>
     <string name="server_status_no_internet">Brak internetu</string>

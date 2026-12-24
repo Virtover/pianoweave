@@ -17,6 +17,11 @@ class TestData(app: Context) : ContextWrapper(app) {
     private val names = HashSet<String>()
 
     override fun getApplicationContext(): Context = this
+
+    // Up to Android 13 a Context hands these to its application context, which is this one: without end
+    override fun registerComponentCallbacks(callback: android.content.ComponentCallbacks?) = baseContext.applicationContext.registerComponentCallbacks(callback)
+
+    override fun unregisterComponentCallbacks(callback: android.content.ComponentCallbacks?) = baseContext.applicationContext.unregisterComponentCallbacks(callback)
     override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
         names += name
         return baseContext.getSharedPreferences("$NAME.$name", mode)

@@ -113,7 +113,7 @@
     <!-- fits 24: pill button on a plan card -->
     <string name="shop_resubscribe">Se réabonner</string>
     <!-- fits 24: pill button on a plan card -->
-    <string name="shop_fix_payment">Corriger le paiement</string>
+    <string name="shop_fix_payment">Régler le paiement</string>
     <!-- fits 24: pill button on the running plan's card -->
     <string name="shop_manage_or_cancel">Gérer ou résilier</string>
     <!-- fits 11: badge beside the plan name, with an icon -->
@@ -158,9 +158,9 @@
     <string name="cancel_body_transcription">Voulez-vous vraiment annuler cette transcription ? La progression (%1$d %%) sera perdue.</string>
     <string name="cancel_body_transcription_billed">Voulez-vous vraiment annuler cette transcription ? La progression (%1$d %%) sera perdue et une partie de vos crédits sera consommée pour le travail déjà effectué.</string>
     <!-- fits 16: half-width button beside "Cancel Job"; may wrap to two lines -->
-    <string name="cancel_keep_arranging">Poursuivre l’arrangement</string>
+    <string name="cancel_keep_arranging">Ne pas annuler</string>
     <!-- fits 18: half-width button beside "Cancel Job"; may wrap to two lines -->
-    <string name="cancel_keep_transcribing">Poursuivre la transcription</string>
+    <string name="cancel_keep_transcribing">Ne pas annuler</string>
     <!-- fits 12: half-width button beside the "Keep" button; may wrap to two lines -->
     <string name="cancel_job">Annuler</string>
 
@@ -179,7 +179,7 @@
     <!-- fits 14: half-width button -->
     <string name="credits_needed_open_shop">Boutique</string>
     <!-- fits 14: half-width button -->
-    <string name="credits_needed_buy">Acheter des crédits</string>
+    <string name="credits_needed_buy">Acheter</string>
     <plurals name="credits_needed_have">
         <item quantity="one">Cette transcription demande %2$s (1 crédit = 1 minute), mais il ne vous reste que %1$d crédit.</item>
         <item quantity="other">Cette transcription demande %2$s (1 crédit = 1 minute), mais il ne vous reste que %1$d crédits.</item>
@@ -229,9 +229,9 @@
     <string name="overlap_whole_song">Le morceau entier</string>
     <string name="overlap_make_anyway">Continuer quand même ? Les deux restent dans votre bibliothèque.</string>
     <!-- fits 18: half-width button; may wrap to two lines -->
-    <string name="overlap_arrange_anyway">Arranger quand même</string>
+    <string name="overlap_arrange_anyway">Arranger</string>
     <!-- fits 20: half-width button; may wrap to two lines -->
-    <string name="overlap_transcribe_anyway">Transcrire quand même</string>
+    <string name="overlap_transcribe_anyway">Transcrire</string>
 
     <string name="support_default_message">La transcription est gratuite pour le moment. Si vous souhaitez me soutenir, j’y serais très sensible.</string>
     <string name="support_title">Soutenir Piano Weave</string>
@@ -293,7 +293,7 @@
     <string name="trim_end_later">Finir une seconde plus tard</string>
     <string name="trim_part_of">Extrait : %1$s sur %2$s</string>
     <!-- fits 16: button beside "Use this part"; wraps to two lines -->
-    <string name="trim_whole_song">Morceau entier</string>
+    <string name="trim_whole_song">En entier</string>
     <!-- fits 20: button beside "Whole song"; wraps to two lines -->
     <string name="trim_use_part">Utiliser l’extrait</string>
 

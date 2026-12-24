@@ -2,7 +2,7 @@
 <resources>
     <string name="comp_mic_title">Permissão de microfone necessária</string>
     <string name="comp_mic_body">%1$s Abra as Configurações para ativar o acesso ao microfone.</string>
-    <string name="comp_mic_open_settings">Abrir Configurações</string>
+    <string name="comp_mic_open_settings">Abrir Config.</string>
     <string name="comp_nogoogle_title">Nenhuma conta Google</string>
     <string name="comp_nogoogle_body">O Piano Weave precisa de uma conta Google neste dispositivo para você entrar. Adicione uma nas configurações do dispositivo, depois volte e tente de novo.</string>
     <string name="comp_nogoogle_add">Adicionar conta</string>
@@ -76,7 +76,7 @@
     <string name="comp_conn_library_keeps_trying">As músicas da sua biblioteca continuam tocando sem ele. O app continua tentando, e esta mensagem se fecha assim que houver conexão.</string>
     <string name="comp_conn_try_again">Tentar de novo</string>
     <string name="comp_conn_internet_settings">Configurar internet</string>
-    <string name="comp_conn_server_settings">Configurar servidor</string>
+    <string name="comp_conn_server_settings">Config. servidor</string>
 
     <string name="comp_song_midi_file">Arquivo MIDI</string>
     <string name="comp_song_mode_piano">Piano</string>
@@ -97,7 +97,7 @@
 
     <string name="comp_ann_message">Mensagem</string>
     <string name="comp_ann_dismiss">Dispensar</string>
-    <string name="comp_ann_move_to_settings">Mover para Configurações</string>
+    <string name="comp_ann_move_to_settings">Mover para Config.</string>
     <string name="comp_ann_restore">Mostrar de novo na tela Transcrever</string>
     <string name="comp_ann_open_link">Abrir link</string>
     <string name="comp_ann_messages">Mensagens</string>
@@ -119,8 +119,8 @@
     <string name="comp_terms_title_both">Atualização dos Termos e da Privacidade</string>
     <string name="comp_terms_title_terms">Atualização dos Termos de Serviço</string>
     <string name="comp_terms_title_privacy">Atualização da Política de Privacidade</string>
-    <string name="comp_terms_read_terms">Ler os novos Termos</string>
-    <string name="comp_terms_read_policy">Ler a nova Política</string>
+    <string name="comp_terms_read_terms">Novos Termos</string>
+    <string name="comp_terms_read_policy">Nova Política</string>
     <string name="comp_terms_read_privacy">Ler nova Política de Privacidade</string>
     <string name="comp_terms_got_it">Entendi</string>
     <string name="comp_terms_notice_both_same">Novos Termos de Serviço e uma nova Política de Privacidade entram em vigor em %1$s. O que muda está listado no início de cada um.\n\nAté lá, valem os atuais.</string>
@@ -188,9 +188,9 @@
     <string name="theme_zeal">O zelo da tua casa</string>
     <string name="theme_the_cup">O cálice</string>
     <string name="theme_out_of_the_depths">Das profundezas</string>
-    <string name="theme_sparrow_alone">Pardal no telhado</string>
+    <string name="theme_sparrow_alone">Noite solitária</string>
     <string name="theme_wayfarer">Peregrino</string>
-    <string name="theme_sleeper">Adormecido</string>
+    <string name="theme_sleeper">Tu que dormes</string>
     <string name="theme_glass_darkly">Por espelho, em enigma</string>
     <string name="theme_broom_tree">Sob o zimbro</string>
     <string name="theme_whiter_than_snow">Mais alvo que a neve</string>
@@ -206,7 +206,7 @@
     <string name="theme_group_depths">Das profundezas</string>
     <string name="theme_group_mercy">Misericórdia e retorno</string>
     <string name="theme_group_hope_love">Esperança e amor</string>
-    <string name="theme_group_awe_wonder">Temor e encanto</string>
+    <string name="theme_group_awe_wonder">Temor e admiração</string>
     <string name="theme_group_peace_rest">Paz e descanso</string>
     <string name="theme_group_faithfulness">Fidelidade</string>
     <string name="theme_group_evening_night">Tarde e noite</string>

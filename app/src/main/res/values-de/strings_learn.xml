@@ -105,8 +105,8 @@
     <string name="shop_upgrade">Upgrade</string>
     <string name="shop_switch">Wechseln</string>
     <string name="shop_resubscribe">Erneut abonnieren</string>
-    <string name="shop_fix_payment">Zahlungsproblem beheben</string>
-    <string name="shop_manage_or_cancel">Verwalten oder kündigen</string>
+    <string name="shop_fix_payment">Zahlung prüfen</string>
+    <string name="shop_manage_or_cancel">Abo verwalten</string>
     <string name="shop_chip_current">Aktuell</string>
     <string name="shop_chip_scheduled">Geplant</string>
     <plurals name="shop_pack_minutes">
@@ -117,7 +117,7 @@
     <string name="shop_packs_note">Gekaufte Credits verfallen nie; sie werden nach den Abo- oder Gratis-Credits verbraucht.</string>
     <string name="shop_plan_named">Abo: %1$s</string>
     <plurals name="shop_purchased_kept"><item quantity="one">%1$d gekaufter Credit bleibt erhalten</item><item quantity="other">%1$d gekaufte Credits bleiben erhalten</item></plurals>
-    <plurals name="shop_credits_kept"><item quantity="one">%1$d Credit bleibt erhalten</item><item quantity="other">%1$d Credits bleiben erhalten</item></plurals>
+    <plurals name="shop_credits_kept"><item quantity="one">%1$d Credit bleibt</item><item quantity="other">%1$d Credits bleiben</item></plurals>
 
     <plurals name="pill_credits_count"><item quantity="one">%1$d Credit</item><item quantity="other">%1$d Credits</item></plurals>
     <plurals name="pill_credits_owed"><item quantity="one">Minus %1$d Credit</item><item quantity="other">Minus %1$d Credits</item></plurals>
@@ -204,8 +204,8 @@
     </plurals>
     <string name="overlap_whole_song">Der ganze Song</string>
     <string name="overlap_make_anyway">Trotzdem erstellen? Beide bleiben in deiner Bibliothek.</string>
-    <string name="overlap_arrange_anyway">Trotzdem arrangieren</string>
-    <string name="overlap_transcribe_anyway">Trotzdem transkribieren</string>
+    <string name="overlap_arrange_anyway">Arrangieren</string>
+    <string name="overlap_transcribe_anyway">Transkribieren</string>
 
     <string name="support_default_message">Die Transkription ist im Moment kostenlos. Wenn du mich unterstützen möchtest, wäre ich dir dankbar.</string>
     <string name="support_title">Piano Weave unterstützen</string>
@@ -358,7 +358,7 @@
     <string name="progress_arranging">Arrangiere</string>
     <string name="progress_transcribing">Transkribiere</string>
     <string name="progress_retention">Wenn du die App während der Transkription schließt und dich nicht innerhalb von %1$s wieder verbindest, wird das Ergebnis vom Server gelöscht, und die verbrauchten Credits sind verloren.</string>
-    <string name="progress_processing">Verarbeitung …</string>
+    <string name="progress_processing">In Arbeit …</string>
     <string name="progress_cancelling">Abbruch …</string>
     <string name="progress_failed">Transkription fehlgeschlagen</string>
     <string name="progress_close_error">Fehler schließen</string>

@@ -110,7 +110,7 @@
     <string name="shop_switch">Trocar</string>
     <string name="shop_resubscribe">Assinar de novo</string>
     <string name="shop_fix_payment">Corrigir pagamento</string>
-    <string name="shop_manage_or_cancel">Gerenciar ou cancelar</string>
+    <string name="shop_manage_or_cancel">Gerenciar plano</string>
     <string name="shop_chip_current">Atual</string>
     <string name="shop_chip_scheduled">Agendado</string>
     <plurals name="shop_pack_minutes">
@@ -146,8 +146,8 @@
     <string name="cancel_body_ensemble_billed">Tem certeza de que quer cancelar esta transcrição de conjunto? O progresso (%1$d%%) será perdido e parte dos seus créditos será consumida pelo trabalho já processado.</string>
     <string name="cancel_body_transcription">Tem certeza de que quer cancelar esta transcrição? O progresso (%1$d%%) será perdido.</string>
     <string name="cancel_body_transcription_billed">Tem certeza de que quer cancelar esta transcrição? O progresso (%1$d%%) será perdido e parte dos seus créditos será consumida pelo trabalho já processado.</string>
-    <string name="cancel_keep_arranging">Continuar o arranjo</string>
-    <string name="cancel_keep_transcribing">Continuar transcrevendo</string>
+    <string name="cancel_keep_arranging">Não cancelar</string>
+    <string name="cancel_keep_transcribing">Não cancelar</string>
     <string name="cancel_job">Cancelar</string>
 
     <string name="discard_title_recording">Descartar gravação?</string>
@@ -160,7 +160,7 @@
 
     <string name="credits_needed_title">Mais créditos necessários</string>
     <string name="credits_needed_open_shop">Abrir a loja</string>
-    <string name="credits_needed_buy">Comprar créditos</string>
+    <string name="credits_needed_buy">Comprar</string>
     <plurals name="credits_needed_have">
         <item quantity="one">Esta transcrição exige %2$s (1 crédito = 1 minuto), mas você só tem %1$d crédito.</item>
         <item quantity="many">Esta transcrição exige %2$s (1 crédito = 1 minuto), mas você só tem %1$d de créditos.</item>
@@ -219,8 +219,8 @@
     </plurals>
     <string name="overlap_whole_song">A música inteira</string>
     <string name="overlap_make_anyway">Fazer mesmo assim? Todas as versões ficam na sua biblioteca.</string>
-    <string name="overlap_arrange_anyway">Arranjar mesmo assim</string>
-    <string name="overlap_transcribe_anyway">Transcrever mesmo assim</string>
+    <string name="overlap_arrange_anyway">Arranjar</string>
+    <string name="overlap_transcribe_anyway">Transcrever</string>
 
     <string name="support_default_message">A transcrição está grátis no momento. Se quiser me apoiar, agradeço de coração.</string>
     <string name="support_title">Apoie o Piano Weave</string>
@@ -273,7 +273,7 @@
     <string name="trim_end_earlier">Terminar um segundo antes</string>
     <string name="trim_end_later">Terminar um segundo depois</string>
     <string name="trim_part_of">Trecho: %1$s de %2$s</string>
-    <string name="trim_whole_song">Música inteira</string>
+    <string name="trim_whole_song">Inteira</string>
     <string name="trim_use_part">Usar este trecho</string>
 
     <string name="server_title">Configurações do servidor</string>
@@ -374,7 +374,7 @@
     <string name="progress_arranging">Arranjando</string>
     <string name="progress_transcribing">Transcrevendo</string>
     <string name="progress_retention">Se você fechar o app durante a transcrição e não se reconectar em até %1$s, o resultado será excluído do servidor e os créditos gastos serão perdidos.</string>
-    <string name="progress_processing">Processando...</string>
+    <string name="progress_processing">Em curso…</string>
     <string name="progress_cancelling">Cancelando...</string>
     <string name="progress_failed">Falha na transcrição</string>
     <string name="progress_close_error">Fechar erro</string>

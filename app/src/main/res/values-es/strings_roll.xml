@@ -11,7 +11,7 @@
     <string name="storage_on_device">Guardado en el dispositivo</string>
     <string name="storage_sync_error">Error de sincronización</string>
     <string name="storage_online">En línea</string>
-    <string name="storage_back_up_to_drive">Copia de seguridad en Drive</string>
+    <string name="storage_back_up_to_drive">Copiar a Drive</string>
     <string name="storage_title">Biblioteca MIDI</string>
     <plurals name="storage_tracks">
         <item quantity="one">%1$d pista</item>

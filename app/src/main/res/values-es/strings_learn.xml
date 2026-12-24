@@ -104,9 +104,9 @@
     <string name="shop_subscribe">Suscribirse</string>
     <string name="shop_upgrade">Mejorar plan</string>
     <string name="shop_switch">Cambiar</string>
-    <string name="shop_resubscribe">Volver a suscribirse</string>
+    <string name="shop_resubscribe">Reactivar plan</string>
     <string name="shop_fix_payment">Corregir el pago</string>
-    <string name="shop_manage_or_cancel">Gestionar o cancelar</string>
+    <string name="shop_manage_or_cancel">Gestionar plan</string>
     <string name="shop_chip_current">Actual</string>
     <string name="shop_chip_scheduled">Programado</string>
     <plurals name="shop_pack_minutes">
@@ -155,7 +155,7 @@
 
     <string name="credits_needed_title">Faltan créditos</string>
     <string name="credits_needed_open_shop">Abrir tienda</string>
-    <string name="credits_needed_buy">Comprar créditos</string>
+    <string name="credits_needed_buy">Comprar</string>
     <plurals name="credits_needed_have">
         <item quantity="one">Esta transcripción requiere %2$s (1 crédito = 1 minuto), pero solo te queda %1$d crédito.</item>
         <item quantity="other">Esta transcripción requiere %2$s (1 crédito = 1 minuto), pero solo te quedan %1$d créditos.</item>
@@ -204,8 +204,8 @@
     </plurals>
     <string name="overlap_whole_song">La canción entera</string>
     <string name="overlap_make_anyway">¿Continuar de todos modos? Ambas versiones se quedarán en tu biblioteca.</string>
-    <string name="overlap_arrange_anyway">Hacer el arreglo de todos modos</string>
-    <string name="overlap_transcribe_anyway">Transcribir de todos modos</string>
+    <string name="overlap_arrange_anyway">Arreglar igual</string>
+    <string name="overlap_transcribe_anyway">Transcribir igual</string>
 
     <string name="support_default_message">Por ahora la transcripción es gratuita. Si quieres apoyarme, te lo agradeceré mucho.</string>
     <string name="support_title">Apoya Piano Weave</string>
@@ -257,7 +257,7 @@
     <string name="trim_end_earlier">Terminar un segundo antes</string>
     <string name="trim_end_later">Terminar un segundo después</string>
     <string name="trim_part_of">Parte: %1$s de %2$s</string>
-    <string name="trim_whole_song">Canción entera</string>
+    <string name="trim_whole_song">Entera</string>
     <string name="trim_use_part">Usar esta parte</string>
 
     <string name="server_title">Ajustes del servidor</string>
@@ -358,7 +358,7 @@
     <string name="progress_arranging">Arreglo</string>
     <string name="progress_transcribing">Transcribiendo</string>
     <string name="progress_retention">Si cierras la app durante la transcripción y no te vuelves a conectar en un plazo de %1$s, el resultado se eliminará del servidor y los créditos gastados se perderán.</string>
-    <string name="progress_processing">Procesando...</string>
+    <string name="progress_processing">En curso…</string>
     <string name="progress_cancelling">Cancelando...</string>
     <string name="progress_failed">Falló la transcripción</string>
     <string name="progress_close_error">Cerrar el error</string>

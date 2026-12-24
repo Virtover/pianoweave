@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -85,7 +86,8 @@ internal class Screen(val name: String, val lying: Boolean = false, val steps: L
  *
  * `-e shots true` keeps pictures of a few screens in the app's external cache (`language_shots`); `-e screens shop,learn`
  * draws only the screens whose names have one of these words (`_` for a space); `-e least 0.8` also lists each text that
- * is under 0.8 of its usual size in normal type; `-e type normal` draws them only in normal type; `-e width 360` lays them
+ * is under 0.8 of its usual size in normal type, words of a small button on more lines than in English, choices of unlike
+ * sizes, and buttons that left the line they share in English; `-e type normal` draws them only in normal type; `-e width 360` lays them
  * out for a phone so wide.
  */
 @RunWith(AndroidJUnit4::class)
@@ -172,6 +174,21 @@ class LanguageLayoutTest {
         }
     }
 
+    /** The places of the English texts, by step, for [movedUnder]. */
+    private val englishPlaces = HashMap<String, Map<String, Triple<Boolean, Rect, String>>>()
+
+    /** Buttons that stand beside a text in English, but above or under it here. */
+    private fun movedUnder(step: String, language: Language, here: Map<String, Triple<Boolean, Rect, String>>, dp: Float): List<TextFault> {
+        if (language == Language.ENGLISH) { englishPlaces[step] = here; return emptyList() }
+        val english = englishPlaces[step] ?: return emptyList()
+        fun near(a: String, b: String) = a.split('.').zip(b.split('.')).takeWhile { it.first == it.second }.size >= minOf(a.count { it == '.' }, b.count { it == '.' }) - 3
+        return english.filter { it.value.first && it.key in here }.mapNotNull { (at, button) ->
+            val beside = english.filter { (k, t) -> k != at && k in here && near(k, at) && abs(t.second.center.y - button.second.center.y) < 6 * dp }.keys
+            beside.firstOrNull { abs(here.getValue(it).second.center.y - here.getValue(at).second.center.y) > 16 * dp }
+                ?.let { TextFault(at, "left its line", here.getValue(at).third, "beside \"${here.getValue(it).third}\" in English") }
+        }
+    }
+
     private fun settle() = repeat(3) {
         rule.mainClock.advanceTimeBy(700)
         rule.waitForIdle()
@@ -205,7 +222,9 @@ class LanguageLayoutTest {
             val leastShare = if (scale > 1f) 0f else arguments.getString("least")?.toFloat() ?: 0f
             var count = 0
             rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).forEachIndexed { i, root ->
-                val faults = rule.runOnUiThread { TextFaults(root, "$i", dp, oneLine, leastShare).run { find().also { count += this.count } } }
+                val faults = rule.runOnUiThread { TextFaults(root, "$i", dp, oneLine, leastShare).run {
+                    find().also { count += this.count } + if (leastShare > 0f) movedUnder("$step $i", language, places, dp) else emptyList()
+                } }
                 faults.mapTo(found) { step to it }
             }
             assertTrue("nothing drawn", count > 0)

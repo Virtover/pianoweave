@@ -3,7 +3,7 @@
     <string name="comp_mic_title">Autorisation du microphone requise</string>
     <string name="comp_mic_body">%1$s Ouvrez les paramètres pour autoriser l’accès au microphone.</string>
     <!-- fits 24: a half-width button, wraps to two lines; opens the phone's settings -->
-    <string name="comp_mic_open_settings">Ouvrir les paramètres</string>
+    <string name="comp_mic_open_settings">Paramètres</string>
     <string name="comp_nogoogle_title">Aucun compte Google</string>
     <string name="comp_nogoogle_body">Piano Weave a besoin d’un compte Google sur cet appareil pour vous connecter. Ajoutez-en un dans les paramètres de l’appareil, puis revenez et réessayez.</string>
     <!-- fits 24: a half-width button, wraps to two lines -->
@@ -89,9 +89,9 @@
     <!-- fits 24: a half-width button, wraps to two lines -->
     <string name="comp_conn_try_again">Réessayer</string>
     <!-- fits 24: a half-width button, wraps to two lines; opens the phone's Wi-Fi panel -->
-    <string name="comp_conn_internet_settings">Paramètres Internet</string>
+    <string name="comp_conn_internet_settings">Options Internet</string>
     <!-- fits 24: a half-width button, wraps to two lines; opens the app's server settings -->
-    <string name="comp_conn_server_settings">Paramètres du serveur</string>
+    <string name="comp_conn_server_settings">Paramètres</string>
 
     <string name="comp_song_midi_file">Fichier MIDI</string>
     <!-- fits 15: a small tag; the long name is hidden in portrait -->
@@ -118,7 +118,7 @@
     <!-- fits 24: a button, wraps to two lines -->
     <string name="comp_ann_dismiss">Ignorer</string>
     <!-- fits 24: a button, wraps to two lines -->
-    <string name="comp_ann_move_to_settings">Mettre dans Paramètres</string>
+    <string name="comp_ann_move_to_settings">Vers Paramètres</string>
     <string name="comp_ann_restore">Afficher de nouveau sur l’écran Transcrire</string>
     <!-- fits 24: a button beside another; wraps to two lines -->
     <string name="comp_ann_open_link">Ouvrir le lien</string>
@@ -146,9 +146,9 @@
     <string name="comp_terms_title_terms">Mise à jour des conditions d’utilisation</string>
     <string name="comp_terms_title_privacy">Mise à jour de la politique de confidentialité</string>
     <!-- fits 24: a half-width button, wraps to two lines -->
-    <string name="comp_terms_read_terms">Nouvelles conditions</string>
+    <string name="comp_terms_read_terms">Conditions</string>
     <!-- fits 24: a half-width button, wraps to two lines -->
-    <string name="comp_terms_read_policy">Nouvelle politique</string>
+    <string name="comp_terms_read_policy">Politique</string>
     <!-- fits 32: a half-width button, wraps to two lines -->
     <string name="comp_terms_read_privacy">Lire la nouvelle politique</string>
     <!-- fits 24: a full-width or half-width button -->
@@ -252,11 +252,11 @@
     <!-- fits 30 -->
     <string name="theme_out_of_the_depths">Du fond de l’abîme</string>
     <!-- fits 30 -->
-    <string name="theme_sparrow_alone">Oiseau solitaire sur un toit</string>
+    <string name="theme_sparrow_alone">Nuit solitaire</string>
     <!-- fits 30 -->
     <string name="theme_wayfarer">Voyageur</string>
     <!-- fits 30 -->
-    <string name="theme_sleeper">Dormeur</string>
+    <string name="theme_sleeper">Toi qui dors</string>
     <!-- fits 30 -->
     <string name="theme_glass_darkly">Dans un miroir, obscurément</string>
     <!-- fits 30 -->

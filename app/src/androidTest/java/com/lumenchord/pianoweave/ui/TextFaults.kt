@@ -27,10 +27,14 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
     private val texts = ArrayList<Box>()
     private val buttons = ArrayList<Box>()
     private val faults = ArrayList<TextFault>()
+    private val choiceSizes = HashMap<Int, Float>()
     /** What scrolls: sideways, up and down. */
     private val scrollers = HashMap<Int, Pair<Boolean, Boolean>>()
 
     val count get() = texts.size
+
+    /** The words of small buttons (true) and all others, by their place: to compare a language's rows with English ones. */
+    val places = HashMap<String, Triple<Boolean, Rect, String>>()
     /** The size of the last text [drawn] before it sized itself. */
     private var usual: Float? = null
 
@@ -124,6 +128,15 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
         val size = layout.layoutInput.run { style.fontSize.value * density.fontScale }
         if (text in oneLine && size < LEAST_SIZE) fault("too small", "%.1f dp".format(size))
         usual?.let { if (layout.layoutInput.style.fontSize.value < it * leastShare) fault("shrunk", "%.1f of %.1f sp".format(layout.layoutInput.style.fontSize.value, it)) }
+        // The button the words are in: small, so not a card or a row with an explanation
+        val button = generateSequence(node) { it.parent }.take(4).firstOrNull { it.config.getOrNull(SemanticsActions.OnClick) != null }
+            ?.takeIf { it.size.height < 72 * dp && it.size.width < 300 * dp }
+        if (leastShare > 0f && button != null && layout.lineCount > 1) fault("button on more lines", "${layout.lineCount}")
+        // Choices side by side have words of one size
+        if (leastShare > 0f && button?.config?.getOrNull(SemanticsProperties.Selected) != null) {
+            val first = choiceSizes.getOrPut(button.parent?.id ?: 0) { size }
+            if (kotlin.math.abs(first - size) > 0.3f) fault("choices of unlike sizes", "%.1f and %.1f dp".format(first, size))
+        }
         brokenAt(layout)?.let { at ->
             fault("broken word", text.substring(0, at).takeLastWhile { it.isLetterOrDigit() } + "|" + text.substring(at).takeWhile { it.isLetterOrDigit() })
         }
@@ -133,6 +146,7 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
         val letters = letters(layout)
         val from = window.localPositionOf(own, letters.topLeft)
         val whole = Rect(from, window.localPositionOf(own, letters.bottomRight))
+        places[place] = Triple(button != null, whole, text)
         texts += Box(node, place, text, whole, whole.intersect(node.boundsInRoot), scroller)
 
         // A step's number in its small circle hangs over the corner of what it marks, by design

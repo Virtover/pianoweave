@@ -3,6 +3,8 @@ package com.lumenchord.pianoweave.ui.screens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
 import com.lumenchord.pianoweave.ui.components.AccentButton
 import androidx.compose.ui.graphics.Color
 import com.lumenchord.pianoweave.ui.components.DialogHeader
@@ -474,19 +476,8 @@ fun StorageScreen(
             }
         } else {
             // Portrait Header
-            // In large type, or on the smallest phones, the buttons go under the title
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                itemVerticalAlignment = Alignment.CenterVertically
-            ) {
-                OneLineTitle(
-                    text = stringResource(R.string.storage_title),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, color = libraryTitleColor()),
-                    minFontSize = 16.sp,
-                    modifier = Modifier.padding(end = 8.dp)
-                )
-
+            @Composable
+            fun Buttons() {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -518,33 +509,69 @@ fun StorageScreen(
                 }
             }
 
-            // Portrait Sub-header bar (Status, Track Count & Cloud Sync toggle); in large type the link goes under them
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp),
-                itemVerticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    CloudStatusBadge()
-
-                    Text("•", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-                    Text(
-                        text = plural(R.plurals.storage_tracks, songs.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        autoSize = wholeWords(11.sp)
-                    )
+            // Beside the title if it keeps (nearly) its size there; else beside the status, under a title of full size
+            val titleStyle = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold, color = libraryTitleColor())
+            val measurer = rememberTextMeasurer()
+            val density = LocalDensity.current
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val titleSize = with(density) {
+                    val title = measurer.measure(stringResource(R.string.storage_title), titleStyle, maxLines = 1).size.width.toDp()
+                    val import = measurer.measure(
+                        stringResource(R.string.storage_import),
+                        MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1
+                    ).size.width.toDp()
+                    // The import button around its word, the refresh button, and a gap after the title; 2 dp for rounding
+                    val room = maxWidth - import - 49.dp - (if (viewModel.isCloudSyncEnabled) 38.dp else 0.dp) - 8.dp - 2.dp
+                    titleStyle.fontSize * (room / title).coerceAtMost(1f)
                 }
+                val beside = titleSize.value >= titleStyle.fontSize.value * 0.85f
+                Column(verticalArrangement = Arrangement.spacedBy(if (isShort) 6.dp else 8.dp)) {
+                    if (beside) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(R.string.storage_title),
+                                style = titleStyle.copy(fontSize = titleSize),
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Buttons()
+                        }
+                    } else {
+                        OneLineTitle(text = stringResource(R.string.storage_title), style = titleStyle, minFontSize = 16.sp)
+                    }
 
-                if (!viewModel.isCloudSyncEnabled) BackUpToDriveLink()
+                    // Portrait Sub-header bar (Status, Track Count & Cloud Sync toggle); in large type the link goes under them
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 2.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            CloudStatusBadge()
+
+                            Text("•", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                            Text(
+                                text = plural(R.plurals.storage_tracks, songs.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                autoSize = wholeWords(11.sp)
+                            )
+                        }
+
+                        if (!beside) Buttons()
+
+                        if (!viewModel.isCloudSyncEnabled) BackUpToDriveLink()
+                    }
+                }
             }
         }
 

@@ -1,5 +1,10 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll.settings
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.layout.BoxWithConstraints
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -287,6 +292,24 @@ internal fun <T> PillChoice(
 ) {
     val theme = LocalAppTheme.current
     val well = if (theme.isLight) MaterialTheme.colorScheme.tertiaryContainer else Color.Black.copy(alpha = 0.28f)
+    // One size for every label, on one line: smaller icons before smaller words, and words never below 11 sp
+    val labels = options.map { label(it) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val style = LocalTextStyle.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val (labelSize, isTight) = remember(labels, maxWidth, density, style, icon != null) {
+        val segment = (maxWidth - 6.dp - 3.dp * (options.size - 1)) / options.size - 12.dp
+        fun fits(size: Float, beside: Dp) = labels.all {
+            with(density) { measurer.measure(it, style.copy(fontSize = size.sp, fontWeight = FontWeight.Bold), maxLines = 1).size.width.toDp() } + beside <= segment
+        }
+        val sizes = listOf(13f, 12.5f, 12f, 11.5f, 11f)
+        val roomy = if (icon == null) 0.dp else 22.dp
+        val tight = if (icon == null) 0.dp else 18.dp
+        sizes.take(3).firstOrNull { fits(it, roomy) }?.let { it to false }
+            ?: sizes.firstOrNull { fits(it, tight) }?.let { it to true }
+            ?: (null to true)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -314,24 +337,26 @@ internal fun <T> PillChoice(
                 val spoken = description?.invoke(option)
                 Row(
                     modifier = if (spoken == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (isTight) 4.dp else 6.dp)
                 ) {
-                icon?.let { Icon(it(option), contentDescription = null, tint = color, modifier = Modifier.size(16.dp)) }
+                icon?.let { Icon(it(option), contentDescription = null, tint = color, modifier = Modifier.size(if (isTight) 14.dp else 16.dp)) }
                 Text(
                     text = label(option),
-                    // A longer word in another language takes a second line instead of being cut
-                    modifier = Modifier.padding(vertical = 4.dp, horizontal = 2.dp),
-                    fontSize = 13.sp,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    fontSize = (labelSize ?: 13f).sp,
                     lineHeight = 15.sp,
                     textAlign = TextAlign.Center,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = color,
-                    maxLines = 2,
+                    // In large type, where one line has no room, a second line instead of a cut word
+                    maxLines = if (labelSize != null) 1 else 2,
+                    softWrap = labelSize == null,
                     overflow = TextOverflow.Ellipsis,
-                    autoSize = wholeWords(13.sp)
+                    autoSize = if (labelSize != null) null else wholeWords(13.sp)
                 )
                 }
             }
         }
+    }
     }
 }

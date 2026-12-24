@@ -29,7 +29,8 @@ import androidx.compose.ui.unit.sp
 /**
  * For the `autoSize` of a label in a narrow place: its usual size, [fontSize], and smaller only where a word would
  * otherwise be broken in the middle ("Abbreche|n") or cut, as longer words of some languages are on small phones or in
- * large type. Not for what users write, which may end in "…".
+ * large type. A short label that only just needs a second line gets a little smaller instead, to stay on one.
+ * Not for what users write, which may end in "…".
  */
 @Composable
 fun wholeWords(fontSize: TextUnit = LocalTextStyle.current.fontSize): TextAutoSize {
@@ -103,12 +104,24 @@ fun RowOrColumn(spacing: Dp, modifier: Modifier = Modifier, least: Dp = 240.dp, 
 
 private const val SMALLEST = 0.6f
 
+/** A label of up to this many characters gets smaller to stay on one line, but not below this part of its size. */
+private const val SHORT_LABEL = 26
+private const val ONE_LINE_LEAST = 0.88f
+
 /** The spaces French sets before "?" and "!", which must not be left alone on a line. */
 private const val NO_BREAK = "\u00A0\u202F"
 
 private data class WholeWords(val maxFontSize: TextUnit, val minFontSize: TextUnit) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
         var size = maxFontSize.value
+        if (text.length <= SHORT_LABEL && performLayout(constraints, text, size.sp).lineCount > 1) {
+            var smaller = size - 0.25f
+            while (smaller >= size * ONE_LINE_LEAST) {
+                val laid = performLayout(constraints, text, smaller.sp)
+                if (laid.lineCount == 1 && laid.isWhole()) return smaller.sp
+                smaller -= 0.25f
+            }
+        }
         while (size > minFontSize.value) {
             if (performLayout(constraints, text, size.sp).isWhole()) return size.sp
             size -= 0.5f

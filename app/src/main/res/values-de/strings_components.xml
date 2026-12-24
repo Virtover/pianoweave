@@ -2,7 +2,7 @@
 <resources>
     <string name="comp_mic_title">Mikrofon erlauben</string>
     <string name="comp_mic_body">%1$s Bitte öffne die Einstellungen und erlaube den Zugriff auf das Mikrofon.</string>
-    <string name="comp_mic_open_settings">Einstellungen öffnen</string>
+    <string name="comp_mic_open_settings">Einstellungen</string>
     <string name="comp_nogoogle_title">Kein Google-Konto</string>
     <string name="comp_nogoogle_body">Piano Weave braucht ein Google-Konto auf diesem Gerät, um dich anzumelden. Füge in den Geräteeinstellungen eines hinzu und versuche es dann noch einmal.</string>
     <string name="comp_nogoogle_add">Konto hinzufügen</string>
@@ -46,7 +46,7 @@
     <string name="comp_sync_turn_on">Einschalten</string>
     <string name="comp_sync_off_title">Cloud-Sync ausschalten?</string>
     <string name="comp_sync_off_body">Deine Songs bleiben lokal auf diesem Gerät gespeichert, werden aber nicht mehr mit Google Drive synchronisiert.</string>
-    <string name="comp_sync_keep_on">Eingeschaltet lassen</string>
+    <string name="comp_sync_keep_on">Anlassen</string>
     <string name="comp_sync_turn_off">Ausschalten</string>
     <string name="comp_sync_progress_title">Synchronisierung mit der Cloud</string>
     <string name="comp_sync_failed_title">Cloud-Sync fehlgeschlagen</string>
@@ -98,7 +98,7 @@
     <string name="comp_ann_message">Nachricht</string>
     <string name="comp_ann_dismiss">Ausblenden</string>
     <string name="comp_ann_move_to_settings">In die Einstellungen</string>
-    <string name="comp_ann_restore">Wieder auf dem Bildschirm „Transkribieren“ zeigen</string>
+    <string name="comp_ann_restore">Wieder unter „Transkribieren“ zeigen</string>
     <string name="comp_ann_open_link">Link öffnen</string>
     <string name="comp_ann_messages">Nachrichten</string>
     <string name="comp_ann_hide_learn_title">Aus „Lernen“ ausblenden?</string>
@@ -119,8 +119,8 @@
     <string name="comp_terms_title_both">Neue Bedingungen und Datenschutz</string>
     <string name="comp_terms_title_terms">Neue Nutzungsbedingungen</string>
     <string name="comp_terms_title_privacy">Neue Datenschutzerklärung</string>
-    <string name="comp_terms_read_terms">Neue Bedingungen lesen</string>
-    <string name="comp_terms_read_policy">Neue Erklärung lesen</string>
+    <string name="comp_terms_read_terms">Bedingungen</string>
+    <string name="comp_terms_read_policy">Datenschutz</string>
     <string name="comp_terms_read_privacy">Neue Datenschutzerklärung lesen</string>
     <string name="comp_terms_got_it">Verstanden</string>
     <string name="comp_terms_notice_both_same">Neue Nutzungsbedingungen und eine neue Datenschutzerklärung treten am %1$s in Kraft. Was sich ändert, steht jeweils ganz oben.\n\nBis dahin gelten die aktuellen.</string>
@@ -188,7 +188,7 @@
     <string name="theme_zeal">Eifer für dein Haus</string>
     <string name="theme_the_cup">Der Kelch</string>
     <string name="theme_out_of_the_depths">Aus der Tiefe</string>
-    <string name="theme_sparrow_alone">Einsamer Vogel auf dem Dach</string>
+    <string name="theme_sparrow_alone">Einsame Nacht</string>
     <string name="theme_wayfarer">Wanderer</string>
     <string name="theme_sleeper">Schläfer</string>
     <string name="theme_glass_darkly">Durch einen Spiegel</string>

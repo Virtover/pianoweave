@@ -46,7 +46,7 @@
     <string name="comp_sync_turn_on">Włącz</string>
     <string name="comp_sync_off_title">Wyłączyć synchronizację z chmurą?</string>
     <string name="comp_sync_off_body">Twoje utwory nadal będą przechowywane na tym urządzeniu, ale nie będą synchronizowane z Google Drive.</string>
-    <string name="comp_sync_keep_on">Zostaw włączoną</string>
+    <string name="comp_sync_keep_on">Zostaw</string>
     <string name="comp_sync_turn_off">Wyłącz</string>
     <string name="comp_sync_progress_title">Synchronizacja z chmurą</string>
     <string name="comp_sync_failed_title">Synchronizacja z chmurą nie powiodła się</string>
@@ -75,8 +75,8 @@
     <string name="comp_conn_library_plays">Utwory z Biblioteki nadal można odtwarzać bez połączenia.</string>
     <string name="comp_conn_library_keeps_trying">Utwory z Biblioteki nadal można odtwarzać bez połączenia. Aplikacja próbuje dalej, a to okno zamknie się po połączeniu.</string>
     <string name="comp_conn_try_again">Spróbuj ponownie</string>
-    <string name="comp_conn_internet_settings">Ustawienia internetu</string>
-    <string name="comp_conn_server_settings">Ustawienia serwera</string>
+    <string name="comp_conn_internet_settings">Sieć i internet</string>
+    <string name="comp_conn_server_settings">Opcje serwera</string>
 
     <string name="comp_song_midi_file">Plik MIDI</string>
     <string name="comp_song_mode_piano">Fortepian</string>
@@ -97,7 +97,7 @@
 
     <string name="comp_ann_message">Wiadomość</string>
     <string name="comp_ann_dismiss">Odrzuć</string>
-    <string name="comp_ann_move_to_settings">Przenieś do Ustawień</string>
+    <string name="comp_ann_move_to_settings">Do Ustawień</string>
     <string name="comp_ann_restore">Pokaż ponownie na ekranie Transkrybuj</string>
     <string name="comp_ann_open_link">Otwórz link</string>
     <string name="comp_ann_messages">Wiadomości</string>
@@ -119,8 +119,8 @@
     <string name="comp_terms_title_both">Aktualizacja Regulaminu i Polityki prywatności</string>
     <string name="comp_terms_title_terms">Aktualizacja Regulaminu</string>
     <string name="comp_terms_title_privacy">Aktualizacja Polityki prywatności</string>
-    <string name="comp_terms_read_terms">Czytaj nowy Regulamin</string>
-    <string name="comp_terms_read_policy">Czytaj nową Politykę</string>
+    <string name="comp_terms_read_terms">Nowy Regulamin</string>
+    <string name="comp_terms_read_policy">Nowa Polityka</string>
     <string name="comp_terms_read_privacy">Czytaj nową Politykę prywatności</string>
     <string name="comp_terms_got_it">Rozumiem</string>
     <string name="comp_terms_notice_both_same">Nowy Regulamin i nowa Polityka prywatności wchodzą w życie w dniu %1$s. Zmiany są wymienione na początku każdego z nich.\n\nDo tego czasu obowiązują obecne dokumenty.</string>
@@ -182,13 +182,13 @@
     <string name="theme_titanium">Skała schronienia</string>
     <string name="theme_deep_waters">Głębokie wody</string>
     <string name="theme_upper_room">Wieczernik</string>
-    <string name="theme_sowing_in_tears">Siew we łzach</string>
+    <string name="theme_sowing_in_tears">Siejąc we łzach</string>
     <string name="theme_man_of_sorrows">Mąż boleści</string>
     <string name="theme_storm_on_the_lake">Burza na jeziorze</string>
     <string name="theme_zeal">Gorliwość o dom Twój</string>
     <string name="theme_the_cup">Kielich</string>
     <string name="theme_out_of_the_depths">Z głębokości</string>
-    <string name="theme_sparrow_alone">Wróbel na dachu</string>
+    <string name="theme_sparrow_alone">Samotna noc</string>
     <string name="theme_wayfarer">Wędrowiec</string>
     <string name="theme_sleeper">Śpiący</string>
     <string name="theme_glass_darkly">Jak w zwierciadle</string>
@@ -202,7 +202,7 @@
     <string name="theme_morning_watch">Straż poranna</string>
 
     <string name="theme_group_joy_glory">Radość i chwała</string>
-    <string name="theme_group_valley">Przez dolinę</string>
+    <string name="theme_group_valley">Ciemną doliną</string>
     <string name="theme_group_depths">Z głębokości</string>
     <string name="theme_group_mercy">Miłosierdzie i powrót</string>
     <string name="theme_group_hope_love">Nadzieja i miłość</string>

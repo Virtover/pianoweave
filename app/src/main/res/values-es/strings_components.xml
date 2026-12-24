@@ -76,7 +76,7 @@
     <string name="comp_conn_library_keeps_trying">Puedes seguir tocando las canciones de tu biblioteca sin él. La app sigue intentándolo y este aviso se cierra al conectarse.</string>
     <string name="comp_conn_try_again">Intentar de nuevo</string>
     <string name="comp_conn_internet_settings">Ajustes de internet</string>
-    <string name="comp_conn_server_settings">Ajustes del servidor</string>
+    <string name="comp_conn_server_settings">Ajustar servidor</string>
 
     <string name="comp_song_midi_file">Archivo MIDI</string>
     <string name="comp_song_mode_piano">Piano</string>
@@ -119,8 +119,8 @@
     <string name="comp_terms_title_both">Novedades en los términos y la privacidad</string>
     <string name="comp_terms_title_terms">Novedades en los términos del servicio</string>
     <string name="comp_terms_title_privacy">Novedades en la política de privacidad</string>
-    <string name="comp_terms_read_terms">Leer nuevos términos</string>
-    <string name="comp_terms_read_policy">Leer nueva política</string>
+    <string name="comp_terms_read_terms">Nuevos términos</string>
+    <string name="comp_terms_read_policy">Nueva política</string>
     <string name="comp_terms_read_privacy">Ver nueva política de privacidad</string>
     <string name="comp_terms_got_it">Entendido</string>
     <string name="comp_terms_notice_both_same">Los nuevos Términos del servicio y la nueva Política de privacidad entran en vigor el %1$s. Lo que cambia se indica al principio de cada uno.\n\nHasta entonces, siguen vigentes los actuales.</string>
@@ -188,7 +188,7 @@
     <string name="theme_zeal">El celo de tu casa</string>
     <string name="theme_the_cup">La copa</string>
     <string name="theme_out_of_the_depths">De lo profundo</string>
-    <string name="theme_sparrow_alone">Pájaro sobre el tejado</string>
+    <string name="theme_sparrow_alone">Noche solitaria</string>
     <string name="theme_wayfarer">Caminante</string>
     <string name="theme_sleeper">Tú que duermes</string>
     <string name="theme_glass_darkly">Por espejo, oscuramente</string>

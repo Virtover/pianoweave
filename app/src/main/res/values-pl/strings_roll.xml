@@ -11,7 +11,7 @@
     <string name="storage_on_device">Zapisane na urządzeniu</string>
     <string name="storage_sync_error">Błąd synchronizacji</string>
     <string name="storage_online">Online</string>
-    <string name="storage_back_up_to_drive">Zrób kopię w Google Drive</string>
+    <string name="storage_back_up_to_drive">Kopia na Drive</string>
     <string name="storage_title">Biblioteka MIDI</string>
     <plurals name="storage_tracks">
         <item quantity="one">%1$d utwór</item>
@@ -53,7 +53,7 @@
     <string name="roll_speed_normal">Normalna</string>
     <string name="roll_speed_metronome_tip">Przytrzymaj przycisk prędkości, aby włączyć metronom</string>
     <string name="roll_bpm_meter">%1$d BPM · %2$s</string>
-    <string name="roll_keys_follow">%1$s · Za muzyką</string>
+    <string name="roll_keys_follow">%1$s · Auto</string>
     <string name="roll_metronome_off_for_wait">Metronom wyłączony w trybie czekania</string>
     <string name="roll_metronome_on_unstable">Metronom włączony · Uwaga: niestabilne tempo</string>
     <string name="roll_metronome_no_beats">Brak informacji o rytmie dla tego utworu</string>
