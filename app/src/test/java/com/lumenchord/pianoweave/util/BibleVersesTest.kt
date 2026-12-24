@@ -23,6 +23,7 @@ class BibleVersesTest {
             val verses = file.verses()
             assertEquals(language.tag, english.size, verses.size)
             assertTrue(language.tag, file["credit"].asString.isNotBlank() && file["source"].asString.isNotBlank())
+            assertTrue(language.tag, File(assets, "licenses/Bible-translations.txt").readText().contains(file["credit"].asString))
             verses.forEachIndexed { i, verse ->
                 val where = "${language.tag} $i"
                 val text = verse["text"].asString

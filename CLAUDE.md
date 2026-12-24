@@ -344,7 +344,7 @@ follows it), capture, then **set it back to 1**. In Git Bash, prefix adb command
 - **Verse of Light** (hidden): hold the round Piano Weave icon (top bar / rail) for 7 s the first time, 3 s the
   second, 2 s after (`VERSE_OF_LIGHT_OPEN_COUNT`); a normal tap still opens Settings. Shows a gold cross and a
   random verse from `bible_verses.json` (other languages: `bible_verses_<tag>.json`, same order, real translations
-  whose licences allow it, credited under the verse) with the matching Hebrew name of God, revealed by a shine sweep that copies
+  whose licences allow it, credited in `licenses/Bible-translations.txt` and `THIRD_PARTY_NOTICES.md`) with the matching Hebrew name of God, revealed by a shine sweep that copies
   the splash icon's animation (`res/drawable/splash_icon*.xml`). Tapping the name or verse copies it. Its look is
   meant to match the splash screen: palette `#0F0B09` background, `#FFDEB2` glow, ribbon golds (by day the same gold
   cross on a page brightest around it, settling into warm shade at the edges, words in deep gold).
