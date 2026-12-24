@@ -260,7 +260,7 @@
     <string name="trim_whole_song">Ganzer Song</string>
     <string name="trim_use_part">Teil verwenden</string>
 
-    <string name="server_title">Servereinstellungen</string>
+    <string name="server_title">Serveroptionen</string>
     <string name="server_intro">Wähle den Backend-Server, der Songs in MIDI umwandelt.</string>
     <string name="server_custom">Eigener Server</string>
     <string name="server_custom_subtitle">Mit einer eigenen Serverinstanz verbinden</string>
@@ -269,7 +269,7 @@
     <string name="server_url_empty">Die Adresse des eigenen Servers darf nicht leer sein</string>
     <string name="server_url_scheme">Muss mit http:// oder https:// beginnen</string>
     <string name="server_clear">Leeren</string>
-    <string name="server_password_label">Passwort (optional)</string>
+    <string name="server_password_label">Passwort</string>
     <string name="server_hide_password">Passwort ausblenden</string>
     <string name="server_show_password">Passwort anzeigen</string>
     <string name="server_password_needed">Dieser Server braucht ein Passwort</string>
@@ -334,7 +334,7 @@
     <string name="input_trim_change">Zu transkribierenden Teil ändern</string>
     <string name="input_trim">Zuschneiden: nur einen Teil transkribieren</string>
     <string name="input_rights_wide">Wandle nur Musik um, die du nutzen darfst · %1$s</string>
-    <string name="input_rights">Nur Musik umwandeln, die du nutzen darfst · %1$s</string>
+    <string name="input_rights">Nur Musik, die du nutzen darfst · %1$s</string>
     <string name="input_terms_link">Bedingungen</string>
     <string name="input_link_description">Link: %1$s</string>
     <string name="input_link_channel">von %1$s</string>

@@ -84,7 +84,8 @@ internal class Screen(val name: String, val lying: Boolean = false, val steps: L
  * leaves the phone.
  *
  * `-e shots true` keeps pictures of a few screens in the app's external cache (`language_shots`); `-e screens shop,learn`
- * draws only the screens whose names have one of these words (`_` for a space); `-e width 360` lays them
+ * draws only the screens whose names have one of these words (`_` for a space); `-e least 0.8` also lists each text that
+ * is under 0.8 of its usual size in normal type; `-e type normal` draws them only in normal type; `-e width 360` lays them
  * out for a phone so wide.
  */
 @RunWith(AndroidJUnit4::class)
@@ -200,9 +201,11 @@ class LanguageLayoutTest {
             settle()
             val dp = stage.phone.resources.displayMetrics.density
             val oneLine = ONE_LINE.map { str(it) }.toSet()
+            // Large type may shrink more: it is still larger than normal
+            val leastShare = if (scale > 1f) 0f else arguments.getString("least")?.toFloat() ?: 0f
             var count = 0
             rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false).forEachIndexed { i, root ->
-                val faults = rule.runOnUiThread { TextFaults(root, "$i", dp, oneLine).run { find().also { count += this.count } } }
+                val faults = rule.runOnUiThread { TextFaults(root, "$i", dp, oneLine, leastShare).run { find().also { count += this.count } } }
                 faults.mapTo(found) { step to it }
             }
             assertTrue("nothing drawn", count > 0)
@@ -254,14 +257,14 @@ class LanguageLayoutTest {
         val shots = if (arguments.getString("shots") == "true") File(target.externalCacheDir, "language_shots").apply { mkdirs() } else null
         val problems = ArrayList<String>()
         turn(lying)
-        screens@ for (screen in LanguageScreens.all().filter { it.lying == lying && (only == null || only.any(it.name::contains)) }) for (scale in listOf(1f, 1.3f)) {
+        screens@ for (screen in LanguageScreens.all().filter { it.lying == lying && (only == null || only.any(it.name::contains)) }) for (scale in if (arguments.getString("type") == "normal") listOf(1f) else listOf(1f, 1.3f)) {
             // What English does too at the same place is said once
             val english = HashSet<String>()
             Log.i(TAG, "${screen.name} x$scale")
             for (language in Language.entries) {
                 val on = "${language.tag} x$scale ${screen.name}"
                 val faults = try {
-                    draw(screen, language, scale, shots.takeIf { scale > 1f })
+                    draw(screen, language, scale, shots.takeIf { scale > 1f || arguments.getString("type") == "normal" })
                 } catch (e: Throwable) {
                     Log.w(TAG, "$on failed", e)
                     problems += "$on: ${e.javaClass.simpleName} ${e.message?.take(300)}"
@@ -272,7 +275,7 @@ class LanguageLayoutTest {
                 for ((step, fault) in faults) {
                     if (LanguageScreens.isWrittenByUsers(fault.text)) continue
                     val key = "$step ${fault.place} ${fault.what}"
-                    if (language == Language.ENGLISH) english += key else if (key in english) continue
+                    if (language == Language.ENGLISH) english += key else if (key in english && fault.what != "shrunk") continue
                     problems += "$on $step: ${fault.what} \"${fault.text}\" ${fault.detail}"
                     Log.w(TAG, problems.last())
                 }

@@ -203,7 +203,7 @@
     <string name="header_made_by">%1$s · %2$s</string>
 
     <string name="export_chord_chart">Exportar cifrado de acordes (PDF)</string>
-    <string name="export_chord_chart_title">Exportar cifrado de acordes</string>
+    <string name="export_chord_chart_title">Exportar acordes</string>
     <string name="section_continued">%1$s (cont.)</string>
     <string name="chart_page">%1$d / %2$d</string>
     <string name="chart_page_description">Página %1$d de %2$d</string>

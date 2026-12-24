@@ -269,7 +269,7 @@
     <string name="server_url_empty">La URL del servidor propio no puede estar vacía</string>
     <string name="server_url_scheme">Debe usar http:// o https://</string>
     <string name="server_clear">Borrar</string>
-    <string name="server_password_label">Contraseña (opcional)</string>
+    <string name="server_password_label">Contraseña</string>
     <string name="server_hide_password">Ocultar contraseña</string>
     <string name="server_show_password">Mostrar contraseña</string>
     <string name="server_password_needed">Este servidor necesita una contraseña</string>
@@ -334,7 +334,7 @@
     <string name="input_trim_change">Cambiar la parte que se transcribe</string>
     <string name="input_trim">Recortar: transcribir solo una parte</string>
     <string name="input_rights_wide">Convierte solo música que tengas derecho a usar · %1$s</string>
-    <string name="input_rights">Convierte música que tengas derecho a usar · %1$s</string>
+    <string name="input_rights">Solo música que tengas derecho a usar · %1$s</string>
     <string name="input_terms_link">Términos</string>
     <string name="input_link_description">Enlace: %1$s</string>
     <string name="input_link_channel">de %1$s</string>
@@ -342,7 +342,7 @@
 
     <string name="source_link">Enlace</string>
     <string name="source_file">Archivo</string>
-    <string name="source_mic">Micrófono</string>
+    <string name="source_mic">Grabar</string>
     <string name="source_limit_size">Hasta %1$d MB</string>
     <plurals name="source_limit_minutes"><item quantity="one">%1$d minuto</item><item quantity="other">%1$d minutos</item></plurals>
     <string name="source_choose_recording">Elegir una grabación</string>

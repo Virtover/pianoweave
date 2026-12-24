@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="comp_mic_title">Mikrofonberechtigung erforderlich</string>
+    <string name="comp_mic_title">Mikrofon erlauben</string>
     <string name="comp_mic_body">%1$s Bitte öffne die Einstellungen und erlaube den Zugriff auf das Mikrofon.</string>
     <string name="comp_mic_open_settings">Einstellungen öffnen</string>
     <string name="comp_nogoogle_title">Kein Google-Konto</string>
@@ -75,7 +75,7 @@
     <string name="comp_conn_library_plays">Songs in deiner Bibliothek lassen sich auch ohne Verbindung abspielen.</string>
     <string name="comp_conn_library_keeps_trying">Songs in deiner Bibliothek lassen sich auch ohne Verbindung abspielen. Die App versucht es weiter, und dieses Fenster schließt sich, sobald die Verbindung steht.</string>
     <string name="comp_conn_try_again">Erneut versuchen</string>
-    <string name="comp_conn_internet_settings">Interneteinstellungen</string>
+    <string name="comp_conn_internet_settings">WLAN und Internet</string>
     <string name="comp_conn_server_settings">Servereinstellungen</string>
 
     <string name="comp_song_midi_file">MIDI-Datei</string>
@@ -116,7 +116,7 @@
     <string name="comp_ann_hide">Ausblenden</string>
     <string name="comp_ann_keep_it">Behalten</string>
 
-    <string name="comp_terms_title_both">Neue Bedingungen und Datenschutzerklärung</string>
+    <string name="comp_terms_title_both">Neue Bedingungen und Datenschutz</string>
     <string name="comp_terms_title_terms">Neue Nutzungsbedingungen</string>
     <string name="comp_terms_title_privacy">Neue Datenschutzerklärung</string>
     <string name="comp_terms_read_terms">Neue Bedingungen lesen</string>

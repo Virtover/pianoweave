@@ -308,7 +308,7 @@
     <string name="server_url_scheme">Doit commencer par http:// ou https://</string>
     <string name="server_clear">Effacer</string>
     <!-- fits 24: floating label of a text field -->
-    <string name="server_password_label">Mot de passe, facultatif</string>
+    <string name="server_password_label">Mot de passe</string>
     <string name="server_hide_password">Masquer le mot de passe</string>
     <string name="server_show_password">Afficher le mot de passe</string>
     <string name="server_password_needed">Ce serveur demande un mot de passe</string>
@@ -386,9 +386,9 @@
     <string name="input_trim_change">Changer l’extrait à transcrire</string>
     <string name="input_trim">Découper : ne transcrire qu’un extrait</string>
     <!-- fits 72: footnote on one line, text steps down in size -->
-    <string name="input_rights_wide">Ne convertissez que de la musique que vous avez le droit d’utiliser · %1$s</string>
+    <string name="input_rights_wide">Uniquement la musique dont vous avez les droits · %1$s</string>
     <!-- fits 60: footnote on one line on a phone, text steps down in size -->
-    <string name="input_rights">Uniquement la musique que vous avez le droit d’utiliser · %1$s</string>
+    <string name="input_rights">Musique dont vous avez les droits · %1$s</string>
     <string name="input_terms_link">Conditions</string>
     <string name="input_link_description">Lien : %1$s</string>
     <string name="input_link_channel">de %1$s</string>
@@ -409,7 +409,7 @@
     <string name="source_start_recording">Démarrer l’enregistrement</string>
     <string name="source_tap_to_record">Touchez pour enregistrer</string>
     <plurals name="source_up_to_minutes"><item quantity="one">Jusqu’à %1$d minute</item><item quantity="other">Jusqu’à %1$d minutes</item></plurals>
-    <string name="source_recording">Enregistrement</string>
+    <string name="source_recording">En cours</string>
     <!-- fits 14: half-width button that stops the recording; wraps to more lines -->
     <string name="source_stop">Arrêter</string>
 

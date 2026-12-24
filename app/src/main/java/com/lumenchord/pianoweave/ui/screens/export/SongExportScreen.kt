@@ -279,7 +279,7 @@ private fun BackButton(onClose: () -> Unit, modifier: Modifier = Modifier) = Ico
 private fun Titles(title: String, song: String, modifier: Modifier) = Column(modifier) {
     // On a small phone, or in large type, smaller rather than cut off
     val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
-    OneLineTitle(title, style, minFontSize = 9.sp, modifier = Modifier.semantics { heading() }, stepSize = 0.5.sp)
+    OneLineTitle(title, style, minFontSize = 13.sp, modifier = Modifier.semantics { heading() }, stepSize = 0.5.sp)
     Text(song, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

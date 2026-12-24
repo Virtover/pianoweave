@@ -301,7 +301,7 @@
     <string name="server_url_empty">Adres własnego serwera nie może być pusty</string>
     <string name="server_url_scheme">Musi zaczynać się od http:// lub https://</string>
     <string name="server_clear">Wyczyść</string>
-    <string name="server_password_label">Hasło (opcjonalnie)</string>
+    <string name="server_password_label">Hasło</string>
     <string name="server_hide_password">Ukryj hasło</string>
     <string name="server_show_password">Pokaż hasło</string>
     <string name="server_password_needed">Ten serwer wymaga hasła</string>
@@ -366,7 +366,7 @@
     <string name="input_trim_change">Zmień fragment do transkrypcji</string>
     <string name="input_trim">Przytnij: transkrybuj tylko fragment</string>
     <string name="input_rights_wide">Konwertuj tylko muzykę, do której masz prawa · %1$s</string>
-    <string name="input_rights">Konwertuj muzykę, do której masz prawa · %1$s</string>
+    <string name="input_rights">Tylko muzyka, do której masz prawa · %1$s</string>
     <string name="input_terms_link">Regulamin</string>
     <string name="input_link_description">Link: %1$s</string>
     <string name="input_link_channel">kanał: %1$s</string>
@@ -374,7 +374,7 @@
 
     <string name="source_link">Link</string>
     <string name="source_file">Plik</string>
-    <string name="source_mic">Mikrofon</string>
+    <string name="source_mic">Nagraj</string>
     <string name="source_limit_size">Do %1$d MB</string>
     <plurals name="source_limit_minutes"><item quantity="one">%1$d minuty</item><item quantity="few">%1$d minut</item><item quantity="many">%1$d minut</item><item quantity="other">%1$d minuty</item></plurals>
     <string name="source_choose_recording">Wybierz nagranie</string>

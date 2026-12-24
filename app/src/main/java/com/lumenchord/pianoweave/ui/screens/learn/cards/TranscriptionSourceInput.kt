@@ -91,12 +91,12 @@ internal fun SourceSelector(
         // One size for every label, the largest at which all of them fit, so the segments read as a set
         // rather than each shrinking on its own.
         val segmentWidth = (maxWidth - WellPadding * 2 - SegmentDivider * (options.size - 1)) / options.size
-        // With the icons if the labels fit beside them at the smallest size, else the icons give way: a label is
-        // never cut (a narrow card, a large font scale, a long translation)
+        // With the icons if the labels fit beside them, closer together where a language's words are long; else the
+        // icons give way: a label is never cut (a narrow card, a large font scale)
         val fit = remember(segmentWidth, labelStyle, density, options.map { it.second }) {
-            fun fontSizeFor(iconRoom: Dp, least: Float = LabelMinFontSize): Float? {
+            fun fontSizeFor(iconRoom: Dp, least: Float = LabelMinFontSize, isTight: Boolean = false): Float? {
                 val labelWidthsPx = options.indices.map { index ->
-                    val padding = segmentPadding(isFirst = index == 0, isLast = index == options.lastIndex)
+                    val padding = segmentPadding(isFirst = index == 0, isLast = index == options.lastIndex, isTight)
                     with(density) { (segmentWidth - padding - iconRoom).toPx() }
                 }
                 var size = LabelMaxFontSize
@@ -110,7 +110,7 @@ internal fun SourceSelector(
                 }
                 return size
             }
-            // Without icons, and where equal segments would make the labels small, each as wide as its label needs
+            // Large type on a small phone, where equal segments would make the labels tiny: each as wide as its label needs
             fun byLabel(): SelectorFit {
                 val room = with(density) { (segmentWidth * options.size).toPx() }
                 val paddings = options.indices.map { with(density) { segmentPadding(it == 0, it == options.lastIndex).toPx() } }
@@ -120,13 +120,14 @@ internal fun SourceSelector(
                         paddings[index] + textMeasurer.measure(options[index].second, labelStyle.copy(fontSize = size.sp, fontWeight = FontWeight.Bold), maxLines = 1).size.width
                     }
                     val spare = (room - needed.sum()) / options.size
-                    if (spare >= 0f || size <= LabelLastFontSize) return SelectorFit(size, false, needed.map { it + spare.coerceAtLeast(0f) })
+                    if (spare >= 0f || size <= LabelLastFontSize) return SelectorFit(size, false, false, needed.map { it + spare.coerceAtLeast(0f) })
                     size -= 0.5f
                 }
             }
             val equal = options.map { 1f }
-            fontSizeFor(SegmentIconWithGap)?.let { SelectorFit(it, true, equal) }
-                ?: fontSizeFor(0.dp, LabelEqualFontSize)?.let { SelectorFit(it, false, equal) }
+            fontSizeFor(SegmentIconWithGap, LabelRoomyFontSize)?.let { SelectorFit(it, true, false, equal) }
+                ?: fontSizeFor(TightIcon + TightIconGap, isTight = true)?.let { SelectorFit(it, true, true, equal) }
+                ?: fontSizeFor(0.dp)?.let { SelectorFit(it, false, false, equal) }
                 ?: byLabel()
         }
         val labelFontSize = fit.fontSize.sp
@@ -172,13 +173,13 @@ internal fun SourceSelector(
                         )
                         // The rounded ends eat into the outer segments, so their content keeps clear of the curve:
                         // the same on both sides, or the icon and label would sit off-centre in their segment
-                        .padding(horizontal = segmentSidePadding(isFirst, isLast)),
+                        .padding(horizontal = segmentSidePadding(isFirst, isLast, fit.isTight)),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (showIcons) {
-                        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(if (fit.isTight) TightIcon else 18.dp))
+                        Spacer(Modifier.width(if (fit.isTight) TightIconGap else 6.dp))
                     }
                     Text(
                         text = label,
@@ -219,25 +220,33 @@ internal fun rememberSourceSelectorMinWidth(): Dp {
 }
 
 /** How [SourceSelector] fits its card: the labels' size, and the segments' shares of the width. */
-private class SelectorFit(val fontSize: Float, val showIcons: Boolean, val shares: List<Float>)
+private class SelectorFit(val fontSize: Float, val showIcons: Boolean, val isTight: Boolean, val shares: List<Float>)
 
 private val SegmentDivider = 1.dp
 /** Between the well's edge and the segments. */
 private val WellPadding = 3.dp
 /** Icon (18dp) plus the gap before the label. */
 private val SegmentIconWithGap = 24.dp
+/** The icon and its gap beside long words. */
+private val TightIcon = 14.dp
+private val TightIconGap = 3.dp
 /** What the three icons take of [rememberSourceSelectorMinWidth]. */
 internal val SourceIconsWidth = SegmentIconWithGap * 3
 private const val LabelMaxFontSize = 14f
-/** Without icons, equal segments may bring the labels down to this. */
-private const val LabelEqualFontSize = 12f
+/** Below this, the icons and the space around them get smaller first ([TightIcon]). */
+private const val LabelRoomyFontSize = 12f
 private const val LabelMinFontSize = 10f
 private const val LabelLastFontSize = 7f
 /** Matches the segment padding: the outer ends keep clear of the pill's curve. */
-private fun segmentPadding(isFirst: Boolean, isLast: Boolean): Dp = segmentSidePadding(isFirst, isLast) * 2
+private fun segmentPadding(isFirst: Boolean, isLast: Boolean, isTight: Boolean = false): Dp = segmentSidePadding(isFirst, isLast, isTight) * 2
 
 /** Each side of a segment's content: more at the outer ends, equal left and right so the content is centred. */
-private fun segmentSidePadding(isFirst: Boolean, isLast: Boolean): Dp = if (isFirst || isLast) 9.dp else 6.dp
+private fun segmentSidePadding(isFirst: Boolean, isLast: Boolean, isTight: Boolean): Dp = when {
+    isTight -> 5.dp
+    isFirst || isLast -> 9.dp
+    else -> 6.dp
+}
+
 /** The empty file slot: one large target that also says which files work and how big they may be. */
 @Composable
 internal fun ChooseFileArea(
@@ -468,8 +477,8 @@ internal fun RecordingArea(
                         shape = PillShape,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                     ) {
-                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text(
                             text = str(R.string.discard_action),
                             fontWeight = FontWeight.SemiBold,
@@ -484,13 +493,13 @@ internal fun RecordingArea(
                 GrowingButton {
                     Button(
                         onClick = onStop,
-                        modifier = part(1.4f).heightIn(min = 44.dp),
+                        modifier = part(1f).heightIn(min = 44.dp),
                         shape = PillShape,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = RecordRed, contentColor = Color.White)
                     ) {
-                        Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
                         Text(
                             text = str(R.string.source_stop),
                             fontWeight = FontWeight.ExtraBold,

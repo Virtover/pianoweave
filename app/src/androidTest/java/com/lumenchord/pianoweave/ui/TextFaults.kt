@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.sp
 /** One text laid out badly: where in the tree ([place], the same in every language), [what] is wrong, and the words. */
 data class TextFault(val place: String, val what: String, val text: String, val detail: String = "")
 
-/** Every text of the window under [root], checked by its real layout. [dp]: pixels of one. [oneLine]: texts that must not wrap, nor shrink much. */
-class TextFaults(private val root: SemanticsNode, private val name: String, private val dp: Float, private val oneLine: Set<String> = emptySet()) {
+/** Every text of the window under [root], checked by its real layout. [dp]: pixels of one. [oneLine]: texts that must not wrap, nor shrink much. [leastShare]: how much of its usual size any text must keep. */
+class TextFaults(private val root: SemanticsNode, private val name: String, private val dp: Float, private val oneLine: Set<String> = emptySet(), private val leastShare: Float = 0f) {
     private class Box(val node: SemanticsNode, val place: String, val text: String, val whole: Rect, val seen: Rect, val scroller: Int?)
 
     private val window: LayoutCoordinates = root.layoutInfo.coordinates
@@ -31,6 +31,8 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
     private val scrollers = HashMap<Int, Pair<Boolean, Boolean>>()
 
     val count get() = texts.size
+    /** The size of the last text [drawn] before it sized itself. */
+    private var usual: Float? = null
 
     fun find(): List<TextFault> {
         index(root)
@@ -70,6 +72,7 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
      * it, or the smallest.
      */
     private fun drawn(node: SemanticsNode, input: TextLayoutInput): TextLayoutResult {
+        usual = null
         val autoSize = node.layoutInfo.getModifierInfo().firstNotNullOfOrNull { info ->
             info.modifier.javaClass.declaredFields.firstOrNull { TextAutoSize::class.java.isAssignableFrom(it.type) }?.apply { isAccessible = true }?.get(info.modifier)
         }
@@ -80,8 +83,9 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
             Constraints(minWidth = room.width, maxWidth = room.width, maxHeight = room.height)
         )
         if (autoSize == null) return at(input.style)
-        fun size(name: String) = Float.fromBits(autoSize.javaClass.declaredFields.first { it.name == name }.apply { isAccessible = true }.getLong(autoSize).toInt())
+        fun size(name: String): Float = Float.fromBits(autoSize.javaClass.declaredFields.first { it.name == name }.apply { isAccessible = true }.getLong(autoSize).toInt())
         val min = size("minFontSize")
+        usual = size("maxFontSize")
         return generateSequence(size("maxFontSize")) { it - 0.5f }.takeWhile { it > min }.map { at(input.style.copy(fontSize = it.sp)) }
             .firstOrNull { !isCut(it) && brokenAt(it) == null } ?: at(input.style.copy(fontSize = min.sp))
     }
@@ -119,6 +123,7 @@ class TextFaults(private val root: SemanticsNode, private val name: String, priv
         if (text in oneLine && layout.lineCount > 1) fault("more than one line", "${layout.lineCount}")
         val size = layout.layoutInput.run { style.fontSize.value * density.fontScale }
         if (text in oneLine && size < LEAST_SIZE) fault("too small", "%.1f dp".format(size))
+        usual?.let { if (layout.layoutInput.style.fontSize.value < it * leastShare) fault("shrunk", "%.1f of %.1f sp".format(layout.layoutInput.style.fontSize.value, it)) }
         brokenAt(layout)?.let { at ->
             fault("broken word", text.substring(0, at).takeLastWhile { it.isLetterOrDigit() } + "|" + text.substring(at).takeWhile { it.isLetterOrDigit() })
         }

@@ -116,6 +116,7 @@ import com.lumenchord.pianoweave.update.AppUpdateNotices
 import com.lumenchord.pianoweave.update.AppUpdates
 import com.lumenchord.pianoweave.util.AppPrefs
 import com.lumenchord.pianoweave.util.LegalChanges
+import com.lumenchord.pianoweave.util.LegalConsent
 
 /** The app's screens and dialogs as [LanguageLayoutTest] draws them, with made-up songs, prices and messages. */
 internal object LanguageScreens {
@@ -303,6 +304,8 @@ internal object LanguageScreens {
     }
 
     private fun Stage.full() {
+        // The card then has its footnote
+        LegalConsent.acceptTerms(phone)
         billed()
         vm.maxUploadSizeMb = 200f
         vm.serverMaxVideoLengthMinutes = 90f

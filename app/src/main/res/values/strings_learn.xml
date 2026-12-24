@@ -378,7 +378,7 @@
     <!-- Spoken name of the button that empties the field -->
     <string name="server_clear">Clear</string>
     <!-- fits 24: floating label of a text field -->
-    <string name="server_password_label">Password (optional)</string>
+    <string name="server_password_label">Password</string>
     <string name="server_hide_password">Hide password</string>
     <string name="server_show_password">Show password</string>
     <string name="server_password_needed">This server needs a password</string>
@@ -468,7 +468,7 @@
     <!-- Footnote under the button. %1$s: the link's words (input_terms_link) -->
     <!-- fits 72: footnote on one line, text steps down in size -->
     <string name="input_rights_wide">Only convert music you have the right to use · %1$s</string>
-    <!-- fits 60: footnote on one line on a phone, text steps down in size -->
+    <!-- fits 48: footnote on one line on a phone, text steps down in size -->
     <string name="input_rights">Convert music you\'ve the right to use · %1$s</string>
     <string name="input_terms_link">Terms</string>
     <!-- Spoken description of a read link in the field. %1$s: the video's title -->

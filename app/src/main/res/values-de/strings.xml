@@ -203,7 +203,7 @@
     <string name="header_made_by">%1$s · %2$s</string>
 
     <string name="export_chord_chart">Akkordblatt exportieren (PDF)</string>
-    <string name="export_chord_chart_title">Akkordblatt exportieren</string>
+    <string name="export_chord_chart_title">Akkorde exportieren</string>
     <string name="section_continued">%1$s (Forts.)</string>
     <string name="chart_page">%1$d / %2$d</string>
     <string name="chart_page_description">Seite %1$d von %2$d</string>
@@ -212,7 +212,7 @@
     <string name="chart_page_previous">Vorherige Seite</string>
     <string name="chart_page_next">Nächste Seite</string>
     <string name="edit_panel_hint">Tippe auf einen Akkord, eine Textzeile oder den Namen eines Abschnitts, um ihn zu ändern</string>
-    <string name="export_sheet_title">Notenblatt exportieren</string>
+    <string name="export_sheet_title">Noten exportieren</string>
     <string name="export_back">Zurück</string>
     <string name="export_save_pdf">PDF in Downloads speichern</string>
     <string name="export_save_short">PDF speichern</string>

@@ -23,6 +23,7 @@ import com.lumenchord.pianoweave.ui.components.FieldHint
 import com.lumenchord.pianoweave.ui.components.OneLineTitle
 import com.lumenchord.pianoweave.ui.components.smallThumbnailUrl
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.SpanStyle
 import com.lumenchord.pianoweave.ui.components.wholeWords
@@ -783,6 +784,9 @@ private fun RightsFootnote() {
     val link = str(R.string.input_terms_link)
     val sentence = str(if (isWide) R.string.input_rights_wide else R.string.input_rights, link)
     val linkAt = sentence.indexOf(link)
+    // Where even the smallest size is too wide (small phones, large type): two lines, never a cut link
+    var wraps by remember(sentence, LocalDensity.current, LocalConfiguration.current) { mutableStateOf(false) }
+    val style = MaterialTheme.typography.labelSmall
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -803,12 +807,14 @@ private fun RightsFootnote() {
                     append(sentence.substring(linkAt + link.length))
                 }
             },
-            style = MaterialTheme.typography.labelSmall,
+            style = style,
             color = muted,
-            maxLines = 1,
-            softWrap = false,
-            // Steps down a little on the narrowest phones or with large system fonts instead of wrapping
-            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.labelSmall.fontSize),
+            textAlign = TextAlign.Center,
+            maxLines = if (wraps) 3 else 1,
+            softWrap = wraps,
+            // Steps down a little before it wraps
+            autoSize = if (wraps) wholeWords(style.fontSize) else TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize),
+            onTextLayout = { if (!wraps && it.hasVisualOverflow) wraps = true },
             modifier = Modifier.weight(1f, fill = false)
         )
     }
