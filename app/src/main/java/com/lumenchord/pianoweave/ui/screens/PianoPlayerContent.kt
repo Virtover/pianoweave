@@ -174,13 +174,10 @@ internal fun ModernPianoPlayerContent(
 
     val context = LocalContext.current
     // Which keys are shown (Settings → Display → Keyboard). Only the drawing changes: wait mode listens to all 88.
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
-    // Keys at least 14 dp wide: about 3½ octaves in portrait on a phone, the whole keyboard in landscape or on a tablet
-    val comfortableWhiteKeys = (screenWidthDp / 14).coerceAtLeast(15)
     val songKeys = remember(noteEvents) { songWindow(noteEvents) }
     val songPitches = remember(noteEvents) { noteEvents.map { it.pitch }.toSet() }
     val range = viewModel.keyboardRange
-    val follows = range == KeyboardRange.Follow || (range == KeyboardRange.Song && songKeys.whiteKeys > comfortableWhiteKeys)
+    val follows = range == KeyboardRange.Follow
     var followLow by remember { mutableIntStateOf(octaveFloor(songKeys.low).coerceAtLeast(24)) }
     var followHeldUntil by remember { mutableLongStateOf(0L) }
     // Derived: reading the playhead itself here recomposed the whole screen at every step of playback

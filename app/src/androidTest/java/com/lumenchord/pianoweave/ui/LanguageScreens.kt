@@ -99,6 +99,7 @@ import com.lumenchord.pianoweave.ui.screens.pianoroll.VoiceCommandsIntroDialog
 import com.lumenchord.pianoweave.ui.screens.pianoroll.VoiceModelProblemDialog
 import com.lumenchord.pianoweave.ui.screens.pianoroll.settings.DifficultySection
 import com.lumenchord.pianoweave.ui.theme.LocalAppTheme
+import com.lumenchord.pianoweave.ui.viewmodel.KeyboardRange
 import com.lumenchord.pianoweave.ui.viewmodel.ChartEditState
 import com.lumenchord.pianoweave.ui.viewmodel.ChartStatus
 import com.lumenchord.pianoweave.ui.viewmodel.OpenSongMusic
@@ -360,14 +361,14 @@ internal object LanguageScreens {
     // --- The player ---
 
     @Composable
-    private fun Stage.Player(view: RollView = RollView.FALLING_NOTES, beatCount: Int = 64, with: Stage.() -> Unit = {}) {
+    private fun Stage.Player(view: RollView = RollView.FALLING_NOTES, beatCount: Int = 64, pitches: IntRange = 48..83, with: Stage.() -> Unit = {}) {
         remember {
             vm.songVariants = LEVELS
             vm.selectedVariant = "advanced"
             vm.rollView = view
             with()
         }
-        val notes = remember { (0 until beatCount).map { MidiNoteEvent(48 + it * 7 % 36, it * 500L, 400L, 80) } }
+        val notes = remember { (0 until beatCount).map { MidiNoteEvent(pitches.first + it * 7 % pitches.count(), it * 500L, 400L, 80) } }
         val beats = remember { (0 until beatCount).map { Beat(it * 500L, it % 4 == 0) } }
         ModernPianoPlayerContent(song, notes, beats, vm) {}
     }
@@ -403,6 +404,8 @@ internal object LanguageScreens {
             // Three digits of bars and ten minutes: the longest the time under the bar becomes
             add(Screen("player long", lying) { Player(beatCount = 1240) { vm.isSongMapEnabled = true; vm.playheadMs = 615_000L } })
             add(Screen("player", lying, listOf(Step(R.string.roll_speed)), shot = true) { Player { vm.isSongMapEnabled = true } })
+            // A song of six octaves: all of them are shown
+            add(Screen("player song keys", lying, shot = true) { Player(pitches = 29..98) { vm.keyboardRange = KeyboardRange.Song } })
             add(Screen("player at work", lying) {
                 Player {
                     vm.isWaitModeEnabled = true
