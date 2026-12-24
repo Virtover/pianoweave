@@ -37,9 +37,9 @@
     <string name="comp_account_sign_in">Zaloguj</string>
     <string name="comp_account_switch_disabled">Zmiana konta jest wyłączona podczas transkrypcji</string>
     <string name="comp_cloud_heading">Synchronizacja z chmurą</string>
-    <string name="comp_cloud_title">Synchronizacja biblioteki z chmurą</string>
-    <string name="comp_cloud_on">Biblioteka jest synchronizowana z Google Drive</string>
-    <string name="comp_cloud_off">Synchronizacja z chmurą jest wyłączona</string>
+    <string name="comp_cloud_title">Biblioteka w\u00A0chmurze</string>
+    <string name="comp_cloud_on">Synchronizacja z Google Drive</string>
+    <string name="comp_cloud_off">Synchronizacja wyłączona</string>
 
     <string name="comp_sync_on_title">Włączyć synchronizację z chmurą?</string>
     <string name="comp_sync_on_body">Po włączeniu synchronizacji z chmurą kopie zapasowe Twoich lokalnych utworów MIDI trafią do Google Drive, a biblioteka będzie zsynchronizowana na wszystkich Twoich urządzeniach.</string>

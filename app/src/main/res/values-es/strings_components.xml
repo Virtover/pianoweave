@@ -37,9 +37,9 @@
     <string name="comp_account_sign_in">Acceder</string>
     <string name="comp_account_switch_disabled">No se puede cambiar de cuenta durante una transcripción</string>
     <string name="comp_cloud_heading">Sincronización en la nube</string>
-    <string name="comp_cloud_title">Sincronizar la biblioteca en la nube</string>
-    <string name="comp_cloud_on">Sincronizando la biblioteca con Google Drive</string>
-    <string name="comp_cloud_off">La sincronización en la nube está desactivada</string>
+    <string name="comp_cloud_title">Biblioteca en la nube</string>
+    <string name="comp_cloud_on">Sincronizada con Google Drive</string>
+    <string name="comp_cloud_off">Sincronización desactivada</string>
 
     <string name="comp_sync_on_title">¿Activar la sincronización en la nube?</string>
     <string name="comp_sync_on_body">Al activar la sincronización en la nube, se hará una copia de tus pistas MIDI locales en Google Drive y tu biblioteca se mantendrá sincronizada en todos tus dispositivos.</string>

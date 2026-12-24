@@ -37,9 +37,9 @@
     <string name="comp_account_sign_in">Anmelden</string>
     <string name="comp_account_switch_disabled">Kontowechsel ist während einer Transkription nicht möglich</string>
     <string name="comp_cloud_heading">Cloud-Sync</string>
-    <string name="comp_cloud_title">Bibliothek in der Cloud synchronisieren</string>
-    <string name="comp_cloud_on">Bibliothek wird mit Google Drive synchronisiert</string>
-    <string name="comp_cloud_off">Cloud-Sync ist ausgeschaltet</string>
+    <string name="comp_cloud_title">Cloud-Bibliothek</string>
+    <string name="comp_cloud_on">Sync mit Google Drive</string>
+    <string name="comp_cloud_off">Sync ausgeschaltet</string>
 
     <string name="comp_sync_on_title">Cloud-Sync einschalten?</string>
     <string name="comp_sync_on_body">Mit Cloud-Sync werden deine lokalen MIDI-Titel in Google Drive gesichert und deine Bibliothek auf allen deinen Geräten synchron gehalten.</string>

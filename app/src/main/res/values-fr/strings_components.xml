@@ -44,9 +44,9 @@
     <string name="comp_account_sign_in">Connexion</string>
     <string name="comp_account_switch_disabled">Changement de compte impossible pendant une transcription</string>
     <string name="comp_cloud_heading">Synchronisation cloud</string>
-    <string name="comp_cloud_title">Synchronisation de la bibliothèque dans le cloud</string>
-    <string name="comp_cloud_on">Bibliothèque synchronisée avec Google Drive</string>
-    <string name="comp_cloud_off">La synchronisation cloud est désactivée</string>
+    <string name="comp_cloud_title">Bibliothèque cloud</string>
+    <string name="comp_cloud_on">Synchronisée avec Google Drive</string>
+    <string name="comp_cloud_off">Synchronisation désactivée</string>
 
     <string name="comp_sync_on_title">Activer la synchronisation cloud ?</string>
     <string name="comp_sync_on_body">La synchronisation cloud sauvegardera vos morceaux MIDI locaux sur Google Drive et gardera votre bibliothèque synchronisée sur tous vos appareils.</string>
