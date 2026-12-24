@@ -311,7 +311,7 @@ private fun MoreBelowHint() {
         Icon(
             Icons.Default.KeyboardArrowDown,
             contentDescription = str(R.string.welcome_scroll_more),
-            tint = if (LocalAppTheme.current.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary,
+            tint = LocalAppTheme.current.onKeyButton,
             modifier = Modifier.size(22.dp)
         )
     }

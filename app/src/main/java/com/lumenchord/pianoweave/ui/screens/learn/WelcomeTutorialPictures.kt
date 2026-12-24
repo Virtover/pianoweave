@@ -226,9 +226,9 @@ internal fun TranscribePicture(withArrangements: Boolean) {
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(17.dp))
+                Icon(Icons.Default.AutoAwesome, null, tint = LocalAppTheme.current.onKeyButton, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(str(R.string.input_transcribe), color = MaterialTheme.colorScheme.onSecondary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(str(R.string.input_transcribe), color = LocalAppTheme.current.onKeyButton, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -238,7 +238,7 @@ internal fun TranscribePicture(withArrangements: Boolean) {
 @Composable
 internal fun ChooseModePicture(ensemble: Boolean = true) {
     val gold = LocalAppTheme.current.primaryColor
-    val onGold = if (LocalAppTheme.current.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
+    val onGold = LocalAppTheme.current.onKeyButton
     ScreenFrame(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(str(if (ensemble) R.string.mode_dialog_title else R.string.mode_dialog_title_arrange), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = gold, maxLines = 2, textAlign = TextAlign.Center)
         TapHint(shape = RoundedCornerShape(12.dp), number = 1, fillWidth = true) {
@@ -335,9 +335,9 @@ internal fun PlayAlongPicture(withArrangements: Boolean) {
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.PlayArrow, null, tint = MaterialTheme.colorScheme.onSecondary, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Default.PlayArrow, null, tint = LocalAppTheme.current.onKeyButton, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(str(R.string.success_start_practicing), color = MaterialTheme.colorScheme.onSecondary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(str(R.string.success_start_practicing), color = LocalAppTheme.current.onKeyButton, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -385,7 +385,7 @@ private fun TapHint(
     content: @Composable () -> Unit
 ) {
     val gold = LocalAppTheme.current.primaryColor
-    val onGold = if (LocalAppTheme.current.isLightAccent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onPrimary
+    val onGold = LocalAppTheme.current.onKeyButton
     Box(modifier = if (fillWidth) Modifier.fillMaxWidth() else Modifier) {
         Box(
             modifier = Modifier
