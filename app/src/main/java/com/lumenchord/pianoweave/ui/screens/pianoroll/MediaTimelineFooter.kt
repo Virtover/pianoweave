@@ -1,5 +1,6 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import com.lumenchord.pianoweave.midi.HandChoice
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -62,7 +63,10 @@ internal fun MediaTimelineFooter(
     /** The song's bars, for the song map and the bar number; empty hides both. */
     songBars: List<SongMapBar> = emptyList(),
     /** A phone in portrait: no room for the back-to-start button, so the elapsed time does it instead. */
-    isCompact: Boolean = false
+    isCompact: Boolean = false,
+    /** The hands shown, with a switch for them; null where they aren't told apart. */
+    hands: HandChoice? = null,
+    onHands: (HandChoice) -> Unit = {}
 ) {
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -325,7 +329,9 @@ internal fun MediaTimelineFooter(
                 bar = if (showSongMap) barAt(songBars, viewModel.playheadMs) else null,
                 bars = songBars.size,
                 style = timeStyle,
-                onResetHead = if (isCompact) onResetHead else null
+                onResetHead = if (isCompact) onResetHead else null,
+                hands = hands,
+                onHands = onHands
             )
         }
         Spacer(modifier = Modifier.width(14.dp))
@@ -370,13 +376,16 @@ internal fun TimeRow(
     bars: Int,
     style: TextStyle,
     /** With it, the time played is a small chip that goes back to the start: where there is no room for a button of its own. */
-    onResetHead: (() -> Unit)?
+    onResetHead: (() -> Unit)?,
+    /** The hands shown, switched in the middle of the line. */
+    hands: HandChoice? = null,
+    onHands: (HandChoice) -> Unit = {}
 ) = BoxWithConstraints(Modifier.fillMaxWidth().offset(y = (-4).dp)) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
     val longest = if (bar != null) stringResource(R.string.roll_bar_of, bars, bars, total) else total
-    // The chip's icon and padding, and the gap before the song's length
-    val room = with(density) { (maxWidth - (if (onResetHead != null) 24.dp else 0.dp) - 10.dp).toPx() }
+    // The chip's icon and padding, the gap before the song's length, and the hands between
+    val room = with(density) { (maxWidth - (if (onResetHead != null) 24.dp else 0.dp) - 10.dp - (if (hands != null) HANDS_ROOM else 0.dp)).toPx() }
     val fitted = remember(longest, total, room, style, density) {
         fun width(size: Float) = listOf(longest, total).sumOf { measurer.measure(it, style.copy(fontSize = size.sp), maxLines = 1, softWrap = false).size.width }
         var size = style.fontSize.value
@@ -401,9 +410,13 @@ internal fun TimeRow(
         } else {
             Text(text, style = fitted, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         }
+        if (hands != null) HandsSwitch(hands, style, onHands, Modifier.padding(start = 8.dp))
         Text(total, style = fitted, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp))
     }
 }
+
+/** What the hands' switch takes of the line, its gap included. */
+private val HANDS_ROOM = 62.dp
 
 /** The smallest the times get, in sp. */
 private const val SMALLEST_TIME = 6f

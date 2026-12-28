@@ -11,7 +11,11 @@ data class MidiNoteEvent(
      * How long the sound outlasts the key: the channel's sustain pedal, down when the key comes up, holds it
      * until lifted ([Long.MAX_VALUE]: never lifted). Kept relative, so a copy moved in time keeps it right.
      */
-    val pedalHoldMs: Long = 0L
+    val pedalHoldMs: Long = 0L,
+    /** The file's track it is in. */
+    val track: Int = 0,
+    /** Which hand plays it ([HandSplitter]); null where the hands aren't told apart. */
+    val isLeftHand: Boolean? = null
 ) {
     /** When the dampers stop this note: the key's end, or the lift of the pedal holding it then. */
     val soundEndMs: Long
@@ -59,7 +63,9 @@ data class Beat(
 data class MidiSong(
     val notes: List<MidiNoteEvent>,
     val sustainPedal: List<SustainPedalSpan>,
-    val beats: List<Beat> = emptyList()
+    val beats: List<Beat> = emptyList(),
+    /** The file's tracks, which [MidiNoteEvent.track] counts. */
+    val tracks: List<HandSplitter.Track> = emptyList()
 )
 
 data class PianoPlaybackState(

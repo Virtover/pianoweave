@@ -1,5 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens.pianoroll
 
+import com.lumenchord.pianoweave.sheet.SheetNote
+import com.lumenchord.pianoweave.midi.MidiNoteEvent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -88,6 +90,8 @@ internal fun SheetMusicPane(
     pressedPitches: Set<Int>,
     transposeOffset: Int,
     topPadding: androidx.compose.ui.unit.Dp,
+    /** Notes of the hand not practised, in the song's key: written faintly, so the music stays whole to read. */
+    otherHand: List<MidiNoteEvent> = emptyList(),
     /** The song's words to write under the notes (null: no room made for them), placed on this very sheet music. */
     lyrics: SheetLyrics? = null,
     onRetry: () -> Unit,
@@ -148,7 +152,8 @@ internal fun SheetMusicPane(
                     playing = if (appTheme.isLight) appTheme.primaryColor else appTheme.lightColor,
                     accent = accent,
                     muted = appTheme.palette.onSurfaceVariant,
-                    past = ink.copy(alpha = 0.42f)
+                    past = ink.copy(alpha = 0.42f),
+                    resting = ink.copy(alpha = 0.22f)
                 )
                 SheetCanvas(
                     state = state,
@@ -160,6 +165,7 @@ internal fun SheetMusicPane(
                     pressedPitches = pressedPitches,
                     transposeOffset = transposeOffset,
                     topPadding = topPadding,
+                    otherHand = otherHand,
                     lyrics = lyrics,
                     onSeek = onSeek,
                     onTap = onTap,
@@ -181,6 +187,7 @@ private fun SheetCanvas(
     pressedPitches: Set<Int>,
     transposeOffset: Int,
     topPadding: androidx.compose.ui.unit.Dp,
+    otherHand: List<MidiNoteEvent>,
     lyrics: SheetLyrics?,
     onSeek: (Long) -> Unit,
     onTap: () -> Unit,
@@ -188,6 +195,16 @@ private fun SheetCanvas(
 ) {
     // In the key played: the notes, the key signature and its accidentals, spelled again on the device
     val score = remember(state.score, transposeOffset) { state.score.transposed(transposeOffset) }
+    // By key and start, as played: what isn't in the hand practised
+    val resting = remember(otherHand, transposeOffset) {
+        otherHand.groupBy({ it.pitch + transposeOffset }, { it.startMs }).mapValues { (_, starts) -> starts.toLongArray() }
+    }
+    fun isResting(note: SheetNote): Boolean {
+        val starts = resting[note.pitch] ?: return false
+        val at = starts.binarySearch(note.onsetMs).let { if (it < 0) -it - 1 else it }
+        fun near(i: Int) = i in starts.indices && abs(starts[i] - note.onsetMs) <= WAIT_MATCH_MS
+        return near(at) || near(at - 1)
+    }
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val fonts = LocalFontFamilyResolver.current
@@ -311,6 +328,7 @@ private fun SheetCanvas(
             ) { eventIndex, note ->
                 val event = score.events[eventIndex]
                 when {
+                    isResting(note) -> NoteMark.RESTING
                     // Played already: faded, so the eye finds the place
                     cursor >= event.start + event.duration &&
                             !(waitOnsetMs >= 0 && abs(note.onsetMs - waitOnsetMs) <= WAIT_MATCH_MS) -> NoteMark.PAST

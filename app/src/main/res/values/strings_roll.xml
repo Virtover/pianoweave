@@ -330,6 +330,18 @@
     <string name="roll_level_raw_ensemble">Every instrument, as transcribed</string>
     <string name="roll_level_raw_piano">Every note the pianist played</string>
     <string name="roll_difficulty">Difficulty</string>
+    <!-- Which hands to practise: a choice of three short words, side by side -->
+    <string name="roll_hands">Hands</string>
+    <string name="roll_hands_left">Left</string>
+    <string name="roll_hands_both">Both</string>
+    <string name="roll_hands_right">Right</string>
+    <string name="roll_hands_help">Shows, plays and waits for only the chosen hand’s notes.</string>
+    <string name="roll_hand_left_spoken">Left hand only</string>
+    <string name="roll_hands_both_spoken">Both hands</string>
+    <string name="roll_hand_right_spoken">Right hand only</string>
+    <!-- One letter for the left and one for the right hand, on a tiny switch under the progress bar -->
+    <string name="roll_hand_left_letter">L</string>
+    <string name="roll_hand_right_letter">R</string>
     <!-- Action of the info row: opens an explanation of the level named in %1$s -->
     <string name="roll_difficulty_explain">Explain %1$s</string>
     <string name="roll_raw_piano">As transcribed, every note the pianist played, with their own pedal.</string>

@@ -220,6 +220,16 @@
     <string name="roll_level_raw_ensemble">Jedes Instrument, wie transkribiert</string>
     <string name="roll_level_raw_piano">Jede gespielte Note</string>
     <string name="roll_difficulty">Schwierigkeit</string>
+    <string name="roll_hands">Hände</string>
+    <string name="roll_hands_left">Links</string>
+    <string name="roll_hands_both">Beide</string>
+    <string name="roll_hands_right">Rechts</string>
+    <string name="roll_hands_help">Zeigt und spielt nur die Noten der gewählten Hand, und nur auf sie wird gewartet.</string>
+    <string name="roll_hand_left_spoken">Nur linke Hand</string>
+    <string name="roll_hands_both_spoken">Beide Hände</string>
+    <string name="roll_hand_right_spoken">Nur rechte Hand</string>
+    <string name="roll_hand_left_letter">L</string>
+    <string name="roll_hand_right_letter">R</string>
     <string name="roll_difficulty_explain">%1$s erklären</string>
     <string name="roll_raw_piano">Wie transkribiert: jede gespielte Note, mit dem Pedal der Aufnahme.</string>
     <string name="roll_raw_ensemble">Die Transkription, wie sie ist: jedes Instrument als eigene Spur. Sie ist nicht für zwei Hände arrangiert und kann daher schwer oder gar nicht spielbar sein.</string>

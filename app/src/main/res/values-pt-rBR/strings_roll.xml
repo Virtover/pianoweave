@@ -221,6 +221,16 @@
     <string name="roll_level_raw_ensemble">Todos os instrumentos, tal como transcritos</string>
     <string name="roll_level_raw_piano">Todas as notas que o pianista tocou</string>
     <string name="roll_difficulty">Dificuldade</string>
+    <string name="roll_hands">Mãos</string>
+    <string name="roll_hands_left">Esquerda</string>
+    <string name="roll_hands_both">Ambas</string>
+    <string name="roll_hands_right">Direita</string>
+    <string name="roll_hands_help">Mostra, toca e espera só as notas da mão escolhida.</string>
+    <string name="roll_hand_left_spoken">Só a mão esquerda</string>
+    <string name="roll_hands_both_spoken">Ambas as mãos</string>
+    <string name="roll_hand_right_spoken">Só a mão direita</string>
+    <string name="roll_hand_left_letter">E</string>
+    <string name="roll_hand_right_letter">D</string>
     <string name="roll_difficulty_explain">Explicar %1$s</string>
     <string name="roll_raw_piano">Tal como foi transcrito: todas as notas que o pianista tocou, com o pedal original.</string>
     <string name="roll_raw_ensemble">A transcrição como ela é: cada instrumento em sua própria faixa. Ela não é arranjada para duas mãos, então pode ser difícil ou impossível de tocar.</string>

@@ -543,7 +543,11 @@ internal fun WaitModeOverlay(notes: Set<Int>, isUiHidden: Boolean = false, onDis
     val chipAlpha = if (appTheme.isLight) 0.18f else 0.12f
     val configuration = LocalConfiguration.current
     val isPortrait = configuration.orientation == Configuration.ORIENTATION_PORTRAIT
-    val topPadding = if (isPortrait || !isUiHidden) 56.dp else 12.dp
+    // Clear of the toolbar, which in portrait is a pill of its own
+    val topPadding = when {
+        isPortrait -> if (isUiHidden) 56.dp else 70.dp
+        else -> if (isUiHidden) 12.dp else 58.dp
+    }
     val dismissDistancePx = with(LocalDensity.current) { 48.dp.toPx() }
 
     // Follows the finger upwards while swiping; snaps back if released early

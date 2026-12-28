@@ -17,6 +17,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.lumenchord.pianoweave.midi.Beat
+import com.lumenchord.pianoweave.midi.HandChoice
+import com.lumenchord.pianoweave.midi.HandSplitter
 import com.lumenchord.pianoweave.midi.MidiNoteEvent
 import com.lumenchord.pianoweave.midi.SimpleMidiReader
 import androidx.compose.ui.platform.LocalContext
@@ -73,6 +75,8 @@ fun PianoRollScreen(
         parseError = null
         viewModel.songVariants = emptyList()
         viewModel.selectedVariant = null
+        // Every opening starts with both hands
+        viewModel.handChoice = HandChoice.BOTH
         try {
             val (found, stored) = withContext(Dispatchers.IO) {
                 MidiVariants.read(song.file) to MidiStorage.readSelectedVariant(context, song)
@@ -93,8 +97,10 @@ fun PianoRollScreen(
     LaunchedEffect(variants, variant) {
         val found = variants ?: return@LaunchedEffect
         suspend fun parse(from: Map<String, ByteArray>) = withContext(Dispatchers.IO) {
-            if (from.isEmpty()) SimpleMidiReader.parseSong(song.file)
-            else SimpleMidiReader.parseSong(from.getValue(MidiVariants.choose(variant, from.keys.toList(), song.videoUrl.isEnsembleKey)!!).inputStream())
+            val level = if (from.isEmpty()) null else MidiVariants.choose(variant, from.keys.toList(), song.videoUrl.isEnsembleKey)!!
+            val read = if (level == null) SimpleMidiReader.parseSong(song.file) else SimpleMidiReader.parseSong(from.getValue(level).inputStream())
+            // The full level's own two tracks are only cut by pitch
+            read.copy(notes = HandSplitter.withHands(read, fileKnows = level != MidiVariants.FULL))
         }
         val parsedSong = try {
             parse(found)

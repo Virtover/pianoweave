@@ -222,6 +222,16 @@
     <string name="roll_level_raw_ensemble">Każdy instrument, tak jak w transkrypcji</string>
     <string name="roll_level_raw_piano">Każda nuta zagrana przez pianistę</string>
     <string name="roll_difficulty">Poziom trudności</string>
+    <string name="roll_hands">Ręce</string>
+    <string name="roll_hands_left">Lewa</string>
+    <string name="roll_hands_both">Obie</string>
+    <string name="roll_hands_right">Prawa</string>
+    <string name="roll_hands_help">Widać i słychać tylko nuty wybranej ręki i tylko na nie czeka tryb czekania.</string>
+    <string name="roll_hand_left_spoken">Tylko lewa ręka</string>
+    <string name="roll_hands_both_spoken">Obie ręce</string>
+    <string name="roll_hand_right_spoken">Tylko prawa ręka</string>
+    <string name="roll_hand_left_letter">L</string>
+    <string name="roll_hand_right_letter">P</string>
     <string name="roll_difficulty_explain">Wyjaśnij: %1$s</string>
     <string name="roll_raw_piano">Tak jak w transkrypcji: każda nuta zagrana przez wykonawcę, z jego własnym pedałem.</string>
     <string name="roll_raw_ensemble">Transkrypcja bez zmian: każdy instrument jako osobna ścieżka. Nie jest ułożona na dwie ręce, więc może być trudna lub niemożliwa do zagrania.</string>

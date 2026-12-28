@@ -97,6 +97,7 @@ object SimpleMidiReader {
         // that channel's notes (an ensemble's piano pedal mustn't hold its strings or drums)
         val pedalChanges = mutableListOf<PedalChange>()
         val timeSignatures = mutableListOf<TimeSignature>()
+        val tracks = mutableListOf<HandSplitter.Track>()
 
         /*
          * MIDI format 2 contains independent sequences.
@@ -136,9 +137,10 @@ object SimpleMidiReader {
             val trackEnd =
                 buffer.position() + trackLength
 
-            parseTrack(
+            tracks += parseTrack(
                 buffer = buffer,
                 trackEnd = trackEnd,
+                track = trackIndex,
                 output = tickNotes,
                 tempoChanges = tempoChanges,
                 pedalChanges = pedalChanges,
@@ -174,6 +176,7 @@ object SimpleMidiReader {
                     durationMs = endMs - startMs,
                     velocity = note.velocity,
                     channel = note.channel,
+                    track = note.track,
                     pedalHoldMs = when (holdingLift) {
                         null -> 0L
                         Long.MAX_VALUE -> Long.MAX_VALUE
@@ -191,7 +194,7 @@ object SimpleMidiReader {
         val beats =
             if (hasBeatGrid(tempoChanges, timeSignatures)) beatGrid(timeSignatures, division, endTick, tempoMap)
             else emptyList()
-        return MidiSong(notes, sustainPedal, beats)
+        return MidiSong(notes, sustainPedal, beats, tracks)
     }
 
     /**
@@ -252,12 +255,15 @@ object SimpleMidiReader {
     private fun parseTrack(
         buffer: ByteBuffer,
         trackEnd: Int,
+        track: Int,
         output: MutableList<TickNote>,
         tempoChanges: MutableList<Pair<Long, Int>>,
         pedalChanges: MutableList<PedalChange>,
         timeSignatures: MutableList<TimeSignature>
-    ) {
+    ): HandSplitter.Track {
         var currentTicks = 0L
+        var name = ""
+        var program: Int? = null
 
         /*
          * Running status is only valid for channel messages.
@@ -393,6 +399,10 @@ object SimpleMidiReader {
                     if (numerator > 0) {
                         timeSignatures += TimeSignature(currentTicks, numerator, denominatorPower)
                     }
+                } else if (metaType == 0x03 && name.isEmpty()) {
+                    val text = ByteArray(metaLength)
+                    buffer.get(text)
+                    name = String(text, Charsets.UTF_8).take(100)
                 } else {
                     buffer.position(
                         buffer.position() +
@@ -468,6 +478,7 @@ object SimpleMidiReader {
                     finishNote(
                         pitch = pitch,
                         channel = channel,
+                        track = track,
                         endTick = currentTicks,
                         activeNotes = activeNotes,
                         output = output
@@ -503,6 +514,7 @@ object SimpleMidiReader {
                         finishNote(
                             pitch = pitch,
                             channel = channel,
+                            track = track,
                             endTick = currentTicks,
                             activeNotes = activeNotes,
                             output = output
@@ -568,10 +580,16 @@ object SimpleMidiReader {
                     }
                 }
 
-                0xC0,
+                0xC0 -> {
+                    /*
+                     * Program Change: the track's first instrument is kept.
+                     */
+                    val chosen = readByte(buffer, trackEnd) ?: break
+                    if (program == null) program = chosen
+                }
+
                 0xD0 -> {
                     /*
-                     * Program Change,
                      * Channel Pressure.
                      */
                     if (
@@ -596,6 +614,7 @@ object SimpleMidiReader {
                 }
             }
         }
+        return HandSplitter.Track(name, program)
     }
 
     /** Notes are paired with their note off per channel: several instruments of one track may play one pitch. */
@@ -604,6 +623,7 @@ object SimpleMidiReader {
     private fun finishNote(
         pitch: Int,
         channel: Int,
+        track: Int,
         endTick: Long,
         activeNotes:
         HashMap<Int, MutableList<ActiveNote>>,
@@ -630,7 +650,8 @@ object SimpleMidiReader {
                     startTick = note.startTick,
                     endTick = endTick,
                     velocity = note.velocity,
-                    channel = channel
+                    channel = channel,
+                    track = track
                 )
             )
         }
@@ -782,7 +803,8 @@ object SimpleMidiReader {
         val startTick: Long,
         val endTick: Long,
         val velocity: Int,
-        val channel: Int
+        val channel: Int,
+        val track: Int
     )
 
     /**

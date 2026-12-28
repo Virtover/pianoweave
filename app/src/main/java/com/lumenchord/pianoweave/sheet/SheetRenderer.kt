@@ -34,11 +34,20 @@ data class SheetStyle(
     /** Bar numbers. */
     val muted: Color = staffLines,
     /** Notes already played on the line being played. */
-    val past: Color = ink
-)
+    val past: Color = ink,
+    /** Notes of the hand not practised. */
+    val resting: Color = past
+) {
+    /** What joins notes marked [marks] (stems, beams, ties): as faint as the clearest of them. */
+    internal fun joining(marks: List<NoteMark>): Color = when {
+        marks.all { it == NoteMark.RESTING } -> resting
+        marks.all { it == NoteMark.PAST || it == NoteMark.RESTING } -> past
+        else -> ink
+    }
+}
 
 /** How a note is drawn: by its state in practice. */
-enum class NoteMark { NONE, PAST, PLAYING, WAITING, PRESSED }
+enum class NoteMark { NONE, PAST, PLAYING, WAITING, PRESSED, RESTING }
 
 /**
  * Draws [systems] of a laid-out score, shifted up by [scrollY]. Used by the screen (only the systems in view) and by
@@ -310,7 +319,7 @@ private fun DrawScope.drawEvent(
     val stemUp = layout.stemUp[index]
     val marks = notes.map { mark(index, it) }
     // Stems, ledger lines and ties take the chord's color when it is all played already
-    val ink = if (marks.all { it == NoteMark.PAST }) style.past else style.ink
+    val ink = style.joining(marks)
     // Seconds in a chord: every other head of a run of steps goes to the other side of the stem
     val shifted = BooleanArray(notes.size)
     for (i in 1 until notes.size) {
@@ -353,6 +362,7 @@ private fun DrawScope.drawEvent(
             NoteMark.PRESSED -> style.pressed
             NoteMark.PLAYING -> style.playing
             NoteMark.PAST -> style.past
+            NoteMark.RESTING -> style.resting
             NoteMark.NONE -> style.ink
         }
         if (state == NoteMark.WAITING || state == NoteMark.PRESSED) {
@@ -470,8 +480,7 @@ private fun DrawScope.drawBeams(layout: SheetLayout, line: BeamLine, style: Shee
     val score = layout.score
     val thickness = s * 0.5f
     val gap = s * 0.78f
-    val past = line.events.all { k -> score.events[k].notes.all { mark(k, it) == NoteMark.PAST } }
-    val color = if (past) style.past else style.ink
+    val color = style.joining(line.events.flatMap { k -> score.events[k].notes.map { mark(k, it) } })
     val half = s * 0.06f
     fun beam(fromX: Float, toX: Float, level: Int) {
         val inward = if (line.up) 1f else -1f

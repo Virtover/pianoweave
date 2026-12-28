@@ -3,6 +3,8 @@ package com.lumenchord.pianoweave.ui.screens
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.windowInsetsPadding
+import com.lumenchord.pianoweave.midi.HandChoice
+import com.lumenchord.pianoweave.midi.haveHands
 import com.lumenchord.pianoweave.sheet.ChordChartLayout
 import com.lumenchord.pianoweave.sheet.Lyrics
 import com.lumenchord.pianoweave.sheet.MusicPart
@@ -165,9 +167,14 @@ internal fun ModernPianoPlayerContent(
     val endPitch = 108
     val totalWhiteKeys = remember { (startPitch..endPitch).count { !isPitchBlack(it) } }
 
-    val noteEvents = remember(rawEvents, viewModel.transposeOffset) {
+    val wholeSong = remember(rawEvents, viewModel.transposeOffset) {
         rawEvents.map { it.copy(pitch = it.pitch + viewModel.transposeOffset) }
     }
+    // One hand chosen: the other's notes are not there for anything below (shown, played, waited for, sent on). Only
+    // the song's length and its metronome are the whole song's
+    val hasHands = remember(rawEvents) { rawEvents.haveHands() }
+    val hands = if (hasHands) viewModel.handChoice else HandChoice.BOTH
+    val noteEvents = remember(wholeSong, hands) { if (hands == HandChoice.BOTH) wholeSong else wholeSong.filter(hands::shows) }
     // Sorted by start (as read), so what plays or shows near the playhead is found by binary search: the playback
     // loop and the values below run every 10 ms, and a whole-song filter there made long songs stutter
     val longestNoteMs = remember(noteEvents) { noteEvents.longestNoteMs() }
@@ -220,8 +227,8 @@ internal fun ModernPianoPlayerContent(
     val keyWindowRange = "${noteName(keyWindow.low)}–${noteName(keyWindow.high)}"
     val keyWindowLabel = if (follows) str(R.string.roll_keys_follow, keyWindowRange) else keyWindowRange
 
-    val songDurationMs = remember(noteEvents) {
-        (noteEvents.maxOfOrNull { it.startMs + it.durationMs } ?: 10_000L) + 5000L
+    val songDurationMs = remember(wholeSong) {
+        (wholeSong.maxOfOrNull { it.startMs + it.durationMs } ?: 10_000L) + 5000L
     }
 
     LaunchedEffect(songDurationMs) {
@@ -386,6 +393,12 @@ internal fun ModernPianoPlayerContent(
         if (isAcousticWaitMode) PianoPlayer.stopAllNotes()
     }
 
+    // Other notes (a hand, a difficulty): the chord waited for may not be among them, so waiting starts afresh
+    LaunchedEffect(noteEvents) {
+        currentWaitOnsetMs = -1L
+        chordHits.clear()
+    }
+
     LaunchedEffect(viewModel.isPlaying, viewModel.speedMultiplier, viewModel.isWaitModeEnabled, noteEvents) {
         if (!viewModel.isPlaying) {
             playRun.isRunning = false
@@ -483,7 +496,7 @@ internal fun ModernPianoPlayerContent(
         val clickJob = if (!hasMetronome) null else launch(Dispatchers.Default) {
             val scheduler = ClickScheduler(
                 beats,
-                clickFromMs = if (viewModel.isMetronomeLeadInSilent) firstClickMs(noteEvents) ?: Long.MIN_VALUE else Long.MIN_VALUE
+                clickFromMs = if (viewModel.isMetronomeLeadInSilent) firstClickMs(wholeSong) ?: Long.MIN_VALUE else Long.MIN_VALUE
             )
             while (isActive) {
                 val now = System.nanoTime()
@@ -777,6 +790,8 @@ internal fun ModernPianoPlayerContent(
     }
     // The lyrics as shown: the user's own, else the captions'
     val songLyricLines = remember(chartEdits) { Lyrics.shown(chartEdits.captions, chartEdits.edits.lyrics) }
+    // The hand not practised, in the song's key, as the sheet is made
+    val otherHand = remember(rawEvents, hands) { if (hands == HandChoice.BOTH) emptyList() else rawEvents.filterNot(hands::shows) }
     // Placed on the sheet music shown, and how well: what Settings say beside the lyrics' switch
     val sheetScore = (sheetState as? SheetMusicState.Ready)?.score
     val sheetLyrics = remember(sheetScore, songLyricLines) { if (sheetScore == null || songLyricLines.isEmpty()) null else SheetLyrics.of(sheetScore, songLyricLines) }
@@ -1050,6 +1065,13 @@ internal fun ModernPianoPlayerContent(
     // As the toolbar decides it, so exactly one of the two places shows the invite
     val isPortraitScreen = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
 
+    // What shows for a moment under the toolbar: clear of it, a pill of its own in portrait and over the chords
+    val underToolbar = when {
+        isUiHidden -> 12.dp
+        isPortraitScreen || rollView == RollView.CHORDS -> 70.dp
+        else -> 58.dp
+    }
+
     // Holding the speed button
     val toggleMetronome: () -> Unit = {
         when {
@@ -1217,6 +1239,7 @@ internal fun ModernPianoPlayerContent(
                     pressedPitches = chordHits,
                     transposeOffset = viewModel.transposeOffset,
                     topPadding = (if (isUiHidden) 8.dp else 64.dp) + offerRoom,
+                    otherHand = otherHand,
                     lyrics = sheetLyrics.takeIf { viewModel.showLyricsInSheet },
                     onRetry = { sheetAttempt++ },
                     // Scrolled to another bar while paused: playing starts there, as dragging the notes does
@@ -1334,10 +1357,13 @@ internal fun ModernPianoPlayerContent(
             // Portrait: the invite as one quiet line on the stage under the toolbar (the title keeps its place)
             androidx.compose.animation.AnimatedVisibility(
                 // Never over the chords, which start right under the toolbar
-                visible = showInvite && (isPortraitScreen || isUiHidden) && rollView != RollView.CHORDS,
+                // (nor under a voice pill, which has the same place for its few seconds)
+                visible = showInvite && (isPortraitScreen || isUiHidden) && rollView != RollView.CHORDS &&
+                    !showVoiceCommandsStatus && voiceController.feedback == null,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = if (isUiHidden) 16.dp else 70.dp),
+                    // Its × stays clear of the hide button, also where the line is long
+                    .padding(end = 58.dp, top = if (isUiHidden) 16.dp else 70.dp),
                 enter = fadeIn(tween(400)),
                 exit = fadeOut(tween(250))
             ) {
@@ -1403,7 +1429,7 @@ internal fun ModernPianoPlayerContent(
                 exit = fadeOut(tween(200)),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = if (isUiHidden) 12.dp else 58.dp)
+                    .padding(top = underToolbar)
             ) {
                 VoiceFeedbackChip(
                     feedback = VoiceFeedback(VoiceCommand.UNDO, stringResource(R.string.roll_voice_on), canUndo = false),
@@ -1426,7 +1452,7 @@ internal fun ModernPianoPlayerContent(
                 onUndo = { if (voiceController.undoLast(context)) afterVoiceJump() },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = if (isUiHidden) 12.dp else 58.dp)
+                    .padding(top = underToolbar)
             )
 
             SnackbarHost(
@@ -1466,10 +1492,10 @@ internal fun ModernPianoPlayerContent(
                 onToggleVisibility = { isUiHidden = !isUiHidden },
                 containerSize = containerSize,
                 offset = rollButtonOffset,
-                margin = if (isUiHidden) 12.dp else 58.dp,
+                margin = underToolbar,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = 12.dp, top = if (isUiHidden) 12.dp else 58.dp)
+                    .padding(end = 12.dp, top = underToolbar)
             )
         }
 
@@ -1551,6 +1577,8 @@ internal fun ModernPianoPlayerContent(
                 dur = songDurationMs,
                 songBars = songBars,
                 isCompact = isCompactFooter,
+                hands = if (hasHands) hands else null,
+                onHands = { viewModel.handChoice = it },
                 onSeekState = { isUserSeeking = it },
                 onResetHead = {
                     viewModel.playheadMs = if (viewModel.isLoopingEnabled) viewModel.loopStartMs else 0L
@@ -1569,6 +1597,7 @@ internal fun ModernPianoPlayerContent(
             song = song,
             songDurationMs = songDurationMs,
             hasBeats = beats.isNotEmpty(),
+            hasHands = hasHands,
             isTempoUnstable = isTempoUnstable,
             initialPage = settingsPage,
             scrollToVoiceCommandsReminder = scrollToVoiceCommandsReminder,

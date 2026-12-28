@@ -200,6 +200,8 @@ class PianoWeaveViewModel : ViewModel() {
     /** The one of [songVariants] shown, played and waited for; null for a song with one result. */
     var selectedVariant by mutableStateOf<String?>(null)
         internal set
+    /** The hands of the open song shown, played and waited for, at every difficulty; both again whenever a song is opened. */
+    var handChoice by mutableStateOf(com.lumenchord.pianoweave.midi.HandChoice.BOTH)
 
     // --- Voice Commands (piano roll) ---
     var isVoiceCommandsEnabled by mutableStateOf(false)

@@ -89,6 +89,8 @@ internal fun SettingsDialog(
     song: StoredMidi?,
     songDurationMs: Long,
     hasBeats: Boolean,
+    /** Whether the song's hands are told apart, so that one can be practised alone. */
+    hasHands: Boolean = false,
     isTempoUnstable: Boolean = false,
     initialPage: SettingsPage = SettingsPage.Main,
     scrollToVoiceCommandsReminder: Boolean = false,
@@ -183,8 +185,10 @@ internal fun SettingsDialog(
                                 )
 
                                 // First: it decides which notes everything below applies to
-                                if (song != null && viewModel.songVariants.size > 1) {
-                                    DifficultySection(viewModel = viewModel, song = song, context = currentContext)
+                                val hasLevels = viewModel.songVariants.size > 1
+                                if (song != null && (hasLevels || hasHands)) {
+                                    if (hasLevels) DifficultySection(viewModel = viewModel, song = song, context = currentContext)
+                                    if (hasHands) HandsSection(viewModel)
                                     HorizontalDivider(color = colorSlate.copy(alpha = 0.6f))
                                 }
 

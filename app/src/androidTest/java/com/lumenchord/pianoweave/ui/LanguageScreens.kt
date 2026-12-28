@@ -368,7 +368,7 @@ internal object LanguageScreens {
             vm.rollView = view
             with()
         }
-        val notes = remember { (0 until beatCount).map { MidiNoteEvent(pitches.first + it * 7 % pitches.count(), it * 500L, 400L, 80) } }
+        val notes = remember { (0 until beatCount).map { val pitch = pitches.first + it * 7 % pitches.count(); MidiNoteEvent(pitch, it * 500L, 400L, 80, isLeftHand = pitch < 60) } }
         val beats = remember { (0 until beatCount).map { Beat(it * 500L, it % 4 == 0) } }
         ModernPianoPlayerContent(song, notes, beats, vm) {}
     }
@@ -386,7 +386,7 @@ internal object LanguageScreens {
             vm.openSongMusic = OpenSongMusic(hasLyrics = true, isMetered = true, hasRepeats = true, updates = MusicUpdates(Revisions(2, 3), BOTH, BOTH, BOTH))
             with()
         }
-        SettingsDialog(vm, song, 200_000, hasBeats = true, isTempoUnstable = true, initialPage = page, onOpenTutorial = {}, onDismiss = {})
+        SettingsDialog(vm, song, 200_000, hasBeats = true, hasHands = true, isTempoUnstable = true, initialPage = page, onOpenTutorial = {}, onDismiss = {})
     }
 
     private fun chart(name: String, editing: Boolean, position: ChordPosition = ChordPosition.BESIDE, fold: Boolean = false, steps: List<Step> = emptyList()) = Screen("chord chart $name", steps = steps) {
