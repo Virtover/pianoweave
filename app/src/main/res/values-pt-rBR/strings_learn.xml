@@ -245,7 +245,7 @@
     <string name="mode_piano_body">Você recebe o que o pianista toca. A voz e os outros instrumentos ficam de fora.</string>
     <string name="mode_ensemble">Conjunto</string>
     <string name="mode_ensemble_best">Com voz ou outros instrumentos</string>
-    <string name="mode_ensemble_body">A música inteira em versão para piano, do nível iniciante ao completo.</string>
+    <string name="mode_ensemble_body">Você recebe a música inteira em versão para piano, do nível iniciante ao completo.</string>
     <string name="mode_arrangement">Arranjo para piano</string>
     <string name="mode_arrangement_best">Qualquer música</string>
     <string name="mode_arrangement_body">A música inteira, tocada ao piano.</string>

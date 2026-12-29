@@ -230,7 +230,7 @@
     <string name="mode_piano_body">Du bekommst, was am Klavier gespielt wird. Gesang und andere Instrumente fallen weg.</string>
     <string name="mode_ensemble">Ensemble</string>
     <string name="mode_ensemble_best">Gesang, andere Instrumente</string>
-    <string name="mode_ensemble_body">Der ganze Song als Klavierversion, von „Anfänger“ bis „Vollständig“.</string>
+    <string name="mode_ensemble_body">Du bekommst den ganzen Song als Klavierversion, von „Anfänger“ bis „Vollständig“.</string>
     <string name="mode_arrangement">Klavierarrangement</string>
     <string name="mode_arrangement_best">Jeder Song</string>
     <string name="mode_arrangement_body">Der ganze Song, auf dem Klavier gespielt.</string>

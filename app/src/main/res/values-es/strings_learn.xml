@@ -230,7 +230,7 @@
     <string name="mode_piano_body">Obtienes lo que toca el pianista. La voz y los demás instrumentos se omiten.</string>
     <string name="mode_ensemble">Conjunto</string>
     <string name="mode_ensemble_best">Con voz u otros instrumentos</string>
-    <string name="mode_ensemble_body">La canción entera en versión para piano, del nivel principiante al completo.</string>
+    <string name="mode_ensemble_body">Obtienes la canción entera en versión para piano, del nivel principiante al completo.</string>
     <string name="mode_arrangement">Arreglo para piano</string>
     <string name="mode_arrangement_best">Toda la música</string>
     <string name="mode_arrangement_body">La canción entera, tocada al piano.</string>
