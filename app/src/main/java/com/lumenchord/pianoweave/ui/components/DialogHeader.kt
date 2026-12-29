@@ -82,7 +82,8 @@ private val BadgeSize = 40.dp
  * A dialog's title stacked under its [icon], centred, for titles too long to share a narrow phone's row
  * with the badge and close button: there, [DialogHeader] wraps them onto two lines. The title keeps to one
  * line, stepping its size down a little on the narrowest screens or with large fonts, and wraps only then. [subtitle] says in a
- * line what the dialog is for. A wide dialog (landscape) has room for the usual row, so it gets that.
+ * line what the dialog is for. A wide dialog (landscape) has room for the usual row, so it gets that. On a low screen,
+ * where the room is needed for what is asked, [showIcon] false leaves the words alone.
  */
 @Composable
 fun DialogHeroHeader(
@@ -91,7 +92,8 @@ fun DialogHeroHeader(
     onClose: (() -> Unit)?,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    titleColor: Color = LocalAppTheme.current.primaryColor
+    titleColor: Color = LocalAppTheme.current.primaryColor,
+    showIcon: Boolean = true
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         if (maxWidth >= HeroMaxWidth) {
@@ -107,14 +109,17 @@ fun DialogHeroHeader(
                 .padding(top = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            IconBadge(icon, tint = titleColor, size = HeroBadgeSize)
-            Spacer(Modifier.height(12.dp))
+            if (showIcon) {
+                IconBadge(icon, tint = titleColor, size = HeroBadgeSize)
+                Spacer(Modifier.height(12.dp))
+            }
             val titleStyle = MaterialTheme.typography.titleLarge
             OneLineTitle(
                 text = title,
                 style = titleStyle.copy(fontWeight = FontWeight.ExtraBold, color = titleColor, textAlign = TextAlign.Center),
                 minFontSize = 16.sp,
-                modifier = Modifier.semantics { heading() }
+                // Without the icon the title is on the close button's line, and keeps clear of it
+                modifier = Modifier.padding(horizontal = if (showIcon) 0.dp else 34.dp).semantics { heading() }
             )
             if (subtitle != null) {
                 Spacer(Modifier.height(4.dp))

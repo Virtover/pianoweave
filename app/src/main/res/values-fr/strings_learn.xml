@@ -253,22 +253,22 @@
     <string name="title_perk_videos">Vidéos jusqu’à %1$s</string>
     <string name="title_open_shop">Ouvrir la boutique</string>
 
-    <string name="mode_piano">Piano</string>
-    <!-- fits 16: a small tag under the option's title -->
-    <string name="mode_piano_best">Pièces de piano</string>
-    <string name="mode_piano_body">Pour les pièces pour piano, ou pour extraire seulement le piano d’un morceau complet.</string>
+    <string name="mode_piano">Piano seul</string>
+    <!-- a small line under the option's title: what is heard; wraps to two lines -->
+    <string name="mode_piano_best">Solo ou reprise au piano</string>
+    <string name="mode_piano_body">Vous obtenez ce que joue le pianiste. Le chant et les autres instruments sont laissés de côté.</string>
     <string name="mode_ensemble">Ensemble</string>
-    <!-- fits 16: a small tag under the option's title -->
-    <string name="mode_ensemble_best">Titres complets</string>
-    <string name="mode_ensemble_body">Pour un morceau complet avec d’autres instruments : des versions piano du niveau débutant au niveau complet, plus la piste propre à chaque instrument.</string>
+    <!-- a small line under the option's title: what is heard; wraps to two lines -->
+    <string name="mode_ensemble_best">Avec chant ou autres instruments</string>
+    <string name="mode_ensemble_body">Le morceau entier en version piano, du niveau débutant au niveau complet.</string>
     <string name="mode_arrangement">Arrangement piano</string>
     <!-- fits 16: a small tag under the option's title -->
     <string name="mode_arrangement_best">Tout morceau</string>
     <string name="mode_arrangement_body">Le morceau entier, joué au piano.</string>
     <string name="mode_dialog_title_arrange">Transcrire ou arranger ?</string>
-    <string name="mode_dialog_title">Piano ou Ensemble ?</string>
+    <string name="mode_dialog_title">Qu’est-ce qu’on entend ?</string>
     <string name="mode_dialog_subtitle_arrange">Choisissez ce que l’IA crée à partir de ce morceau.</string>
-    <string name="mode_dialog_subtitle">Choisissez ce qu’il faut créer à partir de ce morceau.</string>
+    <string name="mode_dialog_subtitle">Dans les deux cas, vous obtenez des notes à jouer au piano.</string>
     <plurals name="mode_cost_note">
         <item quantity="one">Chaque choix coûte %1$d crédit</item>
         <item quantity="other">Chaque choix coûte %1$d crédits</item>
@@ -330,9 +330,9 @@
     <string name="welcome_step_paste">2. Collez-le et touchez Transcrire</string>
     <string name="welcome_paste_song">Revenez dans Piano Weave. Touchez le bouton Coller dans le champ du lien, puis touchez Transcrire.</string>
     <string name="welcome_paste_video">Revenez dans Piano Weave. Touchez le bouton Coller dans le champ du lien, puis touchez Transcrire. En quelques minutes, la musique devient des notes.</string>
-    <string name="welcome_step_mode_ensemble">3. Piano ou Ensemble</string>
+    <string name="welcome_step_mode_ensemble">3. Piano seul ou Ensemble</string>
     <string name="welcome_step_mode_arrange">3. Transcrire ou arranger</string>
-    <string name="welcome_mode_ensemble">Piano pour les pièces pour piano, ou seulement le piano d’un morceau ; Ensemble pour un morceau complet avec d’autres instruments, en versions piano du niveau débutant au niveau complet.</string>
+    <string name="welcome_mode_ensemble">Piano seul si l’on n’entend qu’un piano. Ensemble s’il y a du chant ou d’autres instruments. Dans les deux cas, vous obtenez des notes à jouer au piano.</string>
     <string name="welcome_mode_arrange">Transcription piano pour les vidéos de piano, Arrangement piano pour tout autre morceau.</string>
     <string name="welcome_step_play_4">4. Jouez en même temps</string>
     <string name="welcome_step_play_3">3. Jouez en même temps</string>

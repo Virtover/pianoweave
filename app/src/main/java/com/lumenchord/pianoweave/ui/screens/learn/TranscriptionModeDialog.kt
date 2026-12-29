@@ -112,6 +112,8 @@ internal fun TranscriptionModeDialog(
         ) {
             // Landscape puts the two options side by side, so the dialog fits without scrolling
             val isWide = maxWidth >= 560.dp
+            // A small phone: both options must be seen without scrolling, so everything around them gives way
+            val isLow = !isWide && maxHeight < 600.dp
             DialogSurface(
                 light = colorGold,
                 modifier = Modifier
@@ -123,44 +125,51 @@ internal fun TranscriptionModeDialog(
                 border = BorderStroke(1.dp, colorSlate)
             ) {
                 Column(
-                    modifier = Modifier
-                        .verticalScroll(rememberScrollState())
-                        .padding(if (isWide) 16.dp else 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (isWide) 12.dp else 16.dp)
+                    modifier = Modifier.padding(if (isLow) 14.dp else if (isWide) 16.dp else 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (isLow) 8.dp else if (isWide) 12.dp else 16.dp)
                 ) {
-                    DialogHeroHeader(
-                        title = str(if (second == TranscriptionMode.Arrangement) R.string.mode_dialog_title_arrange else R.string.mode_dialog_title),
-                        subtitle = str(if (second == TranscriptionMode.Arrangement) R.string.mode_dialog_subtitle_arrange else R.string.mode_dialog_subtitle),
-                        icon = Icons.Default.AutoAwesome,
-                        onClose = onDismiss,
-                        titleColor = colorGold
-                    )
+                    // On a small phone only this part scrolls: the cost and the buttons are always in sight
+                    Column(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(if (isLow) 8.dp else if (isWide) 12.dp else 16.dp)
+                    ) {
+                        DialogHeroHeader(
+                            title = str(if (second == TranscriptionMode.Arrangement) R.string.mode_dialog_title_arrange else R.string.mode_dialog_title),
+                            subtitle = str(if (second == TranscriptionMode.Arrangement) R.string.mode_dialog_subtitle_arrange else R.string.mode_dialog_subtitle),
+                            icon = Icons.Default.AutoAwesome,
+                            onClose = onDismiss,
+                            titleColor = colorGold,
+                            showIcon = !isLow
+                        )
 
-                    val options = @Composable { modifier: Modifier ->
-                        modeOptions.filter { it.mode == TranscriptionMode.Transcription || it.mode == second }.forEach { option ->
-                            ModeOptionCard(
-                                option = option,
-                                isSelected = option.mode == selected,
-                                onSelect = { onSelect(option.mode) },
-                                modifier = modifier
-                            )
+                        val options = @Composable { modifier: Modifier ->
+                            modeOptions.filter { it.mode == TranscriptionMode.Transcription || it.mode == second }.forEach { option ->
+                                ModeOptionCard(
+                                    option = option,
+                                    isSelected = option.mode == selected,
+                                    onSelect = { onSelect(option.mode) },
+                                    modifier = modifier
+                                )
+                            }
                         }
-                    }
-                    if (isWide) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Min)
-                                .selectableGroup(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) { options(Modifier.weight(1f).fillMaxHeight()) }
-                    } else {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectableGroup(),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) { options(Modifier.fillMaxWidth()) }
+                        if (isWide) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Min)
+                                    .selectableGroup(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) { options(Modifier.weight(1f).fillMaxHeight()) }
+                        } else {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .selectableGroup(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) { options(Modifier.fillMaxWidth()) }
+                        }
                     }
 
                     if (cost != null) CostNote(cost)

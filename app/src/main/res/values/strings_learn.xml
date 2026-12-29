@@ -314,23 +314,23 @@
     <!-- Full-width button with a bag icon; may wrap -->
     <string name="title_open_shop">Open the shop</string>
 
-    <!-- ===== Piano or Ensemble choice ===== -->
-    <string name="mode_piano">Piano</string>
-    <!-- fits 16: a small tag under the option's title -->
-    <string name="mode_piano_best">Piano pieces</string>
-    <string name="mode_piano_body">For piano pieces, or to take just the piano out of a full song.</string>
+    <!-- ===== Piano or Ensemble choice: asked by what is heard in the recording, not by what the modes are called ===== -->
+    <string name="mode_piano">Only piano</string>
+    <!-- a small line under the option's title: what is heard; wraps to two lines -->
+    <string name="mode_piano_best">Piano solo or cover</string>
+    <string name="mode_piano_body">You get what the pianist plays. Singing and other instruments are left out.</string>
     <string name="mode_ensemble">Ensemble</string>
-    <!-- fits 16: a small tag under the option's title -->
-    <string name="mode_ensemble_best">Full songs</string>
-    <string name="mode_ensemble_body">For a full song with other instruments: piano versions from beginner to full, plus every instrument\'s own track.</string>
+    <!-- a small line under the option's title: what is heard; wraps to two lines -->
+    <string name="mode_ensemble_best">With singing or other instruments</string>
+    <string name="mode_ensemble_body">The whole song as a piano version, from beginner to full.</string>
     <string name="mode_arrangement">Piano arrangement</string>
     <!-- fits 16: a small tag under the option's title -->
     <string name="mode_arrangement_best">Any song</string>
     <string name="mode_arrangement_body">The whole song, played on piano.</string>
     <string name="mode_dialog_title_arrange">Transcribe or Arrange?</string>
-    <string name="mode_dialog_title">Piano or Ensemble?</string>
+    <string name="mode_dialog_title">What\'s in the recording?</string>
     <string name="mode_dialog_subtitle_arrange">Choose what the AI makes from this song.</string>
-    <string name="mode_dialog_subtitle">Choose what to make from this song.</string>
+    <string name="mode_dialog_subtitle">Either way, you get notes to play on the piano.</string>
     <!-- %1$d: credits the job costs, the same for both choices -->
     <plurals name="mode_cost_note">
         <item quantity="one">Either one uses %1$d credit</item>
@@ -402,9 +402,9 @@
     <string name="welcome_step_paste">2. Paste it &amp; tap Transcribe</string>
     <string name="welcome_paste_song">Come back to Piano Weave. Tap the paste button in the link box, then tap Transcribe.</string>
     <string name="welcome_paste_video">Come back to Piano Weave. Tap the paste button in the link box, then tap Transcribe. In a few minutes, the music turns into notes.</string>
-    <string name="welcome_step_mode_ensemble">3. Piano or Ensemble</string>
+    <string name="welcome_step_mode_ensemble">3. Only piano or Ensemble</string>
     <string name="welcome_step_mode_arrange">3. Transcribe or arrange</string>
-    <string name="welcome_mode_ensemble">Piano for piano pieces, or just the piano of a song; Ensemble for a full song with other instruments, as piano versions from beginner to full.</string>
+    <string name="welcome_mode_ensemble">Only piano when nothing but a piano plays. Ensemble when there is singing or other instruments. Either way, you get notes to play on the piano.</string>
     <string name="welcome_mode_arrange">Piano transcription for piano videos, Piano arrangement for any other song.</string>
     <string name="welcome_step_play_4">4. Play along</string>
     <string name="welcome_step_play_3">3. Play along</string>
