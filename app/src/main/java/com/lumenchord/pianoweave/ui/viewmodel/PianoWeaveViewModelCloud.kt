@@ -108,7 +108,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
         }
 
         val token = ensureGoogleAuthTokenImpl(context)
-        if (token.isNullOrBlank()) {
+        if (token.isNullOrBlank() || googleUserEmail.isBlank()) {
             withContext(Dispatchers.Main) {
                 isCloudSyncing = false
                 isRefreshingCloud = false
@@ -121,6 +121,8 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
             return@launch
         }
 
+        // Whose Drive this sync reads, also if the user signs out meanwhile
+        val account = googleUserEmail
         val failures = ConcurrentLinkedQueue<String>()
 
         try {
@@ -153,7 +155,7 @@ internal fun PianoWeaveViewModel.refreshCloudSyncImpl(
                 val initialCloudSongs = initialCloudResult.getOrDefault(emptyList()).toMutableList()
 
                 // Only now that the new account's Drive is readable: a failed sign-in must not empty the library.
-                adoptCloudAccount(context, replaceLibrary = !uploadPreviousAccountSongs, cloudIds = initialCloudSongs.map { it.id }.toSet())
+                adoptCloudAccount(context, account, replaceLibrary = !uploadPreviousAccountSongs, cloudIds = initialCloudSongs.map { it.id }.toSet())
 
                 // Corrupted cloud files: delete in parallel
                 val corruptedCloudSongs = initialCloudSongs.filter { it.sizeBytes == 0L || it.name.isBlank() }
@@ -536,11 +538,10 @@ private fun sameDetails(local: StoredMidi, cloud: CloudMidi): Boolean {
  * on another device and be deleted here, so if none of the links is in [cloudIds] after the client ID
  * changed, the songs are kept and unlinked instead, and upload to the new folder.
  */
-private suspend fun PianoWeaveViewModel.adoptCloudAccount(context: Context, replaceLibrary: Boolean, cloudIds: Set<String>) {
+private suspend fun PianoWeaveViewModel.adoptCloudAccount(context: Context, currentAccount: String, replaceLibrary: Boolean, cloudIds: Set<String>) {
     val prefs = AppPrefs.get(context)
     val libraryAccount = prefs.getString(AppPrefs.CLOUD_LIBRARY_ACCOUNT, null)
     val libraryClientId = prefs.getString(AppPrefs.CLOUD_LIBRARY_CLIENT_ID, null)
-    val currentAccount = googleUserEmail
     val currentClientId = GoogleAuthManager.getActiveClientId(context)
     val linkedIds = MidiStorage.listAll(context).map { it.cloudFileId }.filter { it.isNotBlank() }
     val switchedAccount = !libraryAccount.isNullOrBlank() && !libraryAccount.equals(currentAccount, ignoreCase = true)

@@ -6,13 +6,14 @@ import com.lumenchord.pianoweave.R
 import android.content.Context
 import com.lumenchord.pianoweave.AppLanguage
 import com.lumenchord.pianoweave.Language
-import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import com.lumenchord.pianoweave.api.BillingCostResponse
 import com.lumenchord.pianoweave.api.toLinkPreview
 import com.lumenchord.pianoweave.api.Clip
 import com.lumenchord.pianoweave.api.CreateTranscriptionRequest
+import com.lumenchord.pianoweave.api.canonicalVideoLink
 import com.lumenchord.pianoweave.api.clipSourceKey
+import com.lumenchord.pianoweave.api.isSameSong
 import com.lumenchord.pianoweave.api.sourceOfLibraryKey
 import com.lumenchord.pianoweave.api.CreateTranscriptionResponse
 import com.lumenchord.pianoweave.api.MaintenanceNotice
@@ -37,6 +38,10 @@ import com.lumenchord.pianoweave.worker.ActiveJobStore
 import com.lumenchord.pianoweave.worker.PendingSubmissionStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -199,6 +204,8 @@ internal fun PianoWeaveViewModel.proceedStartTranscription(context: Context) {
         try {
             // Songs already in the local or cloud library never reach the (billed) server.
             val storedFile = MidiStorage.find(context, songKey)
+                // Saved by an older version under another form of the same video's link
+                ?: withContext(Dispatchers.IO) { MidiStorage.list(context) }.firstOrNull { isSameSong(it.videoUrl, songKey) }?.file
             if (storedFile != null) {
                 progress = 1f
                 status = str(R.string.vm_status_loaded_local)
@@ -225,7 +232,13 @@ internal fun PianoWeaveViewModel.proceedStartTranscription(context: Context) {
             }
 
             status = str(R.string.vm_status_submitting)
-            val submitted = submitTranscription(context, stableUrl, mode, clip)
+            // Cancelling waits only so long for the job's id. A job queued after that is still found and deleted here:
+            // left alone it would run, and be charged, without anyone seeing it.
+            val screen = currentCoroutineContext()
+            val submitted = withContext(NonCancellable) {
+                submitTranscription(context, stableUrl, mode, clip).also { if (!screen.isActive) deleteServerJob(context, it.job_id) }
+            }
+            screen.ensureActive()
             val jobId = submitted.job_id
             submitted.minutes?.let { userCredits = it }
             currentJobId = jobId
@@ -390,7 +403,7 @@ internal fun formatClockTime(context: Context, epochSec: Long): String =
 private suspend fun PianoWeaveViewModel.findInCloudLibrary(context: Context, songKey: String): StoredMidi? {
     if (!isCloudSyncEnabled || !isGoogleSignedIn) return null
     val cloudList = cloudSongs.ifEmpty { withContext(Dispatchers.IO) { CloudAccountCache.loadCloudSongs(context) } }
-    val match = cloudList.firstOrNull { it.videoUrl == songKey } ?: return null
+    val match = cloudList.firstOrNull { it.videoUrl == songKey } ?: cloudList.firstOrNull { isSameSong(it.videoUrl, songKey) } ?: return null
     // Deleted here, but its cloud copy isn't gone yet: the user wants a new result, not that one back
     val isBeingDeleted = withContext(Dispatchers.IO) {
         MidiStorage.listAll(context).any { LibrarySyncRules.cloudCopiesDeletedBy(it, listOf(match)).isNotEmpty() }
@@ -462,26 +475,5 @@ internal suspend fun <T> settlingSubmission(context: Context, key: String, submi
     }
 // --- URL normalization ---
 
-internal fun PianoWeaveViewModel.normalizeUrlImpl(url: String): String {
-    // A pasted library key (or a link ending in its marks) is its link: the marks are the app's to set
-    var trimmed = url.trim().sourceOfLibraryKey
-    if (trimmed.isBlank()) return trimmed
-    val ytDomain = "y" + "o" + "u" + "t" + "u" + "b" + "e.com"
-    val ytShort = "y" + "o" + "u" + "t" + "u.be"
-    val lowercase = trimmed.lowercase()
-    if (!lowercase.startsWith("http://") && !lowercase.startsWith("https://")) {
-        if (lowercase.contains(ytDomain) || lowercase.contains(ytShort)) trimmed = "https://$trimmed"
-    }
-    try {
-        val uri = Uri.parse(trimmed)
-        val host = uri.host?.lowercase() ?: ""
-        if (host.contains(ytDomain)) {
-            val videoId = uri.getQueryParameter("v")
-            if (!videoId.isNullOrBlank()) return "https://www.$ytDomain/watch?v=$videoId"
-        } else if (host.contains(ytShort)) {
-            val videoId = uri.path?.trim('/')?.split('?')?.firstOrNull()?.split('&')?.firstOrNull()
-            if (!videoId.isNullOrBlank()) return "https://$ytShort/$videoId"
-        }
-    } catch (_: Exception) {}
-    return trimmed
-}
+/** A pasted library key (or a link ending in its marks) is its link: the marks are the app's to set. */
+internal fun PianoWeaveViewModel.normalizeUrlImpl(url: String): String = canonicalVideoLink(url.trim().sourceOfLibraryKey)

@@ -21,6 +21,8 @@ import com.lumenchord.pianoweave.ui.theme.PianoWeaveTheme
 import com.lumenchord.pianoweave.ui.viewmodel.PianoWeaveViewModel
 import com.lumenchord.pianoweave.ui.viewmodel.SelectedMediaFile
 import com.lumenchord.pianoweave.ui.viewmodel.TranscriptionSource
+import androidx.work.WorkManager
+import com.lumenchord.pianoweave.worker.ActiveJobStore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,6 +36,7 @@ import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
 /** Too few credits, on the real Learn screen against a small billed server on the device itself. */
@@ -47,7 +50,14 @@ class CreditsInstrumentedTest {
         @Volatile var balance = 0
         @Volatile var cost = 5
         @Volatile var submission = 429 to """{"detail": "Too many"}"""
+        /** How long a submission takes to be answered, and what its job then says of itself. */
+        @Volatile var submissionMs = 0L
+        @Volatile var jobStatus = "queued"
+        /** So many requests about the job get no proper answer first, as while the connection or the server is gone. */
+        val outages = AtomicInteger(0)
         val submissions = CopyOnWriteArrayList<String>()
+        val deletions = CopyOnWriteArrayList<String>()
+        val failures = CopyOnWriteArrayList<String>()
         private val socket = ServerSocket(0, 20, InetAddress.getByName("127.0.0.1"))
         val url = "http://127.0.0.1:${socket.localPort}/"
 
@@ -66,7 +76,10 @@ class CreditsInstrumentedTest {
             }
             repeat(length) { input.read() }
             val (status, body) = when {
-                request.startsWith("POST") -> submission.also { submissions += request }
+                request.startsWith("POST") -> submission.also { submissions += request; Thread.sleep(submissionMs) }
+                JOB in request && outages.getAndUpdate { maxOf(0, it - 1) } > 0 -> (502 to "bad gateway").also { failures += request }
+                request.startsWith("DELETE") -> (200 to """{"job_id": "$JOB", "status": "cancelled", "minutes": $balance}""").also { deletions += request }
+                "transcriptions/$JOB" in request -> 200 to """{"job_id": "$JOB", "status": "$jobStatus", "progress": 0.5}"""
                 "billing/balance" in request -> 200 to """{"user_id": "tester", "minutes": $balance}"""
                 "billing/cost" in request -> 200 to """{"duration_seconds": ${cost * 60}, "cost_minutes": $cost}"""
                 else -> 404 to "{}"
@@ -102,6 +115,8 @@ class CreditsInstrumentedTest {
 
     @After
     fun tearDown() {
+        // The real app's background work, which must not go on asking a server that is gone
+        for (work in listOf("transcription_$JOB", "cancel_$JOB")) WorkManager.getInstance(app.context).cancelUniqueWork(work).result.get()
         server.close()
         AppConfig.setBaseForTest(before)
         data.delete()
@@ -200,7 +215,79 @@ class CreditsInstrumentedTest {
         assertTrue("the file is kept", vm.selectedMediaFile != null)
     }
 
+    @Test
+    fun aJobCancelledOnTheServer_endsHereToo() {
+        server.balance = 9
+        server.submission = ACCEPTED
+        server.jobStatus = "cancelled"
+        paste(cost = 5, remembered = 9)
+        transcribe()
+        assertEquals(str(R.string.vm_status_cancelled), vm.transcriptionError)
+        assertNull(vm.currentJobId)
+        assertFalse(vm.isLoading)
+    }
+
+    @Test
+    fun aJobQueuedOnlyAfterItWasCancelled_isDeleted() {
+        server.balance = 9
+        server.submission = ACCEPTED
+        // Longer than cancelling waits for the job's id
+        server.submissionMs = 13_000
+        paste(cost = 5, remembered = 9)
+        rule.runOnUiThread { vm.startTranscription(data) }
+        rule.waitUntil(5_000) { server.submissions.size == 1 }
+        rule.runOnUiThread { vm.cancelTranscription(data) }
+        rule.waitUntil(12_000) { !vm.isLoading }
+        assertEquals("not yet: the server has not answered", 0, server.deletions.size)
+        rule.waitUntil(8_000) { server.deletions.size == 1 }
+        assertFalse(vm.isLoading)
+        assertNull(vm.currentJobId)
+    }
+
+    @Test
+    fun aJobCancelledWithoutAConnection_isDeletedOnceThereIsOne() {
+        server.balance = 9
+        server.submission = ACCEPTED
+        paste(cost = 5, remembered = 9)
+        rule.runOnUiThread { vm.startTranscription(data) }
+        rule.waitUntil(5_000) { vm.currentJobId == JOB }
+        server.outages.set(1_000)
+        rule.runOnUiThread { vm.cancelTranscription(data) }
+        rule.waitUntil(8_000) { !vm.isLoading && server.failures.any { it.startsWith("DELETE") } }
+        assertEquals(0, server.deletions.size)
+        server.outages.set(0)
+        // The background work tries again by itself, after WorkManager's first wait of 30 s
+        rule.waitUntil(50_000) { server.deletions.size == 1 }
+    }
+
+    @Test
+    fun aLostConnection_isWaitedOut() {
+        server.balance = 9
+        server.submission = ACCEPTED
+        server.outages.set(4)
+        server.jobStatus = "failed"
+        paste(cost = 5, remembered = 9)
+        rule.runOnUiThread { vm.startTranscription(data) }
+        rule.waitUntil(5_000) { server.failures.isNotEmpty() }
+        assertTrue("still waiting for its job", vm.isLoading)
+        assertNull(vm.transcriptionError)
+        rule.waitUntil(20_000) { vm.transcriptionError != null }
+        assertFalse(vm.isLoading)
+    }
+
+    @Test
+    fun aJobThatFailedWhileTheAppWasClosed_isSaidWhenItIsOpenedAgain() {
+        ActiveJobStore.save(data, JOB, LINK)
+        server.jobStatus = "failed"
+        rule.runOnUiThread { vm.resumeActiveJobIfAny(data) }
+        rule.waitUntil(8_000) { vm.transcriptionError != null }
+        assertEquals("the link is there to try again", LINK, vm.videoUrl)
+        assertNull("said once", ActiveJobStore.load(data))
+    }
+
     private companion object {
+        const val JOB = "a-test-job"
+        val ACCEPTED = 202 to """{"job_id": "$JOB", "status": "queued", "minutes": 4}"""
         const val LINK = "https://example.invalid/watch"
     }
 }

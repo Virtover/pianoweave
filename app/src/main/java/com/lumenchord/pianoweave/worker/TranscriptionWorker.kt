@@ -43,10 +43,8 @@ class TranscriptionWorker(
 
                 when (job.status) {
                     "completed" -> return saveCompletedJob(api, serverUrl, jobId, job, stableUrl)
-                    "failed" -> {
-                        ActiveJobStore.clear(applicationContext, jobId)
-                        return Result.failure()
-                    }
+                    // Stays saved: the app says why when it is opened again (or has said it, and cleared it)
+                    "failed", "cancelled" -> return Result.failure()
                     else -> delay(POLL_INTERVAL_MS)
                 }
             }

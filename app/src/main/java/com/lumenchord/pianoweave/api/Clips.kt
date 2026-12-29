@@ -98,7 +98,7 @@ fun parseClipTime(text: String): Int? {
  */
 fun overlappingParts(keys: Collection<String>, source: String, mode: TranscriptionMode, clip: Clip?): List<Clip?> =
     keys.asSequence()
-        .filter { it.sourceOfLibraryKey == source && it.libraryKeyMode == mode }
+        .filter { canonicalVideoLink(it.sourceOfLibraryKey) == canonicalVideoLink(source) && it.libraryKeyMode == mode }
         .map { it.libraryKeyClip }
         .filter { it != clip && overlaps(it, clip) }
         .distinct()

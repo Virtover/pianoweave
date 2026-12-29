@@ -29,6 +29,7 @@ import com.lumenchord.pianoweave.midi.CompletedTranscriptions
 import com.lumenchord.pianoweave.midi.MidiStorage
 import com.lumenchord.pianoweave.midi.StoredMidi
 import com.lumenchord.pianoweave.worker.ActiveJobStore
+import com.lumenchord.pianoweave.worker.CancelJobWorker
 import com.lumenchord.pianoweave.sheet.SongLyricsFetch
 import com.lumenchord.pianoweave.worker.TranscriptionWorker
 import java.io.File
@@ -115,7 +116,7 @@ internal suspend fun PianoWeaveViewModel.pollTranscriptionJob(context: Context, 
                     handleCompletedJob(context, jobId, stableUrl, job)
                     break
                 }
-                "failed" -> {
+                "failed", "cancelled" -> {
                     finishActiveJob(context)
                     break
                 }
@@ -167,6 +168,11 @@ private fun PianoWeaveViewModel.applyJobStatus(job: TranscriptionStatusResponse)
         transcriptionError = errMsg
         uploadOfferedFor = errMsg.takeIf { ServerErrors.uploadMayWork(job.errorCode) && canOfferUpload() }
         setErrorStatus(errMsg)
+        return
+    }
+    if (job.status == "cancelled") {
+        // Not by this screen, whose own cancelling stops the polling first: by the server's administrator, or elsewhere
+        showTranscriptionError(str(R.string.vm_status_cancelled), offerUpload = false)
         return
     }
     status = when (job.status) {
@@ -343,8 +349,11 @@ private suspend fun PianoWeaveViewModel.awaitCurrentJobId(): String? {
     }
     return currentJobId
 }
-/** Deletes the server job; the response carries the balance after any refund. */
-private suspend fun PianoWeaveViewModel.deleteServerJob(context: Context, jobId: String) {
+/**
+ * Deletes the server job; the response carries the balance after any refund. Out of the server's reach, it is deleted
+ * as soon as there is a connection ([CancelJobWorker]), or it would run on and be charged.
+ */
+internal suspend fun PianoWeaveViewModel.deleteServerJob(context: Context, jobId: String) {
     val serverUrl = activeServerUrl
     val uId = if (!isBilledServer) getOrCreateUserId(context) else null
     try {
@@ -352,5 +361,8 @@ private suspend fun PianoWeaveViewModel.deleteServerJob(context: Context, jobId:
             PianoApiFactory.getApi(serverUrl).deleteTranscription(jobId, authHeader = authHeader, userId = uId)
         }
         resp.minutes?.let { userCredits = it }
-    } catch (_: Exception) {}
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        if (CancelJobWorker.mayWorkLater(e)) CancelJobWorker.enqueue(context, jobId, serverUrl, uId)
+    }
 }
