@@ -259,7 +259,7 @@
     <string name="mode_piano_body">Vous obtenez ce que joue le pianiste. Le chant et les autres instruments sont laissés de côté.</string>
     <string name="mode_ensemble">Ensemble</string>
     <!-- a small line under the option's title: what is heard; wraps to two lines -->
-    <string name="mode_ensemble_best">Avec chant ou autres instruments</string>
+    <string name="mode_ensemble_best">Chant ou autres instruments</string>
     <string name="mode_ensemble_body">Vous obtenez le morceau entier en version piano, du niveau débutant au niveau complet.</string>
     <string name="mode_arrangement">Arrangement piano</string>
     <!-- fits 16: a small tag under the option's title -->
