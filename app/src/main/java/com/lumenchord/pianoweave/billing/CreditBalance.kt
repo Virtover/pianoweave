@@ -19,6 +19,13 @@ const val MIN_BALANCE_TO_TRANSCRIBE = 1
 fun canAfford(balance: Int?, cost: Int?): Boolean =
     balance != null && balance >= maxOf(cost ?: 0, MIN_BALANCE_TO_TRANSCRIBE)
 
+/**
+ * What to say a refused transcription costs: the server's [required] or the app's [estimate], whichever is more, as
+ * the server names only its minimum when it refuses a balance before measuring. Null if no more than that is known.
+ */
+fun creditsNeededFor(estimate: Int?, required: Int?): Int? =
+    if (estimate == null && (required ?: 0) <= MIN_BALANCE_TO_TRANSCRIBE) null else maxOf(estimate ?: 0, required ?: 0)
+
 /** "12 Credits", "— Credits" when unknown (not downloaded yet or not signed in), or "Owes 3 Credits" for a negative balance. */
 fun creditsLabel(balance: Int?, symbol: String = "—"): String {
     if (balance == null) return str(R.string.credits_unknown, symbol)

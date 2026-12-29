@@ -173,6 +173,10 @@ object ServerErrors {
     /** 402: the balance doesn't cover the transcription. */
     fun isPaymentRequired(e: Throwable): Boolean = (e as? HttpException)?.code() == 402
 
+    /** The credits a 402 says the transcription needs. */
+    fun requiredCredits(e: Throwable): Int? = (e as? HttpException)
+        ?.let { detail(errorBody(it)) }?.takeIf { it.isJsonObject }?.asJsonObject?.number("required_minutes")?.toInt()
+
     /**
      * How long to wait before sending a submission again with the same key: as [busyRetryDelayMs], or a 409
      * with Retry-After, meaning an earlier try with that key is still checking the link or uploading.

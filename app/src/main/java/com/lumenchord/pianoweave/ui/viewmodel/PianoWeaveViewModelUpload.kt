@@ -207,8 +207,7 @@ internal fun PianoWeaveViewModel.proceedStartUpload(context: Context, file: Sele
         // reports a broken connection instead of why, so the balance is checked before sending anything.
         if (isBilledServer && !hasBalanceForUpload(context, file)) {
             isLoading = false
-            status = str(R.string.vm_status_ready_to_convert)
-            showNotEnoughCreditsDialog = true
+            offerMoreCredits()
             return@launch
         }
 

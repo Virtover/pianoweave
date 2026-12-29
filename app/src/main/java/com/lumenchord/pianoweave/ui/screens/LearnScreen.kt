@@ -1,6 +1,7 @@
 package com.lumenchord.pianoweave.ui.screens
 
 import com.lumenchord.pianoweave.str
+import com.lumenchord.pianoweave.billing.canAfford
 import com.lumenchord.pianoweave.R
 import com.lumenchord.pianoweave.ui.viewmodel.HeaderPillOverride
 import com.lumenchord.pianoweave.api.TranscriptionMode
@@ -199,8 +200,9 @@ fun LearnScreen(
 
     if (viewModel.showNotEnoughCreditsDialog && viewModel.isGoogleSignedIn) {
         NotEnoughCreditsDialog(
-            requiredCredits = viewModel.estimatedCostCredits,
-            availableCredits = viewModel.userCredits,
+            requiredCredits = viewModel.creditsNeeded,
+            // A balance that covers it is an old one the server no longer agrees with: never "needs 3, you have 5"
+            availableCredits = viewModel.userCredits.takeUnless { canAfford(it, viewModel.creditsNeeded) },
             plansAvailable = viewModel.subscriptionPlans.isNotEmpty() && viewModel.activeSubscription == null,
             onBuyCredits = { viewModel.openShop(context) },
             onDismiss = { viewModel.dismissNotEnoughCredits() }

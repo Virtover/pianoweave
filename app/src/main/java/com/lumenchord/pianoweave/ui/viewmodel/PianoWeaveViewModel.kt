@@ -671,6 +671,9 @@ class PianoWeaveViewModel : ViewModel() {
         internal set
     var showSupportDialog by mutableStateOf(false)
     var showNotEnoughCreditsDialog by mutableStateOf(false)
+    /** What the transcription that dialog is about costs; null while only the least any needs is known. */
+    var creditsNeeded by mutableStateOf<Int?>(null)
+        internal set
 
     val activeServerUrl: String
         get() {

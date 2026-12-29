@@ -25,6 +25,8 @@ import com.lumenchord.pianoweave.api.offeredModes
 import com.lumenchord.pianoweave.api.libraryKey
 import com.lumenchord.pianoweave.util.AppPrefs
 import com.lumenchord.pianoweave.api.retryWhenBusy
+import com.lumenchord.pianoweave.billing.canAfford
+import com.lumenchord.pianoweave.billing.creditsNeededFor
 import com.google.gson.Gson
 import com.lumenchord.pianoweave.cloud.LibrarySyncRules
 import com.lumenchord.pianoweave.cloud.CloudAccountCache
@@ -177,15 +179,6 @@ internal fun PianoWeaveViewModel.startTranscriptionImpl(
         AppPrefs.get(context).edit().putString(AppPrefs.LAST_TRANSCRIPTION_MODE, chosenMode.apiValue).apply()
     }
 
-    // Client-side pre-check only; the server enforces the balance. A developer's jobs are never charged, nor
-    // an unlimited plan's, whose daily fair-use cap only the server knows the state of.
-    val cost = estimatedCostCredits
-    val credits = userCredits
-    if (isBilledServer && !hasUnlimitedCredits && cost != null && credits != null && credits < cost) {
-        showNotEnoughCreditsDialog = true
-        return
-    }
-
     if (file != null) proceedStartUpload(context, file) else proceedStartTranscription(context)
 }
 internal fun PianoWeaveViewModel.proceedStartTranscription(context: Context) {
@@ -224,6 +217,13 @@ internal fun PianoWeaveViewModel.proceedStartTranscription(context: Context) {
                 return@launch
             }
 
+            // Only now: opening a song the library has costs nothing
+            if (!coversEstimatedCost(context)) {
+                isLoading = false
+                offerMoreCredits()
+                return@launch
+            }
+
             status = str(R.string.vm_status_submitting)
             val submitted = submitTranscription(context, stableUrl, mode, clip)
             val jobId = submitted.job_id
@@ -240,11 +240,45 @@ internal fun PianoWeaveViewModel.proceedStartTranscription(context: Context) {
         }
     }
 }
+/**
+ * False if the balance surely can't cover the cost shown; the server enforces it anyway. A remembered balance that is
+ * too low is asked for again first: credits may have been bought on another device, or the free ones renewed.
+ */
+private suspend fun PianoWeaveViewModel.coversEstimatedCost(context: Context): Boolean {
+    val cost = estimatedCostCredits
+    // A developer's jobs are never charged, nor an unlimited plan's
+    if (!isBilledServer || hasUnlimitedCredits || cost == null || canAfford(userCredits ?: return true, cost)) return true
+    status = str(R.string.vm_status_checking_balance)
+    val balance = loadUserBalance(context) ?: return true
+    return hasUnlimitedCredits || canAfford(balance, cost)
+}
+
+/** The transcription needs more credits than there are: says so and offers the shop, with everything ready to try again. */
+internal fun PianoWeaveViewModel.offerMoreCredits(required: Int? = null) {
+    status = str(R.string.vm_status_ready_to_convert)
+    creditsNeeded = creditsNeededFor(estimatedCostCredits, required)
+    showNotEnoughCreditsDialog = true
+}
+
 /** The balance can't cover a transcription; found by the app, where the server's 402 never came through. */
 internal class InsufficientBalanceException : Exception(str(R.string.err_not_enough_credits))
 /** Shows why a transcription could not be submitted, preferring the server's own explanation. */
-internal fun PianoWeaveViewModel.failTranscriptionStart(context: Context, e: Exception) {
+internal suspend fun PianoWeaveViewModel.failTranscriptionStart(context: Context, e: Exception) {
     val errorCode = ServerErrors.errorCode(e)
+    val isShortOfCredits = e is InsufficientBalanceException || ServerErrors.isPaymentRequired(e)
+    if (isShortOfCredits && isBilledServer) {
+        // With the balance as the server now has it (it may be owed minutes)
+        val balance = loadUserBalance(context)
+        val required = ServerErrors.requiredCredits(e)
+        if (balance == null || !canAfford(balance, creditsNeededFor(estimatedCostCredits, required))) {
+            ActiveJobStore.clear(context)
+            currentJobId = null
+            progress = 0f
+            isLoading = false
+            offerMoreCredits(required)
+            return
+        }
+    }
     val errMsg = when {
         errorCode == ServerErrors.SOURCE_TEMPORARILY_UNAVAILABLE -> linksOffMessage(e)
         errorCode == ServerErrors.ARRANGEMENT_UNAVAILABLE -> {
@@ -257,14 +291,8 @@ internal fun PianoWeaveViewModel.failTranscriptionStart(context: Context, e: Exc
                 str(if (ensemble) R.string.err_ensemble_no_room else R.string.err_arrangement_no_room)
             }
         }
-        e is InsufficientBalanceException || ServerErrors.isPaymentRequired(e) -> {
-            // Offer to buy more, with the balance as the server now has it (it may be owed minutes)
-            if (isBilledServer) {
-                refreshUserBalanceImpl(context)
-                showNotEnoughCreditsDialog = true
-            }
-            (e as? HttpException)?.let { serverErrorDetail(context, it) } ?: InsufficientBalanceException().message!!
-        }
+        // Refused, yet the balance has just come to cover it; the server's own text speaks of minutes
+        isShortOfCredits -> str(R.string.err_not_enough_credits)
         ServerErrors.isAlreadyProcessed(e) ->
             str(R.string.err_already_transcribed_expired)
         // Too many in progress: the server says how many it allows. Not retried, the user decides when.

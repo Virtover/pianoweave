@@ -81,4 +81,14 @@ class CreditBalanceTest {
         assertEquals(null, freeCreditsPeriodText(null))
         assertEquals(null, freeCreditsPeriodText("monthly"))
     }
+
+    @Test
+    fun theServersCostIsSaidWhenItIsMoreThanTheEstimate() {
+        assertEquals(6, creditsNeededFor(estimate = 5, required = 6))
+        // Refused before anything was measured, the server names only its minimum
+        assertEquals(5, creditsNeededFor(estimate = 5, required = 1))
+        assertEquals(3, creditsNeededFor(estimate = null, required = 3))
+        assertEquals(null, creditsNeededFor(estimate = null, required = 1))
+        assertEquals(null, creditsNeededFor(estimate = null, required = null))
+    }
 }
